@@ -39,7 +39,6 @@ Instead of letting agents jump straight from a prompt to unverified code, Givn s
 - **File-based state.** Workflow state lives entirely in plain files inside your repository (Git or Fossil), with no external database or daemon.
 - **Thin agent skills.** `givn skills sync` generates skills for Claude Code, OpenCode, OMP, Maki, or generic `AGENTS.md` setups. Rules are served dynamically via `givn instructions <id>` and customized in `givn/config.yaml`.
 - **Clear tool/agent boundary.** The agent authors the `.feature` specs, design, and code. Givn enforces local CLI gates and writes receipts for verification, review, and archive. CI runs `givn check` and `givn lint` on the merged tree to block merges.
-- **Local activity record and HTML timelines.** `givn history` records local agent activity (tool calls, turns, token usage) under `givn/history/`; `givn timeline` exports a self-contained HTML report. The record is local-only by default and controlled by `record.mode` in `givn/config.yaml`.
 - **Built-in architecture & code health addons:**
   - `arc42`: Keeps architecture docs (`docs/arc42/`) and ADRs in sync with design changes.
   - `domain_modeling`: Maintains the standalone `docs/glossary.md` and `docs/domain-model.md`; independent of arc42.
