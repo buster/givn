@@ -372,7 +372,7 @@ The runner result is four integer counts: `total`, `passed`, `failed`, and
 ignored. `GIVN_RESULT_SCOPE` and the single `change` scope are retired; the
 `non_e2e` and `e2e` test-level commands run against the same `GIVN_FEATURES` path, and
 `givn check tasks` selects the test level from the delta's tags. See [the migration
-notes](../../reference.md#v10-migration-notes-for-test-runners).
+notes](../../migrations/README.md#v10-runner-migration).
 
 ## More Information
 

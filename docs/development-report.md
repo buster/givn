@@ -166,29 +166,23 @@ local and ignored; **never commit it**. Each line carries `id`, `at` (UTC),
 (kind-specific: `usage`, `cost`, `context_size`, `tool_call_id`, `error`,
 `agent/subagent`, `question`, and `content` only in `full` mode).
 
-Four traps before summing:
+Five traps before summing:
 
 - `duration_ms` is measured; absent is not zero.
 - Durations overlap: a turn overlaps its tools and subagent spans. Sum one kind,
-  or use a phase's wall time — never all kinds together.
+  or use a phase's wall time, never all kinds together.
 - The recorder records its own intake commands (`history ingest`,
   `history harness-hook`). Exclude them for work analytics.
-- Token fields are per turn; `usage.input`, `usage.output`, and `usage.reasoning` are incremental, while `context_size` repeats the context each turn. Do not sum `context_size` as unique tokens.
-- Cost is reported by the harness for a turn, not computed by Givn. A turn without a measured cost is unavailable, not zero, and the values from different harnesses or providers are not comparable without checking their own accounting.
+- Token fields are per turn; `usage.input`, `usage.output`, and
+  `usage.reasoning` are incremental, while `context_size` repeats the context
+  each turn. Do not sum `context_size` as unique tokens.
+- Cost is reported by the harness for a turn, not computed by Givn. A turn
+  without a measured cost is unavailable, not zero, and values from different
+  harnesses or providers are not comparable without checking their accounting.
 
-The outputs below come from a frozen snapshot of **8,981 entries** from an
-earlier run; they are illustrative, not current totals. The live file grows as
-work continues.
-
-### jq — no setup, whole-file JSON
-
-jq's strength is the zero-setup ad-hoc question: read the file, reshape the
-heterogeneous JSON, print. No database, no schema, and the output pipes into
-anything.
+Two `jq` recipes cover the common ad-hoc questions; add filters as needed.
 
 **Where did the measured time go, by kind?**
-Group every entry by kind and sum its measured durations; the fastest first
-look.
 
 ```sh
 jq -s 'group_by(.kind)
@@ -196,21 +190,7 @@ jq -s 'group_by(.kind)
   | sort_by(-.n)' givn/history/events.jsonl
 ```
 
-```text
-kind       n     s
-command    2445  512
-tool       2308  8857
-turn       2088  17584
-usage      2088  0
-subagent   25    8358
-phase      16    11
-step       10    409
-question   1     137
-```
-
 **Which single steps took longest, ignoring the recorder's own commands?**
-Filter for measured entries, drop the intake rows, sort descending, and emit
-TSV ready for `cut`, `column`, or a spreadsheet.
 
 ```sh
 jq -s 'map(select(.duration_ms != null
@@ -219,209 +199,6 @@ jq -s 'map(select(.duration_ms != null
   | .[] | [((.duration_ms/1000*10|round)/10), .kind, (.name//"")]
   | @tsv' -r givn/history/events.jsonl
 ```
-
-```text
-963.4  turn      turn 11
-963.2  subagent  HybridBundleO
-961.0  tool      wait
-812.1  subagent  HybridDesignReview
-737.3  turn      turn 21
-```
-
-**How much token work and recorded cost do the turns carry?**
-Select turns whose `usage` is an object (the harness may report
-`"unavailable"`), then sum the recorded counts. The cost sum includes only turns
-that record a cost; it is a reported value, not a Givn estimate.
-
-```sh
-jq -s 'map(select(.kind=="turn" and (.data.usage|type)=="object")) as $t
-  | {turns:($t|length),
-     input:([$t[]|(.data.usage.input//0)]|add),
-     output:([$t[]|(.data.usage.output//0)]|add),
-     reasoning:([$t[]|(.data.usage.reasoning//0)]|add),
-     cost:([$t[]|(.data.cost|if type=="object" then (.total//0) else (.//0) end)]|add)}'
-  givn/history/events.jsonl
-```
-
-```text
-turns 2086 · input 5,019,281 · output 1,461,596 · reasoning 697,945 · recorded cost $2.60
-```
-
-The cost is the sum of the `data.cost` values that were present in that snapshot;
-a harness that reports no cost contributes nothing rather than zero, so the
-result is not a complete invoice.
-
-### SQLite — a persistent local table and SQL
-
-SQLite's strength is a stable local database: import once, query repeatedly,
-keep views, and use SQL aggregation and window functions. Import the JSONL with
-a separator that cannot occur in JSON, then expose a typed view:
-
-```sh
-rm -f /tmp/givn.db
-sqlite3 /tmp/givn.db 'CREATE TABLE raw(line TEXT);'
-printf '.separator \001\n.import givn/history/events.jsonl raw\n' | sqlite3 /tmp/givn.db
-
-sqlite3 /tmp/givn.db <<'SQL'
-CREATE VIEW ev AS
-SELECT json_extract(line,'$.id')          AS id,
-       json_extract(line,'$.at')          AS at,
-       json_extract(line,'$.scope.kind')  AS scope_kind,
-       json_extract(line,'$.scope.id')    AS scope_id,
-       json_extract(line,'$.kind')        AS kind,
-       json_extract(line,'$.name')        AS name,
-       json_extract(line,'$.label')       AS label,
-       json_extract(line,'$.duration_ms') AS duration_ms,
-       json_extract(line,'$.outcome')     AS outcome,
-       json_extract(line,'$.session')     AS session,
-       json_extract(line,'$.data')        AS data
-FROM raw WHERE json_valid(line);
-SQL
-```
-
-**Which Givn commands dominate command time, excluding the recorder?**
-Group command names and sum their measured durations — the query the SQL view
-makes repeatable.
-
-```sh
-sqlite3 -header -column /tmp/givn.db <<'SQL'
-SELECT name, count(*) n, round(sum(coalesce(duration_ms,0))/1000.0,1) s
-FROM ev
-WHERE kind='command'
-  AND NOT (label LIKE 'history ingest%' OR label LIKE 'history harness-hook%')
-GROUP BY name ORDER BY n DESC LIMIT 5;
-SQL
-```
-
-```text
-name          n    s
-commit        167  16.1
-attribution    99   1.1
-status         31   0.9
-instructions   22   0.5
-lint           12   1.6
-```
-
-**Which agent tool calls repeat enough to look like a loop?**
-Group tool labels and keep groups of five or more; this is the loop/fan-out
-signal at the tool level.
-
-```sh
-sqlite3 -header -column /tmp/givn.db <<'SQL'
-SELECT kind, substr(label,1,38) label, count(*) n
-FROM ev
-WHERE kind='tool' AND label IS NOT NULL
-GROUP BY kind,label HAVING n >= 5 ORDER BY n DESC LIMIT 5;
-SQL
-```
-
-```text
-kind  label                                   n
-tool  givn/changes/development-timeline/task  90
-tool  src/cli/timeline.rs                     72
-tool  export GIVN_ATTRIBUTION_ACTIVE='1' GIV  63
-tool  givn/changes/development-timeline/desi  60
-tool  cd /home/buster/projects/givn && GIVN_  55
-```
-
-**How long did each phase run before the next recorded transition?**
-Use `lag` over the phase entries per scope; the window function is the reason
-to keep a SQL database around.
-
-```sh
-sqlite3 -header -column /tmp/givn.db <<'SQL'
-SELECT scope_id, label, at,
-       unixepoch(at) - unixepoch(lag(at) OVER (PARTITION BY scope_id ORDER BY at)) AS s_since_prev
-FROM ev WHERE kind='phase' ORDER BY scope_id, at LIMIT 6;
-SQL
-```
-
-```text
-scope_id              label             at                        s_since_prev
-development-timeline  proposal.md       2026-10-17T09:59:46.560Z
-development-timeline  specs             2026-10-17T09:59:46.560Z  0
-development-timeline  design.md         2026-10-17T09:59:46.560Z  0
-development-timeline  arc42.md          2026-10-17T09:59:46.560Z  0
-development-timeline  design-review.md  2026-10-17T09:59:46.560Z  0
-development-timeline  tasks.md          2026-10-17T10:42:33.994Z  2567
-```
-
-### DuckDB — direct JSONL, nested JSON, window analytics
-
-DuckDB's strength is reading the file itself: `read_json_auto` infers the
-schema, structs and nested JSON stay queryable, and window/`QUALIFY` analytics
-run without an import step. Install DuckDB by its current documented method;
-quote `"at"` (reserved) and add `-no-agent` in scripts.
-
-**Can I answer from the file without importing it?**
-Read the JSONL directly and group by kind.
-
-```sh
-duckdb -no-agent -c "SELECT kind, count(*) n,
-  round(sum(coalesce(duration_ms,0))/1000.0,1) s
-FROM read_json_auto('givn/history/events.jsonl', format='newline_delimited')
-GROUP BY kind ORDER BY n DESC;"
-```
-
-```text
-command  2445   512.7
-tool     2308  8857.8
-turn     2088 17584.8
-usage    2088     0.0
-subagent   25  8358.2
-phase      16    11.9
-step       10   409.0
-question    1   137.6
-```
-
-**How much token work is inside the nested `usage` JSON?**
-Access the JSON field with `->>`, keep rows whose `usage` is an object, and sum.
-
-```sh
-duckdb -no-agent -c "SELECT count(*) turns,
-  sum(TRY_CAST(data.usage->>'input'  AS BIGINT)) input,
-  sum(TRY_CAST(data.usage->>'output' AS BIGINT)) output,
-  sum(TRY_CAST(data.usage->>'reasoning' AS BIGINT)) reasoning
-FROM read_json_auto('givn/history/events.jsonl', format='newline_delimited')
-WHERE kind='turn' AND json_type(data.usage)='OBJECT';"
-```
-
-```text
-turns 2086 · input 5,019,281 · output 1,461,596 · reasoning 697,945
-```
-
-**What was the longest activity in each session?**
-`QUALIFY` keeps one row per session without a subquery — the DuckDB way to rank
-inside partitions.
-
-```sh
-duckdb -no-agent -c "SELECT left(session::VARCHAR,12) session, kind, name,
-  round(duration_ms/1000.0,1) s
-FROM read_json_auto('givn/history/events.jsonl', format='newline_delimited')
-WHERE session IS NOT NULL AND duration_ms IS NOT NULL
-  AND NOT (kind='command' AND (label LIKE 'history ingest%' OR label LIKE 'history harness-hook%'))
-QUALIFY row_number() OVER (PARTITION BY session ORDER BY duration_ms DESC) = 1
-ORDER BY s DESC LIMIT 5;"
-```
-
-```text
-session       kind      name                           s
-01a148a7-1dd  turn      turn 11                      963.4
-01a149c5-c4b  subagent  ChangeReview.VisionDeveloper  319.7
-01a1495d-46d  turn      turn 80                       48.8
-01a14982-796  turn      turn 76                       46.2
-01a149b3-af5  turn      turn 115                      44.1
-```
-
-### Choose by task
-
-- **jq** for ad-hoc questions on the whole file with no setup; its output pipes.
-- **SQLite** for a persistent local database, views, joins, and portable SQL.
-- **DuckDB** for direct JSONL analytics without import, nested JSON, window
-  functions, and Parquet export (`COPY (SELECT * FROM read_json_auto('givn/history/events.jsonl', format='newline_delimited')) TO 'ev.parquet'`).
-
-Filter by `scope.kind`/`scope.id` for a change or topic, and exclude the
-recorder's own commands for work analytics.
 
 ## See also
 

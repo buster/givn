@@ -131,11 +131,6 @@ artifact exists.
 
 ## Workflow
 
-![Outline addon workflow: implement produces an advisory per-component call-tree report; REFACTOR and review use it to confirm responsibility and dependency direction](outline-workflow.svg)
-
-Source: [`outline-workflow.d2`](outline-workflow.d2). Regenerate with
-`d2 docs/outline-workflow.d2 docs/outline-workflow.svg`.
-
 The report is advisory in every phase. It stores no baseline and has no
 project-wide scope requirement.
 
@@ -143,18 +138,13 @@ project-wide scope requirement.
 
 During REFACTOR, generate one report for the changed supported components and
 their relevant neighbors. Ask the substantive questions against the outline:
-
-1. Does each changed unit have one cohesive responsibility?
-2. Is its public surface narrow enough for its consumers?
-3. Does the dependency direction point toward stable contracts rather than
-   implementation details?
-4. Is the decomposition still understandable in method names and call order?
-
-Confirm suspected concerns against the source. The outline is structural
-evidence, not a runtime trace. Reuse the report until later structural changes
-make it stale; do not rerun it for every edit. The canonical REFACTOR cadence is
-owned by the served `givn instructions steps`; review refers to this evidence
-and does not trigger another audit loop.
+does each changed unit have one cohesive responsibility; is its public surface
+narrow enough; does dependency direction point toward stable contracts; is the
+decomposition understandable in method names and call order? Confirm suspected
+concerns against the source. Reuse the report until later structural changes
+make it stale. The canonical REFACTOR cadence is owned by
+`givn instructions steps`; review refers to this evidence and does not trigger
+another audit loop.
 
 Unsupported production languages receive direct source assessment using the
 same questions. They are not a report failure and need no waiver.
@@ -169,20 +159,13 @@ responsibility.
 
 ### Review
 
-Final review reuses relevant outline reports from implementation when they are
-still current. Rerun the report only when structural changes make the relevant
-evidence stale. The outline supports a source-confirmed architecture review; it
-adds no per-unit verdict, no metric decision, no forced reviewer context, and no
-gate. A report that could not cover some components is disclosed and assessed
-from source.
-
-Before the architecture questions, the reviewer reconstructs each changed unit
-from its outline: responsibility in one sentence and ordered call flow, without
-reading bodies or comments. The names, parameters, return types, and type names
-must state the domain operation; a generic or machinery name where a domain noun
-exists is a readability finding. An outline that cannot carry the story is a
-substantive readability finding that rejects PASS until the unit is made
-readable. The report itself supplies no verdict.
+Final review reuses relevant outline reports from implementation while they
+are current and reruns only when structural changes make the evidence stale.
+The outline supports a source-confirmed architecture review; it adds no
+per-unit verdict, metric decision, forced reviewer context, or gate. A report
+that could not cover some components is disclosed and assessed from source.
+The review procedure is owned by `givn instructions review`; this page owns the
+report's scope and limits.
 
 | Phase | Produced by the addon | Checked by the addon |
 |---|---|---|

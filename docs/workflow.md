@@ -97,28 +97,18 @@ excuse unpopulated scaffolds or an inaccurate baseline.
 
 ## Behavior batches
 
-Related scenarios form one coherent behavior batch. The batch gets one test
-phase, one implementation phase, one refactor phase, and one batch commit.
+Related scenarios form one coherent behavior batch with one test phase, one
+implementation phase, one refactor phase, and one batch commit. Before a
+production edit, record an actual observed RED for the behavior: the test fails
+on its assertion, not on a missing binding, fixture, import, or environment
+failure. A new test that immediately passes is valid only as protection for an
+already-satisfied distinct requirement. Never reconstruct RED or rewrite
+history. Commit a completed batch with explicit paths and tick a scenario box
+when its tests pass and its batch commit is recorded.
 
-- Before a production edit, record an actual observed RED for the behavior:
-  the test fails on its assertion, not on a missing binding, fixture, import, or
-  environment failure.
-- A new test that immediately passes is valid only as protection for an
-  already-satisfied distinct requirement; it records that fact and makes no
-  production edit for it.
-- Never reconstruct RED or rewrite history. Record the actual command and short
-  result as batch implementation evidence; `tasks.md` records scenario status
-  and the batch commit only.
-- Commit a completed batch with explicit paths. The release note is the message
-  subject; the batch name and, for a single-scenario batch, the scenario title
-  are in the body. Separate GREEN refactoring commits are allowed.
-- Tick a scenario box when the batch tests pass and the batch commit is
-  recorded. The commit must contain the scenario's implementation or its
-  regression test.
-
-The precise test-first and step-writing mechanics are served by
-`givn instructions steps`; task sequencing is served by `givn instructions
-tasks`. This overview deliberately does not restate them.
+The precise test-first, step-writing, and task-sequencing mechanics are served
+by `givn instructions steps` and `givn instructions tasks`; this overview does
+not restate them.
 
 ## Hard gates
 
@@ -141,57 +131,35 @@ a mandatory one, and built-in hook names cannot be marked `allow_failure`.
 
 ## Verification
 
-- `givn check tasks --change <id>` detects the delta's `non_e2e` and `@e2e`
-  test levels. It runs `verify.command` for non-`@e2e` scenarios and
-  `verify.e2e_command` for `@e2e` scenarios against the same delta path. Each
-  runner receives `GIVN_FEATURES` and `GIVN_RESULT_FILE` and must write a fresh,
-  reconciling four-count result. The receipt records each executed test level
-  under `test_levels`/`test_level_evidence`; a missing test level is
-  `not_applicable`. The tested revision, features, commands, and tested content
-  are bound into the receipt.
-- A change that declares `Behavior change: none` with skipped specs and no
-  delta features reports changed-scenario verification as not applicable. It
-  stores an applicability result, not a fabricated green receipt.
-- `givn check review` runs no tests. It validates the receipt. A later revision
-  whose tested content is unchanged may reuse the proof; any tested-content
-  change makes it stale and routes back to `givn check tasks`.
-- `givn archive` publishes the merged candidate and runs the applicable test
-  levels once against it. The `non_e2e` test level is not applicable only when
-  the merged corpus has no non-`@e2e` scenario; the `e2e` test level is not
-  applicable only when it has no `@e2e` scenario. Successful test-level
-  evidence is persisted, so a later failure does not erase it; a retry reuses
-  evidence only when its inputs match, and changed inputs conservatively
-  invalidate both test levels.
-- A missing, malformed, zero, failed, skipped, or non-reconciling result is a
-  failure. A runner that ignores `GIVN_FEATURES` remains a project-runner
-  limitation; the receipt records the feature path but cannot prove what the
-  runner read.
+`givn check tasks --change <id>` runs each applicable delta test level:
+`verify.command` for non-`@e2e` scenarios, `verify.e2e_command` for `@e2e`
+scenarios, against the same path. Each runner receives `GIVN_FEATURES` and
+`GIVN_RESULT_FILE` and must write a fresh, reconciling four-count result. The
+receipt binds the tested revision, features, commands, and tested content; a
+test level with no scenario is `not_applicable`.
 
-The full runner and receipt contract is in
-[the reference](reference.md#verification-and-recovery).
+`givn check review` runs no tests; it validates the receipt. Unchanged tested
+content may reuse the proof, and any tested-content change makes it stale and
+routes back to `givn check tasks`. `givn archive` runs the applicable test
+levels once against the merged candidate and persists each success.
+
+The full runner, receipt, and fail-closed result contract is in
+[the reference](reference.md#verification-and-recovery) and
+`givn instructions testrunner`. A missing, malformed, zero, failed, skipped, or
+non-reconciling result is a failure.
 
 ## Archive and recovery
 
-Archive is forward-only and SCM-backed on Git or Fossil. It refuses a dirty
-checkout, a project root below the checkout root, and an already proven archive.
-The sequence is:
+Archive is forward-only and SCM-backed on Git or Fossil. It runs the static
+gates, publishes the merged candidate and pending receipt, runs each applicable
+test level once (plus the coverage gate when enabled), then writes the proven
+receipt and publishes the evidence-only finalization revision.
 
-1. Static gates: artifact completeness, signed design review, review receipt
-   freshness, delta step-definition binding, configured archive hooks, the run
-   declaration, README completeness, use-case and delta prevalidation, and the
-   E2E-runner configuration when `@e2e` is in scope. No suite runs here.
-2. Publish the merged change as the archive candidate and write the pending
-   receipt. The change directory moves to `givn/archive/<id>/` in one rename.
-3. Run each applicable test level once against the candidate; run the coverage
-   gate when enabled.
-4. Guard that `HEAD` is still the tested revision and that only declared
-   evidence paths are dirty, write the proven receipt, and publish the
-   evidence-only finalization revision.
-
-A failure after the candidate publication leaves an unproven candidate in
-place. Repair the committed state and rerun `givn archive --change <id>`; the
-merge is idempotent, completed test levels may be reused, and the archive reports
-honestly. Givn never rolls back the permanent corpus or rewrites history.
+A failure after candidate publication leaves an unproven candidate in place.
+Repair the committed state and rerun `givn archive --change <id>`; the merge is
+idempotent, completed test levels may be reused, and Givn never rolls back the
+permanent corpus or rewrites history. The full sequence is in
+[the reference](reference.md#archive-verification-and-recovery).
 
 ## Reverse engineering
 

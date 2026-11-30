@@ -25,8 +25,9 @@ document stays the authoritative context: each scenario task names its owning
 `usecase.md` instead of copying the guarantees or rules verbatim.
 
 - Install/configure the Gherkin runner from design.md. It MUST execute
-  `.feature` files under `givn/specs/` and the change's `specs/` — a bare
-  unit-test runner is not sufficient.
+  `.feature` files under `givn/specs/` and the change's `specs/`; a bare
+  unit-test runner is not sufficient. The runner protocol is owned by
+  `givn instructions testrunner`.
 {{#if addons.ise}}
   A change with `Behavior change: none` and a `.givn-skip` entry for `specs`
   still installs and runs the retained component corpus when it replaces a
@@ -40,7 +41,7 @@ document stays the authoritative context: each scenario task names its owning
   capability** (e.g. `CompanyOnboardingSteps`). Never one file for everything.
 - Run the proof-of-strictness check (below). Do not proceed until it passes.
 - **End state**: after the proof, remove or fix the probe and re-run the runner
-  so it exits 0 again — back to a passing baseline with the real scenarios
+  so it exits 0 again, back to a passing baseline with the real scenarios
   still `@wip`.
 
 ## Rule: prove strict mode once, with evidence
@@ -151,12 +152,11 @@ Before the first `@e2e` scenario:
   in its "E2E Test Infrastructure" section: the stack instruction's runner
   command plus the e2e tag filter or env var (`--tags @e2e`,
   `GIVN_CUCUMBER_TAGS`, etc., from `design.md`/arc42 ch.4).
-- **Rule: the two test levels are separate commands.** `verify.command`
-  runs the `non_e2e` test level and must exclude `@e2e`; `verify.e2e_command` runs only
-  `@e2e`; both receive the same `GIVN_FEATURES` path. Equal test counts or
-  identical command strings do not by themselves invalidate honestly isolated
-  test levels. Both required executions must still exit zero with no failed or
-  skipped tests; record their evidence without adding an extra isolation run.
+- **Two test levels.** `verify.command` runs `non_e2e` and excludes `@e2e`;
+  `verify.e2e_command` runs only `@e2e`; both receive the same
+  `GIVN_FEATURES` path. Record each level's execution evidence with zero
+  failed or skipped tests. The result-file and isolation contract is owned by
+  `givn instructions testrunner`.
 - Confirm the e2e runner can reach the running local environment (health
   check, or a trivial smoke request) before writing any scenario steps.
 

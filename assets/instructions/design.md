@@ -204,9 +204,8 @@ Every capability with `@e2e` scenarios MUST document:
 - **E2E runner command**: the exact `verify.e2e_command` value and its `@e2e`
   tag filter. It may share a runner with `verify.command`, but the `non_e2e`
   command must exclude `@e2e` and the `e2e` command must select only `@e2e`;
-  both receive the same `GIVN_FEATURES` path. Equal counts or command strings
-  do not invalidate honestly isolated test levels, and both executions must still
-  report zero failed or skipped tests.
+  both receive the same `GIVN_FEATURES` path. The result-file contract is owned
+  by `givn instructions testrunner`.
 - **E2E step definition location**: separate from unit/integration steps, one
   file per capability.
 - **Local test infrastructure**: browser driver, CLI invocation, server
@@ -215,7 +214,8 @@ Every capability with `@e2e` scenarios MUST document:
 - **E2E framework choice and justification**: name the framework and why it
   matches the named real interface.
 - **E2E strict-mode proof**: the exact configuration and independent proof
-  that undefined or pending E2E steps fail.
+  that undefined or pending E2E steps fail, re-proved after a relevant runner
+  version or failure-configuration change.
 
 These are design decisions, not a second interaction policy. Apply the
 resolved specs instruction for the user-facing inventory and real-interface
@@ -337,19 +337,18 @@ inventory entry has no matching row, the design is incomplete.
 ## Real-interface design rule
 
 Apply the canonical specs policy for primary assertions, real-interface
-fidelity, and normalized action scope. This design must still name the
-concrete interface and driver for the capability and document any interface
-obstacle; it must not introduce a second wording of the policy.
+fidelity, and normalized action scope. Name the concrete interface and driver
+for the capability and document any interface obstacle; do not introduce a
+second wording of the policy.
 
 ## Executable-spec invariant
 
-`verify.command` MUST execute the non-`@e2e` `.feature` scenarios from
-`givn/specs/**` and the change's `specs/**`; `verify.e2e_command` MUST execute
-the `@e2e` scenarios from the same selected path. A bare unit-test runner alone
-is not acceptable. Wrap it in or replace it with the Gherkin runner for the
-project's stack.
-Step definitions are the runner's bindings from `.feature`
-steps to code — never a parallel hand-maintained test file.
+`verify.command` executes the non-`@e2e` scenarios from `givn/specs/**` and the
+change's `specs/**`; `verify.e2e_command` executes the `@e2e` scenarios from the
+same selected path. A bare unit-test runner is not acceptable. Step definitions
+are the runner's bindings from `.feature` steps to code, never a parallel
+hand-maintained test file. The runner boundary is owned by
+`givn instructions testrunner`.
 
 ## Rules
 

@@ -192,28 +192,4 @@ deferred. It is not a release policy and carries no target release.
 | Internal cleanup: dormant SCM history operations and duplicated docs | `src/scm.rs` (`first_touching_revision`, `parent_revision`, `revision_files`, `revision_blobs`), docs audit | Dead seam methods confuse future readers; duplicates can drift. | Removing them is safe only after confirming no test or future adapter depends on them; docs ownership is now explicit in the arc42 README. |
 | Minor findings from review closure | Current and archived `review.md` files | Small naming/style observations accumulate. | They are not acceptance blockers; collect them here rather than reopening a review loop. |
 
-## 11.4 Resolved Boundaries
-
-- Active change ids are validated as lowercase ASCII kebab-case before the
-  shared change path is constructed.
-- Givn does not overwrite user content outside its own `AGENTS.md` fenced blocks.
-- The semantic retrieval engine (local E5 retrieval, BGE/NLI evidence,
-  model-cache acquisition, and the semantic review gates) was removed by the
-  `drop-embedding-features` change; ADR-069 records the single feature-free
-  binary without model dependencies. The engine risks and debts formerly
-  tracked here (model download, tokenizer caps, semantic review debt, and the
-  feature-matrix churn) are resolved by that removal.
-- The in-tool history rewrite was retired by the `drop-legacy-residue` change:
-  the rules boundary is report-only end to end, and the capability is recorded
-  in `givn/specs/.retired.yaml`. The 1.0 baseline later removed the remaining
-  pre-1.0 migration routes and guides; the shipped catalog is empty and retired
-  configuration requires the documented manual transition.
-- The generated config scaffold was brought back in line with the embedded
-  manifest by the `drop-legacy-residue` change: the project-level addon keys
-  nest under `addons:`, the mandatory-check contract replaced the stale
-  `tasks.post`/`review.post` defaults, the arc42 section states the fixed
-  `docs/arc42/` path, and the placeholder repository URL is corrected. Debt
-  D-3 is repaid and removed from the debt table; R-7 remains only for
-  already-generated configs until their next `givn upgrade`.
-
 *[Architecture documentation index](README.md)*

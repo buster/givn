@@ -987,20 +987,6 @@ sequenceDiagram
    explicit `--out` path. The command appends no development-record entry and
    stores no baseline, cache, or classification history.
 
-## 6.20 Retired outline review gate
-
-The blocking outline review gate is retired. `givn check review` contains no
-outline analysis, no per-unit verdict, no metric waiver, and no forced reviewer
-context. The outline addon still produces the advisory report described in
-6.19, and the served implementation and review guidance may refer to that
-evidence during REFACTOR and final review, but the report cannot block review or
-archive.
-
-The current report behavior is owned by the `outline-report` capability and the
-advisory outline guide ([`docs/outline.md`](../outline.md)). Historical gate
-material remains in archived changes and ADR history; it is not current
-architecture.
-
 ## 6.21 `givn ise clean` and `givn ise check`
 
 Both commands are bound to `addons.ise`; with it off each refuses by name

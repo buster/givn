@@ -30,36 +30,25 @@ lifecycle and archive proof, the deterministic specification tools, the
 skills-only guidance pipeline, the arc42 addon, the development record and
 report, the worktree rebuild commands, and the advisory outline report.
 
-Current architecture facts that recur in the chapters:
+Current architecture facts are owned by their chapters: [purpose and quality
+goals](01-introduction-and-goals.md), [solution strategy](04-solution-strategy.md),
+[building blocks](05-building-block-view.md), [cross-cutting
+concepts](08-crosscutting-concepts.md), and [quality
+requirements](10-quality-requirements.md). This README does not restate them.
+
+Key boundaries worth naming here:
 
 - One feature-free Rust binary; no Cargo features and no model dependency.
 - Configuration authority is split: `givn/config.yaml` owns policy and graph,
   `givn/commands.yaml` owns `verify`, `coverage`, and `run`.
-- Every registered addon except an Opt-in addon is enabled by default; an
-  explicit `false` is the opt-out. `communication_policy` replaces the retired
-  `absolute_mode` key without an alias; `grill_me` and `grill_with_docs` map to
-  the built-in challenge behavior.
-- Skills are the only generated invocation surface. Claude Code and OpenCode
-  use their skill slash, OMP uses `/skill:<name>`, the neutral `agents` target
-  uses skill discovery, and Maki uses an explicit or agent-selected skill.
-- `givn commit` requires explicit paths and preserves unrelated work on both
-  backends. Git additionally stamps raw commits through the optional
-  `commit-msg` hook; Fossil raw check-ins carry no attribution.
-- Review and archive reuse a fresh change verification receipt while its tested
-  content is unchanged; archive runs its merged test levels against the published
-  candidate.
-- `givn ise clean` removes the replaceable source from the working tree, and
-  `givn ise check --since <revision>` names every changed, missing, or added
-  Specification and End-to-end path. No copy, lockfile, or verification record
-  is written (ADR-081).
-- With `ise` effective, `givn archive` refuses before mutation when a declared
-  `keep:` or `e2e:` entry in `givn/ise.yaml` would be isolated by the change
-  move, naming the entry and the archived path to declare instead; the served
-  `ise` guidance states that specification entries must survive archiving.
-- The outline report is advisory. There is no outline review gate, verdict,
-  waiver, baseline, or forced reviewer context.
-- The supported migration baseline is 1.0. The shipped migration catalog is
-  empty; pre-1.0 projects repair their configuration manually.
+- Skills are the only generated invocation surface; Givn generates no command
+  files.
+- `givn ise clean` and `givn ise check` operate on the working tree; no copy,
+  lockfile, or verification record is written (ADR-081).
+- The outline report is advisory: no review gate, verdict, waiver, baseline,
+  or forced reviewer context.
+- The supported migration baseline is 1.0 with an empty shipped catalog;
+  pre-1.0 projects repair their configuration manually.
 
 ## Explicit Unknowns
 
@@ -92,7 +81,7 @@ not claimed as delivered:
 | 8 | [Cross-cutting Concepts](08-crosscutting-concepts.md) | Cascade, manifest, Gherkin, skills, gates, verification, records, analysis |
 | 9 | [Architecture Decisions](09-architecture-decisions.md) | Pointer to the [ADR register](adr/README.md) and individual records |
 | 10 | [Quality Requirements](10-quality-requirements.md) | Quality tree, scenarios, and verification boundaries |
-| 11 | [Risks and Technical Debt](11-risks-and-technical-debt.md) | Current risks, deliberate debt, resolved boundaries, post-1.0 backlog |
+| 11 | [Risks and Technical Debt](11-risks-and-technical-debt.md) | Current risks, deliberate debt, post-1.0 backlog |
 | 12 | [Glossary](12-glossary.md) | Canonical domain vocabulary; technical terms live in the [internals glossary](../internals-glossary.md) |
 
 ## Reading Order

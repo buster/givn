@@ -254,36 +254,6 @@ A command that exits 0 without a valid result is not a passing test level. An
 `givn missing-e2e-runner` is a configuration gap, not an optional skip. The
 component corpus test level described below belongs only to an adopted rebuild.
 
-### Repository acceptance package
-
-Givn's own `@e2e` test level is the standalone `e2e` package. `e2e/Cargo.toml`
-declares its own `[workspace]`, `publish = false`, and no dependency on the
-`givn` crate; the root package `exclude` list holds `e2e/**`. The package holds
-the runner, every `@e2e` step definition, the fixtures, and the browser driver
-assets under `e2e/browser/`. Feature files stay in `givn/specs/`.
-
-`./run-tests.sh --e2e` canonicalizes `GIVN_FEATURES`,
-`GIVN_RESULT_FILE`, and the binary directory to absolute paths, builds `givn`
-and `ready_fixture` unless `GIVN_BIN` already names an executable, exports both
-paths, and runs `cargo test --locked --manifest-path e2e/Cargo.toml --test
-e2e_runner` in one process with `e2e/` as the working directory. The command
-names the `e2e` test level for this repository's script; Givn does not inspect
-its shape. The package runner first reads `e2e/Cargo.lock`
-and exits 2 when a `[[package]]` named `givn`, `givn-config`, or `givn-core`
-appears, then filters `@e2e`, excludes `@givn.removed`, fails on a skipped step,
-and writes the four-count result. A missing or non-executable `GIVN_BIN` exits
-2 before any scenario runs.
-
-`measure-coverage.sh` exports the instrumented binary it builds with
-`cargo llvm-cov run --no-report --locked --bin givn -- --version`, sets
-`LLVM_PROFILE_FILE`, and calls the same runner; the runner does not rebuild.
-
-`scripts/qualify-givn-e2e.sh` copies the project working tree to a scratch directory,
-requires `cargo tree --manifest-path e2e/Cargo.toml` to name no product crate,
-runs the suite green, applies one seeded product defect, requires the suite to
-fail, reverts the defect, and requires the suite to pass again. The project
-working tree under test is never modified.
-
 ### Bootstrap the project runner
 
 During the first useful product change, adapt or create the project's
@@ -379,25 +349,7 @@ proof. Schema 1 and 2 receipts keep their strict legacy rule. A schema-3 receipt
 is read through its `scopes`, `scope_evidence`, and `regular` aliases and keeps
 its test-level rule. A receipt without a known content scope or with an unknown
 schema is refused. A failure reports every independent stale reason and routes
-to `givn check tasks`.
-
-### v1.0 migration notes for test runners
-
-Projects that contributed runners to the 0.x contract, including `givn`,
-`watn`, `duty2cal`, and `passuff`, must make these changes:
-
-1. Remove the `GIVN_RESULT_SCOPE` branch, including the `change` case, from the
-   test runner script. Givn no longer sets that variable.
-2. Make `verify.command` always run the `non_e2e` test level (`not @e2e`
-   against `GIVN_FEATURES`). Make `verify.e2e_command` always run only `@e2e`
-   against the same path.
-3. Remove `scope` from the result JSON. Write only `total`, `passed`, `failed`,
-   and `skipped`; unknown fields are tolerated but no longer carry meaning.
-4. Rerun `givn check tasks --change <id>` once per active change. It rewrites
-   the receipt as schema 4 with `non_e2e` and `e2e` test levels, replacing the
-   old single-run `change` scope.
-5. Keep archive unchanged at the runner boundary: the `non_e2e` and `e2e` test
-   levels use the same two commands against the merged permanent corpus.
+to `givn check tasks`. Projects migrating a 0.x runner follow [the v1.0 runner migration notes](migrations/README.md#v10-runner-migration).
 
 ### Ise rebuild commands
 
@@ -615,30 +567,9 @@ not removed. Set `record.mode: off` to stop new recording; it does not purge
 entries or uninstall reporters. The [development record](development-report.md#settings)
 documents captured data, sensitivity, and retention limits.
 
-## Repository development scripts
+## Contributing to Givn's own repository
 
-```sh
-cargo check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo fmt --all -- --check
-./run-tests.sh --non-e2e     # this repository's verify.command test level
-./run-tests.sh --e2e         # this repository's verify.e2e_command test level
-./measure-coverage.sh        # non-E2E and E2E Cobertura reports
-./merge-coverages.sh         # merged report used by README badges/blocks
-```
-
-`measure-coverage.sh` starts with a full coverage clean, so deleted or renamed
-sources cannot survive in the report. It rejects a Cobertura report that names
-a missing `src/` file.
-
-After archiving a change, refresh the local binary and generated agent files:
-
-```sh
-cargo install --path . --locked --force
-givn skills sync
-givn instructions
-./run-tests.sh --non-e2e
-./run-tests.sh --e2e
-```
+The repository acceptance package, development scripts, and self-dogfood
+sequence are contributor material. See [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 *[Documentation index](INDEX.md)*

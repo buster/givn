@@ -16,6 +16,8 @@ Status values:
 
 - [Project README](../README.md): purpose, installation, quick start, brief
   guarantees, and agent targets.
+- [Contributing](../CONTRIBUTING.md): repository acceptance package,
+  development scripts, and self-dogfood sequence.
 - [Workflow Overview](workflow.md): lifecycle, phases, behavior batches, hard
   gates, test levels, archive recovery, and limits.
 - [Reference](reference.md): authoritative CLI, configuration authority,
@@ -34,9 +36,6 @@ Status values:
   project's domain terms.
 - [Domain Model](domain-model.md): current; thin structural map of the working
   domain, its bounded contexts, aggregates, and relationships.
-- [Architecture Principles guidance](architecture-principles.md): reference;
-  built-in core guidance for decision timing, Component interfaces, Component
-  boundaries, and adapters, with its revision signals and phase effects.
 - [Ise addon](ise.md): reference; opt-in and independent of other addons;
   the declared Specification, worktree rebuilds with `givn ise clean` and
   `givn ise check`, a compact Rust example and a Java/Maven structure sketch,
@@ -86,8 +85,7 @@ Status values:
 - [Arc42 10: Quality Requirements](arc42/10-quality-requirements.md): current;
   quality tree, scenarios, and verification signals.
 - [Arc42 11: Risks and Technical Debt](arc42/11-risks-and-technical-debt.md):
-  current; current risks, deliberate debt, resolved boundaries, and the concrete
-  post-1.0 backlog.
+  current; current risks, deliberate debt, and the concrete post-1.0 backlog.
 - [Arc42 12: Glossary](arc42/12-glossary.md): current; links to the
   standalone [glossary](glossary.md), the sole vocabulary authority.
 
@@ -101,6 +99,9 @@ Status values:
 These are retained for provenance only. They are not current navigation for
 project behavior; the current contracts live in the sections above.
 
+- [Improvement handoffs](archive/improvements/): historical; the domain-model,
+  start-work, outline-language, and addon-mutation discussion handoffs for
+  changes that have since shipped.
 - [Multi-SCM support](archive/ideation/multi-scm-support.md): historical; the
   completed Git+Fossil ideation handoff and its judgment calls.
 - [Local-only integrations](archive/ideation/local-only-integrations.md):
@@ -130,6 +131,9 @@ project behavior; the current contracts live in the sections above.
 - [Use-Case Migration Release Plan](archive/analysis/usecase-migration-release-plan.md):
   archive; ordered sessions and release rules for the completed
   groups-to-use-cases migration; superseded by the shipped use-case corpus.
+- [Outline Tree-sitter Evaluation](outline-tree-sitter-evaluation.md): historical;
+  the completed feasibility comparison for Rust and Python, with the test-only
+  harness removed.
 - [Rule Refinement Handovers](archive/rulesrefinement/README.md): archive; the
   eight handover documents that seeded archived rule-refinement changes.
 

@@ -10,51 +10,11 @@ This guide is a manual transition, not a promise that every 0.x project layout
 is supported. A project whose configuration uses an unknown format must keep its
 own copy of the old values and translate the settings it actually uses.
 
-## From 0.9.2 to 0.9.17
-
-`0.9.10` is the compatibility boundary. `0.9.3` and `0.9.4` are unmerged
-experiment branches; `0.9.5`-`0.9.8` are untagged mainline increments; the first
-tag after `0.9.2` is `0.9.9`. The path is `0.9.2 -> 0.9.9 -> 0.9.17 -> 1.0.0`.
-
-User-visible additions (headline: 0.9.10's skills-only integration):
-
-- 0.9.9: every add-on is enabled by default; a missing key means enabled; one
-  review context by default (request independent review explicitly).
-- 0.9.10: skills-only integration; explicit-path commits; fresh verification
-  evidence; Gherkin preservation; `givn-challenge`.
-- 0.9.12: standalone `docs/glossary.md` and `docs/domain-model.md`.
-- 0.9.13: `givn-start` replaces `givn-explore`; direct work is a first-class
-  outcome.
-- 0.9.15: Java/TypeScript outline; JSON schema v4.
-- 0.9.16: add-on configuration is locked per change.
-- 0.9.17: Maki 0.7 recording; run `givn skills sync`.
-
-Compatibility breaks and required actions:
-
-| Break | Action |
-|---|---|
-| Retired add-on keys; no aliases | Rename to `communication_policy`/`challenge` |
-| Missing add-on keys now enable | Write explicit `false` for each opt-out |
-| Policy keys in `commands.yaml`, executable keys in `config.yaml` | Move each block to its owner |
-| Generated `/givn-*` commands removed | Run `givn skills sync`; port custom files |
-| `givn commit` without paths | Pass `-- <paths...>` |
-| Bare `givn check` executes nothing | Call `givn check <artifact> --change <id>` |
-| `givn-explore` removed | Use `givn-start` |
-| Outline `--path` and schema v4 | Update callers and JSON consumers (`java`, `typescript`, `interface`) |
-| `Rule:` blocks and non-English dialects refused | Rewrite before archive |
-| In-flight gates: design review, Persona, delta steps, final-line markers | Fix the artifacts before archive |
-| Stale verification results; line-only coverage | Rerun fresh; add branch instrumentation |
-| Spec owner ambiguous | Make the owner explicit |
-| README managed markers ambiguous | Repair the managed blocks |
-| Add-on lock blocks mutation | Use `--operator --reason` on a TTY |
-| arc42 glossary is no longer the vocabulary authority | Move entries to `docs/glossary.md`; create `docs/domain-model.md`; link chapter 12 |
-
 ## From 0.9.17 to 1.0.0
 
-The v1.0 baseline is the 1.0.0 release. `0.9.15` adds Java and TypeScript
-outline analysis, and `0.9.20` rewrites the communication policy. `1.0.0`
-ships the two-test-level testrunner protocol, outline JSON schema v5, the opt-in `ise`
-addon, and the removal of the `verify`/`verify-e2e` hook names.
+The v1.0 baseline is the 1.0.0 release. `1.0.0` ships the two-test-level
+testrunner protocol, outline JSON schema v5, the opt-in `ise` addon, and the
+removal of the `verify`/`verify-e2e` hook names.
 
 | Break | Action |
 |---|---|
@@ -63,8 +23,23 @@ addon, and the removal of the `verify`/`verify-e2e` hook names.
 | `verify` and `verify-e2e` hooks removed | Remove them from `post:` lists; `givn check tasks` and `givn archive` run `verify.command` and `verify.e2e_command` directly. |
 | Runner result `scope` field retired | Write only `total`, `passed`, `failed`, and `skipped`; unknown fields are ignored. |
 
-The runner migration details are in
-[the v1.0 migration notes for test runners](../reference.md#v10-migration-notes-for-test-runners).
+### v1.0 runner migration
+
+Projects that contributed runners to the 0.x contract, including `givn`,
+`watn`, `duty2cal`, and `passuff`, must make these changes:
+
+1. Remove the `GIVN_RESULT_SCOPE` branch, including the `change` case, from the
+   test runner script. Givn no longer sets that variable.
+2. Make `verify.command` always run the `non_e2e` test level (`not @e2e`
+   against `GIVN_FEATURES`). Make `verify.e2e_command` always run only `@e2e`
+   against the same path.
+3. Remove `scope` from the result JSON. Write only `total`, `passed`, `failed`,
+   and `skipped`; unknown fields are tolerated but no longer carry meaning.
+4. Rerun `givn check tasks --change <id>` once per active change. It rewrites
+   the receipt as schema 4 with `non_e2e` and `e2e` test levels, replacing the
+   old single-run `change` scope.
+5. Keep archive unchanged at the runner boundary: the `non_e2e` and `e2e` test
+   levels use the same two commands against the merged permanent corpus.
 
 ## Before you start
 

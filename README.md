@@ -125,6 +125,7 @@ The `ise` addon is opt-in and adds a declared Specification plus `givn ise clean
 - [`docs/development-report.md`](docs/development-report.md): Local activity recording and HTML timelines
 - [`docs/use-case-model.md`](docs/use-case-model.md): Use-case scoping and review criteria
 - [`docs/arc42/README.md`](docs/arc42/README.md): Givn's own architecture and ADR log
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): Repository acceptance package, development scripts, and self-dogfood
 - [`CHANGELOG.md`](CHANGELOG.md) · [`docs/migrations/README.md`](docs/migrations/README.md): Release history and migration guides
 
 ### Workflow Overview

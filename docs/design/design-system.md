@@ -117,118 +117,13 @@ disabled, so the captured state never depends on timing.
 
 ## Rendered reference views
 
-Five concrete directions were prepared so the operator could choose one
-(`Style tile`: a rendered, concrete design option proposed when no approved
-design exists). Each view is a rendered reference, not a pixel specification;
-the views are illustrative, and the authoritative phase list is the nine
-workflow phases in `design.md` (the view-4 drawing shows a subset at a small
-canvas size). The operator approved the **hybrid workflow** (view 4) on
-2026-10-17; the dense timeline (view 1), phase lanes (view 2), and dashboard
-(view 3) remain here as reference alternatives, and `design.md` records the
-approved direction in its Visual Design Contract and in its `Decides D6`
-ledger entry.
+The operator approved the **hybrid workflow** view on 2026-10-17. It is a
+rendered reference, not a pixel specification; the authoritative phase list is
+the nine workflow phases in `design.md` (the drawing shows a subset at a small
+canvas size). `design.md` records the approved direction in its Visual Design
+Contract and in its `Decides D6` ledger entry.
 
-### View 1 — Dense timeline (reference alternative)
-
-```svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" role="img" aria-label="Reference view: dense timeline" font-family="system-ui, sans-serif">
-  <rect width="360" height="220" fill="#ffffff"/>
-  <text x="12" y="22" font-size="14" fill="#14171c">Development report — demo change</text>
-  <text x="12" y="38" font-size="10" fill="#5a6270">09:12 → 14:48 · longest step: archive verification (41 m)</text>
-  <rect x="12" y="52" width="336" height="26" fill="#f5f6f8" stroke="#d5d9e0"/>
-  <text x="16" y="69" font-size="9" fill="#5a6270">commands</text>
-  <rect x="110" y="57" width="40" height="16" fill="#6b7bd6"/>
-  <rect x="180" y="57" width="70" height="16" fill="#6b7bd6"/>
-  <rect x="270" y="57" width="60" height="16" fill="#6b7bd6"/>
-  <rect x="12" y="82" width="336" height="34" fill="#f5f6f8" stroke="#d5d9e0"/>
-  <text x="16" y="99" font-size="9" fill="#5a6270">steps</text>
-  <rect x="150" y="87" width="120" height="10" fill="#2f9e8f"/>
-  <rect x="150" y="99" width="120" height="10" fill="#2f9e8f" opacity="0.55"/>
-  <rect x="12" y="120" width="336" height="44" fill="#f5f6f8" stroke="#d5d9e0"/>
-  <text x="16" y="137" font-size="9" fill="#5a6270">agent</text>
-  <rect x="110" y="126" width="30" height="8" fill="#b06ad0"/>
-  <rect x="145" y="126" width="22" height="8" fill="#b06ad0"/>
-  <rect x="172" y="126" width="16" height="8" fill="#b06ad0"/>
-  <rect x="193" y="126" width="14" height="8" fill="#b06ad0"/>
-  <rect x="212" y="126" width="12" height="8" fill="#b06ad0"/>
-  <rect x="178" y="140" width="60" height="8" fill="#b06ad0" opacity="0.6"/>
-  <text x="240" y="147" font-size="8" fill="#5a6270">subagent: scout</text>
-  <rect x="12" y="168" width="336" height="24" fill="#f5f6f8" stroke="#d5d9e0"/>
-  <text x="16" y="183" font-size="9" fill="#5a6270">waits</text>
-  <rect x="230" y="173" width="96" height="14" fill="#d08a2f"/>
-  <text x="238" y="184" font-size="8" fill="#ffffff">question: 8 m</text>
-  <rect x="12" y="200" width="80" height="14" fill="#f5f6f8" stroke="#d5d9e0"/>
-  <text x="18" y="211" font-size="9" fill="#14171c">Zoom in</text>
-  <rect x="96" y="200" width="80" height="14" fill="#f5f6f8" stroke="#d5d9e0"/>
-  <text x="102" y="211" font-size="9" fill="#14171c">Zoom out</text>
-  <rect x="180" y="200" width="50" height="14" fill="#f5f6f8" stroke="#d5d9e0"/>
-  <text x="190" y="211" font-size="9" fill="#14171c">Fit</text>
-</svg>
-```
-
-### View 2 — Phase lanes
-
-```svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" role="img" aria-label="Reference view: phase lanes" font-family="system-ui, sans-serif">
-  <rect width="360" height="220" fill="#ffffff"/>
-  <text x="12" y="22" font-size="14" fill="#14171c">Development report — demo change</text>
-  <text x="12" y="38" font-size="10" fill="#5a6270">one lane per workflow phase</text>
-  <rect x="12" y="52" width="336" height="20" fill="#f5f6f8" stroke="#d5d9e0"/>
-  <text x="16" y="66" font-size="10" fill="#14171c">Propose</text>
-  <text x="280" y="66" font-size="10" fill="#5a6270">12 m</text>
-  <rect x="12" y="76" width="336" height="20" fill="#f5f6f8" stroke="#d5d9e0"/>
-  <text x="16" y="90" font-size="10" fill="#14171c">Specs + design</text>
-  <text x="280" y="90" font-size="10" fill="#5a6270">1 h 05 m</text>
-  <rect x="12" y="100" width="336" height="20" fill="#f5f6f8" stroke="#d5d9e0"/>
-  <text x="16" y="114" font-size="10" fill="#14171c">Tasks</text>
-  <text x="280" y="114" font-size="10" fill="#5a6270">22 m</text>
-  <rect x="12" y="124" width="336" height="40" fill="#f5f6f8" stroke="#d5d9e0"/>
-  <text x="16" y="138" font-size="10" fill="#14171c">Implement</text>
-  <text x="280" y="138" font-size="10" fill="#5a6270">3 h 10 m</text>
-  <rect x="150" y="146" width="60" height="8" fill="#b06ad0"/>
-  <rect x="214" y="146" width="60" height="8" fill="#b06ad0"/>
-  <text x="150" y="160" font-size="8" fill="#5a6270">19 tool calls · 6 subagents</text>
-  <rect x="12" y="168" width="336" height="20" fill="#f5f6f8" stroke="#d5d9e0"/>
-  <text x="16" y="182" font-size="10" fill="#14171c">Archive</text>
-  <text x="280" y="182" font-size="10" fill="#5a6270">41 m</text>
-  <rect x="12" y="192" width="336" height="20" fill="#f5f6f8" stroke="#d5d9e0"/>
-  <text x="16" y="206" font-size="10" fill="#14171c">Waits</text>
-  <text x="280" y="206" font-size="10" fill="#5a6270">8 m</text>
-</svg>
-```
-
-### View 3 — Dashboard
-
-```svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" role="img" aria-label="Reference view: dashboard" font-family="system-ui, sans-serif">
-  <rect width="360" height="220" fill="#ffffff"/>
-  <text x="12" y="22" font-size="14" fill="#14171c">Development report — demo change</text>
-  <rect x="12" y="34" width="106" height="46" fill="#f5f6f8" stroke="#d5d9e0"/>
-  <text x="20" y="52" font-size="9" fill="#5a6270">Elapsed</text>
-  <text x="20" y="70" font-size="16" fill="#14171c">5 h 36 m</text>
-  <rect x="126" y="34" width="106" height="46" fill="#f5f6f8" stroke="#d5d9e0"/>
-  <text x="134" y="52" font-size="9" fill="#5a6270">Longest step</text>
-  <text x="134" y="70" font-size="16" fill="#14171c">41 m</text>
-  <rect x="240" y="34" width="108" height="46" fill="#f5f6f8" stroke="#d5d9e0"/>
-  <text x="248" y="52" font-size="9" fill="#5a6270">Waiting</text>
-  <text x="248" y="70" font-size="16" fill="#14171c">8 m</text>
-  <rect x="12" y="90" width="106" height="46" fill="#f5f6f8" stroke="#d5d9e0"/>
-  <text x="20" y="108" font-size="9" fill="#5a6270">Subagents</text>
-  <text x="20" y="126" font-size="16" fill="#14171c">6 · 18 m</text>
-  <rect x="126" y="90" width="106" height="46" fill="#f5f6f8" stroke="#d5d9e0"/>
-  <text x="134" y="108" font-size="9" fill="#5a6270">Tokens</text>
-  <text x="134" y="126" font-size="16" fill="#14171c">218 k</text>
-  <rect x="240" y="90" width="108" height="46" fill="#f5f6f8" stroke="#d5d9e0"/>
-  <text x="248" y="108" font-size="9" fill="#5a6270">Questions</text>
-  <text x="248" y="126" font-size="16" fill="#14171c">2</text>
-  <rect x="12" y="150" width="336" height="28" fill="#f5f6f8" stroke="#d5d9e0"/>
-  <text x="20" y="168" font-size="10" fill="#14171c">Show the timeline</text>
-  <rect x="12" y="186" width="336" height="22" fill="#f5f6f8" stroke="#d5d9e0"/>
-  <text x="20" y="201" font-size="9" fill="#5a6270">Sorted by duration: archive verification, coverage merge, …</text>
-</svg>
-```
-
-### View 4 — Hybrid workflow (approved, 2026-10-17)
+### Hybrid workflow (approved, 2026-10-17)
 
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" role="img" aria-label="Reference view: hybrid workflow report" font-family="system-ui, sans-serif">
