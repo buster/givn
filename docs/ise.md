@@ -91,11 +91,30 @@ source: ["src/main/java/**", "src/test/java/**"]
 ```yaml
 # givn/commands.yaml
 verify:
-  command: "./scripts/verify-component.sh"   # reads GIVN_FEATURES, writes GIVN_RESULT_FILE
-  e2e_command: "mvn -q package && mvn -q -f e2e/pom.xml test"
+  command: >-
+    mvn -q test
+    -Dcucumber.features="$GIVN_FEATURES"
+    -Dcucumber.glue="com.example.pricing.steps"
+    -Dcucumber.filter.tags="not @e2e"
+    -Dcucumber.plugin="json:target/cucumber.json"
+    -Dsurefire.includeJUnit5Engines=cucumber;
+    status=$?;
+    givn test-result --cucumber-json target/cucumber.json || status=$?;
+    exit $status
+  e2e_command: >-
+    mvn -q -DskipTests package &&
+    mvn -q -f e2e/pom.xml test
+    -Dcucumber.features="$GIVN_FEATURES"
+    -Dcucumber.glue="com.example.pricing.e2e.steps"
+    -Dcucumber.filter.tags="@e2e"
+    -Dcucumber.plugin="json:e2e/target/cucumber.json"
+    -Dsurefire.includeJUnit5Engines=cucumber;
+    status=$?;
+    givn test-result --cucumber-json e2e/target/cucumber.json || status=$?;
+    exit $status
 ```
 
-Add `target/` to `.gitignore`, so build output never enters the content-path view. `verify.e2e_command` builds the product before the End-to-end module runs, so the suite tests a fresh JAR rather than a stale one. The component command and the `@e2e` Cucumber step definitions follow the [Runner contract](reference.md#runner-contract): read `GIVN_FEATURES`, write `GIVN_RESULT_FILE`, and keep the regular and `@e2e` tiers separate.
+Add `target/` to `.gitignore`, so build output never enters the content-path view. `verify.e2e_command` builds the product before the End-to-end module runs, so the suite tests a fresh JAR rather than a stale one. Both commands read `GIVN_FEATURES`, select their tier with the tag filter, and reconcile the Cucumber JSON report into `GIVN_RESULT_FILE` through `givn test-result --cucumber-json`. The component command and the `@e2e` step definitions follow the [Runner contract](reference.md#runner-contract); the regular and `@e2e` tiers stay separate. The full Maven setup is in the [Java/Maven quick start](java-quickstart.md).
 
 Remove one Component, rebuild it, then confirm the freeze:
 

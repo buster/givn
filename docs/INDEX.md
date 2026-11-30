@@ -21,6 +21,10 @@ Status values:
 - [Reference](reference.md): authoritative CLI, configuration authority,
   skills and invocation, addons, runner and receipt contracts, recovery, and
   generated project layout.
+- [Java/Maven quick start](java-quickstart.md): reference; Cucumber-JVM and
+  Maven setup, the JUnit Platform Suite runner, `givn/commands.yaml` for both
+  verification tiers, `givn test-result --cucumber-json`, and the
+  JaCoCo-to-Cobertura coverage scripts.
 - [Workflow Diagram](workflow.svg): three-column lifecycle view, action,
   producing artifact, and checks. The diagram is embedded in
   [workflow.md](workflow.md).

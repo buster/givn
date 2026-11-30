@@ -40,6 +40,7 @@ obligations are owned by the served instructions (`givn instructions <id>`).
 | `givn commit -m <message> <path...>` | Create one attributed revision through the selected backend. Explicit paths are required; unsafe, absolute, or escaping selections are refused. |
 | `givn completions <bash\|zsh\|fish>` | Print a shell completion script. |
 | `givn test-result --total <n> --passed <n> --failed <n> --skipped <n>` | Write the four-count runner result to `GIVN_RESULT_FILE`; a helper for simple runners. |
+| `givn test-result --cucumber-json <path>` | Read a Cucumber JSON report and write its reconciled scenario counts to `GIVN_RESULT_FILE`; background elements are ignored. |
 
 Hidden sentinels: `givn missing-testrunner` (default `verify.command`) and
 `givn missing-run-command` (default `run.command`) are executable hidden
@@ -301,9 +302,10 @@ Gherkin/Cucumber runner rather than copying a generic command line. It must:
 Use the project runner's own framework and scripts. Givn's own
 [`run-tests.sh`](../run-tests.sh) is a tested reference adapter for this
 contract, not a generic script to copy into another project. `givn test-result`
-can write the required four-count result for a simple adapter, but does not
-execute features or prove the counts. Coverage is separate: when enabled, its
-commands must produce distinct regular and E2E Cobertura reports. Meaningful E2E
+can write the required four-count result from explicit counts or a Cucumber JSON
+report, but does not execute features or prove the counts. Coverage is
+separate: when enabled, its commands must produce distinct regular and E2E
+Cobertura reports. Meaningful E2E
 tests exercise the product's public boundary: a CLI process, service protocol,
 or library public API, as appropriate. The archive E2E tier remains mechanically
 not applicable when the merged corpus has no `@e2e` scenario; bootstrap and

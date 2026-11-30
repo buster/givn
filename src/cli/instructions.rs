@@ -705,6 +705,7 @@ mod tests {
             r#"{"total": 3, "passed": 3, "failed": 0, "skipped": 0}"#,
             "passed + failed + skipped == total",
             "givn test-result",
+            "--cucumber-json",
             "verify.command",
             "verify.e2e_command",
             "undefined, pending, ambiguous",

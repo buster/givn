@@ -201,18 +201,25 @@ enum Commands {
     /// Write the four-count runner result to `GIVN_RESULT_FILE`.
     #[command(name = "test-result")]
     TestResult {
+        /// Cucumber JSON report to read scenario outcomes from.
+        #[arg(
+            long,
+            value_name = "PATH",
+            conflicts_with_all = ["total", "passed", "failed", "skipped"]
+        )]
+        cucumber_json: Option<PathBuf>,
         /// Total scenarios executed.
-        #[arg(long)]
-        total: u64,
+        #[arg(long, required_unless_present = "cucumber_json")]
+        total: Option<u64>,
         /// Passed scenarios.
-        #[arg(long)]
-        passed: u64,
+        #[arg(long, required_unless_present = "cucumber_json")]
+        passed: Option<u64>,
         /// Failed scenarios.
-        #[arg(long)]
-        failed: u64,
+        #[arg(long, required_unless_present = "cucumber_json")]
+        failed: Option<u64>,
         /// Skipped scenarios.
-        #[arg(long)]
-        skipped: u64,
+        #[arg(long, required_unless_present = "cucumber_json")]
+        skipped: Option<u64>,
     },
 
     /// Sentinel default run.command: prints setup guidance and exits non-zero.
@@ -610,11 +617,23 @@ fn dispatch(cli: Cli) -> anyhow::Result<()> {
         }
         Commands::MissingTestrunner => cli::missing_testrunner::run(),
         Commands::TestResult {
+            cucumber_json,
             total,
             passed,
             failed,
             skipped,
-        } => cli::test_result::run(total, passed, failed, skipped),
+        } => {
+            if let Some(path) = cucumber_json {
+                cli::test_result::run_cucumber_json(&path)
+            } else {
+                cli::test_result::run(
+                    total.expect("clap requires --total without --cucumber-json"),
+                    passed.expect("clap requires --passed without --cucumber-json"),
+                    failed.expect("clap requires --failed without --cucumber-json"),
+                    skipped.expect("clap requires --skipped without --cucumber-json"),
+                )
+            }
+        }
         Commands::MissingRunCommand => cli::missing_run_command::run(),
         Commands::Completions { shell } => {
             let mut cmd = Cli::command();

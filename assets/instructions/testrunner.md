@@ -33,6 +33,13 @@ are ignored. The file must describe the current invocation, not a previous run.
 to `GIVN_RESULT_FILE` and refuses counts that do not reconcile. It does not
 execute features or prove the counts.
 
+`givn test-result --cucumber-json <path>` reads a standard Cucumber JSON report
+and writes the same four counts to `GIVN_RESULT_FILE`. It ignores `background`
+elements. A scenario counts as failed when any step, `before` hook, or `after`
+hook reports `failed`, `undefined`, `pending`, or `ambiguous`; it counts as
+skipped when a step reports `skipped`; otherwise it counts as passed. The two
+input forms are mutually exclusive.
+
 ## Failure rule
 
 Exit non-zero when any scenario is failed, undefined, pending, ambiguous, or
