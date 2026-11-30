@@ -1,6 +1,6 @@
 # Ise addon
 
-**TL;DR:** The `ise` addon applies [The Ise Principle](https://iseprinciple.org) to a Givn project. The Specification stays declared while the code under `source:` is replaceable in the working tree. `givn ise clean` removes that code, and `givn ise check --since <revision> [<path>...]` confirms the Specification and End-to-end tests stayed frozen and reports changes outside the rebuild scope. Version control protects the previous state, so no external rebuild directory or record exists. `ise` is opt-in: run `givn addons enable ise`. It depends on no other addon; the architecture-principles guidance is built-in core behavior.
+**TL;DR:** The `ise` addon applies [The Ise Principle](https://iseprinciple.org) to a Givn project. The Source code of a component or the system is deleted from the working tree and rebuilt from the Specification. `givn ise clean` deletes that code, and `givn ise check --since <revision> [<path>...]` confirms the Specification and End-to-end tests did not change and reports changes outside the rebuild scope. Version control protects the previous state, so no external rebuild directory or record exists. `ise` is opt-in: run `givn addons enable ise`. It depends on no other addon; the architecture-principles guidance is built-in core behavior.
 
 In practice, a rebuild deletes the Source code that `givn/ise.yaml` marks as replaceable. The builder writes that code again from the Specification and the retained tests, without copying the previous implementation. The test commands check the result, and `givn ise check` confirms that neither the Specification nor the End-to-end tests moved.
 
@@ -56,7 +56,7 @@ source:
   - "tests/**"
 ```
 
-Remove one Component, rebuild it, then confirm the freeze:
+Remove one Component, rebuild it, then confirm the Specification is unchanged:
 
 ```sh
 givn ise clean src/parser tests/parser
@@ -86,7 +86,7 @@ with `-DskipTests package` and runs the separate `e2e/pom.xml` project with
 the [Java/Maven quick start](java-quickstart.md); the test-level contract is in
 [the reference](reference.md#testrunner-protocol).
 
-Remove one Component, rebuild it, then confirm the freeze:
+Remove one Component, rebuild it, then confirm the Specification is unchanged:
 
 ```sh
 givn ise clean src/main/java/com/example/pricing src/test/java/com/example/pricing

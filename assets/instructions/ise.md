@@ -1,10 +1,10 @@
 # Instruction: ise
 
-The `ise` addon applies [The Ise Principle](https://iseprinciple.org) to a Givn project: the `Specification` stays declared while the `Source code` behind it is replaceable. The principle is technology-agnostic: a Rust, Python, TypeScript, Go, Java, C#, Ruby, or mixed project follows the same rules. This instruction is the canonical source for every `ise` obligation and adds no language binding.
+The `ise` addon applies [The Ise Principle](https://iseprinciple.org) to a Givn project: the `Source code` of a component or the system is deleted and rebuilt from the `Specification`. The principle is technology-agnostic: a Rust, Python, TypeScript, Go, Java, C#, Ruby, or mixed project follows the same rules. This instruction is the canonical source for every `ise` obligation and adds no language binding.
 
 **Opt-in.** This instruction applies while `addons.ise` is enabled in `givn/config.yaml`. It depends on no other addon. The architecture-principles guidance and the challenge instruction are built-in core behavior, not prerequisites.
 
-**Terms.** A **Component** is the replaceable unit behind one Component interface: one named responsibility whose Source code can be replaced without changing its consumers. A **Component interface** is the narrow callable surface through which a consumer uses a Component. **Source code** is the application code and internal structure behind a System's external interfaces (private modules, internal patterns, directory layout), the side of the Ise opposition a rebuild deletes and generates again. An **external contract** is an external interface agreement such as an OpenAPI document, schema, or protocol.
+**Terms.** A **Component** is the replaceable unit behind one Component interface: one named responsibility whose Source code can be replaced without changing its consumers. A **Component interface** is the narrow callable surface through which a consumer uses a Component. **Source code** is the application code and internal structure behind a System's external interfaces (private modules, internal patterns, directory layout), the part a rebuild deletes and generates again. An **external contract** is an external interface agreement such as an OpenAPI document, schema, or protocol.
 
 ## The Ise configuration
 
@@ -87,11 +87,11 @@ Givn runs no scheduler: the rebuild cadence belongs to the team or CI calendar. 
 ## Optional manual clean-room audit
 
 A **clean-room rebuild** is one rebuild execution without access to the
-previous implementation: the Specification and black-box End-to-end tests stay
-fixed while the replaceable `source:` code is deleted and written again. A
-working-tree rebuild is not a clean-room rebuild, because the previous
-implementation stays accessible in history. When the Specification's fit for
-the checked cases must be proved, export the base revision with
+previous implementation: a rebuild deletes the replaceable `source:` code and
+writes it again, and the Specification and black-box End-to-end tests are not
+modified. A working-tree rebuild is not a clean-room rebuild, because the
+previous implementation stays accessible in history. When the Specification's
+fit for the checked cases must be proved, export the base revision with
 `git archive <base-revision> | tar -x -C <dir>` or
 `fossil tarball <base-revision> <file>`, delete the exported `source:` paths,
 and rebuild there by hand without `.git` or `.fslckout`; this optional manual

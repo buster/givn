@@ -111,7 +111,7 @@ You don't need to write tests for every legacy feature up front. Run an initial 
 
 ### Opt-in addon
 
-The `ise` addon is opt-in and adds a declared Specification plus `givn ise clean` and `givn ise check`; see the [Ise addon guide](docs/ise.md). A new change records the effective add-ons in `givn/changes/<id>/config-lock.yaml`; review and archive fail on drift, and the [reference](docs/reference.md) covers operator overrides.
+The `ise` addon is opt-in: it declares a Specification in `givn/ise.yaml` and adds the `givn ise clean` and `givn ise check` commands; see the [Ise addon guide](docs/ise.md). A new change records the effective add-ons in `givn/changes/<id>/config-lock.yaml`; review and archive fail on drift, and the [reference](docs/reference.md) covers operator overrides.
 
 ## Documentation
 
