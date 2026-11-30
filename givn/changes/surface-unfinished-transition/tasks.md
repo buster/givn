@@ -82,7 +82,7 @@ design constraints below are the implementer's copy of `design.md`.
 
 ## Batch: instructions-e2e
 
-- [ ] Scenario Outline: `Instructions surface an unfinished 1.0 transition`
+- [x] Scenario Outline: `Instructions surface an unfinished 1.0 transition`
   - Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   - Design constraints: add the E2E bindings in
     `e2e/tests/steps/run_upgrade_steps.rs`, driving the compiled binary handed
@@ -91,4 +91,4 @@ design constraints below are the implementer's copy of `design.md`.
     examples cover `0` and `2` active changes so both report branches run. Use
     the existing terminal-transcript helper; evidence path
     `givn/changes/surface-unfinished-transition/evidence/visual/instructions-surface-an-unfinished-1-0-transition/transcript.txt`.
-  - COMMIT: pending
+  - COMMIT: ef98d54 -- Batch: instructions-e2e

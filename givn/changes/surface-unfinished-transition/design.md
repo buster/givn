@@ -56,7 +56,7 @@ Instructions, one advisory line, text path only:
 | `apply-a-managed-upgrade` | `tests/steps/run_upgrade_steps.rs` | component |
 | `apply-a-managed-upgrade` | `e2e/tests/steps/run_upgrade_steps.rs` | E2E |
 
-The bindings go directly into the permanent files; no delta step copy exists, so no merge target is needed. The capability is CLI-only: every step starts the real `givn` binary in a temporary project root and asserts exit status, stdout, or stderr. No browser, server, database, queue, or third-party service is involved. The local run command is `./run-tests.sh`; it starts no external dependency, so there are no digital twins.
+The bindings go directly into the permanent files; no delta step copy exists, so no merge target is needed. The `givn upgrade` and `givn instructions` invocations reuse the existing generic `the consumer runs ...` and `the user invokes ...` steps in `tests/steps/mod.rs` / `e2e/tests/steps/mod.rs`; the scenario-specific Given and Then bindings live in the capability files. The capability is CLI-only: every step starts the real `givn` binary in a temporary project root and asserts exit status, stdout, or stderr. No browser, server, database, queue, or third-party service is involved. The local run command is `./run-tests.sh`; it starts no external dependency, so there are no digital twins.
 
 No interface obstacle is introduced. The real interface stays the `givn` subprocess.
 
