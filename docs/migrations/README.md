@@ -202,6 +202,12 @@ grant; merged Maki files (`.maki/plugin.toml`, `.maki/init.lua`) stay user-owned
 and are not part of the managed allowlist. It does not create a migration
 change: the shipped catalog has no pre-1.0 route.
 
+If built-in-core addon keys (`architecture_principles`, `dev_principles`,
+`challenge`) remain, the upgrade still succeeds and its report names each key
+as removable, together with the two-level runner contract that Givn cannot
+verify. `givn instructions` repeats the keys as a text-only advisory until they
+are removed.
+
 A project that still has retired keys, executable settings in `config.yaml`, or
 malformed YAML is refused before any file is written. Fix the named setting and
 run it again.

@@ -546,7 +546,11 @@ plan. Existing active plans are detected through their visible `migration.yaml`
 metadata; archived plans are historical and do not block a later managed
 upgrade. On failure it reports the checkpoint, completed writes, revisions
 actually published, best-effort restoration, and pending work; it performs no
-reset or history rewrite.
+reset or history rewrite. When the refreshed configuration still declares a
+built-in-core addon key, the report names each key as removable and names the
+two-level runner contract that Givn cannot verify; the no-change instructions
+report repeats the keys as an advisory until they are removed. Detection uses
+the declared keys, never the version marker.
 
 The embedded `migrations/catalog.yaml` is the release policy. Each bundle names
 its source and target versions, deterministic order, and Proposal/Design asset

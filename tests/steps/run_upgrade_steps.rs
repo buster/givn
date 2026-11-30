@@ -1924,3 +1924,186 @@ fn then_report_completed_writes_and_checkpoint(world: &mut GivnWorld) {
         "the completed writes omit the refreshed config:\n{observed}"
     );
 }
+
+// --- unfinished 1.0 transition reporting -------------------------------------
+
+/// Every built-in-core addon key the loader accepts and ignores.
+const BUILT_IN_KEYS: [&str; 3] = ["architecture_principles", "dev_principles", "challenge"];
+
+/// Add stale built-in-core keys under the fixture's real `addons:` block.
+fn add_builtin_keys(env: &common::TestEnv) {
+    let path = env.path("givn/config.yaml");
+    let content = std::fs::read_to_string(&path).expect("read givn/config.yaml");
+    let mut lines: Vec<String> = content.lines().map(str::to_string).collect();
+    let index = lines
+        .iter()
+        .position(|line| line.trim() == "addons:")
+        .expect("fixture config must declare an addons block");
+    for (offset, key) in BUILT_IN_KEYS.iter().enumerate() {
+        lines.insert(index + 1 + offset, format!("  {key}: true"));
+    }
+    std::fs::write(&path, format!("{}\n", lines.join("\n"))).expect("write givn/config.yaml");
+}
+
+/// A committed project with stale managed integration, so `givn upgrade`
+/// publishes the refreshed revision instead of reporting already-current.
+fn transition_fixture() -> common::TestEnv {
+    let env = clean_git_project_with_stale_integration();
+    add_builtin_keys(&env);
+    commit_fixture(&env, "fixture: built-in-core keys");
+    env
+}
+
+#[given("a clean project whose configuration declares built-in-core addon keys")]
+fn given_project_with_builtin_keys(world: &mut GivnWorld) {
+    world.env = Some(transition_fixture());
+}
+
+#[given("a project whose configuration declares built-in-core addon keys")]
+fn given_instructions_project_with_builtin_keys(world: &mut GivnWorld) {
+    let env = common::make_init_root();
+    add_builtin_keys(&env);
+    commit_fixture(&env, "fixture: built-in-core keys");
+    world.env = Some(env);
+}
+
+#[given("a clean project whose configuration declares no built-in-core addon keys")]
+fn given_project_without_builtin_keys(world: &mut GivnWorld) {
+    let env = clean_git_project_with_stale_integration();
+    commit_fixture(&env, "fixture: no built-in-core keys");
+    world.env = Some(env);
+}
+
+#[given("a project whose configuration declares no built-in-core addon keys")]
+fn given_instructions_project_without_builtin_keys(world: &mut GivnWorld) {
+    let env = common::make_init_root();
+    commit_fixture(&env, "fixture: no built-in-core keys");
+    world.env = Some(env);
+}
+
+#[given(regex = r#"^the configuration version marker is "([^"]+)"$"#)]
+fn given_configuration_version_marker(world: &mut GivnWorld, marker: String) {
+    let env = world.env.as_ref().expect("upgrade fixture");
+    mark_config_version(env, &marker);
+    commit_fixture(env, "fixture: version marker");
+}
+
+#[given("the managed files are already current")]
+fn given_managed_files_already_current(world: &mut GivnWorld) {
+    let output = {
+        let env = world.env.as_ref().expect("upgrade fixture");
+        common::run_givn(env, &["upgrade"])
+    };
+    assert!(
+        output.status.success(),
+        "the preparation upgrade failed: stdout={} stderr={}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[when("the user invokes `givn instructions` as machine-readable output")]
+fn when_user_invokes_instructions_json(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("instructions fixture");
+    world.last_output = Some(common::run_givn(env, &["instructions", "--json"]));
+}
+
+#[then("the report names each built-in-core key as built-in core and removable")]
+fn then_report_names_builtin_keys(world: &mut GivnWorld) {
+    let stdout = crate::steps::stdout(world);
+    assert!(
+        stdout.contains("Manual 1.0 transition remains:"),
+        "the report carries no manual transition section:\n{stdout}"
+    );
+    for key in BUILT_IN_KEYS {
+        let line = format!("addons.{key}: built-in core; remove the key from givn/config.yaml.");
+        assert!(
+            stdout.contains(&line),
+            "the report omits the built-in-core key {key}:\n{stdout}"
+        );
+    }
+}
+
+#[then("the report names the two-level runner contract and `givn instructions testrunner`")]
+fn then_report_names_runner_contract(world: &mut GivnWorld) {
+    let stdout = crate::steps::stdout(world);
+    for needle in [
+        "Runner contract:",
+        "verify.command",
+        "verify.e2e_command",
+        "GIVN_RESULT_SCOPE",
+        "`givn instructions testrunner`",
+        "docs/migrations/README.md",
+    ] {
+        assert!(
+            stdout.contains(needle),
+            "the report omits {needle:?}:\n{stdout}"
+        );
+    }
+}
+
+#[then("the report carries no manual 1.0 transition section")]
+fn then_report_has_no_transition_section(world: &mut GivnWorld) {
+    let stdout = crate::steps::stdout(world);
+    assert!(
+        !stdout.contains("Manual 1.0 transition remains:"),
+        "the report carries a transition section:\n{stdout}"
+    );
+}
+
+#[then("the command reports that the managed files are already up to date")]
+fn then_command_reports_already_current(world: &mut GivnWorld) {
+    let stdout = crate::steps::stdout(world);
+    assert!(
+        stdout.contains("already up to date"),
+        "the command does not report already-current files:\n{stdout}"
+    );
+}
+
+#[then("the report still names each built-in-core key as built-in core and removable")]
+fn then_report_still_names_builtin_keys(world: &mut GivnWorld) {
+    then_report_names_builtin_keys(world);
+}
+
+#[then("the instructions name the built-in-core keys and the removal action")]
+fn then_instructions_name_keys(world: &mut GivnWorld) {
+    let stdout = crate::steps::stdout(world);
+    assert!(
+        stdout.contains("1.0 transition:"),
+        "the instructions carry no transition advisory:\n{stdout}"
+    );
+    for key in BUILT_IN_KEYS {
+        assert!(
+            stdout.contains(&format!("addons.{key}")),
+            "the advisory omits {key}:\n{stdout}"
+        );
+    }
+    assert!(
+        stdout.contains("Remove them"),
+        "the advisory names no removal action:\n{stdout}"
+    );
+}
+
+#[then("the instructions carry no manual 1.0 transition advisory")]
+fn then_instructions_have_no_advice(world: &mut GivnWorld) {
+    let stdout = crate::steps::stdout(world);
+    assert!(
+        !stdout.contains("1.0 transition:"),
+        "the instructions carry a transition advisory:\n{stdout}"
+    );
+}
+
+#[then("the machine-readable report carries no manual 1.0 transition advisory")]
+fn then_json_has_no_advice(world: &mut GivnWorld) {
+    let stdout = crate::steps::stdout(world);
+    let value: serde_json::Value =
+        serde_json::from_str(&stdout).expect("the instructions JSON report must be valid");
+    assert!(
+        value.get("overview").is_some(),
+        "the JSON report lost its overview:\n{stdout}"
+    );
+    assert!(
+        !stdout.contains("1.0 transition"),
+        "the JSON report carries a transition advisory:\n{stdout}"
+    );
+}

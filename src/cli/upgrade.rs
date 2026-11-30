@@ -72,6 +72,32 @@ pub fn run() -> Result<()> {
             println!("Managed Givn files are already up to date for {target_version} (no changes).")
         }
     }
+    report_manual_transition(&project_root)?;
+    Ok(())
+}
+
+/// Name the manual 1.0 transition work that survives a successful managed
+/// refresh. Keys are read from the refreshed `givn/config.yaml`, so a config
+/// the maintainer already cleaned produces no section. The upgrade still
+/// succeeds; this is a report, not a gate.
+fn report_manual_transition(project_root: &std::path::Path) -> Result<()> {
+    let config_path = project_root.join("givn/config.yaml");
+    let yaml = std::fs::read_to_string(&config_path)
+        .with_context(|| format!("read {}", config_path.display()))?;
+    let keys = crate::config::manifest::declared_builtin_keys(&yaml)?;
+    if keys.is_empty() {
+        return Ok(());
+    }
+    println!();
+    println!("Manual 1.0 transition remains:");
+    for key in keys {
+        println!("  - addons.{key}: built-in core; remove the key from givn/config.yaml.");
+    }
+    println!(
+        "  - Runner contract: verify.command runs only non-E2E scenarios, \
+         verify.e2e_command runs only @e2e, and no runner branches on GIVN_RESULT_SCOPE; \
+         see `givn instructions testrunner` and docs/migrations/README.md."
+    );
     Ok(())
 }
 

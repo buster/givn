@@ -212,7 +212,14 @@ fn run_generic(change: Option<&str>, json: bool) -> Result<()> {
         }
         let state = ChangeState::from_manifest(&change_dir, &manifest);
         let readme_hint = readme_nudge(&project_root, &manifest);
-        return report_change(&state, manifest.addons.domain_modeling, json, readme_hint);
+        let transition_hint = transition_nudge(&project_root);
+        return report_change(
+            &state,
+            manifest.addons.domain_modeling,
+            json,
+            readme_hint,
+            transition_hint,
+        );
     }
 
     // No change named: derive from current project state.
@@ -220,6 +227,7 @@ fn run_generic(change: Option<&str>, json: bool) -> Result<()> {
     let archived = list_archived(&project_root);
     let unproven = crate::state::list_unproven_archives(&project_root);
     let readme_hint = readme_nudge(&project_root, &manifest);
+    let transition_hint = transition_nudge(&project_root);
 
     match changes.len() {
         0 => report_no_active_changes(
@@ -228,14 +236,16 @@ fn run_generic(change: Option<&str>, json: bool) -> Result<()> {
             capability_state(&project_root),
             json,
             readme_hint,
+            transition_hint,
         ),
         1 => report_change(
             &changes[0],
             manifest.addons.domain_modeling,
             json,
             readme_hint,
+            transition_hint,
         ),
-        _ => report_multiple_changes(&changes, json),
+        _ => report_multiple_changes(&changes, json, transition_hint),
     }
 }
 
@@ -255,6 +265,27 @@ fn readme_nudge(
     Some(format!(
         "README: {} finding(s) — run `givn readme check` to see them.",
         findings.len()
+    ))
+}
+
+/// The unfinished 1.0 transition advisory, when `givn/config.yaml` still
+/// declares a built-in-core addon key. Text-only: the JSON report shape is
+/// unchanged. A read or parse failure yields no advisory; the manifest load
+/// already reported a configuration error before this point.
+fn transition_nudge(project_root: &std::path::Path) -> Option<String> {
+    let yaml = std::fs::read_to_string(project_root.join("givn/config.yaml")).ok()?;
+    let keys = crate::config::manifest::declared_builtin_keys(&yaml).ok()?;
+    if keys.is_empty() {
+        return None;
+    }
+    let names = keys
+        .iter()
+        .map(|key| format!("addons.{key}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    Some(format!(
+        "1.0 transition: built-in-core keys remain in givn/config.yaml: {names}. Remove them \
+         and verify the two-level runner contract with `givn instructions testrunner`."
     ))
 }
 
@@ -349,6 +380,7 @@ fn report_no_active_changes(
     capabilities: (usize, usize),
     json: bool,
     readme_hint: Option<String>,
+    transition_hint: Option<String>,
 ) -> Result<()> {
     let next_command = if let Some(id) = unproven.first() {
         format!("givn archive --change {id}")
@@ -404,6 +436,10 @@ fn report_no_active_changes(
             println!("{hint}");
             println!();
         }
+        if let Some(hint) = transition_hint {
+            println!("{hint}");
+            println!();
+        }
         if unproven.is_empty() {
             println!(
                 "Next: for new or unclassified work, load the `givn-start` skill (OMP: `/skill:givn-start`) to investigate and choose the next action."
@@ -420,7 +456,11 @@ fn report_no_active_changes(
     }
 }
 
-fn report_multiple_changes(changes: &[ChangeState], json: bool) -> Result<()> {
+fn report_multiple_changes(
+    changes: &[ChangeState],
+    json: bool,
+    transition_hint: Option<String>,
+) -> Result<()> {
     let summary = format!("{} active changes — pick one to continue.", changes.len());
 
     if json {
@@ -452,6 +492,10 @@ fn report_multiple_changes(changes: &[ChangeState], json: bool) -> Result<()> {
             println!("  {}  [{}]  next: {}", c.id, c.stage_label(), next);
         }
         println!();
+        if let Some(hint) = transition_hint {
+            println!("{hint}");
+            println!();
+        }
         println!("Next: run `givn instructions --change <id>` for the one you want to continue.");
     }
     Ok(())
@@ -512,6 +556,7 @@ fn report_change(
     domain_modeling: bool,
     json: bool,
     readme_hint: Option<String>,
+    transition_hint: Option<String>,
 ) -> Result<()> {
     let (summary, next_command, next_skill) = describe_next_step(state);
     let skill_to_load = if state.next_required().is_some() {
@@ -541,6 +586,10 @@ fn report_change(
         println!("Status: {summary}");
         println!();
         if let Some(hint) = readme_hint {
+            println!("{hint}");
+            println!();
+        }
+        if let Some(hint) = transition_hint {
             println!("{hint}");
             println!();
         }

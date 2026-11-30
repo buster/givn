@@ -67,6 +67,8 @@ The maintainer upgrades Givn.
 - Ise-configuration findings are advisory at upgrade time. A declared path that does not exist yet is reported by `givn lint` and never refuses the upgrade; the change check remains the blocking gate for a change.
 - The Ise configuration is not a migration plan: it adds no change, no plan revision, and no migration bundle. A repeated upgrade on an unchanged project produces no diff and no revision.
 - Recognizable generated legacy commands may be removed, but no new command surface is generated. Custom commands stay byte-for-byte and are reported for manual transition.
+- A successful managed refresh reports the manual 1.0 transition work that remains: every built-in-core addon key still declared under `addons:` is named as built-in core and removable, and the two-level runner contract (`verify.command` excludes `@e2e`, `verify.e2e_command` runs only `@e2e`, no `GIVN_RESULT_SCOPE` branch) is named as unverifiable manual work. The upgrade still succeeds and publishes its revision.
+- The no-change instructions report names the same remaining built-in-core keys as an advisory until they are removed; it changes no state and no exit code. Detection uses the declared keys, never the `givn_config_version` marker.
 - Improved built-in rules are served at the next request without another rule-content synchronization revision.
 - A future supported migration plan records the actual managed upgrade revision. A migration-free supported upgrade publishes exactly one allowlist-only revision and no plan revision.
 - Local-only upgrades can remove generated guidance from tracking while keeping refreshed local skills, without modifying committed human-authored AGENTS.md.
@@ -82,6 +84,7 @@ The maintainer upgrades Givn.
 - Dirty project: the upgrade refuses before writes and an existing Ise configuration stays byte-for-byte.
 - Publication failure after the Ise configuration was written: the report names the written path, the completed writes, the checkpoint, and any revision actually published; the operator restores or repairs forward.
 - A clean Git project at the supported baseline receives one managed revision containing only allowlisted integration changes; a Fossil project receives the corresponding check-in shape.
+- A project that kept `challenge: true`: the upgrade publishes its managed revision and names `addons.challenge` as built-in core and removable, together with the runner contract; a repeated upgrade repeats the names until the key is removed.
 - A 0.7 project receives 1.0-baseline and manual key/skills transition guidance, not an aggregate embedded 0.x plan.
 - A future supported route adds a reviewable migration plan naming the actual upgrade revision; an existing proposal and design are never overwritten.
 - A custom legacy command and an extension saying "Keep proposals under 500 words" remain byte-for-byte unchanged.
@@ -100,7 +103,8 @@ Supported upgrade work is explicit in version history, future migration plans
 are reviewable and revision-bound, and thin skills reach current effective
 rules while user-owned content remains unchanged; the project receives the
 Ise configuration of the Specification when `ise` is effective and it was absent,
-with an existing Ise configuration unchanged; pre-1.0 transitions are explicitly manual.
+with an existing Ise configuration unchanged; pre-1.0 transitions are explicitly manual,
+and remaining manual transition work is named at the next upgrade or instruction request.
 
 ## Personas
 
@@ -116,6 +120,7 @@ with an existing Ise configuration unchanged; pre-1.0 transitions are explicitly
 | Capability | Consumer action | E2E scenario |
 |---|---|---|
 | apply-a-managed-upgrade | run a managed upgrade (an absent, an edited, and an `ise`-disabled Ise configuration are precondition variants) | A clean project without migration requirements receives one managed upgrade commit |
+| apply-a-managed-upgrade | request project-state instructions with an unfinished 1.0 transition | Instructions surface an unfinished 1.0 transition |
 | apply-a-managed-upgrade | invoke a retired engine command | A consumer invoking a retired engine command is told it does not exist |
 | apply-a-managed-upgrade | invoke the retired history rewrite command | A consumer invoking the retired history rewrite command is told it does not exist |
 | apply-a-managed-upgrade | archive a maintenance migration | A completed maintenance migration can be archived without a product specification |

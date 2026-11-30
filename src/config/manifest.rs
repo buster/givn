@@ -350,6 +350,32 @@ impl Addons {
     }
 }
 
+/// The built-in-core addon keys declared in a raw `givn/config.yaml` text.
+///
+/// The key is reported whatever boolean value it carries: the behavior is
+/// built-in core, so the setting is stale either way. Keys are returned in
+/// `Addons::BUILT_IN` order. An absent or non-mapping `addons:` block declares
+/// no keys.
+pub fn declared_builtin_keys(yaml: &str) -> anyhow::Result<Vec<String>> {
+    let document: serde_yaml_ng::Value = serde_yaml_ng::from_str(yaml)
+        .map_err(|error| anyhow::anyhow!("parse givn/config.yaml: {error}"))?;
+    let Some(root) = document.as_mapping() else {
+        return Ok(Vec::new());
+    };
+    let Some(addons) = root.get("addons").and_then(|value| value.as_mapping()) else {
+        return Ok(Vec::new());
+    };
+    Ok(Addons::BUILT_IN
+        .iter()
+        .filter(|key| {
+            addons
+                .keys()
+                .any(|declared| declared.as_str() == Some(**key))
+        })
+        .map(|key| (*key).to_string())
+        .collect())
+}
+
 impl Default for Addons {
     fn default() -> Self {
         Self {
@@ -427,6 +453,38 @@ impl Manifest {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn declared_builtin_keys_reports_presence_in_registry_order() {
+        let yaml = "addons:\n  challenge: false\n  arc42: true\n  architecture_principles: true\n";
+        assert_eq!(
+            declared_builtin_keys(yaml).expect("valid configuration"),
+            vec![
+                "architecture_principles".to_string(),
+                "challenge".to_string()
+            ]
+        );
+    }
+
+    #[test]
+    fn declared_builtin_keys_ignores_absent_and_null_addons() {
+        assert!(
+            declared_builtin_keys("record:\n  mode: off\n")
+                .unwrap()
+                .is_empty()
+        );
+        assert!(declared_builtin_keys("addons:\n").unwrap().is_empty());
+        assert!(
+            declared_builtin_keys("addons: [arc42, readme]\n")
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn declared_builtin_keys_rejects_malformed_yaml() {
+        assert!(declared_builtin_keys("addons: [unclosed\n").is_err());
+    }
 
     /// The run scaffold is a single source of truth: `assets/run.yaml.tmpl`
     /// is `include_str!`ed by the upgrade backfill, while
