@@ -44,7 +44,7 @@ design constraints below are the implementer's copy of `design.md`.
     `tests/steps/run_upgrade_steps.rs`; build a temporary Git project with a
     committed checkpoint and built-in keys. Update `docs/reference.md`'s
     `givn upgrade` row and `docs/migrations/README.md` step 5.
-  - COMMIT: 703232e -- Batch: transition-reporting
+  - [x] COMMIT: 703232e -- Batch: transition-reporting
 
 - [x] Scenario Outline: `An upgrade without built-in-core keys adds no transition report`
   - Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
@@ -52,7 +52,7 @@ design constraints below are the implementer's copy of `design.md`.
     whole `Manual 1.0 transition remains:` section is absent; the version
     marker is never consulted. Examples `0.9.20` and `0.7.0` must produce the
     same absence. Bind the steps in `tests/steps/run_upgrade_steps.rs`.
-  - COMMIT: 703232e -- Batch: transition-reporting
+  - [x] COMMIT: 703232e -- Batch: transition-reporting
 
 - [x] Scenario: `A repeated upgrade still reports the remaining transition work`
   - Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
@@ -61,7 +61,7 @@ design constraints below are the implementer's copy of `design.md`.
     `givn upgrade` once, then again without editing the tree; the second run
     reports already-current and repeats the built-in-key lines. Bind the steps
     in `tests/steps/run_upgrade_steps.rs`.
-  - COMMIT: 703232e -- Batch: transition-reporting
+  - [x] COMMIT: 703232e -- Batch: transition-reporting
 
 - [x] Scenario: `Instructions stay silent when no built-in-core key remains`
   - Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
@@ -71,14 +71,14 @@ design constraints below are the implementer's copy of `design.md`.
     `givn/config.yaml`, and leave the README advisory on its current two
     paths. No keys means no line. Bind the steps in
     `tests/steps/run_upgrade_steps.rs`.
-  - COMMIT: 703232e -- Batch: transition-reporting
+  - [x] COMMIT: 703232e -- Batch: transition-reporting
 
 - [x] Scenario: `The machine-readable instructions path carries no transition advisory`
   - Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   - Design constraints: the JSON report shape is unchanged; the advisory is
     printed only on the text path. Bind the steps in
     `tests/steps/run_upgrade_steps.rs`.
-  - COMMIT: 703232e -- Batch: transition-reporting
+  - [x] COMMIT: 703232e -- Batch: transition-reporting
 
 ## Batch: instructions-e2e
 
@@ -91,4 +91,4 @@ design constraints below are the implementer's copy of `design.md`.
     examples cover `0` and `2` active changes so both report branches run. Use
     the existing terminal-transcript helper; evidence path
     `givn/changes/surface-unfinished-transition/evidence/visual/instructions-surface-an-unfinished-1-0-transition/transcript.txt`.
-  - COMMIT: ef98d54 -- Batch: instructions-e2e
+  - [x] COMMIT: ef98d54 -- Batch: instructions-e2e
