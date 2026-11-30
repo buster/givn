@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from givn_harness.driver import DriverSpec, _command_for
 from givn_harness.runner import (
@@ -54,6 +56,9 @@ class OpenCodeWiringTests(unittest.TestCase):
         givn_binary.parent.mkdir()
         givn_binary.write_text("#!/bin/sh\n")
         givn_binary.chmod(0o755)
+        home = self.root / "home"
+        runtime = home / ".opencode"
+        runtime.mkdir(parents=True)
         config = RunConfig(
             benchmark=None,  # type: ignore[arg-type]
             output=self.root,
@@ -66,10 +71,11 @@ class OpenCodeWiringTests(unittest.TestCase):
             network="host",
             allow_unverified_network=True,
         )
-        policy = _sandbox_policy(config, self.workspace, env_override=env)
+        with mock.patch.dict(os.environ, {"HOME": str(home)}):
+            policy = _sandbox_policy(config, self.workspace, env_override=env)
         mounted = {str(path) for path in policy.extra_ro_binds}
         self.assertIn(str(givn_binary.resolve()), mounted)
-        self.assertTrue(any(path.name == ".opencode" for path in policy.extra_ro_binds))
+        self.assertIn(str(runtime.resolve()), mounted)
         self.assertFalse(any("config/opencode" in item for item in mounted))
         self.assertFalse(any("opencode.db" in item for item in mounted))
         self.assertIn(str(givn_binary.parent.resolve()), policy.env["PATH"])
@@ -102,16 +108,23 @@ class OpenCodeWiringTests(unittest.TestCase):
         self.assertIn("/bin/sh", command)
 
     def test_opencode_command_uses_absolute_executable(self) -> None:
-        command = _command_for(
-            DriverSpec(kind="opencode", model="deepseek/deepseek-flash#max"),
-            workspace=self.workspace,
-            prompt_path=self.workspace / ".harness" / "prompt.md",
-            stage_id="initial",
-            condition="test",
-        )
+        fake_bin = self.root / ".opencode" / "bin"
+        fake_bin.mkdir(parents=True)
+        executable = fake_bin / "opencode"
+        executable.write_text("#!/bin/sh\n")
+        executable.chmod(0o755)
+        with mock.patch.dict(os.environ, {"PATH": str(fake_bin)}):
+            command = _command_for(
+                DriverSpec(kind="opencode", model="deepseek/deepseek-flash#max"),
+                workspace=self.workspace,
+                prompt_path=self.workspace / ".harness" / "prompt.md",
+                stage_id="initial",
+                condition="test",
+            )
         self.assertIn("--standalone", command)
         self.assertTrue(command[0].endswith("opencode"))
         self.assertTrue(command[0].startswith("/"))
+        self.assertEqual(command[0], str(executable))
 
     def _config(self, **overrides) -> RunConfig:
         givn_binary = self.root / "bin" / "givn"
