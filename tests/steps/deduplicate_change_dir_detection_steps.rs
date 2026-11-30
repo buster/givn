@@ -208,7 +208,7 @@ fn change_with_specs_no_e2e(world: &mut GivnWorld, id: String, specs_rel: String
 fn configure_fixture_policy(env: &crate::common::TestEnv) {
     common::replace_config_addons(
         env,
-        "addons:\n  arc42: true\n  readme: true\n  coverage: true\n  domain_modeling: true\n  dev_principles: true\n  outline: false\n",
+        "addons:\n  arc42: true\n  readme: true\n  coverage: true\n  domain_modeling: true\n  outline: false\n",
     );
     common::write_fixture_coverage_measure(
         env,

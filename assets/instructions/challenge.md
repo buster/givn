@@ -98,7 +98,6 @@
 ## Principles
 - Canonical: `givn instructions dev-principles` and `givn instructions architecture-principles`.
 
-{{#if addons.dev_principles}}
 ### Dev
 - Correctness first; optimize for next maintainer.
 - Test-first at batch level; refactor after.
@@ -114,9 +113,7 @@
 - Fix at source; remove obsolete code.
 - Treat unexpected changes as someone else's work.
 - Leave touched code better than found.
-{{/if}}
 
-{{#if addons.architecture_principles}}
 ### Architecture
 - Answer decisions at last responsible moment.
 - Foundational now; carried on trigger; out of scope later.
@@ -132,7 +129,6 @@
 - Durable Component interfaces belong in arc42 building-block view.
 - Record qualifying durable Component interfaces as ADRs.
 - Carrying is not deferring mandatory checks.
-{{/if}}
 
 ## Examples
 

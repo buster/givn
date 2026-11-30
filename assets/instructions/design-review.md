@@ -88,7 +88,6 @@ Required branches — cover every one (or explicitly record "no issue found"):
   resolves in the design's `## Decisions` ledger or is explicitly carried
   with a named owner, and that a seed-sourced question keeps its seed
   reference (`D2 (seed Q5)`). An unresolved, unrecorded item is a finding.
-{{#if addons.architecture_principles}}
 - **Component interfaces and Components** — apply `givn instructions
   architecture-principles` and check the design's `Component interfaces and
   Components` table. Every consumer use case touched by this change has a
@@ -114,7 +113,6 @@ Required branches — cover every one (or explicitly record "no issue found"):
   A speculative abstraction built for a carried or out-of-scope question is a
   finding. Component interfaces are current requirements and are never carried;
   a Component interface treated as an open question is a finding.
-{{/if}}
 {{#if addons.ise}}
 - **Ise rebuild decision** — with `ise` effective, verify that a rebuilding
   change records exactly one `Ise rebuild decision` as a `Decides D<n>` entry
@@ -211,12 +209,8 @@ After all questions are answered, the author applies the decisions:
 - Sign off by writing `DESIGN-REVIEW: PASS` at the end of `design-review.md`
   only when every plan-review question is resolved, the review context is
   recorded, and all plan updates are applied.
-{{#if addons.architecture_principles}}
-  With this addon enabled, also require every carried decision to record its
-  default, trigger, switch cost, and owner, and every declared Component
-  interface to pass the Component checks. Write `DESIGN-REVIEW: FAIL` if any
-  plan-review question remains unresolved, any carried decision is unrecorded,
-  or any Component interface fails the Component checks.
-{{else}}
-  Write `DESIGN-REVIEW: FAIL` if any plan-review question remains unresolved.
-{{/if}}
+  Also require every carried decision to record its default, trigger, switch
+  cost, and owner, and every declared Component interface to pass the
+  Component checks. Write `DESIGN-REVIEW: FAIL` if any plan-review question
+  remains unresolved, any carried decision is unrecorded, or any Component
+  interface fails the Component checks.

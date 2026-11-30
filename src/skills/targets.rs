@@ -264,12 +264,6 @@ pub fn sync(project_root: &Path) -> Result<()> {
     if domain_skill {
         skill_names.push("givn-domain-modeling");
     }
-    if manifest_addon_enabled(&manifest, "dev_principles") {
-        skill_names.push("givn-dev-principles");
-    }
-    if manifest_addon_enabled(&manifest, "challenge") {
-        skill_names.push("givn-challenge");
-    }
 
     // Render and write each skill to the configured targets.
     let ctx = SkillContext {
@@ -386,17 +380,7 @@ fn reconcile_addon_artifacts(
     manifest: &crate::config::manifest::Manifest,
     targets: &[AgentTarget],
 ) -> Result<()> {
-    let disabled = [
-        ("givn-domain-modeling", !manifest.addons.domain_modeling),
-        (
-            "givn-dev-principles",
-            !manifest_addon_enabled(manifest, "dev_principles"),
-        ),
-        (
-            "givn-challenge",
-            !manifest_addon_enabled(manifest, "challenge"),
-        ),
-    ];
+    let disabled = [("givn-domain-modeling", !manifest.addons.domain_modeling)];
     for (skill, remove) in disabled {
         if !remove {
             continue;
@@ -583,12 +567,6 @@ pub fn managed_generated_paths(project_root: &Path) -> Result<Vec<std::path::Pat
     let mut skill_names = default_skill_names();
     if domain_modeling_present(&manifest) {
         skill_names.push("givn-domain-modeling");
-    }
-    if manifest_addon_enabled(&manifest, "dev_principles") {
-        skill_names.push("givn-dev-principles");
-    }
-    if manifest_addon_enabled(&manifest, "challenge") {
-        skill_names.push("givn-challenge");
     }
 
     for target in &targets {

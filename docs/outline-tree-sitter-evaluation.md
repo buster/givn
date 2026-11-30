@@ -4,8 +4,8 @@
 
 This evaluation asks whether Tree-sitter preserves the outline facts Givn needs
 for Rust and Python. It does not switch the default outline engine, replace the
-`syn` or Python `ast` adapters, or add a new language. Tree-sitter is a
-test-only dev dependency in this release.
+`syn` or Python `ast` adapters, or add a new language. The evaluation ran in a
+test-only harness; that harness and its dev dependencies have been removed.
 
 The comparison uses a small representative fixture containing a Rust struct,
 inherent methods, a trait implementation, fields, and calls, plus a Python class
@@ -14,8 +14,9 @@ required category is present and that the current adapter remains the default.
 
 ## Method
 
-`src/outline/tree_sitter_eval/` parses the same production sources with
-`tree-sitter`, `tree-sitter-rust`, and `tree-sitter-python`. It extracts:
+The removed `src/outline/tree_sitter_eval/` harness parsed the same production
+sources with `tree-sitter`, `tree-sitter-rust`, and `tree-sitter-python`. It
+extracted:
 
 - source units and their kinds;
 - methods and their owning units;

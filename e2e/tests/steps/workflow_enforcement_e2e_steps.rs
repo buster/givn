@@ -1,15 +1,6 @@
 use super::GivnWorld;
 use crate::harness as common;
-use cucumber::{then, when};
-
-#[when("the consumer runs the migration coverage check")]
-fn consumer_runs_migration_coverage_check(world: &mut GivnWorld) {
-    let env = world.env.as_ref().expect("migration fixture project");
-    world.last_output = Some(common::run_givn(
-        env,
-        &["check", "migration", "--change", "migration-test"],
-    ));
-}
+use cucumber::then;
 
 fn write_transcript(world: &GivnWorld, title: &str, argv: &str) {
     let output = world

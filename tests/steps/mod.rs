@@ -1336,12 +1336,8 @@ fn manifest_equals_default(world: &mut GivnWorld) {
         "addons.domain_modeling differs"
     );
     assert_eq!(
-        m.addons.dev_principles, default.addons.dev_principles,
-        "addons.dev_principles differs"
-    );
-    assert_eq!(
-        m.addons.challenge, default.addons.challenge,
-        "addons.challenge differs"
+        m.addons.outline, default.addons.outline,
+        "addons.outline differs"
     );
     assert_eq!(
         m.addons.communication_policy, default.addons.communication_policy,
@@ -1436,11 +1432,6 @@ fn manifest_skill_addons_enabled(world: &mut GivnWorld) {
         m.addons.domain_modeling,
         "expected domain_modeling addon to be enabled"
     );
-    assert!(
-        m.addons.dev_principles,
-        "expected dev_principles addon to be enabled"
-    );
-    assert!(m.addons.challenge, "expected challenge addon to be enabled");
     assert!(
         m.addons.communication_policy,
         "expected communication_policy addon to be enabled"

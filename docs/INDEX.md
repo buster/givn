@@ -30,10 +30,9 @@ Status values:
   project's domain terms.
 - [Domain Model](domain-model.md): current; thin structural map of the working
   domain, its bounded contexts, aggregates, and relationships.
-- [Architecture Principles addon](architecture-principles.md): reference;
-  enabled-by-default guidance for decision timing, Component interfaces,
-  Component boundaries, and adapters, with its revision signals and phase
-  effects.
+- [Architecture Principles guidance](architecture-principles.md): reference;
+  built-in core guidance for decision timing, Component interfaces, Component
+  boundaries, and adapters, with its revision signals and phase effects.
 - [Ise addon](ise.md): reference; opt-in and independent of other addons;
   the declared Specification, worktree rebuilds with `givn ise clean` and
   `givn ise check`, a compact Rust example and a Java/Maven structure sketch,

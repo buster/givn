@@ -178,7 +178,8 @@ fn stderr_names_retired(world: &mut GivnWorld, key: String) {
 fn stderr_names_replacement(world: &mut GivnWorld, replacement: String) {
     let text = crate::steps::stderr(world);
     assert!(
-        text.contains(&format!("Rename it manually to 'addons.{replacement}'")),
+        text.contains(&format!("'addons.{replacement}'"))
+            || text.contains(&format!("'{replacement}' is now built-in core")),
         "stderr does not name {replacement} as the replacement:\n{text}"
     );
 }

@@ -36,9 +36,9 @@ Current architecture facts that recur in the chapters:
 - Configuration authority is split: `givn/config.yaml` owns policy and graph,
   `givn/commands.yaml` owns `verify`, `coverage`, and `run`.
 - Every registered addon except an Opt-in addon is enabled by default; an
-  explicit `false` is the opt-out. `communication_policy` and `challenge`
-  replace the retired `absolute_mode`, `grill_me`, and `grill_with_docs` keys
-  without aliases.
+  explicit `false` is the opt-out. `communication_policy` replaces the retired
+  `absolute_mode` key without an alias; `grill_me` and `grill_with_docs` map to
+  the built-in challenge behavior.
 - Skills are the only generated invocation surface. Claude Code and OpenCode
   use their skill slash, OMP uses `/skill:<name>`, the neutral `agents` target
   uses skill discovery, and Maki uses an explicit or agent-selected skill.

@@ -94,7 +94,20 @@ fn validate_addon_keys(overlay_yaml: &str) -> Result<()> {
         if Addons::NAMES.contains(&key) {
             continue;
         }
+        if Addons::BUILT_IN.contains(&key) {
+            // The behavior is built-in core now. Ignore the stale setting so
+            // an existing project keeps working; `givn addons list` reports
+            // it so the key can be removed.
+            continue;
+        }
         if let Some(replacement) = Addons::replacement_for_retired(key) {
+            if Addons::BUILT_IN.contains(&replacement) {
+                bail!(
+                    "retired addon setting 'addons.{key}' is not supported. Its replacement \
+                     '{replacement}' is now built-in core behavior; remove the setting from \
+                     givn/config.yaml. No files were changed."
+                );
+            }
             bail!(
                 "retired addon setting 'addons.{key}' is not supported. Rename it manually to \
                  'addons.{replacement}' — givn does not convert retired configuration or \
@@ -868,21 +881,6 @@ artifacts:
     }
 
     #[test]
-    fn addons_architecture_principles_flag_is_set_on_effective_manifest() {
-        let base = Manifest::load_embedded().unwrap();
-        assert!(
-            base.addons.architecture_principles,
-            "all addons are enabled by default"
-        );
-
-        let result = apply(base, "addons:\n  architecture_principles: true").unwrap();
-        assert!(
-            result.addons.architecture_principles,
-            "addons.architecture_principles must be true after overlay enables it"
-        );
-    }
-
-    #[test]
     fn addons_communication_policy_and_arc42_can_both_be_enabled() {
         let base = Manifest::load_embedded().unwrap();
         let result = apply(base, "addons:\n  arc42: true\n  communication_policy: true").unwrap();
@@ -927,7 +925,7 @@ artifacts:
         let base = Manifest::load_embedded().unwrap();
         let result = apply(base, "{}").unwrap();
         assert!(result.addons.communication_policy);
-        assert!(result.addons.challenge);
+        assert!(result.addons.outline);
     }
 
     #[test]
@@ -994,9 +992,25 @@ artifacts:
             "omitted communication_policy must keep the all-enabled default: {yaml}"
         );
         assert!(
-            yaml.contains("challenge: true"),
-            "omitted challenge must keep the all-enabled default: {yaml}"
+            yaml.contains("arc42: true"),
+            "omitted arc42 must keep the all-enabled default: {yaml}"
         );
+    }
+
+    #[test]
+    fn built_in_principle_keys_are_ignored_and_reported() {
+        let base = Manifest::load_embedded().unwrap();
+        let result = apply(
+            base,
+            "addons:\n  challenge: false\n  dev_principles: false\n  architecture_principles: false\n  outline: false\n",
+        )
+        .unwrap();
+        assert!(!result.addons.outline);
+        assert!(result.addons.arc42, "the omitted addon keeps its default");
+        let yaml = serde_yaml_ng::to_string(&result).unwrap();
+        assert!(!yaml.contains("challenge"), "{yaml}");
+        assert!(!yaml.contains("dev_principles"), "{yaml}");
+        assert!(!yaml.contains("architecture_principles"), "{yaml}");
     }
 
     #[test]
@@ -1012,7 +1026,11 @@ artifacts:
             let message = error.to_string();
             assert!(message.contains(retired), "{message}");
             assert!(message.contains(replacement), "{message}");
-            assert!(message.contains("manual"), "{message}");
+            if retired == "absolute_mode" {
+                assert!(message.contains("manual"), "{message}");
+            } else {
+                assert!(message.contains("built-in core behavior"), "{message}");
+            }
         }
     }
 
@@ -1053,7 +1071,7 @@ artifacts:
         let yaml = serde_yaml_ng::to_string(&manifest).unwrap();
         assert!(!manifest.addons.outline);
         assert!(yaml.contains("communication_policy: true"), "{yaml}");
-        assert!(yaml.contains("challenge: true"), "{yaml}");
+        assert!(yaml.contains("arc42: true"), "{yaml}");
     }
 
     #[test]

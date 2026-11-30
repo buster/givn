@@ -170,59 +170,6 @@ fn change_dir_for(world: &GivnWorld, id: &str) -> std::path::PathBuf {
     project_root(world).join(format!("givn/changes/{id}"))
 }
 
-fn behavior_snapshot(e2e: bool, interaction: Option<&str>) -> String {
-    let e2e = if e2e { "true" } else { "false" };
-    let interaction = interaction
-        .map(|value| format!("\"{value}\""))
-        .unwrap_or_else(|| "null".to_string());
-    format!(
-        r#"{{
-  "schema": 1,
-  "entries": [{{
-    "feature_path": "old/capability.feature",
-    "usecase": "old-usecase",
-    "capability": "capability",
-    "scenario": "Preserved behavior",
-    "behavior_hash": "behavior-hash",
-    "e2e": {e2e},
-    "interaction": {interaction},
-    "personas": []
-  }}]
-}}"#
-    )
-}
-
-fn setup_migration(
-    world: &mut GivnWorld,
-    after: String,
-    source_before: Option<&str>,
-    source_after: Option<&str>,
-) {
-    world.env = Some(common::make_init_root());
-    let migration_dir = project_root(world).join("givn/changes/migration-test");
-    std::fs::create_dir_all(&migration_dir).unwrap();
-    std::fs::write(
-        migration_dir.join("coverage-before.json"),
-        behavior_snapshot(true, Some("preserve behavior")),
-    )
-    .unwrap();
-    std::fs::write(migration_dir.join("coverage-after.json"), after).unwrap();
-    if let (Some(before), Some(after)) = (source_before, source_after) {
-        std::fs::write(migration_dir.join("source-coverage-before.json"), before).unwrap();
-        std::fs::write(migration_dir.join("source-coverage-after.json"), after).unwrap();
-    }
-}
-
-#[given("a migration evidence change with matching behavior snapshots")]
-fn matching_migration_snapshots(world: &mut GivnWorld) {
-    setup_migration(
-        world,
-        behavior_snapshot(true, Some("preserve behavior")),
-        None,
-        None,
-    );
-}
-
 /// Write the change's verification receipt by running the product's check.
 ///
 /// The fixture declares a passing verification command; `givn check tasks`

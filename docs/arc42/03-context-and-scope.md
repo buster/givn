@@ -104,7 +104,7 @@ sync; the current optional presentation and documentation block is
   attribution.
 - Pre-proposal start guidance and ideation.
 - Deterministic specification toolchain (`spec find`, `spec tree`,
-  `spec duplicates`, `spec coverage`, `spec route`).
+  `spec duplicates`, `spec route`).
 - Repository-owned compiled-CLI acceptance fixtures.
 - Version-control backend selection at the project root through one seam.
 - Working-tree rebuild support on Git and Fossil: `givn ise clean` removes the

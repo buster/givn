@@ -9,17 +9,11 @@ use std::collections::HashMap;
 pub fn run(artifact: Option<&str>, change: Option<&str>) -> Result<()> {
     if artifact.is_none() {
         println!(
-            "No checks were executed. Select an explicit command:\n  givn check tasks --change <change> — executes changed-scenario verification\n  givn check review --change <change> — checks evidence without running verification suites\n  givn check <artifact> --change <change> — runs that artifact's configured hooks\n  givn check migration --change <change> — checks preservation\n  givn check rules — checks rule cleanliness"
+            "No checks were executed. Select an explicit command:\n  givn check tasks --change <change> — executes changed-scenario verification\n  givn check review --change <change> — checks evidence without running verification suites\n  givn check <artifact> --change <change> — runs that artifact's configured hooks\n  givn check rules — checks rule cleanliness"
         );
         return Ok(());
     }
     let project_root = std::env::current_dir()?;
-    if artifact == Some("migration") {
-        let migration_id = change.ok_or_else(|| {
-            anyhow::anyhow!("givn check migration requires --change <migration-id>")
-        })?;
-        return crate::spec::coverage::check_migration(&project_root, migration_id);
-    }
     if artifact == Some("rules") {
         let report = crate::skills::rules::cleanliness(&project_root)?;
         crate::skills::rules::print_report("check rules", &report)?;

@@ -10,16 +10,14 @@ obligations are owned by the served instructions (`givn instructions <id>`).
 
 | Command | Purpose |
 | --- | --- |
-| `givn init [--force] [--no-addons] [--agents <list>]` | Scaffold `givn/{specs,changes,archive}`, write `givn/config.yaml` and `givn/commands.yaml`, install selected addons, and generate skills. Every addon whose declared default is on is enabled; `ise` is opt-in and omitted by a fresh init; `--no-addons` writes explicit `false` for all ten. `--agents` accepts `opencode`, `agents`, `claude`, `omp`, `maki`, or `all`. |
+| `givn init [--force] [--no-addons] [--agents <list>]` | Scaffold `givn/{specs,changes,archive}`, write `givn/config.yaml` and `givn/commands.yaml`, install selected addons, and generate skills. Every addon whose declared default is on is enabled; `ise` is opt-in and omitted by a fresh init; `--no-addons` writes explicit `false` for all seven. `--agents` accepts `opencode`, `agents`, `claude`, `omp`, `maki`, or `all`. |
 | `givn new <id> [--skip a,b]` | Create a change directory and record the effective add-on configuration in `config-lock.yaml`. `--skip` writes `.givn-skip` and marks artifacts as intentionally not produced. |
 | `givn instructions [<id>] [--change <id>] [--json]` | No id: project state and request routing; no-active text recommends `givn-start` and names `givn new` as the direct alternative, and JSON carries `next_command`, `next_skill`, and `overview`. With an artifact id: its rendered instruction. With a policy or step id (`start`, `dialog`, `dialog-examples`, `challenge`, `dev-principles`, `domain-modeling`, `architecture-principles`, `ise`, `review-reverse`, `specs-reverse`, `tasks-reverse`, or a stack instruction id `steps-rust`, `steps-python`, `steps-node`, `steps-java`, `steps-go`, `steps-ruby`): the same cascade without a lifecycle stage, so a stack instruction resolves with no change context and a project may override it per id. Artifact JSON carries `id`, `generates`, `requires`, `instruction`, and, while domain modeling applies, `skill_to_load`. `explore` is retired and refused. |
 | `givn lint [--change <id>] [paths...] [--json]` | Static feature and use-case analysis, including the projected interaction inventory for `--change`; runs no project tests. It reports missing or unlisted E2E interactions, undeclared capabilities, and unplaceable delta capabilities. Exit codes: `0` clean, `1` parse error, invalid use-case document, interaction mismatch, undeclared capability, unplaceable delta capability, or malformed or absent Ise configuration (`ise_config`), `2` `@wip`/`PENDING`, `3` duplicate title or empty feature. Precedence is `1 > 3 > 2 > 0`. |
 | `givn check` | Prints guidance and executes nothing. |
-| `givn check <artifact> [--change <id>]` | Runs the artifact's mandatory checks and then its configured `post` hooks. `tasks` runs WIP protection and change verification; `review` runs integrity, the run declaration, change-scoped lint (including the projected interaction inventory), overlap, retirement, routing, receipt, and scenario-commit checks. `givn check migration --change <id>` runs the preservation comparison; `givn check rules` reports generated agent-file cleanliness (the command name is retained). |
+| `givn check <artifact> [--change <id>]` | Runs the artifact's mandatory checks and then its configured `post` hooks. `tasks` runs WIP protection and change verification; `review` runs integrity, the run declaration, change-scoped lint (including the projected interaction inventory), overlap, retirement, routing, receipt, and scenario-commit checks. `givn check rules` reports generated agent-file cleanliness (the command name is retained). |
 | `givn status [--change <id>] [--json]` | Filesystem-derived state: `SCM: git` / `fossil` / `none`, stage, artifact checklist, task progress, pending task lines, next required/optional steps, and unproven archive candidates. Computes no tests. |
-| `givn graph [--change <id>] [--json]` | Show the effective artifact graph, dependencies, optional/gates-archive flags, and hooks, optionally overlaid with live state. |
 | `givn readme check` | Report open `givn:todo` placeholders, legacy scaffold remnants, damaged or ambiguous development/run managed markers, unmanaged README, or a missing README. Exits non-zero while findings remain; never rewrites the README. |
-| `givn spec coverage [--baseline <json>] [--format json]` | Behavior/use-case/capability/E2E/interaction inventory; optional comparison against a prior snapshot. |
 | `givn spec duplicates [--format text\|json]` | Advisory duplicate audit over permanent specs only. |
 | `givn spec tree [--format text\|json]` | Group/Actor/Goal and per-capability scenario/E2E inventory. |
 | `givn spec find <query>` | Lexical (not semantic) search over permanent scenario titles and steps. |
@@ -94,9 +92,9 @@ Choose the entry point:
 | `givn-archive` | Archive a completed change through the gate hooks, candidate publication, and verification. |
 | `givn-reverse-engineer` | Discover an existing capability's black-box boundary and write descriptive baseline specs. |
 | `givn-characterize` | Execute the characterization loop against existing behavior, with seams and a reverse review. |
-| `givn-challenge` | Evidence-first examination of a proposal, test, spec, design, code, or whole change; no lifecycle gate. Generated while `challenge` is enabled. |
+| `givn-challenge` | Evidence-first examination of a proposal, test, spec, design, code, or whole change; no lifecycle gate. Always generated as built-in core. |
 | `givn-domain-modeling` | Establish one domain vocabulary and structural model; maintain `docs/glossary.md` and `docs/domain-model.md`. Generated while `domain_modeling` is enabled, independent of arc42. |
-| `givn-dev-principles` | Apply the team's engineering principles while code is read or written. Generated while `dev_principles` is enabled. |
+| `givn-dev-principles` | Apply the team's engineering principles while code is read or written. Always generated as built-in core. |
 
 ## Addons
 
@@ -104,9 +102,9 @@ Each addon declares its own default. Every addon except an Opt-in addon is
 enabled by default, so a missing key in a partial `addons:` block resolves that
 addon's declared default; only an explicit `false` disables a default-on addon.
 `ise` is the one Opt-in addon: its declared default is `false`, and a fresh
-`givn init` omits its key. The retired ids
-`absolute_mode`, `grill_me`, and `grill_with_docs` are refused with a manual
-replacement (`communication_policy` or `challenge`); no alias is accepted.
+`givn init` omits its key. `absolute_mode` is refused with a manual replacement
+(`communication_policy`); `grill_me` and `grill_with_docs` are refused because
+their challenge behavior is built-in core. No alias is accepted.
 
 | Addon | Effect |
 | --- | --- |
@@ -115,11 +113,8 @@ replacement (`communication_policy` or `challenge`); no alias is accepted.
 | `readme` | Scaffolds an initial README when none exists and enables the deterministic README completeness check and archive gate. |
 | `coverage` | Archive-level gate: runs project measurement and merge commands, validates Cobertura output, and updates managed README blocks. |
 | `domain_modeling` | Generates the `givn-domain-modeling` skill and creates missing `docs/glossary.md` and `docs/domain-model.md`; does not require arc42. |
-| `dev_principles` | Generates the `givn-dev-principles` skill. |
-| `architecture_principles` | Serves architecture-principles guidance for proposal, design, design-review, dialog, review, and tasks. |
-| `challenge` | Generates the `givn-challenge` skill and serves the canonical challenge instruction. |
 | `outline` | Enables `givn outline report` and its advisory evidence in steps and review; that guidance renders only when the addon is enabled. No gate, verdict, waiver, or stored baseline. |
-| `ise` | Opt-in and independent of other addons. Serves `givn instructions ise`, adds the `Ise rebuild decision` to design guidance and the `Rebuild finding` to proposal guidance, and scaffolds `givn/ise.yaml` when it becomes effective. `architecture_principles` is an optional companion. |
+| `ise` | Opt-in and independent of other addons. Serves `givn instructions ise`, adds the `Ise rebuild decision` to design guidance and the `Rebuild finding` to proposal guidance, and scaffolds `givn/ise.yaml` when it becomes effective. The architecture-principles guidance is built-in core behavior. |
 
 ### `givn/ise.yaml`
 

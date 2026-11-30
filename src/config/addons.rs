@@ -78,30 +78,6 @@ pub const KNOWN_ADDONS: &[AddonSpec] = &[
         },
     },
     AddonSpec {
-        id: "dev_principles",
-        description: "Skill — apply the team's engineering principles during implementation",
-        default_enabled: true,
-        materialization: Materialization::FilesAndSkill {
-            files: &[],
-            skill: "givn-dev-principles",
-        },
-    },
-    AddonSpec {
-        id: "architecture_principles",
-        description: "Architecture-principles guidance — last-responsible-moment decision timing, Component interfaces, immediate Component splits, and adapter boundaries; enabled by default",
-        default_enabled: true,
-        materialization: Materialization::None,
-    },
-    AddonSpec {
-        id: "challenge",
-        description: "Skill — research proposals, tests, specs, design, code, and whole changes before asking unresolved decisions; no lifecycle gate",
-        default_enabled: true,
-        materialization: Materialization::FilesAndSkill {
-            files: &[],
-            skill: "givn-challenge",
-        },
-    },
-    AddonSpec {
         id: "outline",
         description: "Outline report — enabled by default; disable with `givn addons disable outline`",
         default_enabled: true,

@@ -74,8 +74,6 @@ The developer requests verification of a change, or the project-health check.
 - Receipts bind inputs captured before execution, not inputs first observed afterward. Relevant executable changes make evidence stale; documentation-only or evidence-only revisions can reuse unchanged tested inputs. This contract does not authenticate arbitrary runner honesty.
 - Actual verdict declarations are parsed consistently: comments and fenced examples are ignored, conflicting actual verdicts fail, and negated or substring PASS prose is not a verdict.
 - The README-impact decision remains a blocking completed-review requirement.
-- Retained preservation comparison includes supported Backgrounds, inherited execution tags, steps, tables, docstrings, and all Examples content. Legitimate path moves are ignored; the result claims executable-content preservation, not semantic equivalence or an extra suite.
-- Migration preservation failures require explicit retirement evidence. Honest regular and E2E scopes may cover identical lines; coverage equality is not a rejection or a replacement percentage/provenance gate.
 - Expensive execution remains fail-fast; collecting independent cheap diagnostics adds neither new gates nor extra verification runs.
 - The declared `e2e` entries and `source:` entries are disjoint by project-relative path and glob: no matched `e2e` path lies under a `source:` entry, and no matched `source:` path lies under an `e2e` entry. The root path `.` covers every path beneath it.
 - Feature files stay shared, so an `@e2e` scenario and a component scenario may live in the same `.feature` file; the tag is the acceptance scope, not a file boundary.
@@ -153,7 +151,6 @@ evidence carries no language-specific identity.
 | resolve-change-directories | run integrity in a change | Consumer runs the integrity check on a change inside givn/changes and the correct directory is detected |
 | resolve-change-directories | reject placeholder commit evidence | Integrity check detects a placeholder COMMIT hash in tasks.md and fails |
 | check-specification-health | lint the specification corpus (the three Ise-configuration findings are data variants of this action) | All clean .feature files report a clean summary on stdout |
-| givn-workflow-enforcement | run migration coverage check | Consumer runs migration coverage check and sees passed evidence |
 | givn-workflow-enforcement | run the change-scoped checks | Consumer runs check tasks and receives a change verification receipt |
 | givn-workflow-enforcement | request bare-check guidance without execution | Consumer invokes bare check and receives explicit non-executing guidance |
 | givn-workflow-enforcement | write a runner result | The result helper writes four counts without a scope |
@@ -181,7 +178,6 @@ flowchart LR
   Developer((Developer)) --> Check[[Run verification]]
   Check --> Health[[Report Ise-configuration health]]
   Check --> Boundary[[Check e2e/source overlap]]
-  Check --> Migration[[Compare migration evidence]]
   Check --> Findings[[Resolve findings]]
   Boundary --> Receipt[[Bind tested inputs]]
 ```

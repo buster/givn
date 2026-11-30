@@ -63,6 +63,13 @@ pub fn run_list() -> Result<bool> {
         );
         println!();
     }
+    for built_in in &report.built_in {
+        println!("  [built-in]  {built_in}");
+        println!(
+            "              suggestion: remove `addons.{built_in}` from givn/config.yaml; the behavior is built-in core"
+        );
+        println!();
+    }
 
     if !config_path.exists() {
         println!("Tip: run `givn init` first to create givn/config.yaml, then");
@@ -461,7 +468,20 @@ fn validate_addon_name(name: &str) -> Result<()> {
     if KNOWN_ADDONS.iter().any(|addon| addon.id == name) {
         return Ok(());
     }
+    if crate::config::manifest::Addons::BUILT_IN.contains(&name) {
+        bail!(
+            "'{name}' is no longer an addon; its behavior is built-in core. Remove \
+             'addons.{name}' from givn/config.yaml. No files were changed."
+        );
+    }
     if let Some(replacement) = crate::config::manifest::Addons::replacement_for_retired(name) {
+        if crate::config::manifest::Addons::BUILT_IN.contains(&replacement) {
+            bail!(
+                "retired addon '{name}' is not supported. Its replacement '{replacement}' is now \
+                 built-in core behavior; remove 'addons.{name}' from givn/config.yaml. \
+                 No files were changed."
+            );
+        }
         bail!(
             "retired addon '{name}' is not supported. Rename it manually to '{replacement}' in \
              givn/config.yaml — givn does not convert retired configuration or accept a \
@@ -496,6 +516,9 @@ pub(crate) fn explicit_addon_settings(content: &str) -> Result<Vec<(String, bool
         let Some(key) = key.as_str() else {
             bail!("addon settings must use string keys; no files were changed");
         };
+        if crate::config::manifest::Addons::BUILT_IN.contains(&key) {
+            continue;
+        }
         validate_addon_name(key)?;
     }
     let mut settings = Vec::new();
@@ -727,8 +750,6 @@ fn edit_addons_block(content: &str, name: &str, enabled: bool) -> Result<String>
 fn addon_skill_name(name: &str) -> Option<&'static str> {
     match name {
         "domain_modeling" => Some("givn-domain-modeling"),
-        "dev_principles" => Some("givn-dev-principles"),
-        "challenge" => Some("givn-challenge"),
         _ => None,
     }
 }
@@ -778,10 +799,19 @@ mod tests {
     #[test]
     fn validate_addon_name_accepts_new_addons() {
         assert!(validate_addon_name("domain_modeling").is_ok());
-        assert!(validate_addon_name("dev_principles").is_ok());
-        assert!(validate_addon_name("architecture_principles").is_ok());
         assert!(validate_addon_name("communication_policy").is_ok());
-        assert!(validate_addon_name("challenge").is_ok());
+        assert!(validate_addon_name("outline").is_ok());
+    }
+
+    #[test]
+    fn validate_addon_name_refuses_built_in_principle_keys() {
+        for name in ["dev_principles", "architecture_principles", "challenge"] {
+            let error = validate_addon_name(name).expect_err("built-in keys are not addons");
+            let message = error.to_string();
+            assert!(message.contains(name), "{message}");
+            assert!(message.contains("built-in core"), "{message}");
+            assert!(!message.contains("unknown addon"), "{message}");
+        }
     }
 
     #[test]
@@ -790,11 +820,8 @@ mod tests {
             addon_skill_name("domain_modeling"),
             Some("givn-domain-modeling")
         );
-        assert_eq!(
-            addon_skill_name("dev_principles"),
-            Some("givn-dev-principles")
-        );
-        assert_eq!(addon_skill_name("challenge"), Some("givn-challenge"));
+        assert_eq!(addon_skill_name("dev_principles"), None);
+        assert_eq!(addon_skill_name("challenge"), None);
         assert_eq!(addon_skill_name("arc42"), None);
     }
 
@@ -809,27 +836,27 @@ mod tests {
 
     #[test]
     fn addon_edits_refuse_flow_style_addons_before_writing() {
-        let content = "givn_config_version: \"0.9.9\"\naddons: {challenge: true}\n";
+        let content = "givn_config_version: \"0.9.9\"\naddons: {outline: false}\n";
         let (directory, path) = config_fixture(content);
-        let error = set_addon(directory.path(), "challenge", false).unwrap_err();
+        let error = set_addon(directory.path(), "outline", false).unwrap_err();
         assert!(error.to_string().contains("block"), "{error}");
         assert_eq!(std::fs::read_to_string(&path).unwrap(), content);
     }
 
     #[test]
     fn addon_edits_refuse_anchored_addons_before_writing() {
-        let content = "addons: &defaults\n  challenge: true\n";
+        let content = "addons: &defaults\n  outline: false\n";
         let (directory, path) = config_fixture(content);
-        let error = set_addon(directory.path(), "challenge", false).unwrap_err();
+        let error = set_addon(directory.path(), "outline", false).unwrap_err();
         assert!(error.to_string().contains("block"), "{error}");
         assert_eq!(std::fs::read_to_string(&path).unwrap(), content);
     }
 
     #[test]
     fn addon_edits_refuse_duplicate_addons_sections_before_writing() {
-        let content = "addons:\n  challenge: true\naddons:\n  outline: false\n";
+        let content = "addons:\n  outline: false\naddons:\n  readme: false\n";
         let (directory, path) = config_fixture(content);
-        let error = set_addon(directory.path(), "challenge", false).unwrap_err();
+        let error = set_addon(directory.path(), "outline", false).unwrap_err();
         assert!(error.to_string().contains("addons"), "{error}");
         assert_eq!(std::fs::read_to_string(&path).unwrap(), content);
     }
@@ -839,24 +866,24 @@ mod tests {
         let content = "\
 givn_config_version: \"0.9.9\"
 other:
-  challenge: true
+  outline: true
 addons:
-  challenge: true # keep project choice
-  outline: false
+  outline: false # keep project choice
+  readme: false
 ";
         let (directory, _) = config_fixture(content);
-        set_addon(directory.path(), "challenge", false).unwrap();
+        set_addon(directory.path(), "outline", true).unwrap();
         let updated = std::fs::read_to_string(directory.path().join("givn/config.yaml")).unwrap();
         assert!(
-            updated.contains("other:\n  challenge: true"),
+            updated.contains("other:\n  outline: true"),
             "a same-named key outside addons must not change: {updated}"
         );
         assert!(
-            updated.contains("  challenge: false # keep project choice"),
+            updated.contains("  outline: true # keep project choice"),
             "the intended addon key must change and keep its comment: {updated}"
         );
-        assert!(updated.contains("  outline: false"), "{updated}");
-        assert_eq!(updated.matches("challenge:").count(), 2, "{updated}");
+        assert!(updated.contains("  readme: false"), "{updated}");
+        assert_eq!(updated.matches("outline:").count(), 2, "{updated}");
     }
 
     #[test]
@@ -864,17 +891,17 @@ addons:
         let content = "\
 givn_config_version: \"0.9.9\"
 # addons:
-#   challenge: true
+#   outline: true
 ";
         let (directory, _) = config_fixture(content);
-        set_addon(directory.path(), "challenge", false).unwrap();
+        set_addon(directory.path(), "outline", false).unwrap();
         let updated = std::fs::read_to_string(directory.path().join("givn/config.yaml")).unwrap();
         assert!(
-            updated.contains("# addons:\n#   challenge: true"),
+            updated.contains("# addons:\n#   outline: true"),
             "commented documentation must stay commented: {updated}"
         );
         assert!(
-            updated.contains("addons:\n  challenge: false"),
+            updated.contains("addons:\n  outline: false"),
             "a fresh active addons block must be appended: {updated}"
         );
     }
@@ -896,7 +923,7 @@ givn_config_version: \"0.9.9\"
             updated.contains("  communication_policy: false"),
             "{updated}"
         );
-        assert!(updated.contains("  challenge: false"), "{updated}");
+        assert!(updated.contains("  outline: false"), "{updated}");
     }
 
     #[test]
@@ -910,7 +937,11 @@ givn_config_version: \"0.9.9\"
             let message = error.to_string();
             assert!(message.contains(retired), "{message}");
             assert!(message.contains(replacement), "{message}");
-            assert!(message.contains("manual"), "{message}");
+            if retired == "absolute_mode" {
+                assert!(message.contains("manual"), "{message}");
+            } else {
+                assert!(message.contains("built-in core"), "{message}");
+            }
         }
     }
     #[test]

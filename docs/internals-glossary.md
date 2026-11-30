@@ -83,8 +83,6 @@ Technical reference for Givn's CLI, configuration, harness, file-format, and rep
 | **Plan revision** | The second automatic revision of a migration-bearing upgrade, containing the maintenance plan and the recorded identifier of the upgrade revision. Former name: Migration Commit B. |
 | **Migration catalog** | Embedded release policy at `assets/migrations/catalog.yaml` that declares source/target bundle edges and their order. |
 | **Migration bundle** | A release-owned Proposal/Design asset pair describing one project migration phase. |
-| **Migration evidence** | The before/after snapshots, human-readable ledger, and comparison receipts proving that a semantic corpus migration preserved behavior, E2E evidence, interaction coverage, and source coverage. Anti-term: rename proof. |
-| **Migration coverage receipt** | The machine-readable comparison written by `givn check migration`, including behavior, E2E, interaction, line, and branch outcomes. Anti-term: test summary. |
 | **Aggregate migration change** | One visible maintenance change containing all bundle phases required to cross a version gap, with ordered metadata in `migration.yaml`. |
 | **Managed upgrade** | A migration-free upgrade that synchronizes Givn-owned files and creates one allowlist-only commit when needed. |
 | **1.0 migration baseline** | The supported transition boundary: the shipped migration catalog is empty, no pre-1.0 route or key alias is accepted, and a pre-1.0 project follows the documented manual transition. The configuration marker only names the managed scaffold version. |
@@ -139,7 +137,7 @@ Technical reference for Givn's CLI, configuration, harness, file-format, and rep
 | **Targeted closure** | Verification of the findings recorded by one substantive review and the material regressions introduced by their fixes. It is not another open-ended audit; minor new observations go to the backlog. |
 | **Deferral decision** | The operator's recorded approval (`OPERATOR-DECISION:`) that allows a mandatory check to be deferred when a project constraint conflicts with it; a `DEFERRAL:` without it fails review. Anti-term: waiver. |
 | **Open question** | A recorded unknown parked in the topic state instead of being debated. Anti-term: blocker. |
-| **Challenge** | The evidence-first examination of a proposal, test, specification, design, implementation, or whole change, served by the `challenge` addon and `givn-challenge` skill. It adds no lifecycle gate. Anti-term: grill phase (the old grill flags are retired). |
+| **Challenge** | The evidence-first examination of a proposal, test, specification, design, implementation, or whole change, served by the built-in `challenge` instruction and the unconditional `givn-challenge` skill. It adds no lifecycle gate. Anti-term: grill phase (the old grill flags are retired). |
 
 ## Visual review
 

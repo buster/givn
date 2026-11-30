@@ -97,17 +97,6 @@ enum Commands {
         #[arg(long)]
         json: bool,
     },
-    /// Show the artifact workflow graph: nodes, dependency edges, optional/
-    /// gates-archive flags. Without --change, prints the general workflow
-    /// from the manifest. With --change, overlays live status per artifact.
-    Graph {
-        /// Change identifier (default: general workflow only).
-        #[arg(long)]
-        change: Option<String>,
-        /// Output as JSON (machine-readable, for use by commands and scripts).
-        #[arg(long)]
-        json: bool,
-    },
     /// Read the development record (ADR-073): one scope's recorded entries —
     /// or, with the `ingest` subcommand, the agent intake that appends one
     /// reported payload's events.
@@ -402,15 +391,6 @@ enum ReadmeCommands {
 
 #[derive(Subcommand)]
 enum SpecCommands {
-    /// Emit the machine-readable specification coverage inventory.
-    Coverage {
-        /// Compare the current inventory against a prior JSON snapshot.
-        #[arg(long)]
-        baseline: Option<PathBuf>,
-        /// Output JSON instead of a summary.
-        #[arg(long)]
-        format: Option<String>,
-    },
     /// Report duplicate and related permanent scenarios.
     Duplicates {
         /// Output format.
@@ -555,7 +535,6 @@ fn dispatch(cli: Cli) -> anyhow::Result<()> {
         Commands::Timeline { change, topic, out } => {
             cli::timeline::run(change.as_deref(), topic.as_deref(), out.as_deref()).map(|_| ())
         }
-        Commands::Graph { change, json } => cli::graph::run(change.as_deref(), json),
         Commands::Archive { change, verbose } => cli::archive::run(&change, verbose),
         Commands::Eject { target, force } => cli::eject::run(&target, force),
         Commands::Addons { command } => match command {
@@ -596,9 +575,6 @@ fn dispatch(cli: Cli) -> anyhow::Result<()> {
             } => cli::skills::run_targets_add(&agents),
         },
         Commands::Spec { command } => match command {
-            SpecCommands::Coverage { baseline, format } => {
-                cli::spec::run_coverage(baseline.as_deref(), format.as_deref() == Some("json"))
-            }
             SpecCommands::Duplicates { format } => {
                 cli::spec::run_duplicates(matches!(format, SpecFormat::Json))
             }

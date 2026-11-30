@@ -493,22 +493,6 @@ failure leaves the archive candidate unproven in place; the permanent
 corpus, README, and coverage files are not rolled back. A zero branch
 denominator is rendered as `n/a`, not as a measured zero percent.
 
-### 8.9b Semantic Migration Evidence
-
-Corpus migrations use a deterministic receipt separate from the permanent
-specification tree. `givn spec coverage --format json` records behavior hashes,
-use-case ownership, capability, E2E state, interaction mapping, and declared
-Persona impact. `givn check migration --change <id>` compares before and after
-snapshots, writes `coverage-comparison.json`, and blocks missing behavior, lost
-E2E evidence, or lower interaction coverage.
-
-When source evidence is present, the same check compares line and branch
-coverage ratios and writes `source-coverage-comparison.json`. All evidence stays
-with the active migration change until archive, where it becomes historical
-review evidence. A migration ledger remains the human-readable explanation for
-every move, split, merge, fragment classification, creation, rename, or
-retirement.
-
 ## 8.9a README Completeness Gate and Managed Blocks
 
 When the readme addon is enabled, the README is a givn-managed document:
@@ -595,9 +579,12 @@ only an explicit `false` disables a default-on addon. `givn init --no-addons`
 writes explicit false values for every known add-on, and
 `givn addons disable <name>` is the per-add-on opt-out.
 
-`ise` is the one opt-in addon in the current registry until promotion. Its
-declared default is false, a fresh init omits its key, and it requires no other
-addon. `architecture_principles` is an optional companion.
+The registry holds seven addons: six default-on (`arc42`,
+`communication_policy`, `readme`, `coverage`, `domain_modeling`, `outline`) and
+one opt-in (`ise`). `ise` declares a false default, a fresh init omits its key,
+and it requires no other addon. The architecture-principles, engineering-
+principles, and challenge instructions are built-in core behavior with no
+addon switch.
 The first effective enable scaffolds `givn/ise.yaml` from its documented shape when the file is absent and never
 rewrites an existing Ise configuration. A project that never enables `ise` receives no
 new key, no new file, no new finding, and no new gate. An `ise`-effective project
@@ -627,7 +614,7 @@ Arc42 files.
 
 ### 8.11a The Add-on Configuration Lock
 
-A new change records the effective nine add-on values in
+A new change records the effective seven add-on values in
 `givn/changes/<id>/config-lock.yaml` (format version 1). The file also carries
 operator overrides with addon, before/after, reason, and timestamp.
 

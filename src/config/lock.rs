@@ -233,7 +233,7 @@ mod tests {
         write_for_change(&change, &manifest).unwrap();
         let lock = read(&change).unwrap().expect("lock");
         assert_eq!(lock.version, 1);
-        assert_eq!(lock.addons.len(), 10);
+        assert_eq!(lock.addons.len(), 7);
         assert_eq!(lock.addons.get("ise"), Some(&false));
         assert!(
             lock.addons
@@ -250,7 +250,7 @@ mod tests {
         assert_eq!(proposed.get("ise"), Some(&false));
         assert_eq!(proposed.get("outline"), Some(&true));
         let none = proposed_addons(true, None);
-        assert_eq!(none.len(), 10);
+        assert_eq!(none.len(), 7);
         assert!(none.values().all(|enabled| !enabled));
     }
 

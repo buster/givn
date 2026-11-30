@@ -57,13 +57,13 @@ fn addon_free(world: &mut GivnWorld, agents: &str) {
 #[given("an initialized addon-free project with outline disabled")]
 fn initialized_addon_free_project_outline_disabled(world: &mut GivnWorld) {
     addon_free(world, "opencode");
-    replace_addons(world, "addons:\n  outline: false\n  challenge: false");
+    replace_addons(world, "addons:\n  outline: false\n  readme: false");
 }
 
 #[then("unrelated addon opt-outs remain unchanged")]
 fn unrelated_addon_opt_outs_remain(world: &mut GivnWorld) {
     let addons = effective_addons(world);
-    assert_eq!(addons.get("challenge"), Some(&false));
+    assert_eq!(addons.get("readme"), Some(&false));
     assert_eq!(addons.get("outline"), Some(&true));
 }
 

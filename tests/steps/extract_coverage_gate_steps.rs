@@ -578,7 +578,7 @@ fn no_coverage_or_suite(world: &mut GivnWorld) {
 fn configure_fixture_policy(env: &crate::common::TestEnv) {
     common::replace_config_addons(
         env,
-        "addons:\n  arc42: true\n  readme: true\n  coverage: true\n  domain_modeling: true\n  dev_principles: true\n",
+        "addons:\n  arc42: true\n  readme: true\n  coverage: true\n  domain_modeling: true\n",
     );
     common::write_fixture_coverage_measure(env, NON_E2E_COVERAGE, E2E_COVERAGE);
 }

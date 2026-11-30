@@ -216,11 +216,9 @@ stated commands/files/approach specifically to catch that.
 - Every scenario task carries a populated **Design constraints** block copied
   from `design.md` — the implementer may not read design.md, so the task must
   carry every decision it needs. Never leave the block empty or generic.
-{{#if addons.architecture_principles}}
   When the scenario touches a Component, the block names the Component
   interface it uses; the implementer never imports the Component's
   implementation.
-{{/if}}
 - Each scenario records the batch `COMMIT:` revision with a `Batch: <name>`
   label. A shared batch revision is allowed.
 - Before generating many task sections, validate one through the real parser.

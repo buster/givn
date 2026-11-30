@@ -9,7 +9,6 @@ pub mod commit;
 pub mod coverage_gate;
 pub mod eject;
 pub mod git;
-pub mod graph;
 pub mod history;
 pub mod init;
 pub mod instructions;

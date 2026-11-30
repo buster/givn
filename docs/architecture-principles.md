@@ -1,4 +1,4 @@
-# Architecture Principles addon
+# Architecture Principles guidance
 
 **TL;DR:** Answer questions at their last responsible moment, late enough for
 evidence, early enough to stay cheap. Treat each consumer use case as a
@@ -11,9 +11,9 @@ Canonical rule: `givn instructions architecture-principles`.
 
 ## Status
 
-Enabled-by-default guidance, not a gate. It adds no artifact, generated skill,
-or review or archive gate. Its rules evolve with observed changes. Disabling it
-removes every served workflow reference without deleting project content.
+Built-in core guidance, not a gate. It adds no artifact, generated skill, or
+review or archive gate. Its rules evolve with observed changes and have no
+addon switch.
 
 ## BookLending and CdLending
 
@@ -60,7 +60,7 @@ add more abstraction.
 
 ## Where it applies
 
-| Phase | Effect when enabled |
+| Phase | Effect |
 |---|---|
 | Proposal | Classifies open questions; a Component interface is not a question and follows the consumer use case. |
 | Design | Adds the `### Component interfaces and Components` table under Architecture Impact and the carried-decision fields. |
@@ -73,15 +73,12 @@ A durable Component interface is recorded in the building-block view when arc42
 is enabled. A Component-interface or adapter boundary, a Component split, and
 the durable storage mechanism are ADR candidates.
 
-## Enable and disable
+## Retrieve the instruction
 
 ```sh
-givn addons enable architecture_principles
-givn addons disable architecture_principles
+givn instructions architecture-principles
 ```
 
-`givn init` enables it with the other default addons. When disabled, the
-workflow references above are omitted; the instruction text remains retrievable
-by explicit id.
+The instruction and the workflow references above are always served.
 
 *[Documentation index](INDEX.md)*

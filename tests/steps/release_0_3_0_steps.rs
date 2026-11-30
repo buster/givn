@@ -336,12 +336,12 @@ fn no_fabricated_implementation_commit(world: &mut GivnWorld) {
 fn normal_gates_remain_required(world: &mut GivnWorld) {
     let env = world.env.as_ref().expect("migration project fixture");
     let output =
-        crate::common::run_givn(env, &["graph", "--change", &find_migration_change_id(env)]);
+        crate::common::run_givn(env, &["status", "--change", &find_migration_change_id(env)]);
     assert!(output.status.success());
-    let graph = String::from_utf8_lossy(&output.stdout);
-    assert!(graph.contains("design-review"), "{graph}");
-    assert!(graph.contains("tasks"), "{graph}");
-    assert!(graph.contains("review"), "{graph}");
+    let status = String::from_utf8_lossy(&output.stdout);
+    assert!(status.contains("design-review"), "{status}");
+    assert!(status.contains("tasks"), "{status}");
+    assert!(status.contains("review"), "{status}");
 }
 
 // --- Retired engine command surface -----------------------------------------

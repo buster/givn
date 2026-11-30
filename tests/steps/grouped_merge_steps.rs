@@ -899,7 +899,7 @@ fn change_not_moved_no_receipt(world: &mut GivnWorld) {
 fn configure_retirement_policy(env: &common::TestEnv) {
     common::replace_config_addons(
         env,
-        "addons:\n  arc42: true\n  readme: true\n  coverage: true\n  domain_modeling: true\n  dev_principles: true\n",
+        "addons:\n  arc42: true\n  readme: true\n  coverage: true\n  domain_modeling: true\n",
     );
     common::write_fixture_coverage_measure(
         env,

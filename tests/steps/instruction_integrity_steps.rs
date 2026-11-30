@@ -660,19 +660,23 @@ fn all_directions(world: &GivnWorld) -> Vec<NamedDirection> {
     directions
 }
 
-/// The manifest artifact ids of the fixture, from `givn graph --json`.
+/// The manifest artifact ids of the fixture, from `givn status --json`.
 fn artifact_ids(world: &GivnWorld) -> std::collections::BTreeSet<String> {
-    let output = crate::common::run_givn(env(world), &["graph", "--json"]);
+    let change = single_active_change(world);
+    let output = crate::common::run_givn(
+        env(world),
+        &["status", "--json", "--change", change.as_str()],
+    );
     assert!(
         output.status.success(),
-        "givn graph --json failed: {}",
+        "givn status --json failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     let value: serde_json::Value =
-        serde_json::from_slice(&output.stdout).expect("graph output is not JSON");
+        serde_json::from_slice(&output.stdout).expect("status output is not JSON");
     value["artifacts"]
         .as_array()
-        .expect("graph JSON carries an artifacts array")
+        .expect("status JSON carries an artifacts array")
         .iter()
         .map(|artifact| {
             artifact["id"]
@@ -964,14 +968,6 @@ fn findings_report(world: &GivnWorld) -> String {
 #[given("a Givn project with an active change and the guidance reference check available")]
 fn givn_project_with_active_change_and_reference_check(world: &mut GivnWorld) {
     setup_active_change_project(world);
-    // The check reads the artifact set from the graph, so the fixture must
-    // serve it before any direction is graded.
-    let output = crate::common::run_givn(env(world), &["graph", "--json"]);
-    assert!(
-        output.status.success(),
-        "givn graph --json failed in the fixture: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
 }
 
 #[when("the maintainer runs the guidance reference check over every served instruction")]
@@ -1177,12 +1173,6 @@ fn givn_project_with_ise_addon_and_reference_check(world: &mut GivnWorld) {
         created.status.success(),
         "create fixture change failed: {}",
         String::from_utf8_lossy(&created.stderr)
-    );
-    let graph = crate::common::run_givn(&env, &["graph", "--json"]);
-    assert!(
-        graph.status.success(),
-        "givn graph --json failed in the fixture: {}",
-        String::from_utf8_lossy(&graph.stderr)
     );
     world.env = Some(env);
 }
@@ -1999,8 +1989,6 @@ fn disabled_addon_guidance_is_absent(world: &mut GivnWorld) {
     let env = world.env.as_ref().expect("sync fixture is missing");
     for absent in [
         ".opencode/skills/givn-domain-modeling",
-        ".opencode/skills/givn-dev-principles",
-        ".opencode/skills/givn-challenge",
         ".opencode/commands",
     ] {
         assert!(
@@ -2066,9 +2054,6 @@ fn selected_targets_and_addons_unchanged(world: &mut GivnWorld) {
         "readme",
         "coverage",
         "domain_modeling",
-        "dev_principles",
-        "architecture_principles",
-        "challenge",
         "outline",
     ] {
         assert!(
@@ -2684,17 +2669,20 @@ fn author_requests_every_printed_instruction(world: &mut GivnWorld) {
         "architecture-principles",
     ];
     let env = env(world);
-    let graph = crate::common::run_givn(env, &["graph", "--json"]);
-    assert!(
-        graph.status.success(),
-        "givn graph --json failed: {}",
-        String::from_utf8_lossy(&graph.stderr)
+    let status = crate::common::run_givn(
+        env,
+        &["status", "--json", "--change", "instruction-integrity"],
     );
-    let graph_json: serde_json::Value =
-        serde_json::from_slice(&graph.stdout).expect("parse givn graph --json");
-    let mut ids: Vec<String> = graph_json["artifacts"]
+    assert!(
+        status.status.success(),
+        "givn status --json failed: {}",
+        String::from_utf8_lossy(&status.stderr)
+    );
+    let status_json: serde_json::Value =
+        serde_json::from_slice(&status.stdout).expect("parse givn status --json");
+    let mut ids: Vec<String> = status_json["artifacts"]
         .as_array()
-        .expect("graph JSON carries an artifacts array")
+        .expect("status JSON carries an artifacts array")
         .iter()
         .map(|artifact| {
             artifact["id"]

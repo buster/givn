@@ -29,9 +29,7 @@ Write the technical design (the HOW layer). Implementation detail belongs here.
   scenario for the change's runner; the stack instruction named by `steps`
   carries that runner's command.
 - Any other technical decision the implementer needs before writing tasks.
-{{#if addons.architecture_principles}}
   A carried decision still names the default the implementer uses.
-{{/if}}
 
 ## Step definitions are durable project source
 
@@ -64,7 +62,6 @@ A change that rebuilds records one `Ise rebuild decision` as a `Decides D<n>` en
 A `single-component rebuild` with `Rebuild access: working-tree` and `Rebuild outcome: adopt` follows the working-tree sequence in `givn instructions ise`. A `whole-system rebuild` with `Rebuild outcome: adopt` names one step-definition file per capability, the fakes and fixture builders for every external dependency, the component runner command, both test tier commands, and each test tier's declared execution-unit count; a design that leaves the retained component corpus without a runner is incomplete.
 
 {{/if}}
-{{#if addons.architecture_principles}}
 ## Component interfaces and Components (mandatory)
 
 Apply `givn instructions architecture-principles`. Every consumer use case
@@ -87,7 +84,6 @@ change declares no Component interface.
 
 When a decision is carried, record its default, the trigger that forces the
 answer, why switching is cheap, and its owner in the Decisions ledger.
-{{/if}}
 
 ## Use-case traceability
 

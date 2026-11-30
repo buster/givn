@@ -608,26 +608,23 @@ mod tests {
         std::env::set_current_dir(directory.path()).unwrap();
 
         run(false, true, &["opencode".to_string()]).unwrap();
-        append_addons(
-            directory.path(),
-            &[("outline", false), ("challenge", false)],
-        );
+        append_addons(directory.path(), &[("outline", false), ("readme", false)]);
 
         run(false, false, &[]).unwrap();
         let after_plain =
             std::fs::read_to_string(directory.path().join("givn/config.yaml")).unwrap();
         assert!(after_plain.contains("  outline: false"), "{after_plain}");
-        assert!(after_plain.contains("  challenge: false"), "{after_plain}");
+        assert!(after_plain.contains("  readme: false"), "{after_plain}");
 
         run(true, false, &["opencode".to_string()]).unwrap();
         let after_force =
             std::fs::read_to_string(directory.path().join("givn/config.yaml")).unwrap();
         assert!(after_force.contains("  outline: false"), "{after_force}");
-        assert!(after_force.contains("  challenge: false"), "{after_force}");
+        assert!(after_force.contains("  readme: false"), "{after_force}");
         assert_eq!(after_force.matches("\naddons:").count(), 1, "{after_force}");
         let manifest = crate::config::overlay::load_effective().unwrap();
         assert!(!manifest.addons.outline);
-        assert!(!manifest.addons.challenge);
+        assert!(!manifest.addons.readme);
         assert!(manifest.addons.communication_policy);
     }
 
@@ -643,7 +640,7 @@ mod tests {
         run(false, true, &["opencode".to_string()]).unwrap();
         let config = std::fs::read_to_string(directory.path().join("givn/config.yaml")).unwrap();
         assert!(config.contains("  communication_policy: false"), "{config}");
-        assert!(config.contains("  challenge: false"), "{config}");
+        assert!(config.contains("  outline: false"), "{config}");
         assert!(
             !config.contains("absolute_mode") && !config.contains("grill_"),
             "{config}"

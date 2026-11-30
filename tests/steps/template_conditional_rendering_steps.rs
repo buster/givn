@@ -25,6 +25,13 @@ fn assert_synced_successfully(world: &GivnWorld) {
 
 // --- Given ------------------------------------------------------------------
 
+#[given("a Givn project with the skills synchronized")]
+fn givn_project_skills_synchronized(world: &mut GivnWorld) {
+    world.env = Some(common::make_init_root());
+    support::sync(world);
+    assert_synced_successfully(world);
+}
+
 #[given(
     regex = r"^a Givn project with the (.+) and (.+) addons enabled and the skills synchronized$"
 )]

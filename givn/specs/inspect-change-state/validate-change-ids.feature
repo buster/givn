@@ -31,12 +31,6 @@ Feature: Validate change ids
     Then the command exits non-zero
     And stderr contains "kebab-case"
 
-  Scenario: Path traversal id is rejected by graph
-    Given a project root with givn/ initialised
-    When the user runs `givn graph --change "../../escape"`
-    Then the command exits non-zero
-    And stderr contains "kebab-case"
-
   Scenario: Path traversal id is rejected by instructions
     Given a project root with givn/ initialised
     When the user runs `givn instructions --change "../back"`

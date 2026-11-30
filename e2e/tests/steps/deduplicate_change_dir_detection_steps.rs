@@ -95,7 +95,7 @@ coverage:
 fn configure_fixture_policy(env: &crate::harness::TestEnv) {
     common::replace_config_addons(
         env,
-        "addons:\n  arc42: true\n  readme: true\n  coverage: true\n  domain_modeling: true\n  dev_principles: true\n  outline: false\n",
+        "addons:\n  arc42: true\n  readme: true\n  coverage: true\n  domain_modeling: true\n  outline: false\n",
     );
     common::write_fixture_coverage_measure(
         env,

@@ -4,19 +4,11 @@ Feature: enable-optional-addons
   Scenario: givn init --no-addons produces no skill or command addon files
     Given  a project root without a givn/ directory
     When  the user runs `givn init --no-addons --agents opencode`
-    Then  all optional addons including communication_policy and challenge are explicitly disabled
-    And  no addon skills or generated commands exist
+    Then  every configured addon including communication_policy and outline is explicitly disabled
+    And  no optional addon skills or generated commands exist
     And  the mandatory dialog-policy startup obligation remains installed
     And  the file "docs/glossary.md" does not exist
     And  the file "docs/domain-model.md" does not exist
-
-  Scenario: givn addons exposes architecture principles as opt-in
-    Given a project root with givn/ initialised without addons
-    When the user runs `givn addons list`
-    Then stdout contains "[disabled]  architecture_principles"
-    When the user runs `givn addons enable architecture_principles`
-    Then the command exits 0
-    And givn addon "architecture_principles" is "true"
 
   @enable-optional-addons
   Scenario: givn addons enable generates skill and command files
@@ -38,10 +30,10 @@ Feature: enable-optional-addons
 
   @enable-optional-addons
   Scenario: givn addons disable removes generated command files
-    Given  an initialized project with challenge enabled
+    Given  an initialized project with domain_modeling enabled
     And  recognizable generated grill-me and grill-with-docs commands beside custom commands
-    When  the user runs `givn addons disable challenge`
-    Then  the generated givn-challenge skill and recognizable generated legacy commands are removed
+    When  the user runs `givn addons disable domain_modeling`
+    Then  the generated givn-domain-modeling skill and recognizable generated legacy commands are removed
     And  custom commands remain byte-for-byte unchanged
 
   Scenario: givn addons disable when already disabled is idempotent
@@ -52,7 +44,7 @@ Feature: enable-optional-addons
 
   @enable-optional-addons
   Scenario: givn skills sync includes skill and command addons when enabled
-    Given  a project with domain_modeling, arc42, dev_principles, and challenge enabled
+    Given  a project with domain_modeling and arc42 enabled
     When  the user runs `givn skills sync`
     Then  the report names the domain-modeling, dev-principles, and givn-challenge skills
     And  the report names no generated commands
@@ -60,9 +52,9 @@ Feature: enable-optional-addons
 
   @enable-optional-addons
   Scenario: givn skills sync excludes addon skills and commands when disabled
-    Given  a project with domain_modeling and challenge disabled
+    Given  a project with domain_modeling disabled
     When  the user runs `givn skills sync`
-    Then  no generated domain-modeling or givn-challenge skill remains
+    Then  no generated domain-modeling skill remains
     And  no addon command is generated or reported as synchronized
 
   Scenario: givn addons enable errors when givn/ is not initialised
@@ -125,22 +117,22 @@ Feature: enable-optional-addons
     Given  an initialized project without legacy addon settings
     When  the user runs `givn addons enable <retired>`
     Then  the command refuses the unknown addon before writing
-    And  the diagnostic names challenge as the manual replacement without enabling it automatically
+    And  the diagnostic names challenge as the built-in replacement without enabling it automatically
     Examples:
       | retired |
       | grill_me |
       | grill_with_docs |
 
   @enable-optional-addons
-  Scenario: Challenge is optional and introduces no lifecycle gate
-    Given  a project with challenge explicitly disabled
+  Scenario: Challenge is built-in core and introduces no lifecycle gate
+    Given  an initialized project
     When  the user requests the next lifecycle instruction and synchronizes skills
     Then  the normal workflow remains available without a challenge verdict
-    And  no givn-challenge skill is installed
+    And  the givn-challenge skill is installed
 
   @enable-optional-addons
   Scenario Outline: Challenge guidance researches the subject before asking unresolved decisions
-    Given  a project with challenge enabled
+    Given  a project with challenge guidance available
     When  the author requests challenge guidance for "<subject>"
     Then  givn-challenge directs the author to the canonical challenge instruction
     And  that instruction requires research and evidence before questions
@@ -162,16 +154,10 @@ Feature: enable-optional-addons
       | whole change |
 
   @enable-optional-addons
-  Scenario: Challenge guidance omits disabled principle sections
-    Given  a project with challenge enabled and dev_principles and architecture_principles disabled
-    When  the author requests challenge guidance for "code"
-    Then  the challenge instruction omits the disabled engineering principles
-
-  @enable-optional-addons
   Scenario Outline: Addon edits preserve unrelated configuration or refuse unsupported YAML
     Given  a project using "<presentation>" YAML with unrelated custom settings
-    When  the user runs `givn addons disable challenge`
-    Then  only challenge is disabled or unsupported YAML is refused before any write
+    When  the user runs `givn addons disable outline`
+    Then  only outline is disabled or unsupported YAML is refused before any write
     And  no duplicate addons section or unrelated edit occurs
     And  on refusal all configuration and generated files remain unchanged
     Examples:
@@ -321,7 +307,7 @@ Feature: enable-optional-addons
     And  the managed communication block is at most 300 words
 
   @enable-optional-addons
-  Scenario: givn init writes the nine default-on addons and omits ise
+  Scenario: givn init writes the six default-on addons and omits ise
     Given  a project root without a givn/ directory
     When  the user runs `givn init --agents opencode`
     Then  the command exits 0
@@ -335,7 +321,7 @@ Feature: enable-optional-addons
     Given  a project root without a givn/ directory
     When  the user runs `givn init --no-addons --agents opencode`
     Then  the command exits 0
-    And  the active addon settings disable exactly "arc42, communication_policy, readme, coverage, domain_modeling, dev_principles, architecture_principles, challenge, outline, ise"
+    And  the active addon settings disable exactly "arc42, communication_policy, readme, coverage, domain_modeling, outline, ise"
     And  the file "givn/ise.yaml" does not exist
 
   @e2e @enable-optional-addons
@@ -355,7 +341,7 @@ Feature: enable-optional-addons
     When  the user synchronizes skills and lists addons
     Then  outline is disabled in listing, guidance, artifacts, and addon execution
     And  the listing reports ise as disabled
-    And  omitted default-on addons including challenge and communication_policy use the same enabled defaults everywhere
+    And  omitted default-on addons including arc42 and communication_policy use the same enabled defaults everywhere
 
   @enable-optional-addons
   Scenario: Enabling ise writes the setting and scaffolds the Ise configuration
@@ -368,20 +354,20 @@ Feature: enable-optional-addons
     And  the Ise configuration names exactly keep, e2e, and source
 
   @enable-optional-addons
-  Scenario: Enabling ise does not require architecture_principles
-    Given  an initialized project selecting opencode with architecture_principles disabled
+  Scenario: Enabling ise does not require another addon
+    Given  an initialized project selecting opencode with outline disabled
     When  the user runs `givn addons enable ise`
     Then  the command exits 0
     And  the active addon settings keep "ise" enabled
-    And  the active addon settings keep "architecture_principles" disabled
+    And  the active addon settings keep "outline" disabled
     And  the file "givn/ise.yaml" exists
 
   @e2e @enable-optional-addons
-  Scenario: A consumer disables architecture_principles while ise stays enabled
+  Scenario: A consumer disables another addon while ise stays enabled
     Given  an ise-enabled project selecting opencode
-    When  the consumer runs `givn addons disable architecture_principles`
+    When  the consumer runs `givn addons disable outline`
     Then  the command exits 0
-    And  the active addon settings keep "architecture_principles" disabled
+    And  the active addon settings keep "outline" disabled
     And  the active addon settings keep "ise" enabled
     And  the terminal transcript is captured for this scenario
 
@@ -421,7 +407,7 @@ Feature: enable-optional-addons
   @enable-optional-addons
   Scenario: A change locked before ise existed accepts the enabled addon
     Given  an ise-enabled project selecting opencode
-    And  an active change whose addon lock lists the nine default-on addons and omits "ise"
+    And  an active change whose addon lock lists the six default-on addons and omits "ise"
     When  the user runs `givn check review --change add-ise-config-check`
     Then  stderr does not contain "add-on configuration changed during change"
 

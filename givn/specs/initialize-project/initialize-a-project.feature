@@ -108,7 +108,7 @@ Feature: initialize-a-project
     And  the file ".opencode/skills/givn-propose/SKILL.md" exists
     And  the file ".claude/skills/givn-propose/SKILL.md" exists
     And  the directory ".agents/skills/givn-propose" does not exist
-    And  the active addon settings enable exactly "arc42, communication_policy, readme, coverage, domain_modeling, dev_principles, architecture_principles, challenge, outline"
+    And  the active addon settings enable exactly "arc42, communication_policy, readme, coverage, domain_modeling, outline"
     And  the active addon settings do not name "ise"
     And  the file "givn/ise.yaml" does not exist
     And  the terminal transcript is captured for this scenario
@@ -344,10 +344,10 @@ Feature: initialize-a-project
 
   @initialize-a-project
   Scenario Outline: Init reentry preserves explicit addon opt-outs
-    Given  an initialized project with outline and challenge explicitly disabled and other addon settings preserved
+    Given  an initialized project with outline and readme explicitly disabled and other addon settings preserved
     When  the user runs `<command>`
     Then  the command exits 0
-    And  outline and challenge remain disabled in configuration, installed guidance, and the initialization report
+    And  outline and readme remain disabled in configuration, installed guidance, and the initialization report
     And  unrelated addon choices remain unchanged
     Examples:
       | command |
@@ -408,7 +408,7 @@ Feature: initialize-a-project
     Given  a project root without a givn/ directory
     When  the user runs `givn init --agents opencode`
     Then  the command exits 0
-    And  stdout contains "addons:  9 default enabled, 1 opt-in disabled (run 'givn addons list' for details)"
+    And  stdout contains "addons:  6 default enabled, 1 opt-in disabled (run 'givn addons list' for details)"
 
   @initialize-a-project
   Scenario: A non-default addon selection keeps the per-addon report

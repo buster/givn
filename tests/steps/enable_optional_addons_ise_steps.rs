@@ -17,16 +17,13 @@ fn env(world: &GivnWorld) -> &common::TestEnv {
         .expect("a project root is required first")
 }
 
-#[given("an initialized project selecting opencode with architecture_principles disabled")]
-fn initialized_project_with_architecture_principles_disabled(world: &mut GivnWorld) {
+#[given("an initialized project selecting opencode with outline disabled")]
+fn initialized_project_with_outline_disabled(world: &mut GivnWorld) {
     world.env = Some(common::make_init_root());
-    let output = common::run_givn(
-        env(world),
-        &["addons", "disable", "architecture_principles"],
-    );
+    let output = common::run_givn(env(world), &["addons", "disable", "outline"]);
     assert!(
         output.status.success(),
-        "givn addons disable architecture_principles failed: {}",
+        "givn addons disable outline failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
 }
@@ -63,12 +60,12 @@ fn listing_reports_ise_disabled(world: &mut GivnWorld) {
 }
 
 #[then(
-    "omitted default-on addons including challenge and communication_policy use the same enabled defaults everywhere"
+    "omitted default-on addons including arc42 and communication_policy use the same enabled defaults everywhere"
 )]
 fn omitted_default_on_addons_use_declared_defaults(world: &mut GivnWorld) {
     let manifest = common::effective_manifest(env(world));
     let listing = stdout(world);
-    for addon in ["challenge", "communication_policy"] {
+    for addon in ["arc42", "communication_policy"] {
         assert_eq!(
             manifest.addons.get(addon),
             Some(true),
@@ -81,9 +78,9 @@ fn omitted_default_on_addons_use_declared_defaults(world: &mut GivnWorld) {
     }
     assert!(
         env(world)
-            .path(".opencode/skills/givn-challenge/SKILL.md")
+            .path(".opencode/skills/givn-domain-modeling/SKILL.md")
             .exists(),
-        "the synchronized guidance omits the enabled challenge skill"
+        "the synchronized guidance omits the enabled domain-modeling skill"
     );
 }
 
@@ -165,7 +162,7 @@ fn ise_enabled_project_selecting_opencode(world: &mut GivnWorld) {
 
 const LOCK_FIXTURE_CHANGE: &str = "add-ise-config-check";
 
-/// The lock a change created before `ise` existed recorded: the nine
+/// The lock a change created before `ise` existed recorded: the six
 /// default-on addons, no `ise` key.
 const PRE_ISE_LOCK: &str = r"version: 1
 addons:
@@ -174,14 +171,11 @@ addons:
   readme: true
   coverage: true
   domain_modeling: true
-  dev_principles: true
-  architecture_principles: true
-  challenge: true
   outline: true
 overrides: []
 ";
 
-#[given("an active change whose addon lock lists the nine default-on addons and omits \"ise\"")]
+#[given("an active change whose addon lock lists the six default-on addons and omits \"ise\"")]
 fn active_change_with_pre_ise_lock(world: &mut GivnWorld) {
     let env = env(world);
     common::write_fixture_delta(

@@ -44,11 +44,9 @@ language that a non-technical stakeholder can read and validate.
   without a recorded status blocks the specs step; the same structure is
   advisory without an ideation source. "Resolved in `design.md`" alone is not a status. A statement qualified `(open: Q<N>)` names a question that must
   receive its status here.
-{{#if addons.architecture_principles}}
   Classify each open question with `givn instructions architecture-principles`;
   a Component interface is not an open question — it follows the consumer use
   case.
-{{/if}}
 {{#if addons.ise}}
 - **Corrective change.** When the change responds to an observed difference
   between the frozen end-to-end test result and the declared `Specification`,

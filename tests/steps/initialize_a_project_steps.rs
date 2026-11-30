@@ -272,16 +272,16 @@ fn initialized_project_selecting_maki(world: &mut GivnWorld) {
 }
 
 #[given(
-    "an initialized project with outline and challenge explicitly disabled and other addon settings preserved"
+    "an initialized project with outline and readme explicitly disabled and other addon settings preserved"
 )]
-fn initialized_project_with_outline_and_challenge_disabled(world: &mut GivnWorld) {
+fn initialized_project_with_outline_and_readme_disabled(world: &mut GivnWorld) {
     let env = common::make_init_root();
     let path = env.path("givn/config.yaml");
     let mut config = std::fs::read_to_string(&path).expect("read config");
     if !config.contains("\naddons:") {
         config.push_str("\naddons:\n");
     }
-    for addon in ["outline", "challenge"] {
+    for addon in ["outline", "readme"] {
         if config.contains(&format!("  {addon}:")) {
             config = config
                 .lines()
@@ -518,12 +518,12 @@ fn guidance_explains_maki_skills(world: &mut GivnWorld) {
 }
 
 #[then(
-    "outline and challenge remain disabled in configuration, installed guidance, and the initialization report"
+    "outline and readme remain disabled in configuration, installed guidance, and the initialization report"
 )]
 fn disabled_addons_remain_disabled(world: &mut GivnWorld) {
     let env = fixture(world);
     let config = std::fs::read_to_string(env.path("givn/config.yaml")).expect("read config");
-    for addon in ["outline", "challenge"] {
+    for addon in ["outline", "readme"] {
         assert!(
             config
                 .lines()
@@ -531,14 +531,9 @@ fn disabled_addons_remain_disabled(world: &mut GivnWorld) {
             "{addon} was re-enabled: {config}"
         );
     }
-    assert!(
-        !env.path(".opencode/skills/givn-challenge/SKILL.md")
-            .exists(),
-        "the challenge skill was installed while disabled"
-    );
     let out = report(world);
     assert!(
-        out.contains("challenge") && out.contains("disabled"),
+        out.contains("outline") && out.contains("disabled"),
         "the report does not name the disabled addon: {out}"
     );
 }

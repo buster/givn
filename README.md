@@ -71,7 +71,7 @@ Before `givn init`, install Rust with [rustup](https://rustup.rs) if `cargo` is 
 givn init
 ```
 
-`givn init` creates `givn/config.yaml` and `givn/commands.yaml`, generates skills for your chosen coding agent, sets up doc scaffolds, installs commit-attribution hooks, and enables the nine default addons. `ise` is the one opt-in addon and stays off unless you enable it. To opt out of every addon, use `givn init --no-addons`; it writes an explicit `false` for all ten addons. (To disable local activity logging in `givn/history/`, set `record.mode: off` in `givn/config.yaml`.)
+`givn init` creates `givn/config.yaml` and `givn/commands.yaml`, generates skills for your chosen coding agent, sets up doc scaffolds, installs commit-attribution hooks, and enables the six default addons. `ise` is the one opt-in addon and stays off unless you enable it. To opt out of every addon, use `givn init --no-addons`; it writes an explicit `false` for all seven addons. (To disable local activity logging in `givn/history/`, set `record.mode: off` in `givn/config.yaml`.)
 
 ### 2. Start a change from your agent
 

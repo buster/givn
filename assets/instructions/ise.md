@@ -2,7 +2,7 @@
 
 The `ise` addon applies [The Ise Principle](https://iseprinciple.org) to a Givn project: the `Specification` stays declared while the `Source code` behind it is replaceable. The principle is technology-agnostic: a Rust, Python, TypeScript, Go, Java, C#, Ruby, or mixed project follows the same rules. This instruction is the canonical source for every `ise` obligation and adds no language binding.
 
-**Opt-in.** This instruction applies while `addons.ise` is enabled in `givn/config.yaml`. It depends on no other addon. The `architecture_principles` addon is the recommended companion when a project wants the full design-time vocabulary, but it is not a prerequisite.
+**Opt-in.** This instruction applies while `addons.ise` is enabled in `givn/config.yaml`. It depends on no other addon. The architecture-principles guidance and the challenge instruction are built-in core behavior, not prerequisites.
 
 **Terms.** A **Component** is the replaceable unit behind one Component interface: one named responsibility whose Source code can be replaced without changing its consumers. A **Component interface** is the narrow callable surface through which a consumer uses a Component. **Source code** is the application code and internal structure behind a System's external interfaces (private modules, internal patterns, directory layout), the side of the Ise opposition a rebuild deletes and generates again. A **contract** is an external interface agreement such as an OpenAPI document, schema, or protocol.
 

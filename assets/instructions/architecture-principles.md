@@ -4,10 +4,8 @@ Answer questions at their last responsible moment. Design the consumer's
 Component interface now. Split a Component when it owns more than one current
 responsibility; do not carry the split.
 
-**Enabled by default.** This guidance applies while
-`addons.architecture_principles` is enabled in `givn/config.yaml`. A project
-may disable it with `givn addons disable architecture_principles`. The workflow
-pointers and gate checks are hidden otherwise.
+**Always active.** This guidance is built-in core behavior; it has no addon
+switch. The workflow pointers and gate checks always apply.
 
 For every user-facing question, follow the effective policy from
 `givn instructions dialog`; load it once per context before the first question.

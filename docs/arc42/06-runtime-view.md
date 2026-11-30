@@ -228,14 +228,13 @@ error (exit `1`) and no advisory finding is computed from it. The change scope
 and explicit paths never read the Ise configuration, so no configuration finding
 becomes a review blocker.
 
-## 6.5 `givn status` and `givn graph`
+## 6.5 `givn status`
 
-Both commands load the effective manifest and derive state from the change
-filesystem. `status` opens with the selected backend line (`SCM: git`,
-`SCM: fossil`, or `SCM: none` with the unavailable note) and reports artifact
-paths, task checkbox progress, sign-off markers, optionality, next required
-artifact, and skipped artifacts. `graph`
-adds dependency edges, archive-gate flags, and configured post-hook names.
+The command loads the effective manifest and derives state from the change
+filesystem. It opens with the selected backend line (`SCM: git`, `SCM: fossil`,
+or `SCM: none` with the unavailable note) and reports artifact paths, task
+checkbox progress, sign-off markers, optionality, next required artifact,
+skipped artifacts, and configured gates.
 
 The state rules are:
 

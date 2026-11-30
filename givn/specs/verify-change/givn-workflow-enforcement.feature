@@ -184,57 +184,6 @@ Feature: givn Workflow Enforcement
     Then the command exits non-zero
     And stderr contains "@wip"
 
-  Scenario: A consumer runs migration coverage and sees a passing receipt
-    Given  a migration evidence change with matching behavior snapshots
-    When  the user runs `givn check migration --change migration-test`
-    Then  the command exits 0
-    And  stdout contains "migration coverage passed"
-    And  the migration comparison is marked passed
-
-  Scenario: Missing behavior blocks migration coverage
-    Given  a migration evidence change whose after snapshot is missing one behavior
-    When  the user runs `givn check migration --change migration-test`
-    Then  the command exits non-zero
-    And  stderr contains "migration coverage regression"
-    And  the migration comparison is marked failed
-
-  Scenario: Lost E2E evidence blocks migration coverage
-    Given  a migration evidence change that loses E2E evidence
-    When  the user runs `givn check migration --change migration-test`
-    Then  the command exits non-zero
-    And  stderr contains "migration coverage regression"
-
-  Scenario: Lower interaction coverage blocks migration coverage
-    Given  a migration evidence change with lower interaction coverage
-    When  the user runs `givn check migration --change migration-test`
-    Then  the command exits non-zero
-    And  stderr contains "migration coverage regression"
-
-  Scenario: Lower line coverage blocks migration coverage
-    Given  a migration evidence change with lower line coverage
-    When  the user runs `givn check migration --change migration-test`
-    Then  the command exits non-zero
-    And  stderr contains "migration coverage regression"
-
-  Scenario: Lower branch coverage blocks migration coverage
-    Given  a migration evidence change with lower branch coverage
-    When  the user runs `givn check migration --change migration-test`
-    Then  the command exits non-zero
-    And  stderr contains "migration coverage regression"
-
-  Scenario: Explicit retirement documents a changed behavior
-    Given  a migration evidence change with an explicitly retired behavior
-    When  the user runs `givn check migration --change migration-test`
-    Then  the command exits 0
-    And  stdout contains "migration coverage passed"
-
-  @e2e
-  Scenario: Consumer runs migration coverage check and sees passed evidence
-    Given  a migration evidence change with matching behavior snapshots
-    When  the consumer runs the migration coverage check
-    Then  the command exits 0
-    And  stdout contains "migration coverage passed"
-
   Scenario: A failed new-capability candidate tells the developer how to repair it
     Given  a givn project with a completed change that introduces a brand-new capability
     And  verify.command exits non-zero on the merged permanent spec
@@ -623,29 +572,6 @@ Feature: givn Workflow Enforcement
     And  the batch has no separate RED, GREEN or REFACTOR revisions
     When  the developer runs `givn check review --change verify-demo`
     Then  the command succeeds without a retrospective commit-shape or TDD-order gate
-
-  @givn-workflow-enforcement
-  Scenario Outline: Preservation detects changes to supported executable content
-    Given  matching before and after behavior snapshots for a supported Gherkin feature
-    And  only the <executable content> differs without an explicit retirement
-    When  the developer runs the migration coverage check
-    Then  preservation comparison reports missing or changed behavior
-    Examples:
-      | executable content |
-      | Background setup |
-      | inherited execution tags |
-      | step docstring payload |
-      | step data table cell |
-      | Scenario Outline Examples value |
-      | Examples execution tags |
-
-  @givn-workflow-enforcement
-  Scenario: Moving unchanged supported executable content preserves behavior
-    Given  matching before and after behavior snapshots including supported Backgrounds, tags, docstrings, tables and Examples
-    And  only feature paths differ between the snapshots
-    When  the developer runs the migration coverage check
-    Then  preservation comparison passes without an extra verification suite
-    And  the result claims supported executable-content preservation rather than semantic equivalence
 
   @givn-workflow-enforcement
   Scenario Outline: Review ignores verdict examples rather than treating them as decisions
