@@ -30,7 +30,35 @@ else
     }
 fi
 
+check_report_paths() {
+    python3 - "$1" <<'PY'
+import pathlib
+import sys
+import xml.etree.ElementTree as ET
+
+report = pathlib.Path(sys.argv[1])
+root = ET.parse(report).getroot()
+missing = sorted(
+    {
+        filename
+        for cls in root.findall("./packages/package/classes/class")
+        if (filename := cls.attrib.get("filename", "")).startswith("src/")
+        and not pathlib.Path(filename).is_file()
+    }
+)
+if missing:
+    print(f"{report}: coverage report names missing source files:", file=sys.stderr)
+    for filename in missing:
+        print(f"  {filename}", file=sys.stderr)
+    sys.exit(2)
+PY
+}
+
 PROFILE_DIR="$PWD/target/llvm-cov-target"
+
+# Remove instrumented objects from earlier source trees. A profraw-only clean
+# keeps their coverage mappings, so deleted files remain in the report at 0%.
+cargo llvm-cov clean
 
 # Build the instrumented product before either replay.
 # `cargo llvm-cov run` is the supported entry point that builds a binary target
@@ -58,6 +86,7 @@ cargo llvm-cov clean --profraw-only
 cov 'not @e2e and not @givn.removed'
 
 cargo llvm-cov report --cobertura --output-path "$non_e2e_path"
+check_report_paths "$non_e2e_path"
 
 # --- e2e group --------------------------------------------------------------
 # The package runs the instrumented binary in child processes, so the profile
@@ -66,7 +95,8 @@ cargo llvm-cov report --cobertura --output-path "$non_e2e_path"
 cargo llvm-cov clean --profraw-only
 GIVN_BIN="$INSTRUMENTED_BIN" GIVN_READY_FIXTURE="$READY_FIXTURE" \
     LLVM_PROFILE_FILE="$PROFILE_DIR/givn-%p-%m.profraw" \
-    ./run-tests.sh --e2e --package e2e
+    ./run-tests.sh --e2e
 
 mkdir -p "$(dirname "$e2e_path")"
 cargo llvm-cov report --cobertura --output-path "$e2e_path"
+check_report_paths "$e2e_path"

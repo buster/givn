@@ -683,7 +683,7 @@ secondary filesystem assertions for non-`@e2e` scenarios. The End-to-end (E2E)
 test tier is the standalone `e2e` package: its runner selects `@e2e` scenarios from
 the same feature files, executes `GIVN_BIN` against a temporary project, fails
 on an unbound or skipped step, and writes the four counts and the declared
-scope to `GIVN_RESULT_FILE`. `./run-tests.sh --e2e --package e2e` canonicalizes
+scope to `GIVN_RESULT_FILE`. `./run-tests.sh --e2e` canonicalizes
 the feature and result paths, builds the product binary unless an instrumented
 `GIVN_BIN` is supplied, exports its path, and runs the package; `givn check
 tasks` and `givn archive` run the same command with their own feature path and

@@ -40,7 +40,7 @@ fn required(name: &str) -> PathBuf {
     let raw = std::env::var_os(name).unwrap_or_else(|| {
         panic!(
             "{name} is unset: the @e2e package drives the built product, so run \
-             ./run-tests.sh --e2e --package e2e (or export {name})"
+             ./run-tests.sh --e2e (or export {name})"
         )
     });
     let path = PathBuf::from(raw);

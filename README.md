@@ -1,5 +1,5 @@
 <!-- givn:begin:coverage-badge -->
-[![Line Coverage: 83%](https://img.shields.io/badge/line%20coverage-83%25-brightgreen)](coverage/cobertura-coverage.xml)
+[![Line Coverage: 85%](https://img.shields.io/badge/line%20coverage-85%25-brightgreen)](coverage/cobertura-coverage.xml)
 [![Branch Coverage: n/a](https://img.shields.io/badge/branch%20coverage-n--a-brightgreen)](coverage/cobertura-coverage.xml)
 <!-- givn:end:coverage-badge -->
 
@@ -70,7 +70,7 @@ Before `givn init`, install Rust with [rustup](https://rustup.rs) if `cargo` is 
 givn init
 ```
 
-`givn init` creates `givn/config.yaml` and `givn/commands.yaml`, generates skills for your chosen coding agent, sets up doc scaffolds, and installs commit-attribution hooks. For a simple beginner project, `givn init --no-addons` starts without optional addons. (To disable local activity logging in `givn/history/`, set `record.mode: off` in `givn/config.yaml`.)
+`givn init` creates `givn/config.yaml` and `givn/commands.yaml`, generates skills for your chosen coding agent, sets up doc scaffolds, installs commit-attribution hooks, and enables the nine default addons. `ise` is the one opt-in addon and stays off unless you enable it. To opt out of every addon, use `givn init --no-addons`; it writes an explicit `false` for all ten addons. (To disable local activity logging in `givn/history/`, set `record.mode: off` in `givn/config.yaml`.)
 
 ### 2. Start a change from your agent
 
@@ -109,7 +109,7 @@ You don't need to write tests for every legacy feature up front. Run an initial 
 | `givn skills sync` | Regenerate agent skill files after changing config. |
 | `givn commit -m "<msg>" <paths...>` | Commit explicit paths for a behavior batch without sweeping in unrelated working-tree edits. |
 
-### Optional addons
+### Opt-in addon
 
 The `ise` addon is opt-in and adds a declared Specification plus `givn ise clean` and `givn ise check`; see the [Ise addon guide](docs/ise.md). A new change records the effective add-ons in `givn/changes/<id>/config-lock.yaml`; review and archive fail on drift, and the [reference](docs/reference.md) covers operator overrides.
 
@@ -140,7 +140,7 @@ As a special exception under section 7 of the GNU General Public License, versio
 
 Merged report: [coverage/cobertura-coverage.xml](coverage/cobertura-coverage.xml)
 
-Line coverage: 83% (20481/24579)
+Line coverage: 85% (21206/24927)
 Branch coverage: n/a (0/0)
 
 Reproduce the result:

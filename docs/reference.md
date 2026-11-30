@@ -202,7 +202,7 @@ A minimal `givn/commands.yaml`:
 ```yaml
 verify:
   command: "./run-tests.sh --non-e2e"
-  e2e_command: "./run-tests.sh --e2e --package e2e"
+  e2e_command: "./run-tests.sh --e2e"
 
 # Optional: archive coverage gate.
 coverage:
@@ -226,7 +226,7 @@ missing, unreadable, malformed, non-reconciling (`passed + failed + skipped !=
 total`), zero-scenario, failed, or skipped result blocks. Givn's own E2E package
 also reads `GIVN_BIN` (the built product binary, required) and
 `GIVN_READY_FIXTURE` (the built ready fixture, required by run-execution
-scenarios); `./run-tests.sh --e2e --package e2e` exports both. The harness reads
+scenarios); `./run-tests.sh --e2e` exports both. The harness reads
 the package's parent directory as the project root for the read-only repository
 files a scenario asserts; `GIVN_ROOT` overrides it when the package is not
 inside the project it tests.
@@ -266,13 +266,13 @@ declares its own `[workspace]`, `publish = false`, and no dependency on the
 the runner, every `@e2e` step definition, the fixtures, and the browser driver
 assets under `e2e/browser/`. Feature files stay in `givn/specs/`.
 
-`./run-tests.sh --e2e --package e2e` canonicalizes `GIVN_FEATURES`,
+`./run-tests.sh --e2e` canonicalizes `GIVN_FEATURES`,
 `GIVN_RESULT_FILE`, and the binary directory to absolute paths, builds `givn`
 and `ready_fixture` unless `GIVN_BIN` already names an executable, exports both
 paths, and runs `cargo test --locked --manifest-path e2e/Cargo.toml --test
-e2e_runner` in one process with `e2e/` as the working directory. The `--package
-e2e` value selects the declared package for this repository's script; Givn does
-not inspect the command shape. The package runner first reads `e2e/Cargo.lock`
+e2e_runner` in one process with `e2e/` as the working directory. The command
+names the E2E tier for this repository's script; Givn does not inspect its
+shape. The package runner first reads `e2e/Cargo.lock`
 and exits 2 when a `[[package]]` named `givn`, `givn-config`, or `givn-core`
 appears, then filters `@e2e`, excludes `@givn.removed`, fails on a skipped step,
 and writes the four-count result. A missing or non-executable `GIVN_BIN` exits
@@ -612,10 +612,14 @@ cargo check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all -- --check
 ./run-tests.sh --non-e2e     # this repository's verify.command scope
-./run-tests.sh --e2e --package e2e   # this repository's verify.e2e_command scope
+./run-tests.sh --e2e         # this repository's verify.e2e_command scope
 ./measure-coverage.sh        # non-E2E and E2E Cobertura reports
 ./merge-coverages.sh         # merged report used by README badges/blocks
 ```
+
+`measure-coverage.sh` starts with a full coverage clean, so deleted or renamed
+sources cannot survive in the report. It rejects a Cobertura report that names
+a missing `src/` file.
 
 After archiving a change, refresh the local binary and generated agent files:
 
@@ -624,7 +628,7 @@ cargo install --path . --locked --force
 givn skills sync
 givn instructions
 ./run-tests.sh --non-e2e
-./run-tests.sh --e2e --package e2e
+./run-tests.sh --e2e
 ```
 
 *[Documentation index](INDEX.md)*

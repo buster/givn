@@ -76,7 +76,7 @@ fn preflight() {
     let bin = std::env::var_os("GIVN_BIN").unwrap_or_else(|| {
         eprintln!(
             "GIVN_BIN is unset: the @e2e package drives the built product. Run \
-             ./run-tests.sh --e2e --package e2e, which builds and exports it."
+             ./run-tests.sh --e2e, which builds and exports it."
         );
         std::process::exit(2);
     });
@@ -84,7 +84,7 @@ fn preflight() {
     if !is_executable(&bin) {
         eprintln!(
             "GIVN_BIN points at {} which is not an executable file: run \
-             ./run-tests.sh --e2e --package e2e, which builds and exports it.",
+             ./run-tests.sh --e2e, which builds and exports it.",
             bin.display()
         );
         std::process::exit(2);
@@ -135,7 +135,7 @@ fn features_path() -> String {
     std::env::var("GIVN_FEATURES").unwrap_or_else(|_| {
         eprintln!(
             "GIVN_FEATURES is unset: the @e2e package reads the shared feature corpus. \
-             Run ./run-tests.sh --e2e --package e2e."
+             Run ./run-tests.sh --e2e."
         );
         std::process::exit(2);
     })

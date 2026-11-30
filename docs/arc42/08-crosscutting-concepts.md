@@ -470,7 +470,7 @@ project-owned commands live in `givn/commands.yaml`:
 ```yaml
 verify:
   command: "./run-tests.sh"
-  e2e_command: "./run-tests.sh --e2e --package e2e"
+  e2e_command: "./run-tests.sh --e2e"
 coverage:
   measure_command: "./measure-coverage.sh"
   merge_command: "./merge-coverages.sh"
@@ -1577,12 +1577,12 @@ fixtures those steps need, and the browser driver assets. Feature files stay in
 `givn/specs/`. The change check, the component tier, the receipt digest, and
 the documentation boundary read that configured value.
 
-`./run-tests.sh --e2e --package e2e` canonicalizes the feature and result paths,
+`./run-tests.sh --e2e` canonicalizes the feature and result paths,
 builds the binary and the ready fixture unless an instrumented `GIVN_BIN` is
 supplied, exports both paths, and runs the package in one process. `givn check
 tasks` and `givn archive` run the same command with their own feature path and
-result file; the `--package e2e` value is what satisfies the runner-target rule,
-because `--e2e` alone names no package. The runner first refuses a `Cargo.lock`
+result file; the command names the E2E tier, and Givn does not inspect its
+shape. The runner first refuses a `Cargo.lock`
 naming a product crate, then filters `@e2e`, excludes `@givn.removed`, fails on
 a skipped step, and exits nonzero on a failed, skipped, or zero count. The
 failure mode this closes is a suite that passes because it exercised the library

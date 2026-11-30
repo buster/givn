@@ -48,17 +48,17 @@ if printf '%s\n' "$tree" | grep -Eq '^givn(-config|-core)? v'; then
 fi
 
 # 2. The unmodified package passes.
-./run-tests.sh --e2e --package e2e
+./run-tests.sh --e2e
 
 # 3. The seeded defect makes it fail.
 patch -p1 --no-backup-if-mismatch < "$PATCH"
-./run-tests.sh --e2e --package e2e && {
+./run-tests.sh --e2e && {
     printf 'qualify: the seeded defect did not fail the @e2e suite\n' >&2
     exit 1
 }
 
 # 4. Reverting the defect makes it pass again.
 patch -R -p1 --no-backup-if-mismatch < "$PATCH"
-./run-tests.sh --e2e --package e2e
+./run-tests.sh --e2e
 
 printf 'qualify: the @e2e package fails on the seeded defect and passes after the revert\n'

@@ -1,14 +1,13 @@
 #!/bin/sh
 # The project's one verification entry point. Three scopes:
 #
-#   ./run-tests.sh                     regular suite, then the @e2e package
-#   ./run-tests.sh --non-e2e           regular suite only
-#   ./run-tests.sh --e2e --package e2e the @e2e package only
+#   ./run-tests.sh              regular suite, then the @e2e package
+#   ./run-tests.sh --non-e2e    regular suite only
+#   ./run-tests.sh --e2e        the @e2e package only
 #
 # The regular suite is the product's in-process component tier
 # (`tests/features_runner.rs`). The E2E scope is the standalone `e2e/` package,
-# which links no product crate and drives the built binary through `GIVN_BIN`;
-# `--e2e` alone is refused because it names the tier, not the package.
+# which links no product crate and drives the built binary through `GIVN_BIN`.
 #
 # Formatting and lints are part of the suite: a green verification run must
 # also be a formatted, warning-free tree. Both trees are checked; the e2e
@@ -19,12 +18,11 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$ROOT"
 
 usage() {
-    printf 'usage: %s [--e2e --package e2e|--non-e2e]\n' "$0" >&2
+    printf 'usage: %s [--e2e|--non-e2e]\n' "$0" >&2
     exit 2
 }
 
 scope=all
-package=
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --e2e|--non-e2e)
@@ -32,27 +30,11 @@ while [ "$#" -gt 0 ]; do
             scope=${1#--}
             shift
             ;;
-        --package)
-            [ "$#" -ge 2 ] || usage
-            package=$2
-            shift 2
-            ;;
         *)
             usage
             ;;
     esac
 done
-if [ -n "$package" ]; then
-    [ "$package" = e2e ] || {
-        printf "%s: --package names no declared e2e root: '%s'\n" "$0" "$package" >&2
-        exit 2
-    }
-    [ "$scope" = e2e ] || usage
-fi
-if [ "$scope" = e2e ] && [ -z "$package" ]; then
-    printf '%s: --e2e names the tier, not the package; use --e2e --package e2e\n' "$0" >&2
-    exit 2
-fi
 
 cargo fmt --all -- --check
 # The e2e package's target directory keeps one build root for the repository.

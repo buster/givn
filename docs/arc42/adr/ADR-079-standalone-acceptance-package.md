@@ -122,6 +122,15 @@ this ADR stands: Givn keeps the standalone `e2e/` workspace as good project
 practice, and the package runner's lockfile guard still proves the dependency
 direction.
 
+## Amendment 2026-11-30: the declared command names no package
+
+The `simplify-e2e-runner-command` maintenance change removed the redundant
+`--package e2e` argument from this repository's E2E runner. The standalone
+package decision in this ADR is unchanged; `verify.e2e_command` is now
+`./run-tests.sh --e2e`, and the script still runs only the standalone `e2e`
+package. The original confirmation text records the command form in use when
+the decision was accepted.
+
 ## More Information
 
 The change `move-givn-e2e-to-black-box-package` records the measured inventory,
