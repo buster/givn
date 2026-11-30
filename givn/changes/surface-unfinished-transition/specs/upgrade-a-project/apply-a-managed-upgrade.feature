@@ -31,7 +31,7 @@ Feature: Managed upgrade and legacy project migration
     Then  the command reports that the managed files are already up to date
     And  the report still names each built-in-core key as built-in core and removable
 
-  @givn.added @e2e @wip
+  @givn.added @e2e
   Scenario Outline: Instructions surface an unfinished 1.0 transition
     Given  a project whose configuration declares built-in-core addon keys
     And  the project has <active changes> active changes

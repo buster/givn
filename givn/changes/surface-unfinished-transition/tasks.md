@@ -28,7 +28,7 @@ design constraints below are the implementer's copy of `design.md`.
 
 ## Batch: transition-reporting
 
-- [ ] Scenario: `An upgrade names the remaining built-in-core keys and the runner contract`
+- [x] Scenario: `An upgrade names the remaining built-in-core keys and the runner contract`
   - Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   - Design constraints: add `pub fn declared_builtin_keys(yaml: &str) ->
     Result<Vec<String>>` in `src/config/manifest.rs`; parse the YAML mapping,
@@ -44,26 +44,26 @@ design constraints below are the implementer's copy of `design.md`.
     `tests/steps/run_upgrade_steps.rs`; build a temporary Git project with a
     committed checkpoint and built-in keys. Update `docs/reference.md`'s
     `givn upgrade` row and `docs/migrations/README.md` step 5.
-  - COMMIT: pending
+  - COMMIT: 703232e -- Batch: transition-reporting
 
-- [ ] Scenario Outline: `An upgrade without built-in-core keys adds no transition report`
+- [x] Scenario Outline: `An upgrade without built-in-core keys adds no transition report`
   - Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   - Design constraints: same helper and report path. With no built-in key the
     whole `Manual 1.0 transition remains:` section is absent; the version
     marker is never consulted. Examples `0.9.20` and `0.7.0` must produce the
     same absence. Bind the steps in `tests/steps/run_upgrade_steps.rs`.
-  - COMMIT: pending
+  - COMMIT: 703232e -- Batch: transition-reporting
 
-- [ ] Scenario: `A repeated upgrade still reports the remaining transition work`
+- [x] Scenario: `A repeated upgrade still reports the remaining transition work`
   - Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   - Design constraints: the section prints on both completion paths, including
     the `Managed Givn files are already up to date` path. Fixture: run
     `givn upgrade` once, then again without editing the tree; the second run
     reports already-current and repeats the built-in-key lines. Bind the steps
     in `tests/steps/run_upgrade_steps.rs`.
-  - COMMIT: pending
+  - COMMIT: 703232e -- Batch: transition-reporting
 
-- [ ] Scenario: `Instructions stay silent when no built-in-core key remains`
+- [x] Scenario: `Instructions stay silent when no built-in-core key remains`
   - Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   - Design constraints: add a text-only `transition_hint: Option<String>` to
     the no-active, single-change, and multiple-change text reports in
@@ -71,14 +71,14 @@ design constraints below are the implementer's copy of `design.md`.
     `givn/config.yaml`, and leave the README advisory on its current two
     paths. No keys means no line. Bind the steps in
     `tests/steps/run_upgrade_steps.rs`.
-  - COMMIT: pending
+  - COMMIT: 703232e -- Batch: transition-reporting
 
-- [ ] Scenario: `The machine-readable instructions path carries no transition advisory`
+- [x] Scenario: `The machine-readable instructions path carries no transition advisory`
   - Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   - Design constraints: the JSON report shape is unchanged; the advisory is
     printed only on the text path. Bind the steps in
     `tests/steps/run_upgrade_steps.rs`.
-  - COMMIT: pending
+  - COMMIT: 703232e -- Batch: transition-reporting
 
 ## Batch: instructions-e2e
 

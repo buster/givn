@@ -522,3 +522,89 @@ fn then_maintenance_archived(world: &mut GivnWorld) {
     let archived = env.path(&format!("givn/archive/{SYNTHETIC_CHANGE}"));
     assert!(archived.is_dir(), "the migration change was not archived");
 }
+
+// --- unfinished 1.0 transition reporting -------------------------------------
+
+/// Every built-in-core addon key the loader accepts and ignores.
+const BUILT_IN_KEYS: [&str; 3] = ["architecture_principles", "dev_principles", "challenge"];
+
+/// Add stale built-in-core keys under the fixture's real `addons:` block.
+fn add_builtin_keys(env: &common::TestEnv) {
+    let path = env.path("givn/config.yaml");
+    let content = std::fs::read_to_string(&path).expect("read givn/config.yaml");
+    let mut lines: Vec<String> = content.lines().map(str::to_string).collect();
+    let index = lines
+        .iter()
+        .position(|line| line.trim() == "addons:")
+        .expect("fixture config must declare an addons block");
+    for (offset, key) in BUILT_IN_KEYS.iter().enumerate() {
+        lines.insert(index + 1 + offset, format!("  {key}: true"));
+    }
+    std::fs::write(&path, format!("{}\n", lines.join("\n"))).expect("write givn/config.yaml");
+}
+
+#[given("a project whose configuration declares built-in-core addon keys")]
+fn given_project_with_builtin_keys(world: &mut GivnWorld) {
+    let env = common::make_init_root();
+    add_builtin_keys(&env);
+    world.env = Some(env);
+}
+
+#[given(regex = r"^the project has (\d+) active changes$")]
+fn given_active_changes(world: &mut GivnWorld, count: usize) {
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    for index in 0..count {
+        let id = format!("fixture-change-{index}");
+        let output = common::run_givn(env, &["new", &id]);
+        assert!(
+            output.status.success(),
+            "givn new {id} failed: stdout={} stderr={}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+}
+
+#[then("the instructions name the built-in-core keys and the removal action")]
+fn then_instructions_name_keys(world: &mut GivnWorld) {
+    let output = world
+        .last_output
+        .as_ref()
+        .expect("the scenario must run the real CLI first");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains("1.0 transition:"),
+        "the instructions carry no transition advisory:\n{stdout}"
+    );
+    for key in BUILT_IN_KEYS {
+        assert!(
+            stdout.contains(&format!("addons.{key}")),
+            "the advisory omits {key}:\n{stdout}"
+        );
+    }
+    assert!(
+        stdout.contains("Remove them"),
+        "the advisory names no removal action:\n{stdout}"
+    );
+}
+
+#[then("the instructions name the two-level runner contract and `givn instructions testrunner`")]
+fn then_instructions_name_runner(world: &mut GivnWorld) {
+    let output = world
+        .last_output
+        .as_ref()
+        .expect("the scenario must run the real CLI first");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    for needle in [
+        "two-level runner contract",
+        "`givn instructions testrunner`",
+    ] {
+        assert!(
+            stdout.contains(needle),
+            "the advisory omits {needle:?}:\n{stdout}"
+        );
+    }
+}
