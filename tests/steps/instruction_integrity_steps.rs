@@ -3276,7 +3276,7 @@ fn runner_contract_is_fail_closed(_world: &mut GivnWorld) {
 fn template_points_to_runner_contract(_world: &mut GivnWorld) {
     let template = commands_template();
     assert!(
-        template.contains("docs/reference.md#runner-contract")
+        template.contains("givn instructions testrunner")
             && !template.contains("#!/bin/sh")
             && !template.contains("regular) tags='not @e2e'"),
         "the commands template still ships a generic runner script"

@@ -38,11 +38,12 @@ Instead of letting agents jump straight from a prompt to unverified code, Givn s
 - **Hard CLI gates.** Agents cannot mark work done on their own. `givn check tasks`, `givn check review`, and `givn archive` verify test receipts, scenario coverage, and review sign-off before a change can land.
 - **File-based state.** Workflow state lives entirely in plain files inside your repository (Git or Fossil), with no external database or daemon.
 - **Thin agent skills.** `givn skills sync` generates skills for Claude Code, OpenCode, OMP, Maki, or generic `AGENTS.md` setups. Rules are served dynamically via `givn instructions <id>` and customized in `givn/config.yaml`.
+- **Clear tool/agent boundary.** The agent authors the `.feature` specs, design, and code. Givn enforces local CLI gates and writes receipts for verification, review, and archive. CI runs `givn check` and `givn lint` on the merged tree to block merges.
+- **Local activity record and HTML timelines.** `givn history` records local agent activity (tool calls, turns, token usage) under `givn/history/`; `givn timeline` exports a self-contained HTML report. The record is local-only by default and controlled by `record.mode` in `givn/config.yaml`.
 - **Built-in architecture & code health addons:**
   - `arc42`: Keeps architecture docs (`docs/arc42/`) and ADRs in sync with design changes.
   - `domain_modeling`: Maintains the standalone `docs/glossary.md` and `docs/domain-model.md`; independent of arc42.
   - `outline`: Generates advisory call-tree and coupling/cohesion reports for Rust, Python, Java, TypeScript, and JavaScript that make changed units readable from their declarations, names, and call order, so REFACTOR and review judge comprehension rather than only metrics.
-  - `history` / `timeline`: Logs local agent activity (tool calls, turns, token usage) to `givn/history/` and exports self-contained HTML timelines.
 
 ## Install
 
@@ -88,7 +89,7 @@ Everyday work starts with the start skill: Givn installs 16 skills so the agent 
 - **`givn-start`** investigates without writing files and recommends a proportionate outcome: answer and stop, direct work without a Givn change, **ideation** for durable domain work, or **`givn-propose`** for a formal change.
 - For a change whose goal and scope are already clear, run `givn new <change-id>` directly.
 - **`givn-propose`** scaffolds the change and guides the agent through writing `.feature` specs, design, tasks, and TDD implementation batches.
-- On your first change, the agent wires up your project's Gherkin test runner and coverage commands in `givn/commands.yaml` (see the [runner contract](docs/reference.md#runner-contract)).
+- On your first change, the agent wires up your project's Gherkin test runner and coverage commands in `givn/commands.yaml` (see `givn instructions testrunner` for the contract).
 
 ### Adopting Givn in an existing codebase
 

@@ -23,6 +23,7 @@ const POLICY_INSTRUCTION_IDS: &[&str] = &[
     "steps-java",
     "steps-go",
     "steps-ruby",
+    "testrunner",
 ];
 
 /// Policy instruction ids served only while a named addon is effective. The
@@ -692,6 +693,32 @@ fn print_json(
 mod tests {
     use super::*;
     use crate::config::manifest::Manifest;
+
+    #[test]
+    fn testrunner_instruction_resolves_with_the_offline_contract() {
+        assert!(POLICY_INSTRUCTION_IDS.contains(&"testrunner"));
+        let content = crate::config::cascade::resolve_instruction("testrunner")
+            .expect("testrunner instruction resolves");
+        for required in [
+            "GIVN_FEATURES",
+            "GIVN_RESULT_FILE",
+            r#"{"total": 3, "passed": 3, "failed": 0, "skipped": 0}"#,
+            "passed + failed + skipped == total",
+            "givn test-result",
+            "verify.command",
+            "verify.e2e_command",
+            "undefined, pending, ambiguous",
+            "scenario is failed",
+            "GIVN_COVERAGE_NON_E2E_PATH",
+            "GIVN_COVERAGE_E2E_PATH",
+            "GIVN_COVERAGE_OUTPUT_PATH",
+        ] {
+            assert!(
+                content.contains(required),
+                "testrunner instruction is missing {required:?}"
+            );
+        }
+    }
 
     #[test]
     fn artifact_to_skill_maps_proposal_and_specs_specially() {

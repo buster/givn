@@ -206,7 +206,7 @@ enum Commands {
         command: IseCommands,
     },
     /// Sentinel default verify.command: prints setup guidance and exits non-zero.
-    #[command(name = "missing-testrunner", hide = true)]
+    #[command(name = "missing-testrunner", alias = "missing-e2e-runner", hide = true)]
     MissingTestrunner,
 
     /// Write the four-count runner result to `GIVN_RESULT_FILE`.

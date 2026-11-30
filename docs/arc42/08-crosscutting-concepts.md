@@ -688,7 +688,7 @@ runs mandatory checks:
   dependent completeness findings withheld while the title or Level is
   invalid), the shared change verification receipt freshness check, and the
   scenario-commit check. Review does not execute the
-  test suite; scenario execution is proven by the archive verification
+  test suite; scenario execution is proven by the change verification
   receipt. There is no outline review member.
 
 These checks are not controlled by `post` and cannot be disabled by merely

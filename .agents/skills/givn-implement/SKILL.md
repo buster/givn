@@ -1,11 +1,11 @@
 ---
 name: givn-implement
-description: Execute the RED/GREEN/REFACTOR TDD loop for a givn change, one scenario at a time.
+description: Execute the RED/GREEN/REFACTOR TDD loop for a givn change, one behavior batch at a time.
 ---
 
 # givn-implement
 
-Implement change `<change-id>` one scenario at a time.
+Implement change `<change-id>` one behavior batch at a time.
 
 The rules for this step are served by `givn instructions tasks --change <CHANGE>` — load the instruction and follow it.
 

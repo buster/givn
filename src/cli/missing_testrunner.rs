@@ -42,7 +42,7 @@ coverage gate. Do not substitute a copied command line or a fabricated result
 for this setup.
 
 After editing givn/commands.yaml, re-run the command that invoked this sentinel.
-See docs/reference.md#runner-contract and givn/commands.yaml."#
+See `givn instructions testrunner` and givn/commands.yaml."#
     );
     std::process::exit(1);
 }

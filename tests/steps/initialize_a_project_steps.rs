@@ -958,7 +958,7 @@ fn template_points_to_contract(_world: &mut GivnWorld) {
     let template = std::fs::read_to_string(common::repo_path("assets/commands.yaml.tmpl"))
         .expect("read commands template");
     assert!(
-        template.contains("docs/reference.md#runner-contract")
+        template.contains("givn instructions testrunner")
             && !template.contains("#!/bin/sh")
             && !template.contains("regular) tags='not @e2e'"),
         "commands template still ships a generic runner script: {template}"
