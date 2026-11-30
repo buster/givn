@@ -148,7 +148,7 @@ built-in rules or implicit commits.
 | initialize-a-project | initialize with an explicit noninteractive target selection (SCM backend, no-SCM, and `--no-addons` are precondition variants) | Consumer runs init non-interactively and gets opencode skills |
 | initialize-a-project | resynchronize selected targets | Consumer re-syncs skills after init and the selection is honoured |
 | enable-optional-addons | enable an optional addon (the Ise-configuration scaffold is a variant) | Consumer enables the outline addon and it is listed as enabled |
-| enable-optional-addons | disable an optional addon | A consumer disables outline while ise stays enabled |
+| enable-optional-addons | disable an optional addon | A consumer disables another addon while ise stays enabled |
 | enable-optional-addons | list the registered addons | A consumer lists addons and each declared default is reported |
 | enable-optional-addons | list addons with their materialized files | Consumer lists addons and sees each addon's materialized files reported |
 
