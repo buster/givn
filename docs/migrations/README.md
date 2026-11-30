@@ -22,6 +22,8 @@ removal of the `verify`/`verify-e2e` hook names.
 | `ise` addon is opt-in | Run `givn addons enable ise` before using `givn ise clean` or `givn ise check`; a fresh init omits the key. |
 | `verify` and `verify-e2e` hooks removed | Remove them from `post:` lists; `givn check tasks` and `givn archive` run `verify.command` and `verify.e2e_command` directly. |
 | Runner result `scope` field retired | Write only `total`, `passed`, `failed`, and `skipped`; unknown fields are ignored. |
+| `architecture_principles`, `dev_principles`, and `challenge` are built-in core | Remove the keys from `givn/config.yaml`. Existing keys are accepted and ignored on load; `givn addons list` reports them as `[built-in]` so they can be deleted. |
+| `givn graph`, `givn spec coverage`, and `givn check migration` removed | Use `givn status --json` for the artifact and change state; `givn spec coverage` and `givn check migration` have no replacement. |
 
 ### v1.0 runner migration
 
@@ -35,10 +37,14 @@ Projects that contributed runners to the 0.x contract, including `givn`,
    against the same path.
 3. Remove `scope` from the result JSON. Write only `total`, `passed`, `failed`,
    and `skipped`; unknown fields are tolerated but no longer carry meaning.
-4. Rerun `givn check tasks --change <id>` once per active change. It rewrites
+4. Use `givn test-result --cucumber-json <path>` when the runner already writes
+   a standard Cucumber JSON report; it derives the four counts and writes them
+   to `GIVN_RESULT_FILE`. Read the full runner contract with
+   `givn instructions testrunner`.
+5. Rerun `givn check tasks --change <id>` once per active change. It rewrites
    the receipt as schema 4 with `non_e2e` and `e2e` test levels, replacing the
    old single-run `change` scope.
-5. Keep archive unchanged at the runner boundary: the `non_e2e` and `e2e` test
+6. Keep archive unchanged at the runner boundary: the `non_e2e` and `e2e` test
    levels use the same two commands against the merged permanent corpus.
 
 ## Before you start
@@ -61,28 +67,27 @@ Projects that contributed runners to the 0.x contract, including `givn`,
 
 ## 1. Remove retired addon keys
 
-The renamed addons are:
+The addon key changes are:
 
 | Retired key | Current key | What changes for the project |
 |---|---|---|
 | `absolute_mode` | `communication_policy` | The managed `AGENTS.md` block is now `communication-policy`; the mandatory dialog obligation is independent of the addon. |
-| `grill_me` | `challenge` | The two grill skills/commands become the single `givn-challenge` skill and the canonical challenge instruction. No lifecycle gate is added. |
-| `grill_with_docs` | `challenge` | Same replacement; project-specific review prompts belong in the challenge instruction or a project-owned instruction extension, not a second generated command. |
+| `grill_me` | none (built-in `challenge`) | Delete the key. The grill skills/commands become the built-in `givn-challenge` skill and the canonical challenge instruction; no addon key is needed and no lifecycle gate is added. |
+| `grill_with_docs` | none (built-in `challenge`) | Same replacement. Project-specific review prompts belong in the challenge instruction or a project-owned instruction extension, not a second generated command. |
 
 Edit `givn/config.yaml` by hand:
 
 ```yaml
 addons:
   communication_policy: true
-  challenge: true
 ```
 
-Remove the retired keys. Givn 1.0 refuses them by name and performs no automatic
-conversion. A missing add-on key now means enabled, so write `false` for every
-add-on you do not want; `outline` and `architecture_principles` are new and
-enabled by default. If the old project relied on the former addon's generated
-files, delete them after the transition; `givn skills sync` removes recognizable
-Givn commands and reports custom files for manual review.
+Remove the retired keys in the table. Givn 1.0 refuses them by name and performs
+no automatic conversion. A missing add-on key now means enabled, so write
+`false` for every add-on you do not want; `outline` is new and enabled by
+default. If the old project relied on the former addon's generated files, delete
+them after the transition; `givn skills sync` removes recognizable Givn commands
+and reports custom files for manual review.
 
 ## 2. Move executable settings into `givn/commands.yaml`
 
@@ -206,8 +211,7 @@ run it again.
 3. `givn instructions dialog` loads the mandatory dialog policy; the
    communication policy addon only controls presentation and documentation, not
    the obligation to ask answerable questions.
-4. `givn instructions challenge` loads the challenge policy if the project uses
-   it.
+4. `givn instructions challenge` loads the built-in challenge policy.
 5. `givn check tasks --change <id>` runs the configured changed-scenario
    verification and writes a fresh receipt.
 6. `givn check review --change <id>` passes the review gates without running

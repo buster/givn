@@ -118,7 +118,9 @@ fn validate_addon_keys(overlay_yaml: &str) -> Result<()> {
         }
         bail!(
             "unknown addon '{key}' in the addons block. Known addons: {}. Retired addons \
-             requiring manual transition: {}. No files were changed.",
+             requiring manual transition: {}. Migration guide: \
+             https://github.com/buster/givn/blob/main/docs/migrations/README.md. No files were \
+             changed.",
             Addons::NAMES.join(", "),
             Addons::RETIRED
                 .iter()
@@ -1032,6 +1034,18 @@ artifacts:
                 assert!(message.contains("built-in core behavior"), "{message}");
             }
         }
+    }
+
+    #[test]
+    fn unknown_addon_refusal_names_the_migration_guide() {
+        let base = Manifest::load_embedded().unwrap();
+        let error = apply(base, "addons:\n  mystery_addon: true")
+            .expect_err("an unknown addon key must be refused");
+        let message = error.to_string();
+        assert!(
+            message.contains("https://github.com/buster/givn/blob/main/docs/migrations/README.md"),
+            "{message}"
+        );
     }
 
     #[test]
