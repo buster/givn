@@ -1,0 +1,28 @@
+# The project's ise declaration: what a rebuild keeps (`keep:` and `e2e:`)
+# and which `source:` entries may be replaced. Every entry is a
+# project-relative path.
+#
+# `keep:` holds the retained Specification entries: behaviour specifications,
+# vocabulary, templates, contracts, and technical limits. `e2e:` names the
+# End-to-end package the rebuild keeps and is compared separately. `source:`
+# names the replaceable roots. `givn/ise.yaml` is an implicit retained entry
+# and is never removed by `givn ise clean`.
+#
+# Each list starts empty; declare the project's own entries before the first
+# rebuild, which refuses until at least one `keep:` or `e2e:` entry is declared.
+
+# keep: the retained Specification entries.
+# example:
+#   - "givn/specs/**"
+#   - "docs/glossary.md"
+keep: []
+
+# e2e: the End-to-end package the rebuild keeps.
+# example:
+#   - "e2e"
+e2e: []
+
+# source: the replaceable roots.
+# example:
+#   - "src/**"
+source: []

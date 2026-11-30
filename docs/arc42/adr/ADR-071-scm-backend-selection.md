@@ -56,7 +56,7 @@ givn's repository-state handling was Git-only and duplicated: the archive
 boundary (`src/git.rs`) and the managed upgrade (`src/cli/migration.rs`) each
 ran their own Git checks. The `multi-scm-support` topic commits givn to Git and
 Fossil, so every command needs one answer to "which version-control system owns
-this project root?" — and a project with no usable answer must be refused by
+this project root?" and a project with no usable answer must be refused by
 name before anything is mutated.
 
 ## Decision Drivers
@@ -97,8 +97,8 @@ asked for the worktree, which is how the gate's dirty-production guard and its
 changed set share one operation. Git resolves the first touch from
 `rev-list --reverse --full-history --parents` and refuses a shallow repository;
 Fossil walks `ancestors current`, never sibling timelines. The gate runs no
-`git` or `fossil` command itself. The backend-selection decision — project
-markers, fixed detection order, named refusals, and no configuration key — is
+`git` or `fossil` command itself. The backend-selection decision (project
+markers, fixed detection order, named refusals, and no configuration key) is
 unchanged.
 
 - Good, because a Git project keeps its current behavior while the refusal

@@ -20,9 +20,11 @@ provide defaults; project files under `givn/` override them. The initialized
 project also gets `givn/commands.yaml`, whose executable settings are applied
 after the policy configuration.
 
-`givn init` enables every registered addon unless `--no-addons` is supplied.
-There is no default-off addon in the current registry. The addon flags are
-visible in `givn/config.yaml`, and an explicit `false` is the only opt-out.
+`givn init` enables every addon whose declared default is on unless
+`--no-addons` is supplied. `ise` is the one opt-in addon in the current
+registry until promotion; every other registered addon is default-on. The
+addon flags are visible in `givn/config.yaml`, and an explicit `false` is the
+only opt-out for a default-on addon.
 
 ## 1.2 Requirements Overview
 
@@ -66,6 +68,7 @@ visible in `givn/config.yaml`, and an explicit `false` is the only opt-out.
 | FR-47 | Use outline evidence once per behavior batch during REFACTOR and reuse it in review; assess unsupported languages from source without a waiver. |
 | FR-48 | Require explicit commit paths on Git and Fossil, preserve unrelated work, and keep commit attribution optional and non-blocking. |
 | FR-49 | Keep one mandatory dialog policy and an evidence-first challenge instruction without adding lifecycle gates. |
+| FR-50 | Replace the replaceable Source code in the project working tree: `givn ise clean` removes it under the declared Specification, and `givn ise check --since <revision>` confirms the Specification and End-to-end tests stayed frozen. |
 
 ### Non-functional requirements
 

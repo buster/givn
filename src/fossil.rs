@@ -191,13 +191,13 @@ impl FossilCheckout {
 
     /// Whether `revision` names a check-in.
     pub fn commit_exists(&self, revision: &str) -> Result<bool> {
-        let output = self.run(&["info", revision])?;
+        let output = self.run(&["info", revision_arg(revision)])?;
         Ok(output.status.success())
     }
 
     /// The comment of `revision`, or `None` when it does not exist.
     pub fn commit_message(&self, revision: &str) -> Result<Option<String>> {
-        let output = self.run(&["info", revision])?;
+        let output = self.run(&["info", revision_arg(revision)])?;
         if !output.status.success() {
             return Ok(None);
         }
@@ -343,7 +343,7 @@ impl FossilCheckout {
 
     /// The first parent of `revision`, or `None` for a root revision.
     pub fn parent_revision(&self, revision: &str) -> Result<Option<String>> {
-        let output = self.run(&["info", revision])?;
+        let output = self.run(&["info", revision_arg(revision)])?;
         if !output.status.success() {
             return Ok(None);
         }
@@ -357,37 +357,126 @@ impl FossilCheckout {
         Ok(None)
     }
 
-    /// Files under `root` in `revision`.
+    /// Tracked files under `root` in `revision`, with their entry kind.
+    ///
+    /// The check-in manifest is the read: `fossil ls` reports neither the
+    /// executable bit nor a symlink, while each `F` card carries both. Fossil
+    /// may store a delta manifest whose `B` card names the baseline: unchanged
+    /// files are absent from its `F` cards and a deleted file is an `F` card
+    /// without a blob hash. The baseline is resolved recursively so the result
+    /// is the revision's complete inventory.
     pub fn revision_files(
         &self,
         revision: &str,
         root: &str,
-    ) -> Result<Vec<(String, crate::scm::EntryKind)>> {
-        let output = self.run(&["ls", "-r", revision_arg(revision)])?;
+    ) -> Result<Vec<crate::scm::RevisionEntry>> {
+        let output = self.run(&["artifact", revision_arg(revision)])?;
         if !output.status.success() {
-            return Ok(Vec::new());
+            bail!(
+                "read the Fossil manifest at revision '{revision}' in '{}': {}",
+                self.root.display(),
+                stderr(&output)
+            );
         }
-        Ok(String::from_utf8_lossy(&output.stdout)
-            .lines()
-            .filter(|line| under_root(line, root) && line.ends_with(".rs"))
-            .map(|line| (line.to_string(), crate::scm::EntryKind::Regular))
+        let manifest = String::from_utf8_lossy(&output.stdout);
+        Ok(self
+            .resolve_manifest(&manifest, revision, 0)?
+            .into_values()
+            .filter(|entry| root.is_empty() || under_root(&entry.path, root))
             .collect())
     }
 
-    /// Read the named blobs from `revision`.
-    pub fn revision_blobs(
+    /// Resolve one manifest (full or delta) into its complete path map.
+    fn resolve_manifest(
         &self,
+        manifest: &str,
         revision: &str,
-        paths: &[String],
-    ) -> Result<Vec<(String, Vec<u8>)>> {
-        let mut blobs = Vec::new();
-        for path in paths {
-            let output = self.run(&["cat", "-r", revision_arg(revision), path])?;
-            if output.status.success() {
-                blobs.push((path.clone(), output.stdout));
+        depth: usize,
+    ) -> Result<std::collections::BTreeMap<String, crate::scm::RevisionEntry>> {
+        if depth > MAX_MANIFEST_BASELINES {
+            bail!(
+                "the Fossil manifests at revision '{revision}' exceed {MAX_MANIFEST_BASELINES} nested baselines"
+            );
+        }
+        let parsed = parse_manifest_cards(manifest, revision)?;
+        let mut entries: std::collections::BTreeMap<String, crate::scm::RevisionEntry> =
+            match parsed.baseline {
+                Some(hash) => {
+                    let output = self.run(&["artifact", &hash])?;
+                    if !output.status.success() {
+                        bail!(
+                            "read the Fossil manifest baseline '{hash}' at revision '{revision}' in '{}': {}",
+                            self.root.display(),
+                            stderr(&output)
+                        );
+                    }
+                    let baseline = String::from_utf8_lossy(&output.stdout);
+                    self.resolve_manifest(&baseline, revision, depth + 1)?
+                }
+                None => std::collections::BTreeMap::new(),
+            };
+        for card in parsed.files {
+            match card.blob {
+                Some(_) => {
+                    entries.insert(
+                        card.path.clone(),
+                        crate::scm::RevisionEntry {
+                            path: card.path,
+                            kind: card.kind,
+                            executable: card.executable,
+                            gitlink: None,
+                        },
+                    );
+                }
+                None => {
+                    // A delta manifest records a deletion as an F card with
+                    // no blob hash. A full manifest cannot.
+                    entries.remove(&card.path);
+                }
             }
         }
-        Ok(blobs)
+        Ok(entries)
+    }
+
+    /// One path's bytes at `revision`, or `None` when the checkout holds no
+    /// blob for it.
+    pub fn revision_blob(&self, revision: &str, path: &str) -> Result<Option<Vec<u8>>> {
+        let output = self.run(&["cat", "-r", revision_arg(revision), path])?;
+        Ok(output.status.success().then_some(output.stdout))
+    }
+
+    /// Paths whose content differs from `revision`: check-ins after it, the
+    /// working tree, and untracked (`EXTRA`) files.
+    pub fn changed_since(&self, revision: &str) -> Result<Vec<String>> {
+        let output = self.run(&[
+            "diff",
+            "--from",
+            revision_arg(revision),
+            "--to",
+            "current",
+            "--brief",
+        ])?;
+        if !output.status.success() {
+            bail!(
+                "`fossil diff` failed in '{}': {}",
+                self.root.display(),
+                stderr(&output)
+            );
+        }
+        let mut paths = Vec::new();
+        for line in String::from_utf8_lossy(&output.stdout).lines() {
+            for path in parse_change_paths(line) {
+                paths.push(path.to_string_lossy().replace('\\', "/"));
+            }
+        }
+        paths.extend(
+            self.dirty_entries()?
+                .iter()
+                .map(|path| path.to_string_lossy().replace('\\', "/")),
+        );
+        paths.sort();
+        paths.dedup();
+        Ok(paths)
     }
 
     /// Changed paths under `root` from `base` to the current revision.
@@ -514,6 +603,119 @@ fn under_root(path: &str, root: &str) -> bool {
             .is_some_and(|rest| rest.starts_with('/'))
 }
 
+/// How many nested `B` baselines one manifest resolution follows.
+const MAX_MANIFEST_BASELINES: usize = 64;
+
+/// One `F` card from a full or delta manifest. A missing `blob` means the
+/// delta deletes the path.
+#[derive(Debug)]
+struct ManifestFileCard {
+    path: String,
+    blob: Option<String>,
+    kind: crate::scm::EntryKind,
+    executable: bool,
+}
+
+#[derive(Debug)]
+struct ManifestCards {
+    baseline: Option<String>,
+    files: Vec<ManifestFileCard>,
+}
+
+/// Parse the `B` and `F` cards of a Fossil check-in manifest. Each file card
+/// is positional: `F <raw-path> [<blob> [<permissions> [<old-name>]]]`. The
+/// permissions field may combine `w` (regular file), `x` (executable), and
+/// `l` (symlink); the old-name field marks a rename and is ignored. A delta
+/// deletion card is `F <path>` with no blob hash. A malformed card refuses
+/// instead of being skipped.
+fn parse_manifest_cards(manifest: &str, revision: &str) -> Result<ManifestCards> {
+    let mut baseline: Option<String> = None;
+    let mut files = Vec::new();
+    for line in manifest.lines() {
+        if let Some(rest) = line.strip_prefix("B ") {
+            let hash = rest.split_whitespace().next().unwrap_or_default();
+            if !is_blob_hash(hash) {
+                bail!(
+                    "the Fossil manifest at revision '{revision}' has a B line without a 40-hex or 64-hex baseline hash: '{line}'"
+                );
+            }
+            if baseline.replace(hash.to_string()).is_some() {
+                bail!(
+                    "the Fossil manifest at revision '{revision}' has more than one B line: '{line}'"
+                );
+            }
+            continue;
+        }
+        let Some(rest) = line.strip_prefix("F ") else {
+            continue;
+        };
+        let mut fields = rest.split_whitespace();
+        let Some(raw_path) = fields.next() else {
+            bail!(
+                "the Fossil manifest at revision '{revision}' has an F line without a path: '{line}'"
+            );
+        };
+        let blob = match fields.next() {
+            Some(hash) if is_blob_hash(hash) => Some(hash.to_string()),
+            Some(_) => bail!(
+                "the Fossil manifest at revision '{revision}' has an F line without a 40-hex or 64-hex blob hash: '{line}'"
+            ),
+            None => None,
+        };
+        let mut kind = crate::scm::EntryKind::Regular;
+        let mut executable = false;
+        if let Some(permissions) = fields.next() {
+            if blob.is_none() {
+                bail!(
+                    "the Fossil manifest at revision '{revision}' has an F line with a permissions field but no blob hash: '{line}'"
+                );
+            }
+            for permission in permissions.chars() {
+                match permission {
+                    'w' => {}
+                    'x' => executable = true,
+                    'l' => kind = crate::scm::EntryKind::Symlink,
+                    other => bail!(
+                        "the Fossil manifest at revision '{revision}' has an F line with an unknown permission '{other}': '{line}'"
+                    ),
+                }
+            }
+            // Field 4 is the old name and only accompanies a rename.
+            fields.next();
+        }
+        if let Some(extra) = fields.next() {
+            bail!(
+                "the Fossil manifest at revision '{revision}' has an F line with an unexpected field '{extra}': '{line}'"
+            );
+        }
+        files.push(ManifestFileCard {
+            path: decode_manifest_path(raw_path),
+            blob,
+            kind,
+            executable,
+        });
+    }
+    if baseline.is_none()
+        && let Some(card) = files.iter().find(|card| card.blob.is_none())
+    {
+        bail!(
+            "the Fossil manifest at revision '{revision}' has an F line without a blob hash: 'F {}'",
+            card.path
+        );
+    }
+    Ok(ManifestCards { baseline, files })
+}
+
+/// A Fossil manifest hash is a 40-hex SHA-1 or a 64-hex SHA-256 artifact id.
+fn is_blob_hash(value: &str) -> bool {
+    (value.len() == 40 || value.len() == 64) && value.bytes().all(|byte| byte.is_ascii_hexdigit())
+}
+
+/// Fossil escapes a space in a manifest path as `\s`.
+fn decode_manifest_path(raw: &str) -> String {
+    raw.replace("\\s", " ")
+}
+
 fn stderr(output: &Output) -> String {
     String::from_utf8_lossy(&output.stderr).trim().to_string()
 }
@@ -588,6 +790,167 @@ mod tests {
         );
         assert!(parse_change_paths("").is_empty());
         assert!(parse_change_paths("EDITED").is_empty());
+    }
+
+    #[test]
+    fn parses_manifest_entry_kinds_and_decodes_a_space() {
+        let manifest = "\
+C abcdef\n\
+P 0123456789abcdef0123456789abcdef01234567\n\
+F dir/file.txt 0123456789abcdef0123456789abcdef01234567\n\
+F a\\sb.txt fedcba9876543210fedcba9876543210fedcba98\n\
+F run.sh 1111111111111111111111111111111111111111111111111111111111111111 x\n\
+F link 2222222222222222222222222222222222222222222222222222222222222222 l\n\
+F sub 3333333333333333333333333333333333333333 lx\n\
+";
+        let entries = parse_manifest_cards(manifest, "current").unwrap();
+        assert_eq!(entries.files.len(), 5, "{entries:?}");
+        assert_eq!(entries.files[0].path, "dir/file.txt");
+        assert_eq!(entries.files[0].kind, crate::scm::EntryKind::Regular);
+        assert!(!entries.files[0].executable);
+        assert_eq!(entries.files[1].path, "a b.txt");
+        assert_eq!(entries.files[2].path, "run.sh");
+        assert!(entries.files[2].executable);
+        assert_eq!(entries.files[3].kind, crate::scm::EntryKind::Symlink);
+        assert_eq!(entries.files[4].kind, crate::scm::EntryKind::Symlink);
+        assert!(entries.files[4].executable);
+    }
+
+    #[test]
+    fn refuses_a_manifest_line_without_a_blob_hash() {
+        let manifest = "F dir/file.txt not-a-hash\n";
+        let error = parse_manifest_cards(manifest, "abc123")
+            .expect_err("a short hash is refused")
+            .to_string();
+        assert!(error.contains("abc123"), "{error}");
+        assert!(error.contains("F dir/file.txt not-a-hash"), "{error}");
+        assert!(error.contains("40-hex or 64-hex"), "{error}");
+    }
+
+    #[test]
+    fn parses_rename_cards_positionally() {
+        let manifest = "\
+B 4444444444444444444444444444444444444444\n\
+F new.txt 0123456789abcdef0123456789abcdef01234567 w old.txt\n\
+F run2.sh fedcba9876543210fedcba9876543210fedcba98 x run.sh\n\
+F link 2222222222222222222222222222222222222222 lx old-link\n\
+";
+        let entries = parse_manifest_cards(manifest, "current").unwrap();
+        assert_eq!(entries.files.len(), 3, "{entries:?}");
+        assert_eq!(entries.files[0].path, "new.txt");
+        assert_eq!(entries.files[0].kind, crate::scm::EntryKind::Regular);
+        assert!(!entries.files[0].executable);
+        assert_eq!(entries.files[1].path, "run2.sh");
+        assert_eq!(entries.files[1].kind, crate::scm::EntryKind::Regular);
+        assert!(entries.files[1].executable);
+        assert_eq!(entries.files[2].path, "link");
+        assert_eq!(entries.files[2].kind, crate::scm::EntryKind::Symlink);
+        assert!(entries.files[2].executable);
+    }
+
+    #[test]
+    fn refuses_a_manifest_line_with_an_unknown_permission() {
+        let manifest = "F run.sh 0123456789abcdef0123456789abcdef01234567 z\n";
+        let error = parse_manifest_cards(manifest, "current")
+            .expect_err("an unknown permission is refused")
+            .to_string();
+        assert!(error.contains("unknown permission 'z'"), "{error}");
+        assert!(error.contains("current"), "{error}");
+    }
+
+    #[test]
+    fn refuses_a_manifest_line_with_a_fifth_field() {
+        let manifest = "F run.sh 0123456789abcdef0123456789abcdef01234567 w old.sh extra\n";
+        let error = parse_manifest_cards(manifest, "current")
+            .expect_err("a fifth field is refused")
+            .to_string();
+        assert!(error.contains("unexpected field 'extra'"), "{error}");
+    }
+
+    #[test]
+    fn resolve_a_real_delta_manifest_against_its_baseline() {
+        use std::process::Command;
+        let available = Command::new("fossil")
+            .arg("version")
+            .output()
+            .map(|output| output.status.success())
+            .unwrap_or(false);
+        if !available {
+            return;
+        }
+        let dir = tempfile::TempDir::new().unwrap();
+        let root = dir.path().join("checkout");
+        std::fs::create_dir_all(&root).unwrap();
+        let repository = dir.path().join("fossil-repo");
+        let run = |args: &[&str]| {
+            let output = Command::new("fossil")
+                .args(args)
+                .current_dir(&root)
+                .env("FOSSIL_USER", "fixture")
+                .env("USER", "fixture")
+                .output()
+                .expect("run fossil");
+            assert!(
+                output.status.success(),
+                "fossil {:?} failed: {}",
+                args,
+                String::from_utf8_lossy(&output.stderr)
+            );
+            output
+        };
+        run(&["init", repository.to_str().unwrap()]);
+        run(&["open", repository.to_str().unwrap()]);
+        std::fs::write(root.join("spec.feature"), "Feature: retained\n").unwrap();
+        std::fs::write(root.join("deleted.txt"), "delete me\n").unwrap();
+        std::fs::write(root.join("old.txt"), "one\n").unwrap();
+        std::fs::write(root.join("run.sh"), "#!/bin/sh\n").unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        let mut permissions = std::fs::metadata(root.join("run.sh"))
+            .unwrap()
+            .permissions();
+        permissions.set_mode(0o755);
+        std::fs::set_permissions(root.join("run.sh"), permissions).unwrap();
+        run(&["add", "spec.feature", "deleted.txt", "old.txt", "run.sh"]);
+        run(&["commit", "-m", "base"]);
+
+        std::fs::rename(root.join("old.txt"), root.join("renamed.txt")).unwrap();
+        run(&["mv", "old.txt", "renamed.txt"]);
+        std::fs::remove_file(root.join("deleted.txt")).unwrap();
+        run(&["addremove"]);
+        run(&["commit", "--delta", "--hash", "-m", "delta one"]);
+
+        std::fs::write(root.join("renamed.txt"), "renamed payload grows\n").unwrap();
+        std::fs::write(root.join("later.txt"), "later\n").unwrap();
+        run(&["addremove"]);
+        run(&["commit", "--delta", "--hash", "-m", "delta two"]);
+
+        let artifact = run(&["artifact", "current"]);
+        let manifest = String::from_utf8_lossy(&artifact.stdout);
+        assert!(
+            manifest.starts_with("B "),
+            "the fixture is not a delta: {manifest}"
+        );
+        assert!(
+            !manifest.contains("F spec.feature "),
+            "an unchanged file must not appear in a delta: {manifest}"
+        );
+
+        let checkout = FossilCheckout::at(&root);
+        let entries = checkout.revision_files("current", "").unwrap();
+        let by_path: std::collections::BTreeMap<&str, &crate::scm::RevisionEntry> = entries
+            .iter()
+            .map(|entry| (entry.path.as_str(), entry))
+            .collect();
+        assert!(by_path.contains_key("spec.feature"), "{entries:?}");
+        assert!(by_path.contains_key("renamed.txt"), "{entries:?}");
+        assert!(by_path.contains_key("later.txt"), "{entries:?}");
+        assert!(!by_path.contains_key("deleted.txt"), "{entries:?}");
+        assert!(!by_path.contains_key("old.txt"), "{entries:?}");
+        assert!(by_path["run.sh"].executable, "{entries:?}");
+        assert_eq!(
+            checkout.revision_blob("current", "spec.feature").unwrap(),
+            Some(b"Feature: retained\n".to_vec())
+        );
     }
 
     #[test]

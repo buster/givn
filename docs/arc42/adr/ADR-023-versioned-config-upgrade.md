@@ -112,4 +112,4 @@ Upgrade tests assert version replacement, valid YAML, idempotent rendering for t
 
 ## More Information
 
-See [chapter 8.10](../08-crosscutting-concepts.md#810-configuration-versioning-and-command-files), [chapter 6.13](../06-runtime-view.md#613-givn-upgrade-and-declared-migration-bundles), the [migration catalog](../../../assets/migrations/catalog.yaml), and [ADR-005](ADR-005-facet-cascade.md).
+See [chapter 8.10](../08-crosscutting-concepts.md#810-configuration-versioning-and-command-files), [chapter 6.13](../06-runtime-view.md#613-givn-upgrade-and-the-migration-baseline), the [migration catalog](../../../assets/migrations/catalog.yaml), and [ADR-005](ADR-005-facet-cascade.md).

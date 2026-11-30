@@ -3,8 +3,8 @@
 The canonical dialog policy. It applies to every user-facing question an
 agent asks in a Givn project — with or without a named workflow, while
 clarifying, confirming, reviewing, or delegating. Ideation, start, proposal ambiguity flagging, challenge findings,
-design-review grilling, review dispositions, and archive confirmations are
-covered; the obligation is not limited to them.
+design-review plan review, review overlap classifications, and archive
+confirmations are covered; the obligation is not limited to them.
 
 A question that cannot be answered from what is written is a defect, not a
 style choice.
@@ -60,8 +60,9 @@ meaning exists nowhere.
 Prefer revisable choices where suitable.
 {{#if addons.architecture_principles}}
 For an architecture or design question, `givn instructions
-architecture-principles` owns the contract and component rules and the
-decision-timing classification; this policy owns how the question is presented.
+architecture-principles` owns the Component interface and Component rules and
+the decision-timing classification; this policy owns how the question is
+presented.
 {{/if}}
 If a decision changes stored information, public expectations, access, or
 substantial downstream work,

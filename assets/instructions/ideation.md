@@ -71,8 +71,7 @@ conjunctive:
 - **evaluation capability** — what it can judge;
 - **own vocabulary** — terms it uses or refuses.
 
-The three adapter-implementer-shaped files collapse to one persona with three stance blocks: they share the authority (ship an adapter against a port) and the evaluation (the conformance suite), so they are one persona segment, not three. Topic-specific demands go into a dated `## Topic stances` appendix,
-never into Role, Interests, or Goals.
+A restaurant owner and a shift supervisor may both approve a customer refund, but only the supervisor judges whether the till reconciles at close. If a third person shares both the approval authority and the close-out check, that person is the same persona segment, not a new one. Topic-specific demands go into a dated `## Topic stances` appendix, never into Role, Interests, or Goals.
 
 Persona files use this schema — a stable core, an append-only running
 record of dated entries per review or topic stance, and a dated

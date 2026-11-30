@@ -21,7 +21,9 @@ two or invent either one.
 
 The project has two durable documents with separate owners:
 
-- `docs/glossary.md` is the sole vocabulary authority.
+- `docs/glossary.md` is the sole vocabulary authority for domain terms.
+  Givn-internal CLI, harness, and file-format terms belong in a separate
+  technical reference, never in this domain glossary.
 - `docs/domain-model.md` is the thin structural map.
 
 Vocabulary belongs in the glossary. Structure belongs in the domain model.
@@ -79,7 +81,7 @@ to complete a diagram or table.
   diagram or table.
 - Distinguish established structure from a proposed model and from unknown
   structure. Name each unresolved structural question and what depends on
-  resolving it. Do not let an assumption harden silently into project truth.
+  resolving it. Do not let an assumption silently become project truth.
 - A project may legitimately have one bounded context, no external system, or
   no aggregate-detail view. Do not require every supported notation type.
 - Keep the glossary focused on vocabulary. Its definitions may link to the
@@ -124,11 +126,11 @@ A term may become `confirmed` in the term record (`domain-terms.md` in the
 `givn-ideation` skill) only when all three exist:
 
 1. **Genus + differentia** — "a `<Term>` is a `<kind>` that `<distinguishes
-   it>`". Example: "a Port is the interface contract at which one
-   implementation can be replaced".
+   it>`". Example: "a Component interface is the callable surface at which one
+   Component's implementation can be replaced".
 2. **Contrast pair** — "`Term`, not `<near neighbour>`" with the distinction.
-   Example: "Port, not Boundary — a boundary is a limit that must not be
-   crossed".
+   Example: "Component interface, not Boundary — a boundary is a limit that
+   must not be crossed".
 3. **One concrete domain sentence** using the term.
 
 If the genus slot cannot be filled, the term is not ready. Example failure:

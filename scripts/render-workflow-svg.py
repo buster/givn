@@ -240,8 +240,8 @@ ROWS = [
         subs=["skill givn-design-review"],
         art_title=["design-review.md"],
         art_lines=[
-            "plan grilled one question at a time,",
-            "hardened, signed; review context and",
+            "plan reviewed one question at a time,",
+            "updated, signed; review context and",
             "sign-off marker recorded",
         ],
         checks=[

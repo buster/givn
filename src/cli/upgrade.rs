@@ -145,7 +145,7 @@ pub(crate) fn active_config_version(content: &str) -> Option<String> {
 
 /// Refuse configuration that needs manual repair before any managed write.
 ///
-/// A 0.x version marker alone is not a configuration-format defect: 0.9.10
+/// A 0.x version marker alone is not a configuration-format defect: givn
 /// accepts manually prepared current-format configuration with that marker.
 /// Malformed YAML, retired addon keys, and executable settings misplaced in
 /// config.yaml are refused with the 1.0 baseline and manual-transition paths.
@@ -153,7 +153,7 @@ pub(crate) fn validate_upgrade_config(existing: &str) -> Result<()> {
     let document: serde_yaml_ng::Value = serde_yaml_ng::from_str(existing).map_err(|error| {
         anyhow::anyhow!(
             "givn upgrade refused: givn/config.yaml is malformed and must be repaired manually \
-             before upgrading ({error}). This is not the version marker: 0.9.10 accepts current-format \
+             before upgrading ({error}). This is not the version marker: givn accepts current-format \
              configuration carrying a 0.x marker. The supported migration \
              baseline is 1.0. Repair the YAML and run `givn upgrade` again. No files were changed."
         )
@@ -198,9 +198,9 @@ pub(crate) fn validate_upgrade_config(existing: &str) -> Result<()> {
             .unwrap_or("the current setting");
         anyhow::bail!(
             "givn upgrade refused: the retired configuration key '{retired}' requires a manual \
-             transition to '{replacement}'. Givn 0.9.10 does not automatically migrate retired \
+             transition to '{replacement}'. Givn does not automatically migrate retired \
              configuration and accepts no compatibility alias. This is not the version marker: \
-             0.9.10 accepts current-format configuration carrying a 0.x marker. The supported \
+             givn accepts current-format configuration carrying a 0.x marker. The supported \
              migration baseline is 1.0; review the communication_policy, challenge, and \
              skills-only transitions by hand, then run `givn upgrade` again. No files were \
              changed."

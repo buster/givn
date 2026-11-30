@@ -49,6 +49,32 @@ to true, overlay processing adds a required `arc42-docs` artifact after
 The addon expansion is idempotent. The artifact's generated lifecycle marker is
 `arc42.md`; the durable chapter files are not manifest-generated paths.
 
+`givn/ise.yaml` is a third configuration authority, but it is not an overlay:
+it is read-only and parsed once by the strict Ise-configuration loader, it refuses any
+unknown or missing key, and no command writes it except the one-time
+scaffold. That scaffold runs when `ise` becomes effective and the file is
+absent, and the managed upgrade writes and stages it when `ise` is already
+effective and the file is absent. An existing Ise configuration is never written or staged. It is read only while `ise` is effective, so a project without the addon
+never reads a file that happens to be present.
+
+One command reads the Ise configuration for a different reason: `givn archive`. On
+its fresh move, and only while `ise` is effective, it refuses a missing or
+unreadable Ise configuration and an `e2e:`/`source:` overlap before any
+mutation, then loads the Ise configuration through the same strict loader
+and reads the project's content paths once
+(tracked plus untracked non-ignored, the listing `givn ise check` reads). A
+`keep:` or `e2e:` entry that matches content under `givn/changes/<id>/` must also
+match a content path that stays or the `givn/archive/<id>/` form of a content
+path it matches, or the archive refuses before mutation. The refusal names the
+key, the entry, the moved path, and the archived path to declare instead, and
+its advice keeps the entry's shape (a wildcard entry gets the same pattern under
+`givn/archive`), so a project cannot archive itself into an Ise configuration whose entries
+match nothing. Entry matching uses the shared declared-path glob with parent
+matching; an entry that also survives the move, such as `givn/**` or a directory
+that still holds another active change, is unaffected. An Ise configuration the loader
+refuses blocks the archive by name, and a project with `ise` off reads none
+here either.
+
 ## 8.3 The Gherkin Delta Model
 
 The `.feature` file is the behavior specification. Active change features use:
@@ -70,8 +96,8 @@ Archive merges feature files and use-case/fragment documents only. Step
 definitions are durable project source and are never merged, copied, or
 deleted: a delta step file may live beside the change's features, but the
 permanent per-capability step file is its home, and the delta copy travels into
-the archive as history. Before any mutation — and again before an unproven
-candidate is verified — archive compares the step phrases bound by the change's
+the archive as history. Before any mutation (and again before an unproven
+candidate is verified), archive compares the step phrases bound by the change's
 delta step-definition files with the phrases bound by the permanent test tree,
 and refuses when one is missing. A step-definition file is a file under a
 directory named `steps` or ending in `_steps`, or a file whose name ends in
@@ -118,18 +144,18 @@ permission to weaken the assertion.
 
 Project overrides can replace the effective policy through the cascade. Generated
 skills carry trigger metadata, invocation-specific orchestration, and a
-direction to `givn instructions <id>`; they carry no rule content and have no
-independent policy authority. The rule an agent follows for a step is the
-extended rule: the built-in, technology-agnostic rules resolved at call time
-plus the project's extension when one exists. An extension adds rules; it never
-overrides, suppresses, or reorders the built-in rules, and it never changes
-steps, order, or gates.
+direction to `givn instructions <id>`; they carry no instruction content and
+have no independent policy authority. The guidance an agent follows for a step
+is the extended instruction: the built-in, technology-agnostic instruction
+resolved at call time plus the project's extension when one exists. An
+extension adds guidance; it never overrides, suppresses, or reorders the
+built-in instruction, and it never changes steps, order, or gates.
 
 The resolved `dialog` instruction is the single normative source for phrasing
 and recording user-facing questions. The unconditional project/session block,
 every bundled available skill, and fresh delegated contexts direct the agent to
 load it once per context before the first user-facing question. The complete
-rules and the worked contrasts are served by `givn instructions dialog`; the
+policy and the worked contrasts are served by `givn instructions dialog`; the
 companion `dialog-examples` instruction carries the preserved regression
 examples, and derived entry points carry short references rather than competing
 copies. See that policy for question content, proportional clarification,
@@ -192,6 +218,7 @@ because a red corpus is not a valid baseline. `givn lint` names every finding.
 ```text
 givn/
   config.yaml                    # structural overlay, addon flags, targets
+  ise.yaml                       # keep, e2e, and source entries (ise)
   commands.yaml                  # verify, coverage, and run settings
   specs/<usecase-id>/usecase.md # permanent use-case contract
   specs/<usecase-id>/<cap>.feature # permanent tag-stripped specification
@@ -212,13 +239,14 @@ docs/arc42/                      # fixed durable Arc42 output path
 ```
 
 `givn init` creates the core `givn/` directories and command/config files. The
-current init path enables every registered addon unless `--no-addons` is passed;
-Arc42 scaffolding therefore normally appears during initialization, and the
-outline report and architecture-principles guidance are available in a fresh
-project. A project opts out with `givn addons disable <name>` or by writing an
-explicit `false`; there is no effective `arc42.output_dir` or chapter-list
-setting, and no lifecycle cascade for selecting individual durable chapter
-files.
+current init path enables every addon whose declared default is on unless
+`--no-addons` is passed; Arc42 scaffolding therefore normally appears during
+initialization, and the outline report and architecture-principles guidance are
+available in a fresh project. `ise` is omitted by default and is never enabled
+by a fresh init. A project opts out with `givn addons disable <name>` or by
+writing an explicit `false`; there is no effective `arc42.output_dir` or
+chapter-list setting, and no lifecycle cascade for selecting individual durable
+chapter files.
 
 ## 8.5 The Behavior Batch
 
@@ -241,8 +269,9 @@ examples do not need their own failing test or production diff.
 - A passing test is valid when it protects a distinct already-satisfied
   requirement. Record it as existing behavior protected, make no production edit
   for that requirement, and continue.
-- Record actual commands and short results in the batch task as they happen.
-  Never reconstruct RED or rewrite history.
+- Record actual commands and short results as batch implementation evidence;
+  `tasks.md` records scenario status and the batch commit only. Never
+  reconstruct RED or rewrite history.
 - Commit the completed batch with explicit paths. The release note is the
   message subject; the batch name and, for a single-scenario batch, the scenario
   title are in the body.
@@ -251,7 +280,7 @@ examples do not need their own failing test or production diff.
   `verify.command`, create one step file per capability, and prove that an
   undefined or pending step fails. Remove the probe afterwards.
 - `@e2e` tags are immutable. Removing one to bypass the E2E gate is detected by
-  the verify-e2e hook and by lint.
+  `givn lint --change <id>` and by the review evidence check.
 - Deviating from `design.md` requires stopping, updating `design.md`, and
   re-running design-review.
 
@@ -304,7 +333,7 @@ because they are outputs, not artifacts. A legacy archive directory without a
 receipt is historical and is never re-published; it is not an unproven
 candidate.
 
-## 8.7 Skill and Rule Generation
+## 8.7 Skill and Agent-File Generation
 
 `givn skills sync` renders the standard workflow skills and writes them only to
 the persisted target selection:
@@ -319,11 +348,11 @@ No target receives a generated command file. The standard skills are
 direction-only: each file carries its trigger metadata (the frontmatter `name`
 and `description`), invocation-specific orchestration (change context, subagent
 boundaries, stop conditions, reporting), and a direction to
-`givn instructions <id>`; rule content is served at call time and never copied
-into the file. Every workflow step has an
+`givn instructions <id>`; instruction content is served at call time and never
+copied into the file. Every workflow step has an
 instruction id, and every instruction id a generated file names resolves
 through the CLI in the same Givn version or a later one, in the context its
-direction names — an artifact direction carries a resolvable change context, a
+direction names: an artifact direction carries a resolvable change context, a
 policy or step direction resolves without one; the acceptance suite grades
 that. A full copy installed by an earlier Givn version is rewritten to the
 direction by the next synchronization or upgrade; a disabled addon's files are
@@ -333,14 +362,14 @@ removed only when its bytes are recognizable as Givn output; custom content at
 the same path is preserved with a manual transition notice. `givn-start` is the
 default entry skill; `givn-explore` is no longer generated and has no alias.
 
-A project extends one instruction's built-in rules through the `extensions:`
-map in `givn/config.yaml`: an instruction id maps to project-owned rule
+A project extends one instruction's built-in guidance through the `extensions:`
+map in `givn/config.yaml`: an instruction id maps to project-owned addition
 strings, appended to the served content under a marked `## Project extension`
-section. The extension is additive — it never overrides, suppresses, or
-reorders the built-in rules and never changes steps, order, or gates. It is
+section. The extension is additive; it never overrides, suppresses, or
+reorders the built-in guidance and never changes steps, order, or gates. It is
 read on every request, never written into generated files, and never part of
 the managed upgrade revision; an unknown instruction id or a malformed entry
-warns and is dropped, and the built-in rules are served alone. When a
+warns and is dropped, and the built-in instruction is served alone. When a
 project-owned replacement of the instruction facet exists for the same id, the
 replacement is the base the extension extends; the replacement file itself is
 never modified.
@@ -354,7 +383,7 @@ The target selection is stored in `skills.targets` in `givn/config.yaml`; an
 absent, empty, or unknown-only list falls back to opencode when `givn skills
 sync` runs, so projects initialized by older versions keep syncing.
 Initialization itself requires a selection: the interactive prompt opens with
-`.opencode` marked and re-asks — with an error naming the requirement — until a
+`.opencode` marked and re-asks (with an error naming the requirement) until a
 target is marked, while an empty or unknown-only answer and EOF without the
 `--agents` flag refuse with a non-zero exit before the first write, naming
 `.opencode`, `.agents`, `.claude`, `.omp`, and `.maki` plus the `--agents` flag.
@@ -366,7 +395,7 @@ scenario title in the message body. The rule
 lives in the `tasks` instruction; the project-start block renders its resident
 rules (the task-checkoff and commit obligations) from that same
 `instructions/tasks.md` asset, so the block's text and the served instruction
-cannot disagree. The rule is guidance only — `givn commit` neither composes nor
+cannot disagree. The rule is guidance only; `givn commit` neither composes nor
 validates the subject.
 
 Generated guidance is written for the consumer project. Every file reference
@@ -374,10 +403,11 @@ it carries must resolve in the project that receives it: a file the project
 has, a location a named creation step creates, a project-owned destination
 the guidance itself defines, or a skill resolved by name across the
 configured agent targets. Every instruction id a direction names must resolve
-through the CLI in the same Givn version or a later one, in the context the
-direction names: an artifact direction carries a resolvable change context,
-and a policy or step direction resolves without one (an artifact request
-without a resolvable change context refuses by name). A reference into the
+through the CLI in the same Givn version or a later one, resolved the way the
+CLI resolves it: a policy or step direction resolves with no change context,
+and an artifact direction resolves in a change context, which the CLI
+auto-selects when the direction names none (an artifact request in a project
+with no single active change refuses by name). A reference into the
 Givn distribution (`assets/…`, a repository-only document) is a defect; the
 acceptance suite grades every generated skill and printed instruction against
 both rules.
@@ -390,28 +420,29 @@ direction to `givn instructions`, the mandatory dialog-policy obligation, and
 its resident task-checkoff and commit obligations rendered from the canonical
 `instructions/tasks.md` asset. The communication-policy addon controls only
 presentation and documentation; it does not gate or own question content. Givn never stages
-`AGENTS.md` under either rules policy; committing it is the developer's explicit
+`AGENTS.md` under either tool-integration policy; committing it is the developer's explicit
 act.
 
-The generated-rules policy is a flat scalar in `givn/config.yaml`:
-`rules: local-only` (the default when absent) or `rules: versioned`. An
-unrecognized value warns and continues as `local-only`. Under `local-only` the
-strict rules — every generated rule except the `AGENTS.md` fence — are kept out
-of the repository through a fenced block in the tracked ignore file
-(`.gitignore`, `.fossil-settings/ignore-glob`) and a local exclude
-(`.git/info/exclude`, the Fossil `ignore-glob` setting). The block carries
-prefix patterns for the reserved namespaces (`.opencode/skills/givn-*/`,
-`.agents/skills/givn-*/`, `.claude/skills/givn-*/`, `.omp/skills/givn-*/`,
-`.maki/skills/givn-*/`, and the fixed integration files), never individual rule
-names; tracked rules are discovered by a path predicate instead. A tracked strict rule
-becomes local-only through `git rm --cached` or `fossil rm --soft`; the file
-stays on disk, and the staged removals join the upgrade's managed revision or
-wait for the developer after `givn init`. Under `versioned` the fenced blocks
-are removed and the rules are repository content. Every command that touches
-rules reports tracked and reachable-history occurrences; `givn check rules`
+The tool-integration policy is a flat scalar under the retained `rules:` key in
+`givn/config.yaml`: `rules: local-only` (the default when absent) or
+`rules: versioned`. An unrecognized value warns and continues as `local-only`.
+Under `local-only` the strict agent files (every generated skill and tool
+integration except the `AGENTS.md` fence) are kept out of the repository
+through a fenced block in the tracked ignore file (`.gitignore`,
+`.fossil-settings/ignore-glob`) and a local exclude (`.git/info/exclude`, the
+Fossil `ignore-glob` setting). The block carries prefix patterns for the
+reserved namespaces (`.opencode/skills/givn-*/`, `.agents/skills/givn-*/`,
+`.claude/skills/givn-*/`, `.omp/skills/givn-*/`, `.maki/skills/givn-*/`, and the
+fixed integration files), never individual file names; tracked agent files are
+discovered by a path predicate instead. A tracked strict agent file becomes
+local-only through `git rm --cached` or `fossil rm --soft`; the file stays on
+disk, and the staged removals join the upgrade's managed revision or wait for
+the developer after `givn init`. Under `versioned` the fenced blocks are removed
+and the agent files are repository content. Every command that touches generated
+agent files reports tracked and reachable-history occurrences; `givn check rules`
 exits non-zero on a violation, while init, sync, and upgrade never block.
 Givn itself never rewrites history: historical occurrences are reported, never
-repaired — a project that must purge them does so with its own SCM tooling
+repaired; a project that must purge them does so with its own SCM tooling
 outside Givn, and the reachable local refs boundary (remotes and forks are
 outside the guarantee) is named, not acted on.
 
@@ -421,8 +452,9 @@ Library-specific errors use typed errors and application paths add context.
 
 `givn lint` returns:
 
-- `0` for clean;
-- `1` for a parse error, an invalid use-case document, an interaction mismatch, an undeclared capability, or an unplaceable delta capability;
+- `0` for clean, including advisory `seed_status`, `persona_ref`, and the three
+  Ise-configuration placement findings;
+- `1` for a parse error, an invalid use-case document, an interaction mismatch, an undeclared capability, an unplaceable delta capability, or a malformed `givn/ise.yaml`;
 - `3` for an active duplicate scenario title or an empty feature;
 - `2` for `@wip` or PENDING.
 
@@ -438,7 +470,7 @@ project-owned commands live in `givn/commands.yaml`:
 ```yaml
 verify:
   command: "./run-tests.sh"
-  e2e_command: "./run-tests.sh --e2e"
+  e2e_command: "./run-tests.sh --e2e --package e2e"
 coverage:
   measure_command: "./measure-coverage.sh"
   merge_command: "./merge-coverages.sh"
@@ -455,9 +487,9 @@ arithmetic belongs to the project's merge command; this repository's merge
 script unions the per-line data so a line measured by both reports counts once
 and counts as covered when either report hit it (summed counters would count
 every shared line twice in the denominator), while branch counters stay summed
-because branch identity is not retained by the parser (documented limitation).
+because branch identity is not preserved by the parser (documented limitation).
 Givn updates only its named README blocks. A coverage
-failure leaves the archive candidate unproven in place — the permanent
+failure leaves the archive candidate unproven in place; the permanent
 corpus, README, and coverage files are not rolled back. A zero branch
 denominator is rendered as `n/a`, not as a measured zero percent.
 
@@ -492,7 +524,7 @@ When the readme addon is enabled, the README is a givn-managed document:
   scaffold text. Enabling the addon on a hand-written README therefore blocks
   the archive until the README is adapted or the addon is disabled.
 - The previous scaffold style's placeholder sentences are matched as an exact
-  string list (`git clone <repo>` is deliberately excluded — real quick-starts
+  string list (`git clone <repo>` is deliberately excluded; real quick-starts
   contain it). Legacy findings report the README migration as remediation.
 - `givn readme check` reports open placeholders, remnants (`TBD` license line,
   `{{PROJECT_NAME}}`), damaged or unmanaged/missing state, and damaged or
@@ -522,7 +554,7 @@ enabling a new addon remains an explicit `givn addons enable` operation.
 Ejected facets are not automatically replaced.
 
 For every managed upgrade, it refuses a project without a usable backend or a
-dirty checkout before any write, records the checkpoint, stages only a
+dirty project working tree before any write, records the checkpoint, stages only a
 calculated list of Givn-owned paths, and creates one commit if the managed
 files changed. A declared future migration route adds an aggregate maintenance
 change under `givn/changes/` and a second commit containing its ordered bundle
@@ -555,11 +587,22 @@ exception into a general bypass for product changes.
 ## 8.11 Addons and the Arc42 Documentation Artifact
 
 An addon is embedded behavior toggled through `addons.<name>` in the project
-config. The embedded default flags are true, and `givn init` enables every
-registered addon unless `--no-addons` is supplied. A missing key in an explicit
-`addons:` block resolves to enabled; only an explicit `false` disables a flag.
-`givn init --no-addons` writes explicit false values for every known add-on, and
+config. Each addon declares its own default: the embedded default flags are
+true for every addon except an opt-in addon, and `givn init` enables every
+addon whose declared default is on unless `--no-addons` is supplied. A missing
+key in an explicit `addons:` block resolves to that addon's declared default;
+only an explicit `false` disables a default-on addon. `givn init --no-addons`
+writes explicit false values for every known add-on, and
 `givn addons disable <name>` is the per-add-on opt-out.
+
+`ise` is the one opt-in addon in the current registry until promotion. Its
+declared default is false, a fresh init omits its key, and it requires no other
+addon. `architecture_principles` is an optional companion.
+The first effective enable scaffolds `givn/ise.yaml` from its documented shape when the file is absent and never
+rewrites an existing Ise configuration. A project that never enables `ise` receives no
+new key, no new file, no new finding, and no new gate. An `ise`-effective project
+also receives `givn ise clean` and `givn ise check --since <revision>`; both
+refuse by name with the addon off and read no Ise configuration.
 
 For Arc42 specifically, `givn addons enable arc42`:
 
@@ -624,25 +667,29 @@ widened.
 
 ### Configurable post hooks
 
-An artifact may declare `post` entries. Entries can name `verify`,
-`verify-e2e`, `lint`, or `integrity`, or can be arbitrary shell commands. The
-command is executed through `sh -c` with `GIVN_FEATURES` set. Custom shell hooks
-may use `allow_failure: true`.
+An artifact may declare `post` entries. Entries can name `lint` or `integrity`,
+or can be arbitrary shell commands. The command is executed through `sh -c`
+with `GIVN_FEATURES` set. Custom shell hooks may use `allow_failure: true`. The
+retired `verify` and `verify-e2e` hook names are refused with a migration
+message; `givn check tasks` and `givn archive` run `verify.command` and
+`verify.e2e_command` directly under the four-count result contract.
 
 ### Mandatory binary checks
 
 When an explicit artifact is passed to `givn check`, `src/cli/check.rs` first
 runs mandatory checks:
 
-- `tasks`: change-delta WIP protection and `verify.command`;
+- `tasks`: change-delta WIP protection, the declared `e2e`/`source:`
+  path-overlap boundary when the change lock has `ise` effective, and the
+  change verification receipt;
 - `review`: `integrity`, the run-declaration check, change-scoped lint, the
   named-change overlap and retirement gates, the use-case/capability-routing
   gate (which reports every schema and routing diagnostic in one pass, with
   dependent completeness findings withheld while the title or Level is
   invalid), the shared change verification receipt freshness check, and the
-  scenario-commit check. Review does not execute the test suite; scenario
-  execution is proven by the archive verification receipt. There is no outline
-  review member.
+  scenario-commit check. Review does not execute the
+  test suite; scenario execution is proven by the archive verification
+  receipt. There is no outline review member.
 
 These checks are not controlled by `post` and cannot be disabled by merely
 removing a hook entry. Removing the `tasks` or `review` artifact changes the
@@ -678,11 +725,14 @@ first permanent feature when no permanent text exists.
 
 Arc42 has two review points when enabled:
 
-1. `design-review` checks the planned chapter assessment before tasks.
-2. Completion review compares durable chapters and change-level `arc42.md`
-   against design, mapped tasks, and implementation evidence.
+1. `design-review` checks the planned 12-row chapter assessment once and opens
+   only the chapters marked `Affected: Yes`.
+2. Completion review checks the same assessment once against design, mapped
+   tasks, and implementation evidence for those affected chapters.
 
-The mandatory integrity path mechanically checks each resolvable change
+The first change that introduces arc42 establishes all twelve chapters; later
+changes do not repeat a whole-baseline chapter-by-chapter approval. The
+mandatory integrity path mechanically checks each resolvable change
 assessment marked `Affected: Yes` and requires that the corresponding chapter
 file differs from the embedded template. If no corresponding file can be
 resolved, the current helper skips that row rather than failing. The prompt-layer
@@ -697,11 +747,10 @@ conformance block is not applicable.
 
 The complete ADR qualification procedure and MADR template are owned by the
 resolved Arc42 addon instruction. Design-review guidance delegates to that
-source and does not reproduce its procedure or verdict schema. Generated skills
+source and does not reproduce its procedure or route contract. Generated skills
 and commands are snapshots; project overrides may replace the effective
 instruction through the normal cascade. The resolved instruction is the sole
-normative source for the qualification dimensions, verdict schema, and routing
-values.
+normative source for the qualification questions and routing values.
 
 Current architecture facts have one home in the relevant Arc42 chapter;
 observable behavior has one home in Gherkin; implementation details have one
@@ -709,26 +758,25 @@ home in code or its design artifact; and workflow, prompt, test, coverage,
 licensing, roadmap, and repository rules have one owning project document. An
 ADR stores the rationale for one independent durable architecture decision and
 links to those facts. A refinement amends an existing ADR. The runtime does not
-infer architectural significance or validate the LLM verdict.
+infer architectural significance or validate the qualification.
 
-Three falsification tests make the gate fail fast, applied after the five
-dimensions: single-change reversibility (implementable and reversible within
-one change, one component); no multi-change constraint (constrains fewer than
-two future changes or components); and the product-behavior exclusion
-(observable workflow behavior ownable by a use case plus Gherkin fails the
-lower-level-artifact dimension unless it also moves a component, authority, or
-deployment boundary stated in the verdict). The tests classify by kind, not
-count; there is no numeric ADR cap.
+A decision qualifies only when three questions are answered yes: architectural
+commitment (a lasting boundary, contract, or quality constraint), real
+alternatives (at least two materially different options), and durable
+consequence (reversal would require migration or broad interface change). The
+existing-decision search then chooses exactly one route: `NEW_ADR`,
+`AMEND_ADR`, `SUPERSEDE_ADR`, or `CANONICAL_ARTIFACT`. The route is not a
+fourth qualification question.
 
-The structured verdict is recorded in the change's Arc42 impact assessment
-before any MADR file is created; the ADR template ships blank and is filled
-from that record. For every proposed `NEW_ADR`, design-review must name the
-cheaper home — the specific canonical artifact that would own the rationale
-instead — and a missing challenge is a finding. The chapter-selection guidance
-treats correlated rows as a double-check; an affected chapter does not by
-itself qualify an ADR. Technology-decision justification belongs in
-`design.md` and is not promoted to ADR candidacy unless the falsification
-tests pass.
+The assessment is recorded in the change's Arc42 impact assessment before any
+MADR file is created; the ADR template ships without a qualification worksheet
+and records the decision rationale, alternatives, and consequences. For every
+proposed `NEW_ADR`, design-review must name the cheaper home (the specific
+canonical artifact that would own the rationale instead), and a missing
+challenge is a finding. The chapter-selection guidance treats correlated rows
+as a double-check; an affected chapter does not by itself qualify an ADR.
+Technology-decision justification belongs in `design.md` and is not promoted to
+ADR candidacy unless the three qualification questions pass.
 
 ## 8.16 The Run Declaration and `givn run`
 
@@ -749,7 +797,7 @@ Deterministic validation rules (no heuristics, no repository inspection):
 
 | Rule | Condition | Kind |
 |---|---|---|
-| R1 | command empty or sentinel (fires only for unset/server/cli types — a library may keep the sentinel) | `UNCF` |
+| R1 | command empty or sentinel (fires only for unset/server/cli types; a library may keep the sentinel) | `UNCF` |
 | R2 | product_type unset | `UNCF` |
 | R3 | server without `ready_path` | `MISS` |
 | R4 | server with neither `port` nor `port_env` | `MISS` |
@@ -761,8 +809,8 @@ Deterministic validation rules (no heuristics, no repository inspection):
 | R10 | library with a real command | allowed, rendered |
 
 With product_type unset, R3–R8 are skipped and R9 still runs. The same
-findings block `givn check review` and — before the README completeness gate,
-independently of the readme addon — `givn archive`.
+findings block `givn check review` and (before the README completeness gate,
+independently of the readme addon) `givn archive`.
 
 The README carries a managed run block (`<!-- givn:begin:run -->` /
 `<!-- givn:end:run -->`). Unconfigured, its body is exactly one
@@ -779,7 +827,7 @@ for preflight findings (printed to stderr) or `--port` without `port_env`;
 exit 2 on readiness timeout; the child's exit code forwarded exactly for early
 server exits and cli products; 130 on SIGINT and 143 on SIGTERM, both forwarded
 to the child first (unix-only). The readiness probe is a blocking
-`std::net::TcpStream` HTTP/1.0 request — 2xx accepts, everything else retries
+`std::net::TcpStream` HTTP/1.0 request: 2xx accepts, everything else retries
 until the deadline; no HTTP client dependency is introduced.
 
 ## 8.17 Visual Review Discipline
@@ -796,15 +844,15 @@ boundary.
 
 The contract declares, in machine-readable lines before its prose:
 
-- `- Interface: web | terminal | none` — a present section is a declared
+- `- Interface: web | terminal | none`: a present section is a declared
   contract. `none` means the change renders no screen: it still requires the
-  persona disposition, but no visual verdict and no visual evidence. Only an
+  Persona review, but no visual verdict and no visual evidence. Only an
   absent section is exempt;
-- `- Viewports: mobile (360x780), desktop (1920x1080)` for web — the default
+- `- Viewports: mobile (360x780), desktop (1920x1080)` for web: the default
   pair is the Samsung S24 class and Full HD;
-- `- States: empty, loading, error` for web — optional; when present, each
+- `- States: empty, loading, error` for web: optional; when present, each
   declared state needs committed evidence;
-- `- Design system: docs/design/design-system.md` — the durable project style
+- `- Design system: docs/design/design-system.md`: the durable project style
   source.
 
 The evidence path convention is fixed, not a parsed contract line:
@@ -823,16 +871,17 @@ artifacts under `reports/` and are not review evidence.
 
 Review records `VISUAL-REVIEW: PASS` only after the evidence is complete, the
 baseline holds, and a fresh-context vision review per confirmed Persona has
-been dispositioned; the disposition is recorded as a `PERSONAS:` line naming
-at least one confirmed Persona for every declared contract, including
-`Interface: none`, which needs no verdict and no evidence. Only a change that
-declares no contract may record a reasoned `none`.
+been reviewed; the Persona review is recorded as a `PERSONAS:` line naming
+at least one confirmed Persona for every `web` or `terminal` contract.
+`Interface: none` is exempt from the Persona gate and needs no verdict and no
+evidence. A change with visible user or CLI text output names relevant Personas
+when they inform the design, without an artificial `PERSONAS:` entry.
 `VISUAL-REVIEW: UNVERIFIED` records that the active harness cannot process
 images; it blocks until a human signs off. A `DEFERRAL:` line in `review.md`
 requires a matching `OPERATOR-DECISION:` record, so a project constraint
 never silently defers a mandatory check. A style improvement that stays
 within the contract updates the contract instead of failing review. The
-binary enforces the persona disposition for every declared contract, the
+binary enforces the Persona review for every `web` or `terminal` contract, the
 verdict marker and the final-state plus per-state evidence completeness for
 `web` and `terminal`, and the deferral pair in the integrity hook; the persona
 judgment, the classification reasoning, and the baseline assertion quality
@@ -875,7 +924,7 @@ record between ideation and proposal planning. Seeds are cut by deliverable
 guarantee, not by artifact mapping: one seed is one change whose guarantee is
 true end to end and can ship alone; a seed may cover several use cases or
 fragments, and one use case may yield several seeds. No seed may create an
-intermediate state that makes a confirmed rule untrue — a setting no command
+intermediate state that makes a confirmed rule untrue: a setting no command
 honors, a decision no artifact applies. It carries a fixed schema (use-case
 IDs, topic source, Persona IDs, accepted decisions with their option
 treatment, full open questions, dependencies, and the suggested start order)
@@ -974,9 +1023,9 @@ Reference validation is deliberately asymmetric: `givn lint` reports an
 advisory `[PERS ]` finding when a `## Personas` entry in an active change
 use-case document or an ideation use case resolves to no project or topic
 persona file, while `givn check review` enforces the resolution for every
-declared visual design contract's `PERSONAS:` line, including
-`Interface: none`. The reasoned `none — <reason + operator confirmation>` path
-stays valid only for a change that declares no contract. User confirmation
+`web` or `terminal` visual design contract's `PERSONAS:` line. `Interface: none`
+is exempt from the `PERSONAS:` gate; a change with visible user or CLI text
+output names relevant Personas when they inform the design. User confirmation
 before use, the review duty, the cap (at most three segments per stakeholder
 type, about ten total),
 advisory findings with user arbitration, and no auto-promotion are unchanged.
@@ -991,12 +1040,12 @@ open is a review inconsistency finding. The canonical wording lives in the
 ideation skill and is referenced from the review instruction.
 
 Proposal questions carry stable `D<n>` IDs with the dialog policy's option
-treatment and a disposition: **answered** with its source, **carried** with
+treatment and a question status: **answered** with its source, **carried** with
 an owner and the deciding artifact, or **out of scope** with a reason. For a
 change sourced from an ideation seed, every intersecting seed question must
-be dispositioned before specs; the rule is advisory for other changes, and a
-bare "resolved in `design.md`" is not a disposition. The design records
-`Decides D<n>: <decision> — <where it is realized>` for every question, and
+have a recorded status before specs; the rule is advisory for other changes,
+and a bare "resolved in `design.md`" is not a status. The design records
+`Decides D<n>: <decision>; <where it is realized>` for every question, and
 design-review verifies that each `D<n>` resolves or is carried with a named
 owner; an unresolved, unrecorded item is a finding. The qualifier and the
 ledger are authoring contracts, not runtime checks.
@@ -1044,7 +1093,7 @@ stale reporter degrades to rejected events with a warning instead of a corrupt
 store.
 
 **Reporters.** Four supported harnesses execute an agent and get a generated
-reporter — omp, opencode, Claude Code, and Maki — and each also receives its
+reporter (omp, opencode, Claude Code, and Maki), and each also receives its
 commit-attribution integration where the harness prepares shell commands,
 while the `agents` target is a skills mirror with no runtime and gets none.
 Each reporter is installed beside that harness's other integration and is
@@ -1073,21 +1122,21 @@ version-specific historical limit, not a current one. Maki
 additionally gates `.maki/` configuration on folder trust, so its reporter and
 attribution integration are active only in a project the developer has trusted
 for Maki. A signal a harness
-cannot deliver — token usage on a background subagent launch, a duration broken
-out of permission waiting, per-subagent tokens Maki never reports — is recorded
+cannot deliver (token usage on a background subagent launch, a duration broken
+out of permission waiting, per-subagent tokens Maki never reports) is recorded
 as missing, never as zero, and the summary states how many entries were
 unmeasured.
 
 **Best-effort discipline.** Every write is best-effort: an unwritable store
 produces one warning and the recorded command keeps its own exit code, and a
 rejected reported event never fails the agent action it reports. The record
-reports its own gaps instead of hiding them — the reporter keeps the number of
+reports its own gaps instead of hiding them; the reporter keeps the number of
 events it dropped when its buffer overflows or a flush fails, and the report
 renders a record-gap notice.
 
 **Scope rule.** Every entry belongs to exactly one scope: the active change, the
 active ideation topic, or the project. Resolution is change, then topic, then
-project, and each scope is claimed only when it is unambiguous — exactly one
+project, and each scope is claimed only when it is unambiguous: exactly one
 active change (the rule `givn instructions` already applies), then exactly one
 unfinished ideation topic (a topic whose `session.md` carries no handoff
 completion section); several candidates at one level fall through to the next,
@@ -1103,7 +1152,7 @@ scaffold (`givn/`). Before the scaffold exists it writes nothing and creates no
 directory, so a refused `givn init` in a bare directory leaves that root exactly
 as it was; a successful `givn init` creates the scaffold and then records. The
 rule keys on the scaffold and never on the VCS markers: once `givn/` exists,
-every command records — including refusals and failures — and a scaffolded
+every command records, including refusals and failures, and a scaffolded
 project without a usable backend still records.
 
 **Runtime state, not project content.** The store and its pending state are Givn
@@ -1112,8 +1161,8 @@ exclude `givn/history/**` when they check that a command "changed nothing": the
 exclusion is scoped to the record directory, so no other path's behavior
 changes, and a legitimate command entry no longer reads as a modified project.
 
-**Capture limits, not a privacy guarantee.** An entry keeps bounded metadata — the label at 120
-characters, text metadata at 240, error text at 1 000 — plus whichever capture
+**Capture limits, not a privacy guarantee.** An entry keeps bounded metadata (the label at 120
+characters, text metadata at 240, error text at 1 000), plus whichever capture
 mode is active. The record has three modes (`record.mode`, default `on`):
 `off` writes nothing new and is absolute (`--with-full-content` is ignored with
 one warning and exit 0); `on` captures bounded metadata plus full question text
@@ -1121,7 +1170,7 @@ and no LLM-facing content; and `full` adds complete LLM-facing content (tool
 inputs and outputs, assistant and thinking text, user prompts, compaction
 summaries, plan content, draft text, and subagent transcripts) under the
 64 KiB-per-field / 256 KiB-per-entry caps. Lowering the mode is forward-looking:
-already-captured entries are retained, never purged. The intake is the single
+already-captured entries are kept, never purged. The intake is the single
 enforcement site for every bound and enforces the mode for payloads; Claude's
 in-process `harness_hook` is the second `off` site (no append, no pending write,
 no ignore write). An absent or invalid value falls back to `on` with one
@@ -1132,7 +1181,7 @@ cap), because a question is the human-workflow event the report exists to
 explain. Provider wire payloads and headers, MCP protocol frames and params,
 harness system prompts, credentials and environment secrets as dedicated
 fields, UI dialog internals, and control-surface results are never captured at
-any tier. Full content is not a secret filter: a credential that appears inside
+any test tier. Full content is not a secret filter: a credential that appears inside
 a captured command, file, prompt, or tool output travels with that work, which
 is why the default `on` mode stores no LLM-facing content and `full` is the
 project's explicit decision (R-92). The label bound lives in `bound_label`; the
@@ -1159,12 +1208,12 @@ managed entry list. A `.gitignore` written before a repository exists is the
 scaffold-time safety net. Repository existence comes from the backend markers at
 the project root, never from backend selection succeeding (selection also fails
 for a nested root, both markers, or a missing executable). It applies under both
-rules policies, because the record is development data rather than a generated
-rule, and the Git destinations are their own fenced block rather than the
-`# givn:begin:rules` block. The never-dirty rule is the point: the recorder runs
+tool-integration policies, because the record is development data rather than a
+generated agent file, and the Git destinations are their own fenced block rather
+than the `# givn:begin:rules` block. The never-dirty rule is the point: the recorder runs
 at command start, so a versioned write on every command would dirty the working
-tree before the command did anything and `givn upgrade`'s clean-checkout
-precondition would refuse a project that did nothing wrong — and no ignore
+tree before the command did anything and `givn upgrade`'s clean-project-working-tree
+precondition would refuse a project that did nothing wrong; no ignore
 destination can suppress a tracked file's modification anyway. The owning
 commands write the tracked block once, and `givn upgrade` stages `.gitignore`
 through its existing managed allowlist, so the command that introduces the block
@@ -1178,7 +1227,7 @@ script parses) plus the text-only initial view the file carries, and nothing is
 fetched. The document renders from the embedded timestamps, its embedded
 change-state snapshot, and its embedded linked-ideation link alone, so a given
 record, change state, and link always produce the same pixels and the browser
-tier can assert rendered values
+test tier can assert rendered values
 deterministically; a later state or proposal edit requires a re-render (R-96). The lane log
 renders the captured facts (session and title, status, stop reason, model, cost,
 context size/window, tool call id, output bytes, bounded error, parent/agent,
@@ -1197,7 +1246,7 @@ its one HTML file and prints that file's path.
 tasks and thousands of tool calls; the expected order of magnitude is at most
 10,000 entries and roughly 2 MB per long ideation. That stays a dependency-free
 append-only JSONL file: one append per entry, one sequential scan per report,
-and no embedded database — DuckDB would outweigh the feature inside a
+and no embedded database; DuckDB would outweigh the feature inside a
 size-optimized binary, and SQLite would add a schema and migration surface for a
 workload of one append and one scan. No bottleneck has been measured, and the
 plain file is the interface external tools read directly. To stay readable at
@@ -1206,15 +1255,15 @@ sub-pixel aggregation threshold is applied at every zoom (Fit, 1 h, 15 m), so
 dense short activities collapse into per-bucket aggregate ticks naming their
 count and combined duration even at 15 m; individual ticks appear only where
 the current zoom permits, the timeline's scroll height is capped, and the
-summary and ranking always cover the full report model — the ranking over
+summary and ranking always cover the full report model: the ranking over
 every entry kind that carries a measured duration, never only subprocess steps
 (D-23 tracks pruning and retention). The model is the record minus the
 recorder's own command entries (the intake's flush and the process-per-hook
 mapper's invocation), which are dropped before any derivation so no surface or
 total counts them; the store keeps them and the read views still show them.
 
-**Browser tier.** The report is a Web UI, so its acceptance is browser-driven:
-the repository's e2e tier installs Node.js (current LTS) and Playwright's
+**Browser test tier.** The report is a Web UI, so its acceptance is browser-driven:
+the repository's e2e test tier installs Node.js (current LTS) and Playwright's
 Chromium through `./setup-e2e-browser.sh`, and a JSON-line driver holds one
 browser context per scenario so page state, zoom level, and open panels persist
 across steps. The artifacts under test are the real generated report and the
@@ -1271,7 +1320,7 @@ contract is:
 - **Deterministic and offline.** Traversal is sorted, paths are project-relative
   with `/`, output carries no timestamps or analyzer identity, line counts and
   ratio metrics are integers, and no model or network call exists.
-- **Neutral analysis boundary.** `SourceAnalyzer` is the port; `syn` is the
+- **Neutral analysis boundary.** `SourceAnalyzer` is the Component interface; `syn` is the
   first adapter and the Python standard-library AST extractor is the second;
   parser types stay inside each adapter directory. Production discovery,
   metrics, classification, and both renderers run above the port. A later
@@ -1301,7 +1350,7 @@ review authority:
   `manager`, `util`, `helper`) is a readability finding.
 - **Once per behavior batch.** During REFACTOR, run one report for the changed
   supported components and relevant neighbors. Ask whether each unit has one
-  cohesive responsibility, a narrow consumer contract, a sensible dependency
+  cohesive responsibility, a narrow Component interface, a sensible dependency
   direction, and an understandable decomposition. Confirm suspected concerns
   against source. Reuse the report until later structural changes make it stale.
 - **Review reuse.** Final review reuses relevant reports from implementation
@@ -1326,7 +1375,7 @@ review authority:
 
 Rust and Python keep their `syn` and standard-library `ast` adapters. Java,
 TypeScript/TSX, and JavaScript use bundled Tree-sitter grammars through the
-same neutral `SourceAnalyzer` port. The TSX grammar is selected by extension;
+same neutral `SourceAnalyzer` Component interface. The TSX grammar is selected by extension;
 JavaScript uses its own grammar for `.js`, `.mjs`, and `.cjs`; Java
 package-private visibility is reported as crate scope, and Java records,
 anonymous classes, JavaScript class expressions, TypeScript declaration files,
@@ -1335,7 +1384,7 @@ only: calls remain name-only unless the shared resolver can prove a target, and
 calls never resolve across languages.
 
 A test-only Tree-sitter evaluation compared the Rust and Python facts with
-parallel grammars. Its 0.9.14 decision retained those adapters because the
+parallel grammars. Its 0.9.14 decision kept those adapters because the
 comparison found missing required units, methods, calls, and spans. That record
 is not a parity claim for Java, TypeScript, or JavaScript. See
 [the evaluation record](../outline-tree-sitter-evaluation.md).
@@ -1349,9 +1398,9 @@ Givn does not prescribe an execution topology. The default is a self-review in
 the current context, recorded as `Review kind: self-review`; a self-review is
 not an independent review and is never labeled as one. A major change, or a
 user request recorded at proposal time, may use exactly one fresh review
-context — one review subagent, one separate reviewer session, or one human
+context: one review subagent, one separate reviewer session, or one human
 reviewer. That one context covers both the design-review and final-review
-obligations. No planning, design, hardening, coverage, implementation, or
+obligations. No planning, design, plan updates, coverage, implementation, or
 additional review context is started.
 
 The proposal records the requested kind. `design-review.md` and `review.md`
@@ -1374,7 +1423,10 @@ the reviewer asks the user; there is no silent fallback.
 
 Vocabulary and structure have separate durable homes:
 
-- `docs/glossary.md` is the sole vocabulary authority in every project.
+- `docs/glossary.md` is the sole vocabulary authority for domain terms in every
+  project. Givn-internal CLI, harness, file-format, and report terms live in
+  `docs/internals-glossary.md`, a technical reference that is not a second
+  domain authority.
 - `docs/domain-model.md` is the thin structural map: bounded contexts, collapsed
   aggregates, external systems, boundaries, and relationships. It links to the
   governing use-case contracts and specifications rather than copying rules.
@@ -1429,8 +1481,111 @@ change, the reported lifecycle step applies only when continuing that change.
 `givn-explore` skill. Recognition requires the generated frontmatter name and
 the served-instruction pointer; a same-named custom file is preserved and
 reported for manual transition. Legacy generated explore command files remain
-recognized for removal. The upgrade snapshot and versioned-rules staging include
-retired managed paths so a tracked generated explore skill is removed from the
-revision rather than left as an uncommitted deletion.
+recognized for removal. The upgrade snapshot and versioned agent-file staging
+include retired managed paths so a tracked generated explore skill is removed
+from the revision rather than left as an uncommitted deletion.
+
+## 8.29 The Working-Tree Rebuild and the Frozen Specification
+
+The `ise` addon has two path operations and no record. `givn ise clean` deletes
+tracked files matched by `source:` that no `keep:` or `e2e:` entry covers; named
+paths narrow the set and are never glob-expanded. `givn ise check --since
+<revision>` compares every base Specification file and End-to-end test with the
+working tree through `std::fs::symlink_metadata` and the recorded bytes. The
+served instruction owns the project procedure.
+
+**Specification set.** The union of matches over the `keep:` and `e2e:` entries
+plus `givn/ise.yaml`. The configuration is an implicit member: `clean` never
+removes it and `check` compares it like any other Specification file.
+
+**Removal rule.** A tracked file is replaceable when a `source:` entry matches
+it and the Specification set does not. A `keep:` match keeps a file inside a
+source root. An `e2e:`/`source:` overlap refuses the whole command because the
+removal set would be ambiguous.
+
+**Comparison rule.** An unresolvable base path is `missing`; different bytes,
+executable bit, or symlink target is `changed`; a current content path the base
+does not list and a current `keep:` or `e2e:` entry matches is `added`. Changes
+inside the declared rebuild scope produce no line; `Changed outside scope`
+reports the rest
+as an advisory count with path lines. The backend content-path view is tracked
+plus untracked non-ignored; ignored files are absent.
+
+**No record.** Version control protects the previous state. No external rebuild
+directory, lockfile, verification plan, or verification result exists, and the
+`commands.yaml` schema carries no `ise`-specific key. A rebuilding change
+carries the `Ise rebuild decision`; a corrective change carries the `Rebuild
+finding`.
+
+## 8.30 Stack Instruction Composition
+
+A core step instruction carries the universal rules of its step and names each
+on-demand stack instruction with the condition that selects it; it carries no
+per-runner body. Six stack instructions hold the rows the core instructions used
+to carry: `steps-rust` (`cucumber-rs`), `steps-python` (`behave`), `steps-node`
+(`cucumber-js`), `steps-java` (`cucumber-jvm`), `steps-go` (`godog`), and
+`steps-ruby` (`cucumber-ruby`), each carrying that runner's step definition
+file, binding form, empty-body stub, strict-mode mechanism, and single-scenario
+command where the core instruction carried one. `steps` and `design` name the
+`steps-<stack>` pattern and the six stacks; `specs` and `review` carry no stack
+body and name none. A stack instruction
+is a policy instruction id: it resolves through the same cascade with no change
+context, a project may override it per id, and its body reaches the caller only
+on a request for its own id. The relation is the id convention `steps` to
+`steps-rust`, the same pairing `dialog` to `dialog-examples` established.
+
+A core step instruction carries the universal rules and the id mapping; it
+does not carry a per-runner body. Per-stack mechanics are served only by a
+request for that stack's id, so a change on a stack the core instruction does
+not name never loads another stack's rows. The acceptance suite asserts the
+rule as served-text presence and absence: the core text names each id with its
+condition and carries no per-runner path, stub, binding instruction, strict
+mechanism, or run command (ADR-077, `Q-126`).
+
+Instruction length carries no numeric cap. A sentence that states a valid rule
+is not removed or split to satisfy a line count; prose that adds no rule is the
+length defect to remove. `review.md` therefore keeps its full obligation set.
+
+The instruction-id part of the guidance reference check reads served text, not
+the asset: every `givn instructions <id>` direction that a served instruction
+or an effective addon instruction names must resolve as that instruction is
+resolved, a policy id with no change context and an artifact id in a change
+context (the direction's own, or the single active change the CLI
+auto-selects). A policy direction that carries `--change` is a finding: the
+flag is ignored for policy ids, so the direction promises a context that
+changes nothing. An unresolved id, or a policy id carrying a change context, is
+a finding naming the id, its source line, and the line text. An addon-bound id
+is checked only while its addon is effective in the project.
+
+## 8.31 The Declared E2E Package and the Binary-Only Harness
+
+Givn's black-box acceptance authority is the standalone `e2e` package. The
+package declares its own `[workspace]` so its manifest and lockfile resolve
+without the product workspace, is excluded from the published crate through the
+root `exclude` list, and links no product crate. It holds the runner, every `@e2e` step definition, the
+fixtures those steps need, and the browser driver assets. Feature files stay in
+`givn/specs/`; the package selects `@e2e` scenarios by tag.
+
+| Runner variable | Meaning |
+|---|---|
+| `GIVN_BIN` | Required, executable path to the built product binary. |
+| `GIVN_READY_FIXTURE` | Path to the built `ready_fixture`; required by the run-execution scenarios only. |
+| `GIVN_FEATURES` | The feature path the runner executes; defaults to `givn/specs/`. |
+| `GIVN_RESULT_FILE` | Where the runner writes `{"total", "passed", "failed", "skipped"}`. |
+
+`verify.features_path` selects the retained corpus; the default is
+`givn/specs/`. The change check, the component tier, the receipt digest, and
+the documentation boundary read that configured value.
+
+`./run-tests.sh --e2e --package e2e` canonicalizes the feature and result paths,
+builds the binary and the ready fixture unless an instrumented `GIVN_BIN` is
+supplied, exports both paths, and runs the package in one process. `givn check
+tasks` and `givn archive` run the same command with their own feature path and
+result file; the `--package e2e` value is what satisfies the runner-target rule,
+because `--e2e` alone names no package. The runner first refuses a `Cargo.lock`
+naming a product crate, then filters `@e2e`, excludes `@givn.removed`, fails on
+a skipped step, and exits nonzero on a failed, skipped, or zero count. The
+failure mode this closes is a suite that passes because it exercised the library
+it lives beside rather than the binary a consumer installs.
 
 *[Architecture documentation index](README.md)*

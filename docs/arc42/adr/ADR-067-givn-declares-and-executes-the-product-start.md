@@ -47,31 +47,31 @@ replacement_adr: null
       re-derive the executor boundary or move execution into a companion
       tool, splitting the contract; supporting only, never a gate.
 
-- **alternatives** — three materially different options recorded below
+- **alternatives**: three materially different options recorded below
   (declaration-only, execution only elsewhere via a companion tool,
   declare-and-execute in givn).
-- **architectural_impact** — a new CLI surface plus process-supervision
+- **architectural_impact**: a new CLI surface plus process-supervision
   subsystem plus machine contract inside the existing single binary.
-- **durable_consequence** — givn's public contract grows to include start
+- **durable_consequence**: givn's public contract grows to include start
   execution; callers build on it, and the compatibility obligation is
   recorded in chapter 11 (R-45).
-- **lower_level_artifact** — the declare-and-execute boundary is not
+- **lower_level_artifact**: the declare-and-execute boundary is not
   expressible as a single scenario; the observable behaviour is owned by the
   `run-command` and `run-execution` capabilities, and no lower-level
   artifact owns the boundary itself.
-- **existing_adr_check** — no existing ADR covers product execution
+- **existing_adr_check**: no existing ADR covers product execution
   (ADR-015 owns verification, ADR-028 owns gates); ADR-004 keeps its
   single-binary boundary and is honoured; ADR-028 is amended by this change.
 
 ## Context
 
 After a green change, automation around givn must answer three questions about
-the built product: what kind of product it is, which command starts it, and —
-for a server — which port it listens on and how readiness is recognised. This
+the built product: what kind of product it is, which command starts it, and,
+for a server, which port it listens on and how readiness is recognised. This
 information exists nowhere today: the README documents it as free prose that no
 gate holds honest, and an orchestrator would have to guess or interrogate the
 agent. givn already owns the complementary declaration (the test runner in
-`givn/commands.yaml`), so the start declaration belongs next to it —
+`givn/commands.yaml`), so the start declaration belongs next to it:
 author-owned, versioned, rendered into the README, and enforced at gates.
 
 The open boundary was whether givn should also *execute* the declaration. The
@@ -80,33 +80,33 @@ kiekste preview host would execute the start command itself. That position was
 superseded during exploration of this change. A declaration nobody executes is
 untested text: nothing proves the command starts the product, nothing pins the
 port hand-off mechanics, and every caller re-implements readiness polling,
-signal teardown, and exit-code interpretation — badly and differently.
+signal teardown, and exit-code interpretation badly and differently.
 
 ## Decision drivers
 
-- [x] **Trustworthy declaration** — a start declaration is only credible if the
+- [x] **Trustworthy declaration**: a start declaration is only credible if the
       tool that reads it can also act on it; execution exercises the declared
       contract.
-- [x] **One machine contract for automation** — callers (kiekste, CI wrappers)
+- [x] **One machine contract for automation**: callers (kiekste, CI wrappers)
       must build on one spec'd interface (ready line, exit codes, port
       hand-off), not on their own process plumbing.
-- [x] **No guessing boundary preserved** — both declaring and executing stay
+- [x] **No guessing boundary preserved**: both declaring and executing stay
       strictly declaration-driven; givn derives nothing from repository
       content.
-- [x] **Single-binary product boundary** — the executor must not reintroduce a
+- [x] **Single-binary product boundary**: the executor must not reintroduce a
       daemon, a service, or a second binary (ADR-004).
 
 ## Considered options
 
 1. **Declaration-only; an external orchestrator (kiekste) executes the start
-   command.** — Rejected: the declaration stays unexercised, every caller
+   command.** Rejected: the declaration stays unexercised, every caller
    re-implements readiness/teardown, and the declared port/ready fields are
    untested text until a caller happens to use them.
-2. **Declaration in givn; execution by a separate companion tool.** — Rejected:
+2. **Declaration in givn; execution by a separate companion tool.** Rejected:
    a second artifact contradicts the single-binary boundary (ADR-004), splits
    the machine contract across two release cadences, and gives consumer
    projects one more install prerequisite for no architectural gain.
-3. **Declaration and execution in givn (chosen).** — `givn run` executes the
+3. **Declaration and execution in givn (chosen).** `givn run` executes the
    declared command as a foreground child with a spec'd contract: blocking
    readiness probe, greppable ready line, forwarded exit codes, forwarded
    signals on unix, `--port`/`--print` forms. Orchestration *around* it
@@ -146,7 +146,7 @@ The @e2e ready-line and exit-code scenarios of the `run-execution` capability
 child code) and the R1–R10 `check_run` validation suite of the
 `run-command` capability are the fitness evidence: `./run-tests.sh` and
 `./run-tests.sh --e2e` stayed green (548 and 106 scenarios, zero failures)
-before this record left `proposed` — accepted 2026-09-03.
+before this record left `proposed`; accepted 2026-09-03.
 
 ## Pros and Cons of the Options
 
@@ -157,7 +157,7 @@ before this record left `proposed` — accepted 2026-09-03.
 - Bad, because the declaration is unexercised text: nothing proves the
   command starts the product or honours the declared port fields.
 - Bad, because every caller re-implements readiness polling, signal
-  teardown, and exit-code interpretation — badly and differently.
+  teardown, and exit-code interpretation badly and differently.
 
 ### Declaration in givn; execution only elsewhere (companion tool)
 
@@ -178,10 +178,10 @@ before this record left `proposed` — accepted 2026-09-03.
 
 ## Links
 
-- ADR-004 (single static binary) — the no-daemon boundary this decision keeps.
-- ADR-015 (declare the test runner explicitly) — the analogous declaration
+- ADR-004 (single static binary), the no-daemon boundary this decision keeps.
+- ADR-015 (declare the test runner explicitly), the analogous declaration
   this decision extends to the start command.
-- ADR-028 (hooks and mandatory checks) — amended by this change: the
+- ADR-028 (hooks and mandatory checks), amended by this change: the
   run-declaration gate is a new non-deactivatable mandatory check.
 - Arc42 chapters 3 (context), 6.15 (`givn run` runtime), 8.16 (run-declaration
   concepts), 11 (risks R-41..R-45).

@@ -47,12 +47,23 @@ in-page `fetch()`:
 |---|---|---|---|
 | | | | |
 
-**E2e scope check** — each capability has one `@e2e` scenario per distinct
-happy-path action, not one per variant/error case:
+**E2E scope check** — two related checks. First, each capability has one
+`@e2e` scenario per distinct happy-path action, not one per variant/error case:
 
 | Capability | @e2e scenario count | Distinct actions? | Over-produced? |
 |---|---|---|---|
 | | | | |
+
+Second, `verify.command` and `verify.e2e_command` read literally from
+`givn/commands.yaml`; the regular command must exclude `@e2e` and the E2E
+command must select only `@e2e`; both receive the same `GIVN_FEATURES` path.
+Equal counts or command strings do not invalidate honestly isolated tiers.
+Record the evidence from the change verification receipt
+(`givn/changes/<change-id>/verification/tasks-verification.json`):
+
+| `verify.command` value | `verify.e2e_command` value | Regular scope evidence | E2e scope evidence | Zero failed or skipped? |
+|---|---|---|---|---|
+| | | | | |
 
 **Duplicate-implementation check** — the exact file(s) `verify.e2e_command`
 invokes, and confirmation the tree (including untracked files, via `git
@@ -71,16 +82,6 @@ cleanly:
 <!-- paste local-run command + confirmation of clean startup -->
 ```
 
-**E2E scope check** — `verify.command` and `verify.e2e_command` read literally
-from `givn/commands.yaml`; an explicit scope selection such as
-`GIVN_RESULT_SCOPE` must distinguish the executions. Equal counts or command
-strings do not invalidate honestly isolated scopes. Record the evidence from
-the archive verification receipt (`givn/archive/<id>/verification.json`):
-
-| `verify.command` value | `verify.e2e_command` value | Explicit scope selection | Regular scope evidence | E2e scope evidence | Zero failed or skipped? |
-|---|---|---|---|---|---|
-| | | | | | |
-
 ## Use-Case And Persona Conformance
 
 | Contract | Evidence | Pass? |
@@ -91,19 +92,20 @@ the archive verification receipt (`givn/archive/<id>/verification.json`):
 | Actors remain distinct from Persona biographies | | |
 | Migration ledger and coverage evidence complete, if applicable | | |
 
-Record the persona disposition as a real `PERSONAS:` line outside any code
-fence — a declared visual design contract, including `Interface: none`, needs
-at least one confirmed Persona:
+Record the Persona review as a real `PERSONAS:` line outside any code fence.
+A web or terminal visual design contract needs at least one confirmed Persona;
+`Interface: none` is exempt from the `PERSONAS:` gate:
 
 ```
 PERSONAS: <confirmed persona id>
 ```
 
-Only a change that declares no visual design contract at all records the
-reason instead:
+A change with visible user or CLI text output names relevant Personas when they
+inform the design, without an artificial `PERSONAS:` entry for `Interface: none`.
+When no persona is confirmed, record the reason instead:
 
 ```
-PERSONAS: none — <reason + operator confirmation>
+PERSONAS: none — <reason>
 ```
 
 ## Deferred mandatory checks
@@ -120,13 +122,14 @@ OPERATOR-DECISION: <the operator's recorded decision>
 
 **Design.md conformance check** — implementation's actual commands, file
 layout, and framework/driver choices diffed against what design.md
-explicitly named. Any deviation implemented without first updating
-design.md and re-running design-review is a finding, not an acceptable
-shortcut:
+explicitly named. A small technical adjustment (unchanged behavior, external
+contracts, and component interfaces) is valid when design.md records it; a
+substantive deviation implemented without first updating design.md and
+re-running design-review is a finding, not an acceptable shortcut:
 
-| Decision (from design.md) | design.md says | Actually built | Matches? | If not: was design.md updated + design-review re-run? |
-|---|---|---|---|---|
-| | | | | |
+| Decision (from design.md) | design.md says | Actually built | Matches? | If not: recorded in design.md? | Substantive: design-review re-run? |
+|---|---|---|---|---|---|
+| | | | | | |
 
 **Interaction coverage verification** — spec's User Interaction Inventory
 cross-referenced against design's Interaction Coverage Matrix, `.feature`
@@ -148,7 +151,7 @@ findings here.
 |---|---|---|---|
 | | | | |
 
-| confirmed persona | Goal | Finding | Disposition |
+| confirmed persona | Goal | Finding | Persona review |
 |---|---|---|---|
 | | | | |
 
@@ -175,20 +178,21 @@ change-level `arc42.md` assessment against `design.md`, `tasks.md`, and the
 completed implementation. This is a fresh implementation review, not a copy
 of the design-review table.
 
-First derive the architectural facts and affected chapters from the completed
-change and the current durable documentation. Then compare the change-level
-Arc42 claims. Read each chapter named by either assessment and record concrete
-evidence in the table. This block records Arc42 design tasks and the completed
-implementation against available evidence, and records evidence and material
-mismatches:
+First read `arc42.md`'s full 12-row assessment once and confirm every row has
+an explicit Yes/No and a reason. Derive the architecture facts from the
+completed change; do not re-derive a second 12-row table. Then open only the
+chapters marked affected and compare the change-level claims against them.
+Record concrete evidence in the table. This block compares Arc42 design tasks and the
+completed implementation against available evidence, and records
+evidence and material mismatches:
 
 | Arc42 chapter or architectural fact | Durable-doc source | `arc42.md` claim | `design.md` treatment | `tasks.md` treatment | Completed implementation evidence | Match? / finding |
 |---|---|---|---|---|---|---|
 | | | | | | | |
 
-- [ ] Every chapter marked affected by either the review or
-      `arc42.md` was opened and checked for stale, contradictory, or placeholder
-      content.
+- [ ] Every row in `arc42.md` carries an explicit Yes/No and a reason.
+- [ ] Every chapter marked affected was opened once and checked for stale,
+      contradictory, or placeholder content.
 - [ ] Every Arc42 fact or architecture decision relevant to this change is
       represented in `design.md` and mapped to one or more tasks in `tasks.md`.
 - [ ] The completed implementation follows those facts and decisions; evidence
@@ -246,24 +250,24 @@ There is no minimum percentage; a high number is a side effect, not the target.
 
 ## Scenario execution evidence
 
-Review does not re-run the suite. Record the last archive verification receipt
-for this change (or state that the change has not been archived yet):
+Review does not re-run the suite. Record the change verification receipt for
+this change:
 
 ```
-<!-- paste the receipt's per-scope status and counts from
-     givn/archive/<id>/verification.json, or state "unproven candidate — no
-     receipt yet". Never paste a fresh manual full-suite run here: the
-     archive is the single full-suite authority. -->
+<!-- paste the per-tier status and counts from
+     givn/changes/<change-id>/verification/tasks-verification.json, or state
+     "missing receipt". Never paste a fresh manual full-suite run here:
+     `givn check tasks` is the change-scoped execution authority. -->
 ```
 
-**Receipt status:** proven / unproven / not archived yet
+**Receipt status:** passed / not applicable / missing
 
 ## Overlap dispositions
 
 For every shape-match finding involving this change's delta, one row.
 Decision must be one of: `duplicate`, `variant`, `boundary`.
 
-| Scenario A | Scenario B | Disposition |
+| Scenario A | Scenario B | Decision |
 |---|---|---|
 | | | |
 
@@ -277,11 +281,11 @@ For every scenario longer than the lint threshold, one row: `split` or `keep`.
 
 ## Sign-off
 
-- [ ] Fabrication audit: CLEAN (0 empty step bodies, all commits verified,
+- [ ] Implementation evidence check: CLEAN (0 empty step bodies, all commits verified,
       all promised components exist, no downgraded e2e scenarios, no e2e
       scenario driven via HTTP/fetch() in place of real browser interaction,
       no over-produced e2e scope).
-- [ ] Scenario execution evidence recorded per scope in the archive
+- [ ] Scenario execution evidence recorded per scope in the change
       verification receipt (review does not run the suite).
 - [ ] Every coverage gap is classified and resolved (or justified) from the
       most recent measured evidence plus static inspection.
@@ -292,11 +296,13 @@ For every scenario longer than the lint threshold, one row: `split` or `keep`.
 - [ ] The exact file(s) `verify.e2e_command` invokes were identified, and
       the tree (including untracked files) was searched for a parallel e2e
       implementation before accepting a weaker one.
-- [ ] The E2E execution selects its scope explicitly (`GIVN_RESULT_SCOPE` or
-      equivalent); equal counts or command strings are acceptable with that
-      honest isolation, and both executions report zero failures and skips.
+- [ ] The regular command excludes `@e2e` and the E2E command selects only
+      `@e2e`; both receive the same `GIVN_FEATURES` path. Equal counts or
+      command strings are acceptable with that honest isolation, and both
+      executions report zero failures and skips.
 - [ ] Implementation (commands, file layout, framework/driver) matches
-      design.md as reviewed; any deviation went through a design.md update
+      design.md as reviewed; a small technical adjustment is recorded in
+      design.md, and a substantive deviation went through a design.md update
       + design-review re-run, not a silent shortcut.
 - [ ] Interaction coverage verified: every spec inventory entry maps to a
       design matrix row, an existing `@e2e` scenario, and step definitions
@@ -307,8 +313,7 @@ For every scenario longer than the lint threshold, one row: `split` or `keep`.
       omitted (or the section states "none" if the change has no new
       primitives).
 - [ ] arc42 slug-mapping verified: every arc42 chapter slug in arc42.md
-      was mapped to a real `docs/arc42/<slug>.md` file per
-      `src/integrity_hook.rs:check_arc42_conformance`.
+      was mapped to a real `docs/arc42/<slug>.md` file.
 - [ ] No finding anywhere in this report is excused with a classification
       outside the three buckets (no "acceptable for now," "future scope,"
       "sufficient for current scope," or similar invented exception).

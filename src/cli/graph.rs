@@ -221,7 +221,7 @@ mod tests {
                     "review",
                     &["design-review"],
                     false,
-                    vec![HookEntry::Short("verify".to_string())],
+                    vec![HookEntry::Short("lint".to_string())],
                 ),
             ],
             apply: Apply {
@@ -246,14 +246,14 @@ mod tests {
     #[test]
     fn hook_names_resolves_short_and_full_entries() {
         let post = vec![
-            HookEntry::Short("verify".to_string()),
+            HookEntry::Short("lint".to_string()),
             HookEntry::Full(HookFull {
-                run: "verify-e2e".to_string(),
+                run: "integrity".to_string(),
                 allow_failure: false,
                 name: None,
             }),
         ];
-        assert_eq!(hook_names(&post), vec!["verify", "verify-e2e"]);
+        assert_eq!(hook_names(&post), vec!["lint", "integrity"]);
     }
 
     #[test]

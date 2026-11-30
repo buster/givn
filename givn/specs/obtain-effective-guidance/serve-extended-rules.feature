@@ -1,7 +1,7 @@
-Feature: The served instruction carries the built-in rules and the project's extension
+Feature: The served instruction carries the built-in guidance and the project's extension
 
   @e2e
-  Scenario: An agent receives the extended rules through the Givn CLI
+  Scenario: An agent receives the extended instruction through the Givn CLI
     Given  a Givn project with an active change
     And  the project records an extension for the proposal instruction
     When  the agent requests the proposal instructions through the Givn CLI
@@ -9,19 +9,19 @@ Feature: The served instruction carries the built-in rules and the project's ext
     And  the served content carries the built-in proposal rules
     And  the served content carries the project's rule in the marked extension section
 
-  Scenario: The built-in rules are served alone when no extension exists
+  Scenario: The built-in guidance is served alone when no extension exists
     Given  a Givn project with an active change
     When  the agent requests the specs instructions through the Givn CLI
     Then  the served content carries the built-in specs rules
     And  the served content carries no extension section
 
-  Scenario: The extension adds to the built-in rules without replacing or reordering them
+  Scenario: The extension adds to the built-in guidance without replacing or reordering it
     Given  a Givn project with an active change
     And  the project records an extension for the proposal instruction
     And  the extension carries the rule "Never write a release note"
     When  the agent requests the proposal instructions through the Givn CLI
     Then  every built-in rule of the proposal instruction remains in the served content
-    And  the built-in rules appear before the marked extension section
+    And  the built-in guidance appears before the marked extension section
     And  the contradicting project rule appears beside the built-in release-note rule
 
   Scenario: The machine-readable path carries the same extended content as the text path
@@ -52,7 +52,7 @@ Feature: The served instruction carries the built-in rules and the project's ext
     When  the author requests the implementation and steps guidance
     Then  tests and bindings must run before production edits for new behavior
     And  the observed RED must be a meaningful behavioral failure rather than missing bindings syntax registration fixtures or environment failure
-    And  the actual command and short observed failure are recorded compactly in the batch task as they occur
+    And  the actual command and short observed failure are recorded compactly as batch implementation evidence
     And  minimum implementation is followed by actual GREEN and REFACTOR checks recorded briefly
 
   @serve-extended-rules
@@ -115,7 +115,7 @@ Feature: The served instruction carries the built-in rules and the project's ext
   Scenario: Served development guidance requires modular boundaries from the start
     Given  a project is about to make its first production implementation
     When  the author requests the development principles guidance
-    Then  the guidance requires cohesive responsibility modules narrow consumer contracts external adapters separate composition and explicit dependency direction
+    Then  the guidance requires cohesive responsibility modules narrow Component interfaces external adapters separate composition and explicit dependency direction
     And  a narrow module API is acceptable unless isolation or substitution needs an explicit interface
     And  the guidance does not demand hypothetical providers or plugin registries
 
@@ -183,3 +183,233 @@ Feature: The served instruction carries the built-in rules and the project's ext
     When  the user runs `givn instructions explore`
     Then  the command fails
     And  stderr contains "givn instructions start"
+
+  @serve-extended-rules
+  Scenario: The ise instruction is served while ise is effective
+    Given  an ise-enabled project
+    When  the user requests the `ise` instruction
+    Then  the command exits 0
+    And  the served instruction names the six rebuild obligations
+
+  @serve-extended-rules
+  Scenario: An ise instruction request with the addon off is refused by name
+    Given  an initialized project with ise disabled
+    When  the user requests the `ise` instruction
+    Then  the command exits non-zero
+    And  stderr names "ise"
+    And  no served instruction content is printed
+
+  @serve-extended-rules
+  Scenario: The machine-readable ise path carries the same content as the text path
+    Given  an ise-enabled project
+    When  the user requests the `ise` instruction as machine-readable output
+    Then  the command exits 0
+    And  the machine-readable instruction field equals the served text
+
+  @serve-extended-rules
+  Scenario: Core step guidance names the stack instruction pattern
+    Given  a Givn project with an active change
+    When  the author requests the steps instructions through the Givn CLI
+    Then  the served text names `givn instructions steps-<stack>` for rust, python, node, java, go, and ruby
+
+  @serve-extended-rules
+  Scenario: Core step guidance carries no stack body
+    Given  a Givn project with an active change
+    When  the author requests the steps instructions through the Givn CLI
+    Then  the served text carries no per-runner step-definition path
+    And  the served text carries no empty-body stub form
+    And  the served text carries no per-runner binding instruction
+    And  the served text still requires one step definition file per capability
+    And  the served text keeps the archive binding-token list for every runner
+
+  @serve-extended-rules
+  Scenario: Design guidance names the stack instruction pattern and carries no runner table
+    Given  a Givn project with an active change
+    When  the author requests the design instructions through the Givn CLI
+    Then  the served text names `givn instructions steps-<stack>` for rust, python, node, java, go, and ruby
+    And  the served text carries no per-runner strict-mode mechanism
+    And  the served text carries no per-stack single-scenario run command
+    And  the served text still requires the runner's strict-mode proof
+
+  @serve-extended-rules
+  Scenario: Specs and review guidance carry no stack body
+    Given  a Givn project with an active change
+    When  the author requests the specs and review instructions through the Givn CLI
+    Then  neither served text names a stack instruction
+    And  neither served text carries a per-runner mechanism
+
+  @serve-extended-rules
+  Scenario: The tasks guidance points at the stack mapping and carries no stack body
+    Given  a Givn project with an active change
+    When  the author requests the tasks and reverse-engineering tasks instructions through the Givn CLI
+    Then  the tasks text names "steps" as the stack mapping
+    And  neither served text carries a per-runner step path, stub, or strict mechanism
+    And  both served texts still require the strict-mode proof
+
+  @serve-extended-rules
+  Scenario Outline: Every stack instruction is served only on its own request with its runner body
+    Given  a Givn project with an active change
+    And  the author has requested the steps instructions
+    When  the author requests "<id>"
+    Then  the command exits 0
+    And  the served text carries "<binding>"
+    And  the served text carries "<stub>"
+    And  the served text carries "<strict>"
+    And  the served text carries "<command>"
+    And  the previously served steps text carries none of the stub, strict mechanism, or run command
+    And  the previously served steps text carries no per-runner binding instruction
+    Examples:
+      | id | binding | stub | strict | command |
+      | steps-rust | `#[given(` | `unimplemented!()` | `.fail_on_skipped()` | `cargo test --test features_runner -- --name "<title>"` |
+      | steps-python | `@given(` | `raise NotImplementedError("TODO")` | `raise` | `behave -n "<title>"` |
+      | steps-node | `.Given(` | `return "pending";` | `--strict` | `cucumber-js --name "<title>"` |
+      | steps-java | `@Given(` | PendingException("TODO") | `--strict` | `mvn test -Dcucumber.filter.name="<title>"` |
+      | steps-go | `ctx.Step(` | `return godog.ErrPending` | fails by default | `go test ./... -run TestFeatures` |
+      | steps-ruby | `Given(` | `pending("TODO")` | fail on pending | `cucumber --name "<title>"` |
+
+  @serve-extended-rules
+  Scenario: The machine-readable stack path carries the same content as the text path
+    Given  a Givn project with an active change
+    When  the author requests "steps-rust" as machine-readable output
+    Then  the command exits 0
+    And  the machine-readable instruction field equals the served text
+
+  @serve-extended-rules
+  Scenario: An unknown stack instruction id is refused by name with the known list
+    Given  a Givn project with an active change
+    When  the author requests "steps-rustt"
+    Then  the command exits non-zero
+    And  stderr names "steps-rustt"
+    And  stderr lists the known instruction ids including "steps-rust"
+
+  @serve-extended-rules
+  Scenario: The ise instruction documents the whole-system working-tree rebuild
+    Given  a Givn project with ise effective
+    Then  the served ise instruction contains "whole-system rebuild"
+    And  the served ise instruction contains "component_executed=<executed>/<declared>"
+
+  @serve-extended-rules
+  Scenario: The design guidance requires the component runner for a whole-system rebuild
+    Given  a Givn project with ise effective
+    Then  the served design instruction contains "one step-definition file per capability"
+    And  the served design instruction contains "leaves the retained component corpus without a runner is incomplete"
+
+  @serve-extended-rules
+  Scenario: The design-review guidance reviews the two-test-tier runner
+    Given  a Givn project with ise effective
+    Then  the served design-review instruction contains "Two-test-tier runner coverage"
+
+  @serve-extended-rules
+  Scenario: The tasks guidance keeps the retained corpus when the delta is skipped
+    Given  a Givn project with ise effective
+    Then  the served tasks instruction contains "The skip removes the change's delta scenario batch"
+
+  @serve-extended-rules
+  Scenario: The tasks guidance defers use-case context and small deviations to their owners
+    Given  a Givn project
+    Then  the served tasks instruction contains "each scenario task names its owning"
+    And  the served tasks instruction contains "not copied verbatim into the task"
+    And  the served tasks instruction contains "technical detail adjustment"
+    And  the served tasks instruction contains "restart is required only when"
+    And  the served design-review instruction contains "does not un-gate this review"
+    And  the served review instruction contains "small technical adjustment"
+
+  @serve-extended-rules
+  Scenario: The review guidance treats a missing declared test tier as critical
+    Given  a Givn project with ise effective
+    Then  the served review instruction contains "A declared test tier with no executed result is a critical finding"
+
+  @serve-extended-rules
+  Scenario: Served ise guidance names the two worktree rebuild commands
+    Given  a Givn project with ise effective
+    When  the author reads the served ise guidance
+    Then  the guidance names "givn ise clean" as the command that removes the replaceable source
+    And  the guidance names "givn ise check --since" as the read-only frozen-Specification check
+    And  the guidance carries no rebuild-directory command
+
+  @serve-extended-rules
+  Scenario: Served ise guidance requires both test tiers after a rebuild
+    Given  a Givn project with ise effective
+    When  the author reads the served ise guidance
+    Then  the guidance requires the component command "verify.command" and the End-to-end command "verify.e2e_command"
+    And  the guidance states that a green End-to-end suite or a coverage number never substitutes for the component corpus
+
+  @serve-extended-rules
+  Scenario: Served ise guidance keeps the optional clean-room export outside Givn's commands
+    Given  a Givn project with ise effective
+    When  the author reads the served ise guidance
+    Then  the guidance names "git archive" and "fossil tarball" as the manual export
+    And  the guidance states that the export is an optional manual audit outside Givn's commands
+    And  the guidance states that Givn writes no record for the export
+
+  @serve-extended-rules
+  Scenario: Served ise guidance names the three rebuild axes
+    Given  a Givn project with ise effective
+    When  the author reads the served ise guidance
+    Then  the guidance names "Rebuild scope", "Rebuild access", and "Rebuild outcome"
+    And  the guidance records "component" or "system", "working-tree" or "clean-room", and "adopt" or "discard"
+    And  the guidance states that a change that does not rebuild records no Ise rebuild decision
+
+  @serve-extended-rules
+  Scenario: Served ise guidance teaches the worktree sequence from a committed base revision
+    Given  a Givn project with ise effective
+    When  the author reads the served ise guidance
+    Then  the guidance requires the base revision to be committed before the rebuild
+    And  the guidance requires the replacement to be rebuilt without consulting version-control history
+    And  the guidance requires "givn ise check --since <base-revision>" before adopt or discard
+
+  @serve-extended-rules
+  Scenario: Served ise guidance restores discarded code on Git and Fossil
+    Given  a Givn project with ise effective
+    When  the author reads the served ise guidance
+    Then  the guidance states that "git restore" restores discarded code under Git
+    And  the guidance states that "fossil revert" restores discarded code under Fossil
+    And  the guidance requires every finding from a discard to be classified as a "Rebuild finding"
+
+  @serve-extended-rules
+  Scenario: Served ise guidance names the two lightweight records
+    Given  a Givn project with ise effective
+    When  the author reads the served ise guidance
+    Then  the guidance names "Ise rebuild decision" and "Rebuild finding"
+    And  the guidance keeps one home for each record
+    And  the guidance states that a change that does not rebuild records no Ise rebuild decision
+
+  @serve-extended-rules
+  Scenario: Served ise guidance states the three keys and the replaceable source roots
+    Given  a Givn project with ise effective
+    When  the author reads the served ise guidance
+    Then  the guidance names "keep", "e2e", and "source"
+    And  the guidance states that "source:" names the replaceable roots
+    And  the guidance defines "Component", "Component interface", and "Source code"
+    And  the guidance states that the Ise configuration is an implicit Specification entry
+
+  @serve-extended-rules
+  Scenario: Served ise guidance states that the worktree rebuild makes no clean-room claim
+    Given  a Givn project with ise effective
+    When  the author reads the served ise guidance
+    Then  the guidance states that a passing worktree verification proves tested behaviour
+    And  the guidance states that the previous implementation stays accessible in history
+    And  the guidance states that the worktree rebuild makes no clean-room claim
+
+  @serve-extended-rules
+  Scenario: Served ise guidance removes untracked rebuild output on discard
+    Given  a Givn project with ise effective
+    When  the author reads the served ise guidance
+    Then  the guidance names "git clean -fd" as the Git discard cleanup
+    And  the guidance names "fossil clean" as the Fossil discard cleanup
+    And  the guidance states that untracked files block the next clean
+
+  @serve-extended-rules
+  Scenario: Served ise guidance binds the active delta through the change checks
+    Given  a Givn project with ise effective
+    When  the author reads the served ise guidance
+    Then  the guidance names "givn check tasks --change <id>" as the delta and component execution
+    And  the guidance names "givn check review --change <id>" as the evidence check
+    And  the guidance states that "givn ise check --since" compares the base Specification
+
+  @serve-extended-rules
+  Scenario: Served ise guidance shows several clean paths including coupled unit tests
+    Given  a Givn project with ise effective
+    When  the author reads the served ise guidance
+    Then  the guidance names "givn ise clean src/parser tests/parser" as several paths
+    And  the guidance states that the named paths may include coupled unit tests

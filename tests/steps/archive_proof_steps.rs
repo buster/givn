@@ -74,6 +74,28 @@ fn ready_change_with_e2e(world: &mut GivnWorld, id: String) {
     support::ready_change(world, &id, true, "record");
 }
 
+#[given(
+    regex = r#"^a givn project with a completed change "([^"]+)" whose delta adds only an @e2e scenario$"#
+)]
+fn ready_change_with_only_e2e(world: &mut GivnWorld, id: String) {
+    support::ready_change(world, &id, true, "record");
+    let root = support::project_base(world);
+    fs::write(
+        root.join(format!(
+            "givn/changes/{id}/specs/demo-cap/demo-cap.feature"
+        )),
+        "@givn.delta @demo-cap\nFeature: Demo Capability\n\n  @givn.added @e2e\n  Scenario: Demo e2e scenario\n    Given a thing\n    Then it works\n",
+    )
+    .expect("write the e2e-only delta feature");
+    fs::write(
+        root.join("givn/specs/demo-cap/demo-cap.feature"),
+        "Feature: Demo Capability\n",
+    )
+    .expect("write the e2e-only permanent feature");
+    common::commit_fixture(support::env(world));
+    support::refresh_change_receipt(world, &id);
+}
+
 #[given("a givn project without Git version control")]
 fn project_without_git(world: &mut GivnWorld) {
     world.env = Some(common::make_init_root_without_git());
@@ -167,7 +189,6 @@ fn full_suite_result_kind(world: &mut GivnWorld, description: String) {
         "declaring skipped scenarios" => "skipped",
         "whose counts do not reconcile" => "unreconciled",
         "declaring zero scenarios" => "zero",
-        "declaring the wrong scope" => "wrong-scope",
         other => panic!("unknown runner result description '{other}'"),
     };
     set_runner_kind(world, kind);
@@ -744,7 +765,7 @@ fn stderr_names(world: &mut GivnWorld, needle: String) {
     let stderr = crate::steps::stderr(world);
     assert!(
         stderr.contains(&needle),
-        "stderr missing {needle:?}: {stderr}"
+        "stderr does not name {needle:?}: {stderr}"
     );
 }
 
@@ -1024,6 +1045,16 @@ fn receipt_records_e2e_not_applicable(world: &mut GivnWorld) {
     assert_eq!(receipt["scopes"]["e2e"]["status"], "not_applicable");
 }
 
+#[then("the verification receipt records the regular scope as not applicable")]
+fn receipt_records_regular_not_applicable(world: &mut GivnWorld) {
+    let id = world
+        .last_change_id
+        .clone()
+        .expect("a change id is required");
+    let receipt = support::receipt(world, &id);
+    assert_eq!(receipt["scopes"]["regular"]["status"], "not_applicable");
+}
+
 #[then("the verification receipt records the coverage result")]
 fn receipt_records_coverage(world: &mut GivnWorld) {
     let id = world
@@ -1151,9 +1182,11 @@ fn assert_invocations(world: &GivnWorld, scope: &str, features: &str, expected: 
     let log = support::archive_dir(world, &id).join("results/invocations.log");
     let content = fs::read_to_string(&log)
         .unwrap_or_else(|e| panic!("read invocation log {}: {e}", log.display()));
+    let absolute = support::root(world).join(features);
+    let expected_line = format!("{scope} {}", absolute.display());
     let count = content
         .lines()
-        .filter(|line| *line == format!("{scope} {features}"))
+        .filter(|line| *line == expected_line)
         .count();
     assert_eq!(
         count, expected,
@@ -1249,14 +1282,18 @@ fn change_tested_content(world: &mut GivnWorld, boundary: String) {
             std::fs::write(
                 path,
                 content.replace(
-                    "command: \"./emit-result.sh regular\"",
-                    "command: \"./emit-result.sh regular-changed\"",
+                    "e2e_command: \"./emit-result.sh e2e\"",
+                    "e2e_command: \"./emit-result.sh e2e-changed\"",
                 ),
             )
             .unwrap();
         }
         "source code" => {
-            std::fs::write(root.join("src/lib.rs"), "pub fn fixture() -> u32 { 2 }\n").unwrap();
+            let path = root.join("src/lib.rs");
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent).unwrap();
+            }
+            std::fs::write(path, "pub fn fixture() -> u32 { 2 }\n").unwrap();
         }
         other => panic!("unknown changed boundary '{other}'"),
     }
@@ -2025,6 +2062,14 @@ fn no_behavior_change_fixture(world: &mut GivnWorld, id: &str, delta: bool, skip
     "a completed change declares \"Behavior change: none\", explicitly skips specs and has no delta feature files"
 )]
 fn no_behavior_change_valid(world: &mut GivnWorld) {
+    no_behavior_change_fixture(world, "maintenance-demo", false, true);
+    let env = world.env.as_ref().expect("fixture env");
+    common::write_fixture_permanent_corpus(env, "maintenance");
+    common::commit_fixture(env);
+}
+
+#[given("a completed change declares \"Behavior change: none\" with an empty permanent corpus")]
+fn no_behavior_change_without_scenarios(world: &mut GivnWorld) {
     no_behavior_change_fixture(world, "maintenance-demo", false, true);
 }
 

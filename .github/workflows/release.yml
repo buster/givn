@@ -318,10 +318,20 @@ jobs:
 
           scripts/release-guard.sh section "$RELEASE_VERSION" CHANGELOG.md
 
-      - name: Install acceptance prerequisites
+      - name: Install the pinned Fossil build
+        shell: bash
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fossil
+          set -euo pipefail
+          # Ubuntu 24.04 ships Fossil 2.23; pin the official static build so CI
+          # exercises current Fossil and the merge-base scenarios stay stable.
+          curl -fsSL -o /tmp/fossil.tar.gz \
+            https://fossil-scm.org/home/uv/fossil-linux-x64-20260801193352.tar.gz
+          echo "d649e406cd1cdc2ce72369d50e0fad86289c7858f546f449cfb2aa1ad8940e44  /tmp/fossil.tar.gz" \
+            | sha256sum -c -
+          mkdir -p /tmp/fossil
+          tar -xzf /tmp/fossil.tar.gz -C /tmp/fossil
+          sudo install -m 0755 /tmp/fossil/fossil /usr/local/bin/fossil
+          fossil version
 
       - name: Install cargo-nextest
         uses: taiki-e/install-action@637df09687b2092ca3bdba3f1af641e2806e1356 # nextest
@@ -334,6 +344,8 @@ jobs:
           cargo check --locked --all-targets
           cargo clippy --locked --all-targets -- -D warnings
           cargo nextest run --locked --lib --no-tests=warn
+          cargo nextest run --locked --test adr_frontmatter
+          cargo nextest run --locked --test retired_delta_verification --test commit_hooks
 
       - name: Install the pinned Playwright browser
         shell: bash
@@ -350,7 +362,7 @@ jobs:
         run: |
           set -euo pipefail
           ./run-tests.sh --non-e2e
-          ./run-tests.sh --e2e
+          ./run-tests.sh --e2e --package e2e
 
       - name: Run security checks
         run: |

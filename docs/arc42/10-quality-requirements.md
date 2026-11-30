@@ -50,9 +50,9 @@ graph TD
 | Q-8 | Correctness | Lint sees parse errors, duplicate titles, an empty feature, an invalid use-case document, and WIP. | Exit precedence is parse/use-case/interaction `1`, duplicate/empty `3`, WIP `2`, clean `0`; lint runs no tests. |
 | Q-9 | Correctness | Status sees incomplete tasks or a missing sign-off marker. | The artifact is `Partial`; no automatic repair occurs. |
 | Q-10 | Gate safety | `givn check tasks` or `givn check review` is run. | Binary mandatory checks execute regardless of the artifact's configurable post-hook list. |
-| Q-11 | Gate safety | A built-in hook is marked `allow_failure: true`. | Built-in `verify`, `verify-e2e`, `lint`, and `integrity` remain required; only custom shell hooks may be allowed to fail. |
+| Q-11 | Gate safety | A built-in hook is marked `allow_failure: true`. | Built-in `lint` and `integrity` remain required; the retired `verify`/`verify-e2e` names are refused; only custom shell hooks may be allowed to fail. |
 | Q-12 | Configuration | A project configures test, coverage, and run settings. | `givn/commands.yaml` is parsed with its dedicated schema and supplies the effective values; policy keys there are refused. |
-| Q-13 | Addons | `givn init` is run without `--no-addons`. | Every known addon is enabled; Arc42 scaffolds missing files at fixed `docs/arc42/`; outline becomes available as an advisory report. |
+| Q-13 | Addons | `givn init` is run without `--no-addons`. | Every addon whose declared default is on is enabled; `ise` stays opt-in and is omitted by a fresh init. Arc42 scaffolds missing files at fixed `docs/arc42/`; outline becomes available as an advisory report. |
 | Q-14 | Addons | Arc42 is disabled after files exist. | The addon leaves existing `docs/arc42/` content and removes only the workflow effect. |
 | Q-20 | Duplicate audit | A maintainer runs `spec duplicates`. | Current permanent files are scanned, active/archive content is excluded, and deterministic exact/structural findings are reported without writing audit state. |
 | Q-41 | Architecture documentation | An ADR candidate is evaluated. | Qualification passes only when alternatives, architectural impact, durable consequence, lower-level classification, and existing-ADR check all pass. |
@@ -68,7 +68,7 @@ graph TD
 | Q-53 | Maintenance archive | A completed maintenance change intentionally skips `specs`. | Global verification uses permanent specs, archive succeeds, and no migration feature is added to permanent specs. |
 | Q-54 | Managed upgrade | A clean project has stale generated guidance but no selected migration route. | Config/guidance changes are committed once through the allowlist and no maintenance change is created. |
 | Q-56 | Installability | A maintainer installs Givn with the standard command. | The build is a single feature-free binary; no Cargo features are declared and no model dependencies exist. |
-| Q-57 | Release safety | A consumer `.gitignore` excludes generated rules under the default `local-only` policy. | Upgrade stages only the scaffold, the ignore-block changes, and the rule removals; it never force-stages a rule and never stages `AGENTS.md`. Under `versioned` it force-stages only the explicit managed allowlist. |
+| Q-57 | Release safety | A consumer `.gitignore` excludes generated agent files under the default `local-only` policy. | Upgrade stages only the scaffold, the ignore-block changes, and the agent-file removals; it never force-stages an agent file and never stages `AGENTS.md`. Under `versioned` it force-stages only the explicit managed allowlist. |
 | Q-58 | Upgrade recovery | A managed upgrade fails after some writes. | The command reports the checkpoint, completed writes, revisions actually published, best-effort restoration, remaining partial state, and pending work; it performs no reset or history rewrite. |
 | Q-69 | Correctness | An automation caller starts a server with `givn run` and scans stdout. | Exactly the stable prefix `givn run: ready at http://127.0.0.1:<port><ready_path>` marks readiness, even with interleaved child output. |
 | Q-70 | Gate safety | A change is archived while the `run:` block is unconfigured. | The archive is blocked with labeled findings before any mutation, independent of the readme addon; the change stays active. |
@@ -85,7 +85,7 @@ graph TD
 | Q-86 | Gate safety | A declared web interface lacks a final-state screenshot for one contract viewport. | `givn check review` fails naming the scenario title and the missing viewport. |
 | Q-87 | Gate safety | A change declares no visual contract. | The visual gate is exempt and the review check proceeds unchanged. |
 | Q-88 | Gate safety | A web contract declares a UI state and the change has no state screenshot for one viewport. | `givn check review` fails naming the state and the viewport. |
-| Q-89 | Gate safety | A declared visual design contract — including `Interface: none` — has no `PERSONAS:` line, or the line is empty or names `none`. | `givn check review` fails naming the persona disposition. |
+| Q-89 | Gate safety | A web or terminal visual design contract has no `PERSONAS:` line, or the line is empty or names `none`. | `givn check review` fails naming the Persona review. `Interface: none` is exempt. |
 | Q-90 | Gate safety | `review.md` records a `DEFERRAL:` without an `OPERATOR-DECISION:`. | `givn check review` fails naming the missing operator decision. |
 | Q-91 | Gate safety | A capability renders HTML/CSS/JS in a browser without controls or server state. | Specs and design guidance classify it as a Web UI and require a browser driver; review rejects an HTTP-only step as a downgraded E2E scenario. |
 | Q-92 | Portability | A completed change is archived in a Fossil checkout. | The same proof runs as on Git: the candidate check-in contains exactly the merged corpus paths, the receipt binds the tested revision, and finalization contains only archive evidence. |
@@ -112,13 +112,15 @@ graph TD
 | Q-113 | Measurement honesty | Tight class cohesion, method complexity, or method nesting is unavailable. | Text says `unavailable`; JSON is `null`; neither is zero. LCC is absent rather than copied from TCC. |
 | Q-114 | Review economy | A change completes implementation and review. | The outline is generated once per behavior batch for changed supported-language components and reused in review unless structurally stale; no per-unit verdict, waiver, or second review context is created. |
 | Q-118 | Review diagnosis completeness | A change's use-case contract has several schema and capability-routing defects at once. | One `givn check review` run reports every distinct defect, grouped by document and line, including the accepted spelling for a near-miss; the schema stays strict and the command exits non-zero. |
-| Q-119 | Gate safety | A change declares `Interface: none`, names a confirmed Persona, and records no visual verdict or visual evidence. | `givn check review` passes: the Persona disposition is required, while the visual verdict and evidence remain conditional on `web` or `terminal`. |
+| Q-119 | Gate safety | A change declares `Interface: none` and records no `PERSONAS:` line, visual verdict, or visual evidence. | `givn check review` passes: only `web` or `terminal` require a `PERSONAS:` line, a visual verdict, and visual evidence; `Interface: none` is exempt from all three. |
 | Q-120 | Gate safety | A proposal records `Review kind: independent`, but the review records a self-review, the reviewer equals the author, or design-review and review name different contexts. | `givn check review` fails with the recorded kind and offending contexts; a matching independent record passes; a legacy record with no kind keeps its previous result. |
-| Q-121 | Default capability | A project runs `givn init` without `--no-addons`, or writes a partial `addons:` block. | Every registered add-on is enabled, including outline and architecture_principles; a missing key resolves to enabled, and only an explicit `false` disables a flag. |
+| Q-121 | Default capability | A project runs `givn init` without `--no-addons`, or writes a partial `addons:` block. | Every add-on whose declared `default_enabled` is true is enabled, including outline and architecture_principles; `ise` keeps its opt-in default. A missing key resolves to the declared default, and only an explicit `false` disables a default-on add-on. |
 | Q-122 | Commit publication | `givn commit` is run without paths or with a path outside the checkout. | It refuses before publication, names the requirement or unsafe path, and preserves unrelated staged/worktree changes. |
 | Q-123 | Archive verification reuse | A retry follows a failure after one scope succeeded. | The successful scope's evidence is reused only when its inputs/result still match; a shared source/spec/settings change invalidates both scopes; a single verify-command change invalidates only its own scope. |
 | Q-124 | Commit attribution | A Maki session with a focused model prepares and runs a Bash command that creates a revision. | The generated attribution layer returns the command with attribution exports for the model, reasoning mode, and Maki harness; a command creating no revision is unchanged, and a missing model yields `unavailable`. |
 | Q-125 | Specification integrity | A change's accepted delta would leave the permanent corpus with an unlisted `@e2e` scenario, a declared interaction whose scenario is missing, an undeclared feature, a feature directory with no document, or an unplaceable delta capability. | Review and change-scoped lint fail with a blocking finding naming the use case, capability, and scenario; archive refuses before mutation, and a merged candidate stays unproven and repairable. |
+| Q-126 | Maintainability | A maintainer adds guidance or a runner mechanic to the shipped corpus. | A core step instruction carries the universal rules and the id mapping and no per-runner body; per-stack mechanics are served only on a request for that stack's id; a rule has one owner, and prose that states no rule is not added. The acceptance suite asserts the composition as served-text presence and absence; instruction length carries no cap. |
+| Q-127 | Test reproducibility | A second implementation follows the stated checksum rule with the pinned fixture. | It produces the golden scenario's specification, end-to-end, and per-path checksums byte for byte; a different divider, field order, tag selection, or scenario selection yields a different value and fails. |
 
 ## 10.3 Verification Signals
 
@@ -134,7 +136,7 @@ graph TD
   project neither has nor can create through a named creation step. A companion
   check resolves every named instruction id in the context the direction names.
 - Fresh-context exercises on unseen decisions record concrete judgments and
-  dispositions in ordinary review evidence, without adding model dependencies,
+  question statuses in ordinary review evidence, without adding model dependencies,
   online test services, numerical score guarantees, or runtime chat interception.
 
 *[Architecture documentation index](README.md)*

@@ -16,7 +16,7 @@ are historical context only.
 
 The complete qualification procedure, LLM verdict schema, routing values, and
 MADR template are owned by the resolved Arc42 addon instruction. Run
-`givn instructions arc42-docs --change <id>` before drafting.
+`givn instructions arc42-docs` before drafting.
 
 This register records status, relationships, and links; it does not duplicate
 the procedure. A chapter being affected does not by itself require a new ADR.
@@ -27,9 +27,11 @@ owning documents.
 ## Active Register
 
 The active register contains only independent durable architecture decisions:
-27 accepted records and no proposed records. The fifteen semantic-engine
+31 accepted records and no proposed records. The fifteen semantic-engine
 records were superseded by [ADR-069](ADR-069-single-feature-free-binary.md) and
 moved to [`archive/`](archive/) by the `drop-embedding-features` change.
+ADR-076 and ADR-078 have no record: both were discarded in the v1.0 release
+branch before acceptance, and their numbers are not reused.
 
 | ID | Status | Decision | Qualification basis |
 |---|---|---|---|
@@ -60,7 +62,10 @@ moved to [`archive/`](archive/) by the `drop-embedding-features` change.
 | [ADR-073](ADR-073-development-record-ownership.md) | accepted | Own the development record and report harness activity through one intake interface | record-ownership and intake-contract boundary |
 | [ADR-074](ADR-074-neutral-source-analyzer-port.md) | accepted | Analyze source code behind a neutral `SourceAnalyzer` port with a `syn` adapter | dependency-direction and engine-replacement boundary |
 | [ADR-075](ADR-075-projected-interaction-integrity.md) | accepted | Enforce the projected interaction inventory before accepting a change | pre-mutation gate boundary; component split and dependency direction |
-| [ADR-076](ADR-076-addon-materialization-declaration.md) | accepted | Declare each addon's materialization on its registry entry | ownership boundary between the registry and its consumers; compile-time exhaustiveness |
+| [ADR-077](ADR-077-stack-instructions.md) | accepted | Serve stack mechanics on demand from per-stack instructions | durable guidance composition contract; instruction id and load-condition boundary |
+| [ADR-079](ADR-079-standalone-acceptance-package.md) | accepted | Keep the black-box acceptance suite in a standalone workspace package | acceptance-authority and dependency-direction boundary; independent-package build contract |
+| [ADR-080](ADR-080-addon-materialization-declaration.md) | accepted | Declare each addon's materialization on its registry entry | ownership boundary between the registry and its consumers; compile-time exhaustiveness |
+| [ADR-081](ADR-081-worktree-first-ise-rebuild.md) | accepted | Rebuild replaceable source in the project working tree and confirm the frozen Specification | write-target and SCM-protection boundary; durable command contract |
 
 ## Relationships
 
@@ -69,14 +74,15 @@ moved to [`archive/`](archive/) by the `drop-embedding-features` change.
 | ADR-019 -> retired ADR-027 | ADR-027 superseded the old `givn verify` naming and was later retired as non-qualifying; the lint naming contract lives in `givn/specs/verify-change/`. |
 | ADR-039, 041, 044, 045, 046, 047, 052, 054, 055-061, 063, 064, 066, 068 -> ADR-069 | ADR-069 supersedes the semantic-engine records; the deterministic overlap boundary of ADR-037 remains current. |
 | ADR-070 -> ADR-072 | ADR-072 generalizes ADR-070's publication consequence onto the backend seam; ADR-070 keeps the forward-only proof decision. |
-| ADR-070 (amended by review-friction-hardening, prepare-0-9-10) | The receipt binds tested content through a SHA-256 digest and `change-proof/v1`. A documentation-only revision reuses the proof. The later amendment adds the stable execution witness captured before/after launch, the no-behavior-change applicability result, and per-scope archive evidence reused only when inputs and results match. |
+| ADR-070 (amended by review-friction-hardening, prepare-0-9-10, ise-ship-component-test-tier) | The receipt binds tested content through a SHA-256 digest and `change-proof/v1`. A documentation-only revision reuses the proof. Later amendments add the stable execution witness captured before/after launch, the no-behavior-change applicability result, per-scope archive evidence reused only when inputs and results match, and the retained component corpus for an adopted rebuild. |
 | ADR-071 (amended by maintain-project) | The seam decision now also governs the managed upgrade and migration preparation on Fossil. |
 | ADR-013 (amended by require-agent-target, keep-agent-prompt-open, development-timeline, prepare-0-9-10) | Initialization requires an explicitly selected target set. The destinations are `opencode`, `agents`, `claude`, `omp`, and `maki`. The current invocation surface is skills-only; no target receives generated commands. Maki remains a full skills target and receives the development reporter through merged user-owned configuration. |
-| ADR-010 (amended by prepare-0-9-10) | The generic overlay owns policy and graph in `givn/config.yaml`; `givn/commands.yaml` uses a dedicated `verify`/`coverage`/`run` schema. Cross-owned keys are refused. |
+| ADR-010 (amended by prepare-0-9-10, add-ise-addon-and-specification) | The generic overlay owns policy and graph in `givn/config.yaml`; `givn/commands.yaml` uses a dedicated `verify`/`coverage`/`run` schema; `givn/ise.yaml` uses a strict read-only schema for the declared `keep:`, `e2e:`, and `source:` entries. ADR-081 keeps the declaration and retires the clean-room record, so the commands schema no longer carries an `ise` key. Cross-owned keys are refused. |
 | ADR-023 (amended by prepare-0-9-10) | The upgrade runs on Git and Fossil through the seam, captures a checkpoint, stages only the allowlist, and reports publication/recovery honestly. The 1.0 baseline ships no pre-1.0 route; retired keys require manual repair. |
 | ADR-028 (amended by prepare-0-9-10) | Mandatory review checks remain non-deactivatable. The later conditional readability/outline review member is retired; the outline addon is advisory and no `OUTLINE`/`READABILITY` verdict or waiver is required. |
-| ADR-073 (related to ADR-014, ADR-013, ADR-028) | The development record is a durable journal deliberately outside ADR-014's filesystem-derived state, delivered as one generated agent integration under ADR-013's ownership rule, and explicitly outside ADR-028's gate boundary — the record is never a gate input. |
+| ADR-073 (related to ADR-014, ADR-013, ADR-028) | The development record is a durable journal deliberately outside ADR-014's filesystem-derived state, delivered as one generated agent integration under ADR-013's ownership rule, and explicitly outside ADR-028's gate boundary; the record is never a gate input. |
 | ADR-011, ADR-028, ADR-070, ADR-072 -> ADR-075 | ADR-075 binds the feature-is-spec and mandatory-check contracts to a projected pre-acceptance gate; ADR-070 and ADR-072 keep proof and publication ownership. |
+| ADR-010, ADR-070, ADR-071 -> ADR-081 | ADR-081 records the working-tree rebuild and the frozen-Specification check. ADR-010 keeps the declaration, ADR-070 keeps the change verification receipt, and ADR-071 keeps the revision read. |
 
 ## Evidence
 
@@ -132,8 +138,8 @@ placeholder file, or inferred historical record is attached to either ID.
 
 The original register assigned `ADR-029` to the design-constraints decision and
 `ADR-030` to the design-review gate. A later coverage change reused both numbers
-for unrelated decisions. The current migration applies the strict qualification
-gate to both records: the design-constraints and design-review material has one
+for unrelated decisions. The current migration applies the three-question
+qualification gate to both records: the design-constraints and design-review material has one
 canonical process/documentation home, and the later coverage records have no
 architecture value. Their ADR files and index entries are removed rather than
 preserved as duplicate historical records. `ADR-050` and `ADR-051` remain

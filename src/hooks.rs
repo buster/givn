@@ -2,19 +2,18 @@ use crate::config::manifest::{HookEntry, HookFull, Manifest};
 /// Hook execution engine (ADR-028, arc42 ch.8.12).
 ///
 /// Resolves and executes artifact `post` hooks:
-/// - Named built-ins: `verify` (run `verify.command`), `lint` (run `givn lint`).
+/// - Named built-ins: `lint` (run `givn lint`) and `integrity`.
 /// - Shell command strings.
 /// - Object form with `allow_failure` / `name`.
 ///
+/// The retired `verify` and `verify-e2e` hook names are refused with a
+/// migration message; verification runs through `givn check tasks` and
+/// `givn archive` instead.
 /// Hooks run with `GIVN_FEATURES` set to the appropriate features path.
 /// Failure blocks the gate unless `allow_failure: true`.
 use anyhow::Result;
-use std::path::Path;
 
 /// Run all post hooks for a given artifact.
-///
-/// The `verify` built-in is resolved to `manifest.verify.command` — never to the
-/// sentinel. This is the single correct implementation; use it everywhere.
 ///
 /// Returns Ok(()) if all required hooks pass.
 /// Returns Err if any required hook fails (allow_failure hooks only warn).
@@ -42,8 +41,11 @@ pub fn run_artifact_hooks(
         println!("  hook: {display}");
 
         let result = match run.as_str() {
-            "verify" => run_verify_hook(manifest, features_path),
-            "verify-e2e" => run_verify_e2e_hook(manifest, features_path),
+            "verify" | "verify-e2e" => anyhow::bail!(
+                "the built-in hook '{run}' was removed in v1.0; `givn check tasks` and \
+                 `givn archive` run verify.command and verify.e2e_command directly. Remove \
+                 the hook entry from givn/config.yaml."
+            ),
             "lint" => run_shell_command(
                 &format!(
                     "{} lint",
@@ -91,8 +93,8 @@ pub fn run_archive_gate_hooks(manifest: &Manifest, features_path: &str) -> Resul
 /// Normalise a HookEntry into (command_or_builtin, allow_failure, display_name).
 ///
 /// Built-in hook names (`verify`, `verify-e2e`, `lint`, `integrity`) always
-/// ignore `allow_failure` — the user may customise the hook list but may not
-/// degrade these gates.
+/// ignore `allow_failure`, so a retired built-in cannot be downgraded to a
+/// warning by configuration.
 fn normalise_hook(entry: &HookEntry) -> (String, bool, Option<String>) {
     match entry {
         HookEntry::Short(s) => (s.clone(), false, None),
@@ -111,66 +113,63 @@ fn normalise_hook(entry: &HookEntry) -> (String, bool, Option<String>) {
     }
 }
 
-/// Resolve the `verify` built-in to `manifest.verify.command` and run it.
-pub(crate) fn run_verify_hook(manifest: &Manifest, features_path: &str) -> Result<()> {
-    let command = &manifest.verify.command;
-    println!("  Running: {command}");
-    run_shell_command(command, features_path)
+/// Run one verification command under the runner-result contract.
+///
+/// Used by `givn check tasks` when no change is selected. The command receives
+/// `GIVN_FEATURES` and `GIVN_RESULT_FILE`; a command that exits 0 without a
+/// valid result is not a passing run.
+pub(crate) fn run_verify_command(command: &str, features_path: &str, label: &str) -> Result<()> {
+    println!("  Running {label}: {command}");
+    let result_file = std::env::temp_dir().join(format!(
+        "givn-verify-{}-{}-{}.json",
+        std::process::id(),
+        label,
+        crate::proof::unix_now()
+    ));
+    crate::proof::remove_previous_output(&result_file)?;
+    let result_path = result_file.to_string_lossy().into_owned();
+    let status = crate::subprocess::sh_streamed(
+        command,
+        &[
+            ("GIVN_FEATURES", features_path),
+            ("GIVN_RESULT_FILE", &result_path),
+        ],
+        None,
+        "gate hook",
+    )?;
+    if !status.success() {
+        let _ = std::fs::remove_file(&result_file);
+        anyhow::bail!(
+            "command '{}' exited with status: {}",
+            command,
+            status.code().unwrap_or(-1)
+        );
+    }
+    let result = crate::proof::RunnerResult::read(&result_file);
+    let _ = std::fs::remove_file(&result_file);
+    result.map_err(|error| {
+        anyhow::anyhow!("the verify command wrote no valid runner result: {error}")
+    })?;
+    Ok(())
 }
 
-/// Resolve the `verify-e2e` built-in to `manifest.verify.e2e_command` and run it.
-///
-/// Skips silently ONLY when:
-///   - the in-scope `.feature` files genuinely contain no `@e2e`-tagged scenario, AND
-///   - there is no evidence in `tasks.md` that `@e2e` scenarios were planned for this change.
-///
-/// If @e2e scenarios exist but `verify.e2e_command` is empty/unconfigured, this is a hard
-/// failure: a project with browser/CLI/API smoke-test scenarios that has no configured e2e
-/// runner has an unenforced testing gap, not an optional one.
-///
-/// If @e2e scenarios do not exist but `tasks.md` references e2e (section heading, task
-/// items with @e2e scenario tags), this is also a hard failure: @e2e tags were planned
-/// then removed to bypass the gate.
-pub(crate) fn run_verify_e2e_hook(manifest: &Manifest, features_path: &str) -> Result<()> {
-    let command = &manifest.verify.e2e_command;
-    let features_path = Path::new(features_path);
-    let has_e2e = crate::gherkin::parse::has_e2e_scenarios(features_path);
-
-    if command == "givn missing-e2e-runner" {
-        if has_e2e {
-            anyhow::bail!(
-                "'{}' contains @e2e-tagged scenario(s) but verify.e2e_command is not \
-                 configured in givn/commands.yaml. An @e2e scenario without a configured \
-                 e2e runner is an unenforced gap, not an optional one — set verify.e2e_command.",
-                features_path.display()
-            );
-        }
-
-        // Cross-reference tasks.md: if tasks.md references @e2e scenarios but the delta
-        // specs have none, the @e2e tags were removed — a gate bypass attempt.
-        if let Some(change_dir) = crate::state::find_change_dir(&features_path.to_string_lossy()) {
-            let tasks_path = change_dir.join("tasks.md");
-            if tasks_path.exists() {
-                let tasks_content = std::fs::read_to_string(&tasks_path).unwrap_or_default();
-                if has_e2e_intent_in_tasks(&tasks_content) {
-                    anyhow::bail!(
-                        "'{}' references @e2e scenarios but no @e2e-tagged scenario exists \
-                         under '{}'. @e2e coverage was planned and then removed — restore \
-                         the @e2e tags and configure verify.e2e_command in givn/commands.yaml. \
-                         Removing @e2e tags to bypass the verify-e2e gate is a procedure \
-                         violation.",
-                        tasks_path.display(),
-                        features_path.display()
-                    );
-                }
-            }
-        }
-
-        println!("  (skipped — no @e2e scenarios in scope, no verify.e2e_command configured)");
-        return Ok(());
+/// Refuse an applicable `@e2e` tier whose runner is unconfigured.
+pub(crate) fn ensure_e2e_configured(
+    manifest: &Manifest,
+    has_e2e: bool,
+    features_dir: &std::path::Path,
+) -> Result<()> {
+    let configured = !manifest.verify.e2e_command.is_empty()
+        && manifest.verify.e2e_command != "givn missing-e2e-runner";
+    if has_e2e && !configured {
+        anyhow::bail!(
+            "'{}' contains @e2e-tagged scenario(s) but verify.e2e_command is not \
+             configured in givn/commands.yaml. An @e2e scenario without a configured \
+             e2e runner is an unenforced gap, not an optional one - set verify.e2e_command.",
+            features_dir.display()
+        );
     }
-    println!("  Running: {command}");
-    run_shell_command(command, &features_path.to_string_lossy())
+    Ok(())
 }
 
 /// Check whether `tasks.md` content indicates that `@e2e` scenarios were planned.
@@ -208,10 +207,9 @@ fn run_shell_command(command: &str, features_path: &str) -> Result<()> {
 }
 
 #[cfg(test)]
-mod verify_e2e_hook_tests {
+mod tests {
     use super::*;
     use crate::config::manifest::{Addons, Apply, Coverage, Manifest, Run, Verify};
-    use std::fs;
 
     fn manifest_with(e2e_command: &str) -> Manifest {
         Manifest {
@@ -233,171 +231,28 @@ mod verify_e2e_hook_tests {
     }
 
     #[test]
-    fn hard_fails_when_e2e_scenarios_exist_but_command_unconfigured() {
+    fn unconfigured_e2e_runner_refuses_an_applicable_tier() {
         let dir = tempfile::tempdir().expect("tempdir");
-        fs::write(
-            dir.path().join("thing.feature"),
-            "Feature: thing\n\n  @e2e\n  Scenario: real interaction\n    Given a browser\n",
-        )
-        .unwrap();
-
         let manifest = manifest_with("givn missing-e2e-runner");
-        let result = run_verify_e2e_hook(&manifest, dir.path().to_str().unwrap());
-
+        let result = ensure_e2e_configured(&manifest, true, dir.path());
         assert!(
             result.is_err(),
-            "an @e2e scenario with no verify.e2e_command must hard fail, not skip silently"
+            "an applicable tier without a runner must fail"
         );
     }
 
     #[test]
-    fn skips_silently_when_no_e2e_scenarios_and_command_unconfigured() {
+    fn unconfigured_e2e_runner_is_inapplicable_without_e2e_scenarios() {
         let dir = tempfile::tempdir().expect("tempdir");
-        fs::write(
-            dir.path().join("thing.feature"),
-            "Feature: thing\n\n  Scenario: plain\n    Given a thing\n",
-        )
-        .unwrap();
-
         let manifest = manifest_with("givn missing-e2e-runner");
-        let result = run_verify_e2e_hook(&manifest, dir.path().to_str().unwrap());
-
-        assert!(
-            result.is_ok(),
-            "no @e2e scenarios in scope must skip silently, not fail"
-        );
+        assert!(ensure_e2e_configured(&manifest, false, dir.path()).is_ok());
     }
 
     #[test]
-    fn runs_configured_command_when_e2e_scenarios_exist() {
+    fn configured_e2e_runner_is_accepted() {
         let dir = tempfile::tempdir().expect("tempdir");
-        fs::write(
-            dir.path().join("thing.feature"),
-            "Feature: thing\n\n  @e2e\n  Scenario: real interaction\n    Given a browser\n",
-        )
-        .unwrap();
-
-        let manifest = manifest_with("true");
-        let result = run_verify_e2e_hook(&manifest, dir.path().to_str().unwrap());
-
-        assert!(result.is_ok(), "a passing configured command must succeed");
-    }
-
-    #[test]
-    fn fails_when_tasks_md_has_e2e_intent_but_delta_has_no_e2e() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        // Create path structure: tempdir/givn/changes/test/specs/
-        let change_dir = dir.path().join("givn/changes/test");
-        let specs_dir = change_dir.join("specs");
-        fs::create_dir_all(&specs_dir).unwrap();
-
-        // Feature file with NO @e2e tag.
-        fs::write(
-            specs_dir.join("thing.feature"),
-            "Feature: thing\n\n  Scenario: plain\n    Given a thing\n",
-        )
-        .unwrap();
-
-        // Tasks.md with e2e section heading (from template).
-        fs::write(
-            change_dir.join("tasks.md"),
-            "## E2E Smoke Tests\n\n- [ ] @e2e Scenario: browser test\n",
-        )
-        .unwrap();
-
-        let manifest = manifest_with("givn missing-e2e-runner");
-        let result = run_verify_e2e_hook(&manifest, specs_dir.to_str().unwrap());
-
-        assert!(
-            result.is_err(),
-            "tasks.md with e2e intent but no @e2e scenarios must hard fail"
-        );
-        let err = result.unwrap_err().to_string();
-        assert!(
-            err.contains("procedure violation"),
-            "error must mention procedure violation: {err}"
-        );
-    }
-
-    #[test]
-    fn fails_when_tasks_md_has_e2e_task_items_but_delta_has_no_e2e() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        let change_dir = dir.path().join("givn/changes/test");
-        let specs_dir = change_dir.join("specs");
-        fs::create_dir_all(&specs_dir).unwrap();
-
-        fs::write(
-            specs_dir.join("thing.feature"),
-            "Feature: thing\n\n  Scenario: plain\n    Given a thing\n",
-        )
-        .unwrap();
-
-        // Tasks.md with @e2e Scenario: task items but no section heading.
-        fs::write(
-            change_dir.join("tasks.md"),
-            "- [ ] @e2e Scenario: browser test\n",
-        )
-        .unwrap();
-
-        let manifest = manifest_with("givn missing-e2e-runner");
-        let result = run_verify_e2e_hook(&manifest, specs_dir.to_str().unwrap());
-
-        assert!(
-            result.is_err(),
-            "tasks.md with @e2e Scenario: items but no @e2e scenarios must hard fail"
-        );
-    }
-
-    #[test]
-    fn skips_when_tasks_md_has_no_e2e_intent_and_delta_has_no_e2e() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        let change_dir = dir.path().join("givn/changes/test");
-        let specs_dir = change_dir.join("specs");
-        fs::create_dir_all(&specs_dir).unwrap();
-
-        fs::write(
-            specs_dir.join("thing.feature"),
-            "Feature: thing\n\n  Scenario: plain\n    Given a thing\n",
-        )
-        .unwrap();
-
-        // Tasks.md without any e2e references.
-        fs::write(
-            change_dir.join("tasks.md"),
-            "- [ ] Set up step definitions\n- [ ] Scenario: plain\n",
-        )
-        .unwrap();
-
-        let manifest = manifest_with("givn missing-e2e-runner");
-        let result = run_verify_e2e_hook(&manifest, specs_dir.to_str().unwrap());
-
-        assert!(
-            result.is_ok(),
-            "no e2e intent in tasks.md must skip silently"
-        );
-    }
-
-    #[test]
-    fn skips_when_change_dir_not_detectable_has_no_e2e() {
-        // Plain temp path without "givn/changes/" structure should skip tasks.md check.
-        let dir = tempfile::tempdir().expect("tempdir");
-        fs::write(
-            dir.path().join("thing.feature"),
-            "Feature: thing\n\n  Scenario: plain\n    Given a thing\n",
-        )
-        .unwrap();
-
-        // Write a tasks.md here (plain tempdir won't be detected as a change dir).
-        fs::write(dir.path().join("tasks.md"), "## E2E Smoke Tests\n").unwrap();
-
-        let manifest = manifest_with("givn missing-e2e-runner");
-        let result = run_verify_e2e_hook(&manifest, dir.path().to_str().unwrap());
-
-        // Should skip because dir is not inside "givn/changes/".
-        assert!(
-            result.is_ok(),
-            "a non-change path should skip the tasks.md cross-reference, not fail"
-        );
+        let manifest = manifest_with("./run-e2e.sh");
+        assert!(ensure_e2e_configured(&manifest, true, dir.path()).is_ok());
     }
 
     #[test]
@@ -426,20 +281,5 @@ mod verify_e2e_hook_tests {
             !super::has_e2e_intent_in_tasks("- [ ] Set up step definitions"),
             "must not detect setup tasks"
         );
-    }
-
-    #[test]
-    fn propagates_failure_of_configured_command() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        fs::write(
-            dir.path().join("thing.feature"),
-            "Feature: thing\n\n  @e2e\n  Scenario: real interaction\n    Given a browser\n",
-        )
-        .unwrap();
-
-        let manifest = manifest_with("false");
-        let result = run_verify_e2e_hook(&manifest, dir.path().to_str().unwrap());
-
-        assert!(result.is_err(), "a failing configured command must fail");
     }
 }

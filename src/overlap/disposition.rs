@@ -137,8 +137,8 @@ mod tests {
         // Fill the scaffolded tables the way an author would.
         let filled = template
             .replace(
-                "| Scenario A | Scenario B | Disposition |\n|---|---|---|\n| | | |",
-                "| Scenario A | Scenario B | Disposition |\n|---|---|---|\n| `One` | `Two` | boundary |",
+                "| Scenario A | Scenario B | Decision |\n|---|---|---|\n| | | |",
+                "| Scenario A | Scenario B | Decision |\n|---|---|---|\n| `One` | `Two` | boundary |",
             )
             .replace(
                 "| Scenario | Decision |\n|---|---|\n| | |",

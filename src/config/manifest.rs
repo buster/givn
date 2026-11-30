@@ -265,8 +265,9 @@ impl Default for Coverage {
     }
 }
 
-/// Addon switches. Every switch is enabled by default; an explicit `false`
-/// opts one add-on out.
+/// Addon switches. Every addon except an Opt-in addon is enabled by default;
+/// an omitted key resolves the addon's declared default and an explicit
+/// `false` opts a default-on add-on out.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Addons {
@@ -294,9 +295,10 @@ pub struct Addons {
     /// Skill — apply the team's engineering principles during implementation.
     #[serde(default = "enabled_by_default")]
     pub dev_principles: bool,
-    /// Architecture guidance — design the consumer's contract now, split
-    /// components by responsibility, and use ports/adapters for complex
-    /// external boundaries. Enabled by default; a project may disable it.
+    /// Architecture guidance — design the consumer's Component interface now,
+    /// split a Component that owns two current responsibilities now, and keep
+    /// the internal design at its last responsible moment. Enabled by default;
+    /// a project may disable it.
     #[serde(default = "enabled_by_default")]
     pub architecture_principles: bool,
     /// Skill — challenge proposals, tests, specs, design, code, and whole
@@ -306,11 +308,16 @@ pub struct Addons {
     /// Outline report. Enabled by default; a project may disable it.
     #[serde(default = "enabled_by_default")]
     pub outline: bool,
+    /// Ise rebuildability — opt-in; declared default `false`. Serves the
+    /// `ise` instruction, adds the three change records to the guidance, and
+    /// scaffolds the Ise configuration.
+    #[serde(default = "disabled_by_default")]
+    pub ise: bool,
 }
 
 impl Addons {
     /// Every current addon id in registry order.
-    pub const NAMES: [&'static str; 9] = [
+    pub const NAMES: [&'static str; 10] = [
         "arc42",
         "communication_policy",
         "readme",
@@ -320,6 +327,7 @@ impl Addons {
         "architecture_principles",
         "challenge",
         "outline",
+        "ise",
     ];
 
     /// Retired addon ids and their manual replacements. No alias is accepted.
@@ -330,7 +338,7 @@ impl Addons {
     ];
 
     /// The effective state of every current addon.
-    pub fn entries(&self) -> [(&'static str, bool); 9] {
+    pub fn entries(&self) -> [(&'static str, bool); 10] {
         [
             ("arc42", self.arc42),
             ("communication_policy", self.communication_policy),
@@ -341,6 +349,7 @@ impl Addons {
             ("architecture_principles", self.architecture_principles),
             ("challenge", self.challenge),
             ("outline", self.outline),
+            ("ise", self.ise),
         ]
     }
 
@@ -363,6 +372,10 @@ fn enabled_by_default() -> bool {
     true
 }
 
+fn disabled_by_default() -> bool {
+    false
+}
+
 impl Default for Addons {
     fn default() -> Self {
         Self {
@@ -375,6 +388,7 @@ impl Default for Addons {
             architecture_principles: true,
             challenge: true,
             outline: true,
+            ise: false,
         }
     }
 }
@@ -552,8 +566,8 @@ mod tests {
             .expect("embedded manifest must contain artifact 'review'");
         assert!(
             review.post.is_empty(),
-            "review.post must be empty in the default manifest — verify, verify-e2e, \
-             and integrity are now mandatory binary checks, not configurable hooks"
+            "review.post must be empty in the default manifest - verification and \
+             the static review gates are mandatory binary checks, not configurable hooks"
         );
     }
 }

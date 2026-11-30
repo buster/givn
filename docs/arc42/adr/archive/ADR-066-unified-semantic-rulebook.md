@@ -20,18 +20,18 @@ archive similarity gate compare at `0.9000` but look at only a top-five
 neighbour slice plus projected pool. The same pair can therefore receive
 different verdicts on different surfaces, the archive validates a review with
 different rules than the review it validates, and every run re-computes all
-model evidence from scratch — observed runs spend minutes of saturated CPU
+model evidence from scratch: observed runs spend minutes of saturated CPU
 re-judging identical pairs across review retries and the archive re-check.
 
 ## Decision drivers
 
-- [x] **Verdict consistency** — one change must not receive different
+- [x] **Verdict consistency**: one change must not receive different
       semantic verdicts from its review step and its archive step.
-- [x] **Runtime cost** — pair judgement must happen once per pair per change
+- [x] **Runtime cost**: pair judgement must happen once per pair per change
       lifecycle, not once per invocation.
-- [x] **Bounded work** — model work must scale with a fixed selection, not
+- [x] **Bounded work**: model work must scale with a fixed selection, not
       with the corpus, and must not explode at lower thresholds.
-- [x] **Recall safety** — bounding work must not silently drop recommended
+- [x] **Recall safety**: bounding work must not silently drop recommended
       pairs from the blocking set.
 
 ## Considered options
@@ -122,16 +122,16 @@ replacement_adr: null
 - [x] **Structural** - one rulebook function behind three consumers, one
       new persistent boundary, one threshold.
 
-- **alternatives** — three materially different options recorded above.
-- **architectural_impact** — fixes the shared rulebook boundary, one
+- **alternatives**: three materially different options recorded above.
+- **architectural_impact**: fixes the shared rulebook boundary, one
   persistent evidence store, and the threshold/selection contract for all
   three review surfaces.
-- **durable_consequence** — reversal would re-split three surfaces, re-shape
+- **durable_consequence**: reversal would re-split three surfaces, re-shape
   persisted report semantics, and re-negotiate the runtime budget contract.
-- **lower_level_artifact** — executable specs pin the observable sequence;
+- **lower_level_artifact**: executable specs pin the observable sequence;
   the cross-surface consistency and cache contract are not fully owned by
   any single feature file.
-- **existing_adr_check** — ADR-061 is amended (change-scoped review surfaces
+- **existing_adr_check**: ADR-061 is amended (change-scoped review surfaces
   join the rulebook; explore/search/audit keep their pools); ADR-041 is
   amended (the separate `0.95` boundary is absorbed into the `0.90`
   admission); ADR-052/058 pool assignments follow the amendment; ADR-063 and

@@ -24,7 +24,7 @@ second MADR section into this file.
 Before creating a file or adding a register entry, read and pass the concise
 qualification policy from the resolved Arc42 addon instruction. This chapter
 records the register contract only; it does not copy the qualification
-worksheet, structured verdict, or routing schema. A failed candidate is routed
+questions or routing contract. A failed candidate is routed
 exactly once to its canonical feature, design, Arc42, process,
 project-documentation, or code location. A refinement amends an existing ADR;
 it does not create a parallel file.

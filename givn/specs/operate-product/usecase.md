@@ -30,7 +30,7 @@ The operator starts the declared product.
 
 ## Extensions
 
-- 1: the declaration is invalid → the product is not started and the declaration is named; protects the minimal guarantee.
+- 1: the run configuration is invalid → the product is not started and the run configuration is named; protects the minimal guarantee.
 
 ## Rules
 

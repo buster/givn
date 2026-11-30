@@ -84,4 +84,4 @@ Overlap and duplicate-audit scenarios assert deterministic order, relation direc
 
 ## More Information
 
-See [chapter 8.8](../08-crosscutting-concepts.md#88-error-handling-and-exit-codes) and [chapter 6](../06-runtime-view.md#68-retrieval-primitives).
+See [chapter 8.8](../08-crosscutting-concepts.md#88-error-handling-and-exit-codes) and [chapter 6.4](../06-runtime-view.md#64-givn-lint).

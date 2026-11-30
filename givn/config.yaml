@@ -102,20 +102,17 @@ givn_config_version: "0.9.20"
 # `givn archive` auto-runs the hooks of all apply.requires artifacts as the gate.
 #
 # Built-in hook names:
-#   verify      -> run verify.command (the test runner)
-#   verify-e2e  -> run verify.e2e_command (the e2e smoke test runner).
-#                  If any in-scope .feature file has an @e2e-tagged scenario,
-#                  this hook HARD FAILS when verify.e2e_command is empty —
-#                  it only skips silently when there is genuinely no @e2e
-#                  scenario in scope. An @e2e scenario with no configured
-#                  runner is an unenforced gap, never an acceptable default.
 #   lint        -> run `givn lint` (static .feature check)
+#   integrity   -> run the integrity hook
 # Or: any shell command string.
-# Object form adds options: { run: verify, allow_failure: false, name: "..." }
+# The retired verify/verify-e2e hook names are refused with a migration
+# message: `givn check tasks` and `givn archive` run verify.command and
+# verify.e2e_command directly.
+# Object form adds options: { run: lint, allow_failure: false, name: "..." }
 #
 # A `post:` list is purely additive — it adds user hooks and never replaces
 # the mandatory checks the binary owns:
-#   `givn check tasks`  -> WIP protection and the test runner (verify)
+#   `givn check tasks`  -> WIP protection and the test runner
 #   `givn check review` -> integrity, the run-declaration check, and (for a
 #                          named change) the overlap dispositions
 #   `givn archive`      -> both verification scopes (regular and e2e) and the
@@ -127,16 +124,16 @@ givn_config_version: "0.9.20"
 #     post: [lint]
 #   - id: review
 #     post:
-#       - { run: verify, name: "full suite green" }
-#       - { run: "scripts/coverage.sh", allow_failure: true }
+#       - { run: "scripts/extra-check.sh", allow_failure: true }
 
 # --- Addons ------------------------------------------------------------------
 # Pre-packaged artifact sets. See arc42 ch.8.11.
-# Every known addon is enabled by default. Opt out of all of them with
-# `givn init --no-addons`, or disable one with `givn addons disable <name>`.
-# A missing key in a partial `addons:` block means enabled; only an explicit
-# `false` disables a flag. This project's actual settings are below, written by
-# `givn init`/`givn addons`:
+# Each addon declares its own default. Every addon except an Opt-in addon is
+# enabled by default; a missing key in a partial `addons:` block resolves that
+# addon's declared default, and only an explicit `false` disables a default-on
+# addon. Opt out of all of them with `givn init --no-addons`, or disable one
+# with `givn addons disable <name>`. This project's actual settings are below,
+# written by `givn init`/`givn addons`:
 #
 # addons:
 #   arc42: true             # set to false to disable the arc42 documentation artifact
@@ -144,12 +141,15 @@ givn_config_version: "0.9.20"
 #                          # policy block in AGENTS.md. The dialog obligation is
 #                          # mandatory and independent of this addon.
 #   readme: true            # set to false to disable the readme scaffolding addon
-#   coverage: true          # set to false to disable the coverage lifecycle artifact
+#   coverage: true          # set to false to disable the archive-level coverage gate
 #   domain_modeling: true   # project-level skill; see below
 #   dev_principles: true    # project-level skill; see below
 #   architecture_principles: true # enabled by default; set false to disable; see below
 #   challenge: true         # project-level skill; see below
 #   outline: true           # enabled by default; set false to disable the outline report
+#   ise: false              # Opt-in addon; declared default false and does not
+#                          # require architecture_principles. Serves
+#                          # `givn instructions ise` and scaffolds givn/ise.yaml.
 #                          # Toggle with: givn addons enable|disable <name>, or
 #                          # `givn addons list` to see all known addons.
 
@@ -198,7 +198,7 @@ givn_config_version: "0.9.20"
 # Toggle with: givn addons enable|disable challenge.
 #
 
-# --- Generated-rules policy ---------------------------------------------------
+# --- Tool-integration policy ---------------------------------------------------
 # Whether Givn's generated rules (skills, plugins, hooks, and the attribution
 # plumbing) are repository content or stay on this machine.
 #   local-only  (default) - the rules are written locally and kept out of the
@@ -225,7 +225,7 @@ givn_config_version: "0.9.20"
 #   targets: [opencode]      # set to e.g. [opencode, agents, claude, omp, maki] for all
 
 # --- Instruction extensions ---------------------------------------------------
-# Project-owned rules that extend any served instruction
+# Project-owned additions that extend any served instruction
 # (`givn instructions <id>`). The extension lives in this project-owned
 # configuration: it is effective at the next request, and synchronization and
 # upgrades never touch it. Ids name an artifact, policy, or step instruction;
@@ -245,6 +245,7 @@ givn_config_version: "0.9.20"
 
 # --- User overrides preserved from previous version ---
 addons:
+  ise: true
   architecture_principles: true
   outline: true
   arc42: true

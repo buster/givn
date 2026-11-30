@@ -43,11 +43,12 @@ index entries manually.
 
 Before creating an ADR or registering it, read the concise qualification policy
 from the resolved Arc42 addon instruction. This chapter README owns storage and
-index rules only; it does not copy the qualification worksheet, structured
-verdict, or routing schema. The change assessment records the commitment, real
-alternatives, durable consequence, and existing-decision search once. If they do
-not qualify, no ADR is created and the decision is routed once to its canonical
-artifact. A refinement amends an existing ADR instead of creating a new file.
+index rules only; it does not copy the qualification questions or routing
+contract. The change assessment records architectural commitment, real
+alternatives, and durable consequence once; the existing-decision search then
+chooses the route. If the decision does not qualify, no ADR is created and the
+decision is routed once to its canonical artifact. A refinement amends an
+existing ADR instead of creating a new file.
 
 ## Status and Supersession
 

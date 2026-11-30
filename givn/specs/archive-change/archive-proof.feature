@@ -56,13 +56,30 @@ Feature: Archive Proof
       | declaring skipped scenarios |
       | whose counts do not reconcile |
       | declaring zero scenarios |
-      | declaring the wrong scope |
 
   Scenario: The end-to-end scope is not applicable when no end-to-end scenario is merged
     Given  a givn project with a completed change "proof-demo" ready to archive
     And  the full suite passes against the merged permanent specs
     When  the user runs `givn archive --change proof-demo`
     Then  the command exits 0
+    And  the verification receipt records the end-to-end scope as not applicable
+
+  @archive-proof
+  Scenario: The regular scope is not applicable when the merged corpus has only @e2e scenarios
+    Given  a givn project with a completed change "e2e-only" whose delta adds only an @e2e scenario
+    When  the user runs `givn archive --change e2e-only`
+    Then  the command exits 0
+    And  the verification receipt records the regular scope as not applicable
+    And  the verification receipt records the end-to-end scope scenario counts
+
+  @archive-proof
+  Scenario: A no-behavior-change archive with no scenarios records both scopes as not applicable
+    Given  a completed change declares "Behavior change: none" with an empty permanent corpus
+    And  changed-scenario verification is recorded as not applicable
+    And  applicable identity, integrity and review checks pass
+    When  the developer runs `givn archive --change maintenance-demo`
+    Then  the command exits 0
+    And  the verification receipt records the regular scope as not applicable
     And  the verification receipt records the end-to-end scope as not applicable
 
   @archive-proof

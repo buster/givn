@@ -1,0 +1,646 @@
+//! The project's Ise configuration (`givn/ise.yaml`).
+//!
+//! A read-only loader for the `ise` addon's strict schema: the retained
+//! `keep:` entries, the separately compared `e2e:` entries, and the list of
+//! replaceable `source:` roots. Every value is a project-relative path. The
+//! loader never writes; the only managed write is the one-time scaffold in
+//! `cli::addons`.
+//!
+//! Strictness has two layers. Duplicate top-level keys are invisible after
+//! deserialization, so the schema is scanned line by line first: an unknown key
+//! is named before any entry comparison, which keeps a misspelled key from also
+//! being reported as a missing one. The parse then holds the shape
+//! (`deny_unknown_fields`, one string list per key).
+
+use std::path::{Component, Path};
+
+use serde::Deserialize;
+
+use crate::config::manifest::Manifest;
+
+/// Project-relative location of the Ise configuration.
+pub const ISE_CONFIG_PATH: &str = "givn/ise.yaml";
+
+/// The key holding the replaceable roots. It is not a retained entry.
+const SOURCE_KEY: &str = "source";
+
+/// The complete top-level schema, in configuration order.
+const KEYS: [&str; 3] = ["keep", "e2e", SOURCE_KEY];
+
+/// A project's Ise configuration: what stays, and what may be replaced.
+#[derive(Debug, Clone)]
+pub struct IseConfig {
+    keep: Vec<String>,
+    e2e: Vec<String>,
+    source: Vec<String>,
+}
+
+/// Why an Ise configuration was refused. Every message names the offending
+/// key, entry, or path, and the file itself.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum IseConfigError {
+    UnknownKey { key: String },
+    RepeatedKey { key: String },
+    MissingKey { key: &'static str },
+    OutsideProject { path: String },
+    Malformed { reason: String },
+}
+
+impl IseConfigError {
+    /// The refusal reason without the file-path prefix, for a caller whose
+    /// finding already carries the file as its location.
+    pub fn detail(&self) -> String {
+        match self {
+            IseConfigError::UnknownKey { key } => {
+                format!(
+                    "unknown key '{key}': the Ise configuration holds only keep, e2e, and source"
+                )
+            }
+            IseConfigError::RepeatedKey { key } => {
+                format!("'{key}' is declared more than once")
+            }
+            IseConfigError::MissingKey { key } => format!("missing key '{key}'"),
+            IseConfigError::OutsideProject { path } => {
+                format!("'{path}' is outside the project")
+            }
+            IseConfigError::Malformed { reason } => reason.clone(),
+        }
+    }
+}
+
+impl std::fmt::Display for IseConfigError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "{ISE_CONFIG_PATH}: {}", self.detail())
+    }
+}
+
+impl std::error::Error for IseConfigError {}
+
+impl IseConfig {
+    /// Read the project's Ise configuration. `Ok(None)` means no configuration
+    /// file is present; a present but unreadable file is an error.
+    pub fn load(project_root: &Path) -> Result<Option<Self>, IseConfigError> {
+        let content = match std::fs::read_to_string(project_root.join(ISE_CONFIG_PATH)) {
+            Ok(content) => content,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => {
+                return Err(IseConfigError::Malformed {
+                    reason: error.to_string(),
+                });
+            }
+        };
+        Self::from_content(&content).map(Some)
+    }
+
+    /// The declared retained entries, in configuration order.
+    pub fn keep_entries(&self) -> &[String] {
+        &self.keep
+    }
+
+    /// The declared End-to-end entries, in configuration order.
+    pub fn e2e_entries(&self) -> &[String] {
+        &self.e2e
+    }
+
+    /// The declared replaceable roots, in configuration order.
+    pub fn source_roots(&self) -> &[String] {
+        &self.source
+    }
+
+    /// Whether the Ise configuration applies to this project. The file is read
+    /// only when the `ise` addon is effective.
+    pub fn is_effective(manifest: &Manifest) -> bool {
+        manifest.addons.ise
+    }
+
+    /// Parse an Ise configuration document. The one strict entry point for
+    /// bytes: a revision's recorded configuration and a working-tree file share
+    /// the key scan, the entry order, the normalizer, and every error variant.
+    pub(crate) fn from_content(content: &str) -> Result<Self, IseConfigError> {
+        let declared = scan_top_level_keys(content)?;
+        for key in KEYS {
+            if !declared.iter().any(|declared_key| declared_key == key) {
+                return Err(IseConfigError::MissingKey { key });
+            }
+        }
+
+        let document: IseConfigDocument =
+            serde_yaml_ng::from_str(content).map_err(|error| IseConfigError::Malformed {
+                reason: error.to_string(),
+            })?;
+        let mut config = IseConfig {
+            keep: document.keep,
+            e2e: document.e2e,
+            source: document.source,
+        };
+        config.normalize_paths()?;
+        Ok(config)
+    }
+
+    /// Store every declared value lexically normalized, so a reader that
+    /// matches paths sees one spelling per path.
+    fn normalize_paths(&mut self) -> Result<(), IseConfigError> {
+        for paths in [&mut self.keep, &mut self.e2e, &mut self.source] {
+            normalize_entries(paths)?;
+        }
+        Ok(())
+    }
+}
+
+/// The deserialization shape: three required string lists, nothing else.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct IseConfigDocument {
+    keep: Vec<String>,
+    e2e: Vec<String>,
+    source: Vec<String>,
+}
+
+/// The top-level keys of the configuration, refusing an unknown or repeated
+/// one. Block keys may carry trailing spaces before the colon, but only at
+/// column zero; a top-level flow mapping (`{keep: [], e2e: [], source: []}`) is
+/// read the same way, including comments and quoted braces across lines.
+fn scan_top_level_keys(content: &str) -> Result<Vec<String>, IseConfigError> {
+    let mut keys: Vec<String> = Vec::new();
+    let mut flow = String::new();
+    let mut in_flow = false;
+    let mut brace_depth = 0usize;
+    let mut bracket_depth = 0usize;
+    let mut quote: Option<char> = None;
+    let mut escaped = false;
+    for line in content.lines() {
+        let trimmed = line.trim_start();
+        if !in_flow {
+            if !trimmed.starts_with('{') {
+                if line.starts_with(char::is_whitespace) {
+                    continue;
+                }
+                let Some((candidate, _)) = line.split_once(':') else {
+                    continue;
+                };
+                let candidate = unquote_key(candidate.trim());
+                if !is_key(candidate) {
+                    continue;
+                }
+                push_key(&mut keys, candidate)?;
+                continue;
+            }
+            in_flow = true;
+            brace_depth = 0;
+            bracket_depth = 0;
+            quote = None;
+            escaped = false;
+        }
+
+        let mut cleaned = String::new();
+        let mut comment = false;
+        let mut previous_whitespace = true;
+        for character in line.chars() {
+            if comment {
+                break;
+            }
+            if let Some(active) = quote {
+                cleaned.push(character);
+                if escaped {
+                    escaped = false;
+                } else if character == '\\' {
+                    escaped = true;
+                } else if character == active {
+                    quote = None;
+                }
+                previous_whitespace = false;
+                continue;
+            }
+            match character {
+                '"' | '\'' => {
+                    quote = Some(character);
+                    cleaned.push(character);
+                    previous_whitespace = false;
+                }
+                '#' if previous_whitespace => comment = true,
+                '{' => {
+                    brace_depth += 1;
+                    cleaned.push(character);
+                    previous_whitespace = false;
+                }
+                '}' => {
+                    brace_depth = brace_depth.saturating_sub(1);
+                    cleaned.push(character);
+                    previous_whitespace = false;
+                }
+                '[' => {
+                    bracket_depth += 1;
+                    cleaned.push(character);
+                    previous_whitespace = false;
+                }
+                ']' => {
+                    bracket_depth = bracket_depth.saturating_sub(1);
+                    cleaned.push(character);
+                    previous_whitespace = false;
+                }
+                _ => {
+                    cleaned.push(character);
+                    previous_whitespace = character.is_whitespace();
+                }
+            }
+        }
+        flow.push_str(&cleaned);
+        flow.push('\n');
+        if brace_depth == 0 && bracket_depth == 0 {
+            in_flow = false;
+        }
+    }
+    for candidate in flow_keys(&flow) {
+        push_key(&mut keys, candidate)?;
+    }
+    Ok(keys)
+}
+
+fn push_key(keys: &mut Vec<String>, candidate: &str) -> Result<(), IseConfigError> {
+    if !KEYS.contains(&candidate) {
+        return Err(IseConfigError::UnknownKey {
+            key: candidate.to_string(),
+        });
+    }
+    if keys.iter().any(|key| key == candidate) {
+        return Err(IseConfigError::RepeatedKey {
+            key: candidate.to_string(),
+        });
+    }
+    keys.push(candidate.to_string());
+    Ok(())
+}
+
+/// The keys of a top-level flow mapping. Only outline commas and colons at the
+/// outer brace level are structural; brackets and quoted values are skipped.
+fn flow_keys(text: &str) -> Vec<&str> {
+    let mut keys = Vec::new();
+    let mut brace_depth = 0usize;
+    let mut bracket_depth = 0usize;
+    let mut quote: Option<char> = None;
+    let mut escaped = false;
+    let mut expecting = false;
+    let mut start: Option<usize> = None;
+    for (index, character) in text.char_indices() {
+        if let Some(active) = quote {
+            if escaped {
+                escaped = false;
+            } else if character == '\\' {
+                escaped = true;
+            } else if character == active {
+                quote = None;
+            }
+            continue;
+        }
+        match character {
+            '"' | '\'' => {
+                if expecting && start.is_none() {
+                    start = Some(index);
+                }
+                quote = Some(character);
+            }
+            '{' => {
+                brace_depth += 1;
+                if brace_depth == 1 {
+                    expecting = true;
+                }
+            }
+            '}' => {
+                brace_depth = brace_depth.saturating_sub(1);
+                expecting = false;
+            }
+            '[' => bracket_depth += 1,
+            ']' => bracket_depth = bracket_depth.saturating_sub(1),
+            ',' if brace_depth == 1 && bracket_depth == 0 => {
+                expecting = true;
+                start = None;
+            }
+            ':' if brace_depth == 1 && bracket_depth == 0 && expecting => {
+                if let Some(begin) = start.take() {
+                    let key = unquote_key(text[begin..index].trim());
+                    if !key.is_empty() {
+                        keys.push(key);
+                    }
+                }
+                expecting = false;
+            }
+            _ if brace_depth == 1
+                && bracket_depth == 0
+                && expecting
+                && start.is_none()
+                && !character.is_whitespace() =>
+            {
+                start = Some(index);
+            }
+            _ => {}
+        }
+    }
+    keys
+}
+
+/// Strip one matching pair of quotes around a mapping key, if present.
+fn unquote_key(candidate: &str) -> &str {
+    if let Some(inner) = candidate
+        .strip_prefix('"')
+        .and_then(|value| value.strip_suffix('"'))
+    {
+        inner
+    } else if let Some(inner) = candidate
+        .strip_prefix('\'')
+        .and_then(|value| value.strip_suffix('\''))
+    {
+        inner
+    } else {
+        candidate
+    }
+}
+
+/// Whether a line prefix is a top-level key: an identifier at column zero.
+fn is_key(candidate: &str) -> bool {
+    let mut characters = candidate.chars();
+    match characters.next() {
+        Some(first) if first.is_ascii_alphabetic() || first == '_' => {}
+        _ => return false,
+    }
+    characters.all(|character| character.is_ascii_alphanumeric() || matches!(character, '_' | '-'))
+}
+
+fn normalize_entries(paths: &mut [String]) -> Result<(), IseConfigError> {
+    for path in paths.iter_mut() {
+        match normalize_project_path(path) {
+            Some(normalized) => *path = normalized,
+            None => {
+                return Err(IseConfigError::OutsideProject { path: path.clone() });
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Resolve a command-line path argument to a project-relative forward-slash
+/// path. Backslashes are separators, and an absolute path must lie inside
+/// `project_root`. Empty, escaping, and non-UTF-8 values are refused.
+pub(crate) fn normalize_argument_path(project_root: &Path, raw: &str) -> Option<String> {
+    let unified = raw.replace('\\', "/");
+    let path = Path::new(&unified);
+    let relative = if path.is_absolute() {
+        path.strip_prefix(project_root).ok()?
+    } else {
+        path
+    };
+    normalize_project_path(relative.to_str()?)
+}
+
+/// Resolve a declared value to a project-relative path: `.` and repeated
+/// separators disappear, an inner `..` cancels the segment before it, and a
+/// value that is empty, absolute (POSIX or Windows drive), or escapes the
+/// project root is refused.
+pub(crate) fn normalize_project_path(value: &str) -> Option<String> {
+    if value.is_empty() || value.starts_with('/') || has_windows_prefix(value) {
+        return None;
+    }
+    let mut segments: Vec<&str> = Vec::new();
+    for component in Path::new(value).components() {
+        match component {
+            Component::Normal(segment) => segments.push(segment.to_str()?),
+            Component::ParentDir => {
+                segments.pop()?;
+            }
+            Component::CurDir => {}
+            Component::RootDir | Component::Prefix(_) => return None,
+        }
+    }
+    Some(segments.join("/"))
+}
+
+fn has_windows_prefix(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':'
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn config(entries: &[(&str, &str)]) -> String {
+        entries
+            .iter()
+            .map(|(key, value)| format!("{key}: {value}"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    fn valid() -> Vec<(&'static str, &'static str)> {
+        vec![
+            ("keep", r#"["givn/specs/**", "docs/glossary.md"]"#),
+            ("e2e", r#"["tests/e2e"]"#),
+            ("source", r#"["src/**"]"#),
+        ]
+    }
+
+    #[test]
+    fn every_key_is_required() {
+        for index in 0..3 {
+            let mut entries = valid();
+            let (key, _) = entries.remove(index);
+            let error =
+                IseConfig::from_content(&config(&entries)).expect_err("a missing key is refused");
+            assert_eq!(error, IseConfigError::MissingKey { key });
+        }
+    }
+
+    #[test]
+    fn a_value_that_escapes_the_project_is_refused_by_name() {
+        for escape in ["../other/crates/**", "/opt/specs/**", "C:/specs/**", ""] {
+            let mut lines: Vec<String> = valid()
+                .iter()
+                .map(|(key, value)| format!("{key}: {value}"))
+                .collect();
+            lines[2] = format!("source: [\"{escape}\"]");
+            let error = IseConfig::from_content(&lines.join("\n"))
+                .expect_err("an outside-project value is refused");
+            match error {
+                IseConfigError::OutsideProject { path } => assert_eq!(path, escape),
+                other => panic!("{escape} produced {other}"),
+            }
+        }
+    }
+
+    #[test]
+    fn an_argument_path_accepts_inside_absolute_and_backslash_forms() {
+        assert_eq!(
+            normalize_argument_path(Path::new("/project"), "/project/src\\parser/one.py")
+                .as_deref(),
+            Some("src/parser/one.py")
+        );
+        assert_eq!(
+            normalize_argument_path(Path::new("/project"), "./src//one.py").as_deref(),
+            Some("src/one.py")
+        );
+        assert_eq!(
+            normalize_argument_path(Path::new("/project"), "/outside/src"),
+            None
+        );
+        assert_eq!(
+            normalize_argument_path(Path::new("/project"), "../outside"),
+            None
+        );
+    }
+
+    #[test]
+    fn a_declared_path_is_normalized_lexically() {
+        assert_eq!(
+            normalize_project_path("docs/../docs/glossary.md").as_deref(),
+            Some("docs/glossary.md")
+        );
+        assert_eq!(
+            normalize_project_path("./src/lib.rs").as_deref(),
+            Some("src/lib.rs")
+        );
+        assert_eq!(
+            normalize_project_path("src//lib.rs").as_deref(),
+            Some("src/lib.rs")
+        );
+        assert_eq!(normalize_project_path("src/../../outside"), None);
+    }
+
+    #[test]
+    fn the_key_scan_handles_bindestrich_spaced_and_flow_keys() {
+        assert_eq!(
+            scan_top_level_keys("keep : []\ne2e: []\nsource: []\n").unwrap(),
+            vec!["keep".to_string(), "e2e".to_string(), "source".to_string()]
+        );
+        assert_eq!(
+            scan_top_level_keys("{keep: [], e2e: [], source: []}").unwrap(),
+            vec!["keep".to_string(), "e2e".to_string(), "source".to_string()]
+        );
+        let config =
+            IseConfig::from_content("{keep: [\"docs/**\"], e2e: [], source: [\"src/**\"]}")
+                .expect("a flow mapping parses");
+        assert_eq!(config.keep_entries(), vec!["docs/**".to_string()]);
+
+        assert_eq!(
+            scan_top_level_keys("  {keep: [], e2e: [], source: []}").unwrap(),
+            vec!["keep".to_string(), "e2e".to_string(), "source".to_string()]
+        );
+        let config =
+            IseConfig::from_content("  {keep: [\"docs/**\"], e2e: [], source: [\"src/**\"]}")
+                .expect("an indented flow mapping parses");
+        assert_eq!(config.keep_entries(), vec!["docs/**".to_string()]);
+
+        assert_eq!(
+            scan_top_level_keys("\"keep\": []\n'e2e': []\nsource: []\n").unwrap(),
+            vec!["keep".to_string(), "e2e".to_string(), "source".to_string()]
+        );
+        assert_eq!(
+            scan_top_level_keys("{\"keep\": [], 'e2e': [], \"source\": []}").unwrap(),
+            vec!["keep".to_string(), "e2e".to_string(), "source".to_string()]
+        );
+        let error = IseConfig::from_content("\"keep-paths\": []\ne2e: []\nsource: []\n")
+            .expect_err("a quoted unknown key is refused");
+        assert_eq!(
+            error,
+            IseConfigError::UnknownKey {
+                key: "keep-paths".to_string()
+            }
+        );
+
+        let error = IseConfig::from_content("keep-paths: []\ne2e: []\nsource: []\n")
+            .expect_err("an unknown hyphenated key is refused");
+        assert_eq!(
+            error,
+            IseConfigError::UnknownKey {
+                key: "keep-paths".to_string()
+            }
+        );
+    }
+
+    #[test]
+    fn a_quoted_brace_does_not_close_a_multiline_flow_mapping() {
+        assert_eq!(
+            scan_top_level_keys(
+                "{\n  keep: [\"docs/}/**\"],\n  e2e: [],\n  source: [\"src/**\"],\n}"
+            )
+            .unwrap(),
+            vec!["keep".to_string(), "e2e".to_string(), "source".to_string()]
+        );
+    }
+
+    #[test]
+    fn comments_inside_a_multiline_flow_mapping_are_skipped() {
+        assert_eq!(
+            scan_top_level_keys(
+                "{\n  keep: [],\n  # e2e: [],\n  e2e: [],\n  # source: [],\n  source: [],\n}"
+            )
+            .unwrap(),
+            vec!["keep".to_string(), "e2e".to_string(), "source".to_string()]
+        );
+    }
+
+    #[test]
+    fn indented_block_lookalikes_are_not_top_level_keys() {
+        assert_eq!(
+            scan_top_level_keys("keep: |\n  keep: []\n  unknown: value\ne2e: []\nsource: []\n")
+                .unwrap(),
+            vec!["keep".to_string(), "e2e".to_string(), "source".to_string()]
+        );
+    }
+
+    #[test]
+    fn the_loader_stores_the_normalized_path() {
+        let mut entries = valid();
+        entries[0] = ("keep", r#"["docs/../docs/glossary.md"]"#);
+        let config = IseConfig::from_content(&config(&entries))
+            .expect("an inner parent segment stays inside");
+        assert_eq!(config.keep_entries(), vec!["docs/glossary.md".to_string()]);
+    }
+
+    #[test]
+    fn the_refusal_message_names_the_file_and_the_offending_element() {
+        let error = IseConfigError::MissingKey { key: "keep" };
+        assert_eq!(error.to_string(), "givn/ise.yaml: missing key 'keep'");
+        assert_eq!(error.detail(), "missing key 'keep'");
+    }
+
+    #[test]
+    fn the_retired_key_is_refused_and_names_the_new_keys() {
+        let mut entries = valid();
+        entries[0] = ("behavior", r#"["givn/specs/**"]"#);
+        let error = IseConfig::from_content(&config(&entries))
+            .expect_err("the retired behavior key is refused");
+        let detail = error.detail();
+        assert!(detail.contains("behavior"), "{detail}");
+        assert!(detail.contains("keep"), "{detail}");
+        assert!(detail.contains("e2e"), "{detail}");
+    }
+
+    #[test]
+    fn an_empty_configuration_parses_but_declares_nothing() {
+        let config = IseConfig::from_content("keep: []\ne2e: []\nsource: []\n").unwrap();
+        assert!(config.keep_entries().is_empty());
+        assert!(config.e2e_entries().is_empty());
+        assert!(config.source_roots().is_empty());
+    }
+
+    fn valid_config() -> String {
+        config(&valid())
+    }
+
+    #[test]
+    fn an_absent_configuration_is_none() {
+        let root = tempfile::TempDir::new().unwrap();
+        assert!(IseConfig::load(root.path()).unwrap().is_none());
+    }
+
+    #[test]
+    fn the_loader_reads_the_working_tree_configuration() {
+        let root = tempfile::TempDir::new().unwrap();
+        let givn = root.path().join("givn");
+        std::fs::create_dir(&givn).unwrap();
+        std::fs::write(givn.join("ise.yaml"), valid_config()).unwrap();
+        let config = IseConfig::load(root.path())
+            .expect("the configuration loads")
+            .expect("the configuration exists");
+        assert_eq!(config.keep_entries().len(), 2);
+    }
+}

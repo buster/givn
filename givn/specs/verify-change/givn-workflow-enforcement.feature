@@ -545,7 +545,6 @@ Feature: givn Workflow Enforcement
       | reporting skipped scenarios |
       | reporting zero scenarios |
       | reporting counts that do not reconcile |
-      | reporting a different scope |
 
   @givn-workflow-enforcement
   Scenario Outline: Inputs changed during execution cannot receive a passed receipt
@@ -730,3 +729,126 @@ Feature: givn Workflow Enforcement
     And  the change's delta adds an E2E scenario "Consumer cancels an order" with its interaction row
     When  the user runs `givn check review --change test-change`
     Then  the command exits 0
+
+  @givn-workflow-enforcement
+  Scenario: An ise-effective change with no behavior change still needs a readable Ise configuration
+    Given  an ise-effective change with no behavior change and no readable Ise configuration
+    When  the developer runs `givn check tasks --change ise-boundary`
+    Then  the command exits non-zero
+    And  stderr names the absent Ise configuration
+    When  the developer runs `givn check review --change ise-boundary`
+    Then  the command exits non-zero
+    And  stderr names the absent Ise configuration
+
+  @givn-workflow-enforcement
+  Scenario: An ise-effective change whose e2e path sits under a source root fails the tasks check
+    Given  an ise-effective change ready for change-scoped verification whose e2e path sits under a source root
+    When  the developer runs `givn check tasks --change ise-boundary`
+    Then  the command exits non-zero
+    And  stderr names the e2e path and the source root
+    And  no change verification receipt is written
+
+  @givn-workflow-enforcement
+  Scenario: A whole-system adopted rebuild executes the retained component corpus
+    Given  an ise-effective adopted rebuild declaring two retained component scenarios and a runner that reports every declared scenario
+    When  the developer runs `givn check tasks --change ise-boundary`
+    Then  the command exits 0
+    And  stdout contains "component_executed=2/2"
+    And  the change verification receipt records the retained component corpus at "givn/specs" with two scenarios
+
+  @givn-workflow-enforcement
+  Scenario: An adopted rebuild with a delta also executes the retained component corpus
+    Given  an ise-effective adopted rebuild that keeps one delta scenario and two retained component scenarios
+    When  the developer runs `givn check tasks --change ise-boundary`
+    Then  the command exits 0
+    And  the change verification receipt records a delta result of one scenario
+    And  the change verification receipt records a component result of two scenarios
+
+  @givn-workflow-enforcement
+  Scenario: A whole-system adopted rebuild without a runner result is refused
+    Given  an ise-effective adopted rebuild declaring two retained component scenarios and a runner that exits 0 without a result file
+    When  the developer runs `givn check tasks --change ise-boundary`
+    Then  the command exits non-zero
+    And  stderr names "component_executed=0/2"
+
+  @givn-workflow-enforcement
+  Scenario: An adopted rebuild rejects a source change committed after the tasks check
+    Given  an ise-effective adopted rebuild declaring two retained component scenarios and a runner that reports every declared scenario
+    When  the developer runs `givn check tasks --change ise-boundary`
+    Then  the command exits 0
+    Given  the source code is changed and committed after that revision
+    When  the developer runs `givn check review --change ise-boundary`
+    Then  the command exits non-zero
+    And  stderr names the changed boundary
+    When  the developer runs `givn archive --change ise-boundary`
+    Then  the command exits non-zero
+    And  stderr names the changed boundary
+
+  @givn-workflow-enforcement
+  Scenario: A delta with regular and @e2e scenarios runs both verification tiers
+    Given  a committed change whose delta contains one regular scenario and one @e2e scenario
+    And  the regular and E2E runners record their tier and write green results
+    When  the developer runs `givn check tasks --change verify-demo`
+    Then  the regular command runs once against the delta
+    And  the E2E command runs once against the delta
+    And  the change verification receipt records passed regular and e2e scopes
+
+  @givn-workflow-enforcement
+  Scenario: A delta with only @e2e scenarios records the regular tier as not applicable
+    Given  a committed change whose delta contains only one @e2e scenario
+    And  the regular and E2E runners record their tier and write green results
+    When  the developer runs `givn check tasks --change verify-demo`
+    Then  only the E2E command runs against the delta
+    And  the change verification receipt records the regular scope as not applicable
+
+  @givn-workflow-enforcement
+  Scenario: A whole-system adopted rebuild that executes fewer component scenarios is refused
+    Given  an ise-effective adopted rebuild declaring two retained component scenarios and a runner that reports one executed scenario
+    When  the developer runs `givn check tasks --change ise-boundary`
+    Then  the command exits non-zero
+    And  stderr names "component_executed=1/2"
+
+  @givn-workflow-enforcement
+  Scenario: Review refuses an adopted rebuild without a component receipt
+    Given  an ise-effective adopted rebuild declaring two retained component scenarios and a runner that reports every declared scenario
+    When  the developer runs `givn check review --change ise-boundary`
+    Then  the command exits non-zero
+    And  stderr names "change verification receipt missing"
+
+  @givn-workflow-enforcement
+  Scenario: An ise-effective change with no package manifest passes the tasks check
+    Given  an ise-effective Python change ready for change-scoped verification with no package manifest
+    When  the developer runs `givn check tasks --change ise-boundary`
+    Then  the command exits 0
+    And  the change verification receipt records the regular tier and the not applicable e2e tier
+
+  @givn-workflow-enforcement
+  Scenario: An ise-effective change whose declared e2e paths match nothing passes the tasks check
+    Given  an ise-effective change ready for change-scoped verification whose declared e2e paths match nothing
+    When  the developer runs `givn check tasks --change ise-boundary`
+    Then  the command exits 0
+    And  the change verification receipt records the regular tier and the not applicable e2e tier
+
+  @givn-workflow-enforcement
+  Scenario: An ise-effective change whose Ise configuration cannot be read fails the tasks check
+    Given  an ise-effective change ready for change-scoped verification with an unreadable Ise configuration
+    When  the developer runs `givn check tasks --change ise-boundary`
+    Then  the command exits non-zero
+    And  stderr names the unreadable Ise configuration
+    And  no change verification receipt is written
+
+  @givn-workflow-enforcement
+  Scenario: An ise-effective change whose source root sits under a declared e2e path fails the tasks check
+    Given  an ise-effective change ready for change-scoped verification whose source root sits under a declared e2e path
+    When  the developer runs `givn check tasks --change ise-boundary`
+    Then  the command exits non-zero
+    And  stderr names the e2e path and the source root
+    And  no change verification receipt is written
+
+  @givn-workflow-enforcement
+  Scenario: An adopted rebuild counts the component corpus at the configured feature path
+    Given  an ise-effective adopted rebuild with two retained scenarios under a configured feature path
+    When  the developer runs `givn check tasks --change ise-boundary`
+    Then  the command exits 0
+    And  stdout contains "component_executed=2/2"
+    And  the change verification receipt records the retained component corpus at "spec" with two scenarios

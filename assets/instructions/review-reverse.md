@@ -76,7 +76,7 @@ reverted during characterization; if not, flag as a blocker.
 
 ## Sign-off checklist
 
-- Fabrication audit: clean.
+- Implementation evidence check: clean.
 - Scenario execution evidence recorded per scope; review does not re-run the
   suite.
 - Coverage evidence (most recent measured report or archive verification

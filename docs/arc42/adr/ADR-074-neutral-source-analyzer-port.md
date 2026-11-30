@@ -35,10 +35,10 @@ canonical_artifact: null
 target_adr: null
 replacement_adr: null
 
-Evidence: the readability design weighed four materially different options —
+Evidence: the readability design weighed four materially different options:
 coupling metrics and classification directly to `syn`, a neutral port with a
 `syn` adapter (chosen), starting with tree-sitter behind the same port, and
-running an external analyzer process — so a real alternative exists that does
+running an external analyzer process, so a real alternative exists that does
 not use the chosen parser or process model (design.md D3 and the analyzer-port
 section). The decision fixes a component boundary and a dependency direction:
 `model` is the shared contract, `syn` may appear only inside `syn_adapter`, and

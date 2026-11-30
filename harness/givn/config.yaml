@@ -218,7 +218,7 @@ addons:
 #   targets: [opencode]      # set to e.g. [opencode, agents, claude, omp, maki] for all
 
 # --- Instruction extensions ---------------------------------------------------
-# Project-owned rules that extend any served instruction
+# Project-owned additions that extend any served instruction
 # (`givn instructions <id>`). The extension lives in this project-owned
 # configuration: it is effective at the next request, and synchronization and
 # upgrades never touch it. Ids name an artifact, policy, or step instruction;

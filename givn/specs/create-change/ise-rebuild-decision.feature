@@ -1,0 +1,36 @@
+@ise-rebuild-decision
+Feature: ise-rebuild-decision
+
+  @e2e @ise-rebuild-decision
+  Scenario: The design guidance requires one Ise rebuild decision for a rebuilding change
+    Given  a Givn project with the ise addon enabled and the skills synchronized
+    When  the consumer requests the design guidance for an active change
+    Then  the command exits 0
+    And  the served design guidance requires exactly one Ise rebuild decision as a `Decides D` entry
+    And  the served design guidance names "Rebuild scope", "Rebuild access", and "Rebuild outcome"
+    And  the served design guidance records "component" or "system", "working-tree" or "clean-room", and "adopt" or "discard"
+    And  the served design guidance requires the affected consumers, the persisted state, and the rebuild boundary
+    And  the terminal transcript is captured for this scenario
+
+  @ise-rebuild-decision
+  Scenario: The design-review guidance keeps a rebuilding change with a missing rebuild axis a finding
+    Given  a Givn project with the ise addon enabled and the skills synchronized
+    When  the consumer requests the design-review guidance
+    Then  the command exits 0
+    And  the served design-review guidance keeps a rebuilding change with a missing rebuild axis a finding
+    And  the served design-review guidance keeps an unresolved Ise rebuild decision a finding
+
+  @ise-rebuild-decision
+  Scenario: The design guidance names the working-tree rebuild practice
+    Given  a Givn project with the ise addon enabled and the skills synchronized
+    When  the consumer requests the design guidance for an active change
+    Then  the command exits 0
+    And  the served design guidance states that a single-component rebuild with `Rebuild access: working-tree` and `Rebuild outcome: adopt` follows the working-tree sequence
+    And  the served design guidance names the `ise` instruction as the owner of that sequence
+
+  @ise-rebuild-decision
+  Scenario: The design guidance records no rebuild axis for a change that does not rebuild
+    Given  a Givn project with the ise addon enabled and the skills synchronized
+    When  the consumer requests the design guidance for an active change
+    Then  the command exits 0
+    And  the served design guidance states that a change that does not rebuild records no Ise rebuild decision

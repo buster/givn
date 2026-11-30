@@ -62,8 +62,8 @@ separate changes.
   Feature: description block.
 - No `design.md` — seam strategy goes per-task in `tasks.md`; verify.command
   choice goes in the first setup task.
-- No `design-review.md` — the discovery phase is already interactive; grilling
-  a descriptive spec is unnecessary.
+- No `design-review.md` — the discovery phase is already interactive; plan
+  review of a descriptive spec is unnecessary.
 
 ## Spec writing rules
 

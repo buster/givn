@@ -37,27 +37,34 @@
 
       Diagrams in chapter content MUST be Mermaid (```mermaid), never ASCII art. -->
 
-This impact marker does not replace the ADR Qualification Checklist or the
-individual ADR file. A change may affect chapter 09 without qualifying for an
-ADR, and a qualifying ADR must still be recorded as its own file and linked
-from the chapter-09 register. Record the result once in the change assessment. This is one concise
-qualification, not a second schema or a per-ADR worksheet. Fill it before
-drafting, amending, or superseding any ADR:
+This impact marker does not replace the individual ADR file. A change may
+affect chapter 09 without qualifying for an ADR, and a qualifying ADR must
+still be recorded as its own file and linked from the chapter-09 register.
+Record the result once in the change assessment. A decision qualifies only when
+all three questions are answered yes:
 
 ```text
 Architectural commitment: <the lasting boundary, contract, or consequence, or none>
 Real alternatives: <the materially different options, or none>
 Durable consequence: <what reversal would cost, or none>
+```
+
+Then search the active and archived ADR registers and record exactly one route.
+Existing decisions choose the route; they are not a fourth qualification
+question:
+
+```text
 Existing-decision search: <active and archived ADRs checked; what was found>
 ADR action: NONE | NEW_ADR | AMEND_ADR | SUPERSEDE_ADR | CANONICAL_ARTIFACT
 ADR target: none | <one ADR or canonical artifact>
 ```
 
-`Must be shared` is supporting evidence only and never qualifies a candidate by
-itself. A qualifying ADR records its rationale, alternatives, and consequences
-in its own MADR file; the ADR and design-review do not repeat this assessment as
-another qualification worksheet. This assessment is authoring policy, not
-runtime enforcement.
+Fill it before drafting, amending, or superseding any ADR. A qualifying ADR
+records its rationale, alternatives, and consequences in its own MADR file; the
+ADR and design-review do not repeat this assessment as another qualification
+worksheet. `Must be shared` is supporting evidence only and never qualifies a
+candidate by itself. This assessment is authoring policy, not runtime
+enforcement.
 
 Do not copy the complete qualification procedure or MADR body into this
 impact marker. The complete ADR procedure and template are owned by the Arc42

@@ -37,17 +37,27 @@ language that a non-technical stakeholder can read and validate.
   record the seed path in the proposal's Use-Case Context and set the seed's
   status line to `Status: proposed by <change-id>`. The seed's original text
   stays unchanged; only the status line is edited.
-- **Question disposition.** When the change originates from an ideation seed,
-  every intersecting seed question is dispositioned in the proposal before
+- **Question status.** When the change originates from an ideation seed, every
+  intersecting seed question has its status recorded in the proposal before
   specs: **answered** with its source, **carried** with an owner and the
-  artifact that will decide it, or **out of scope** with a reason. An
-  undispositioned intersecting question blocks the specs step; the same
-  structure is advisory without an ideation source. "Resolved in `design.md`"
-  alone is not a disposition. A statement qualified `(open: Q<N>)` names a
-  question that must be dispositioned here.
+  artifact that will decide it, or **out of scope** with a reason. A question
+  without a recorded status blocks the specs step; the same structure is
+  advisory without an ideation source. "Resolved in `design.md`" alone is not a status. A statement qualified `(open: Q<N>)` names a question that must
+  receive its status here.
 {{#if addons.architecture_principles}}
   Classify each open question with `givn instructions architecture-principles`;
-  a contract is not an open question — it follows the consumer use case.
+  a Component interface is not an open question — it follows the consumer use
+  case.
+{{/if}}
+{{#if addons.ise}}
+- **Corrective change.** When the change responds to an observed difference
+  between the frozen end-to-end test result and the declared `Specification`,
+  the proposal names the `Rebuild finding` record and its single outcome before
+  any fix, and names the artifact that is wrong, not who found it. The outcome
+  selects the route: `spec gap` or `e2e test bug` carries the corpus or E2E
+  suite edit in this change, `implementation bug` returns to the agent inside
+  the working-tree rebuild with no corpus edit, and `irrelevant deviation` is
+  recorded in the corpus.
 {{/if}}
 - **Question IDs.** Open questions carry stable IDs `D1`, `D2`, … (`D<n>` in
   the templates) with the full question and its option treatment; the
@@ -57,7 +67,7 @@ language that a non-technical stakeholder can read and validate.
   Capability Routing table. When it reports no signal, omit the
   recommendation column and record the decision with its rationale directly.
   The recorded decision stays mandatory either way.
-- **Persona confirmation.** A change that declares a visual design contract, including `Interface: none`, names at least one confirmed Persona; only a change that declares no visual design contract may record `none` with the reason and the operator confirmation. A user-visible surface (a browser interface, a terminal interface, or CLI text output) names at least one confirmed Persona.
+- **Persona confirmation.** A change with visible user or CLI text output names the relevant Personas when they inform design decisions; this does not create an artificial `PERSONAS:` entry for `Interface: none`. A web or terminal visual design contract requires at least one confirmed Persona in the review.
 
 **Structure:**
 1. Release note — one complete, user-facing sentence naming what the change does.

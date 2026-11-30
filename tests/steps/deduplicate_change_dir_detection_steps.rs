@@ -59,13 +59,20 @@ coverage:
         &id,
         &head,
         "true",
+        "true",
         &tested_content_digest,
-        givn::proof::RunnerResult {
-            scope: None,
-            total: 2,
-            passed: 2,
-            failed: 0,
-            skipped: 0,
+        givn::proof::ChangeVerification {
+            regular: Some(givn::proof::ChangeScopeResult {
+                result: givn::proof::RunnerResult {
+                    total: 2,
+                    passed: 2,
+                    failed: 0,
+                    skipped: 0,
+                },
+                seconds: 0.0,
+            }),
+            e2e: None,
+            component: None,
         },
         1,
     )

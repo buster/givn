@@ -8,7 +8,7 @@
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 /// Versioned scope of the tested-content digest and documentation allowlist.
@@ -216,7 +216,7 @@ impl Receipt {
             && evidence.inputs.reusable_for(inputs)
             && std::fs::read_to_string(result_path)
                 .is_ok_and(|text| digest_text(&text) == evidence.result_digest)
-            && RunnerResult::read(result_path, scope).is_ok()
+            && RunnerResult::read(result_path).is_ok()
     }
 
     pub fn record_coverage(
@@ -449,13 +449,12 @@ impl CoverageOutcome {
     }
 }
 
-/// The machine-readable result a verification scope's runner writes.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// The machine-readable result a verification runner writes.
+///
+/// The contract is four counts. Unknown fields (for example the `scope` an
+/// older runner wrote) are ignored.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RunnerResult {
-    /// Optional: a runner that writes only counts is compatible. When
-    /// present, archive validates it against the expected scope.
-    #[serde(default)]
-    pub scope: Option<String>,
     pub total: u64,
     pub passed: u64,
     pub failed: u64,
@@ -463,28 +462,17 @@ pub struct RunnerResult {
 }
 
 impl RunnerResult {
-    /// Read and validate a scope result. Every failure is fail-closed and
+    /// Read and validate a runner result. Every failure is fail-closed and
     /// names the offending file.
-    pub fn read(path: &Path, expected_scope: &str) -> Result<Self> {
-        let result = Self::read_counts(path, &format!("the {expected_scope} scope"))?;
-        if let Some(scope) = result.scope.as_deref()
-            && scope != expected_scope
-        {
-            bail!(
-                "archive blocked: the runner result at {} declares scope '{}' but '{}' was expected",
-                path.display(),
-                scope,
-                expected_scope
-            );
-        }
-        Ok(result)
+    pub fn read(path: &Path) -> Result<Self> {
+        Self::read_counts(path, "verification")
     }
 
-    /// Read a runner result without a required scope field.
+    /// Read a runner result under a caller-provided label.
     pub fn read_counts(path: &Path, label: &str) -> Result<Self> {
         if !path.exists() {
             bail!(
-                "archive blocked: {label} produced no runner result at {}",
+                "verification blocked: {label} produced no runner result at {}",
                 path.display()
             );
         }
@@ -492,28 +480,30 @@ impl RunnerResult {
             .with_context(|| format!("read runner result {}", path.display()))?;
         let result: Self = serde_json::from_str(&text).map_err(|error| {
             anyhow::anyhow!(
-                "archive blocked: {label} runner result at {} is malformed: {error}",
+                "verification blocked: {label} runner result at {} is malformed: {error}",
                 path.display()
             )
         })?;
         if result.total == 0 {
-            bail!("archive blocked: {label} runner result declares zero scenarios");
+            bail!("verification blocked: {label} runner result declares zero scenarios");
         }
         if result.failed != 0 {
             bail!(
-                "archive blocked: {label} runner result declares {} failed scenario(s)",
-                result.failed
+                "verification blocked: {label} runner result reports {} failed {}",
+                result.failed,
+                if result.failed == 1 { "test" } else { "tests" }
             );
         }
         if result.skipped != 0 {
             bail!(
-                "archive blocked: {label} runner result declares {} skipped scenario(s)",
-                result.skipped
+                "verification blocked: {label} runner result reports {} skipped {}",
+                result.skipped,
+                if result.skipped == 1 { "test" } else { "tests" }
             );
         }
         if result.passed + result.failed + result.skipped != result.total {
             bail!(
-                "archive blocked: {label} runner result counts do not reconcile \
+                "verification blocked: {label} runner result counts do not reconcile \
                  (passed {} + failed {} + skipped {} != total {})",
                 result.passed,
                 result.failed,
@@ -525,6 +515,33 @@ impl RunnerResult {
     }
 }
 
+/// The retained component corpus evidence an adopted rebuild binds.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ChangeComponentEvidence {
+    /// The corpus the run executed, relative to the project root.
+    pub features_path: String,
+    pub features_digest: String,
+    pub result: RunnerResult,
+}
+
+/// One executed delta tier and the wall-clock seconds it took.
+#[derive(Debug, Clone)]
+pub struct ChangeScopeResult {
+    pub result: RunnerResult,
+    pub seconds: f64,
+}
+
+/// The verification outcome a change-scoped run records in its receipt.
+#[derive(Debug, Clone, Default)]
+pub struct ChangeVerification {
+    /// The regular (non-`@e2e`) delta run; `None` records `not_applicable`.
+    pub regular: Option<ChangeScopeResult>,
+    /// The `@e2e` delta run; `None` records `not_applicable`.
+    pub e2e: Option<ChangeScopeResult>,
+    /// The retained component corpus when an adopted rebuild requires it.
+    pub component: Option<ChangeComponentEvidence>,
+}
+
 /// The receipt `givn check tasks` writes after a green change-scoped run.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChangeReceipt {
@@ -532,8 +549,11 @@ pub struct ChangeReceipt {
     pub change: String,
     pub status: String,
     pub head: String,
+    #[serde(default)]
     pub features_path: String,
+    #[serde(default)]
     pub features_digest: String,
+    #[serde(default)]
     pub command_digest: String,
     #[serde(default)]
     pub command: Option<String>,
@@ -541,8 +561,19 @@ pub struct ChangeReceipt {
     pub tested_content_digest: Option<String>,
     #[serde(default)]
     pub content_scope: Option<String>,
+    #[serde(default)]
     pub runner_exit: i32,
+    #[serde(default)]
     pub result: RunnerResult,
+    /// Per-tier outcomes. Schema 3 records both tiers, including
+    /// `not_applicable`; an older schema keeps this map empty.
+    #[serde(default)]
+    pub scopes: BTreeMap<String, ScopeOutcome>,
+    #[serde(default)]
+    pub scope_evidence: BTreeMap<String, ScopeEvidence>,
+    /// The retained component corpus when an adopted rebuild requires it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub component: Option<ChangeComponentEvidence>,
     pub finished_at_unix: u64,
 }
 
@@ -561,13 +592,57 @@ pub enum ProofStatus {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StaleReason {
     NotGreen,
-    FeaturesChanged { receipt: String, current: String },
-    CommandChanged { receipt: String, current: String },
-    TestedContentChanged { receipt: String, current: String },
-    TestedRevisionUnavailable { tested_revision: String },
-    LegacyReceiptWithoutContentBinding { tested_revision: String },
-    UnsupportedContentScope { scope: String },
-    UnsupportedReceiptSchema { schema: u32 },
+    FeaturesChanged {
+        receipt: String,
+        current: String,
+    },
+    CommandChanged {
+        receipt: String,
+        current: String,
+    },
+    TestedContentChanged {
+        receipt: String,
+        current: String,
+    },
+    TestedRevisionUnavailable {
+        tested_revision: String,
+    },
+    EvidenceRevisionMismatch {
+        scope: String,
+        head: String,
+        evidence: String,
+    },
+    LegacyReceiptWithoutContentBinding {
+        tested_revision: String,
+    },
+    UnsupportedContentScope {
+        scope: String,
+    },
+    UnsupportedReceiptSchema {
+        schema: u32,
+    },
+    ScopeMissing {
+        scope: String,
+    },
+    ScopeNotGreen {
+        scope: String,
+    },
+    ScopeEvidenceMissing {
+        scope: String,
+    },
+    ScopeResultChanged {
+        scope: String,
+    },
+    ComponentTierMissing,
+    ComponentTierNotGreen,
+    ComponentTierCountMismatch {
+        executed: usize,
+        declared: usize,
+    },
+    ComponentCorpusChanged {
+        receipt: String,
+        current: String,
+    },
 }
 
 impl StaleReason {
@@ -588,6 +663,13 @@ impl StaleReason {
             Self::TestedRevisionUnavailable { tested_revision } => format!(
                 "the tested revision {tested_revision} is not available from the current revision"
             ),
+            Self::EvidenceRevisionMismatch {
+                scope,
+                head,
+                evidence,
+            } => format!(
+                "the {scope} evidence was captured at revision {evidence}, not at the receipt's tested revision {head}; run `givn check tasks` once"
+            ),
             Self::LegacyReceiptWithoutContentBinding { tested_revision } => format!(
                 "the receipt is a legacy receipt without tested-content binding (tested revision {tested_revision}); run `givn check tasks` once"
             ),
@@ -597,15 +679,40 @@ impl StaleReason {
             Self::UnsupportedReceiptSchema { schema } => {
                 format!("unsupported change verification receipt schema {schema}")
             }
+            Self::ScopeMissing { scope } => format!(
+                "the receipt records no applicable {scope} verification scope; run `givn check tasks`"
+            ),
+            Self::ScopeNotGreen { scope } => {
+                format!("the {scope} verification scope is not green")
+            }
+            Self::ScopeEvidenceMissing { scope } => {
+                format!("the receipt records no {scope} scope evidence")
+            }
+            Self::ScopeResultChanged { scope } => {
+                format!("the {scope} runner result is missing or changed from the receipt")
+            }
+            Self::ComponentTierMissing => "the receipt records no component corpus result for an \
+                 adopted rebuild; run `givn check tasks` once"
+                .to_string(),
+            Self::ComponentTierNotGreen => "the component corpus result is not green".to_string(),
+            Self::ComponentTierCountMismatch { executed, declared } => format!(
+                "the component corpus executed {executed} of {declared} declared execution units"
+            ),
+            Self::ComponentCorpusChanged { receipt, current } => format!(
+                "the retained component corpus changed: receipt {receipt}, current {current}"
+            ),
         }
     }
 }
 
 /// Path of the change-scoped verification receipt.
 pub const CHANGE_RECEIPT_FILE: &str = "verification/tasks-verification.json";
-/// Path of the raw change-scoped runner result.
-pub const CHANGE_RESULT_FILE: &str = "verification/tasks-result.json";
-
+/// Path of the regular (non-`@e2e`) delta runner result.
+pub const CHANGE_REGULAR_RESULT_FILE: &str = "verification/regular-result.json";
+/// Path of the `@e2e` delta runner result.
+pub const CHANGE_E2E_RESULT_FILE: &str = "verification/e2e-result.json";
+/// Path of the retained component corpus result an adopted rebuild writes.
+pub const CHANGE_COMPONENT_RESULT_FILE: &str = "verification/component-result.json";
 pub fn remove_previous_output(path: &Path) -> Result<()> {
     match std::fs::remove_file(path) {
         Ok(()) => Ok(()),
@@ -646,6 +753,20 @@ pub fn change_verification_not_applicable(change_dir: &Path) -> Result<bool> {
     Ok(false)
 }
 
+/// Whether the change must carry a green verification receipt.
+///
+/// A change with delta scenarios always does. A `Behavior change: none` change
+/// normally does not, except when it is an adopted rebuild whose retained
+/// component corpus would otherwise be skipped: `adopt` keeps the rebuilt code,
+/// so the retained scenarios must execute. `check tasks`, `check review`,
+/// `archive`, and the lifecycle status all read this one predicate.
+pub fn change_verification_required(project_root: &Path, change_dir: &Path) -> Result<bool> {
+    if !change_verification_not_applicable(change_dir)? {
+        return Ok(true);
+    }
+    Ok(crate::ise::adopt::adopted_component_test_tier(project_root, change_dir)?.is_some())
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VerificationInputs {
     pub revision: String,
@@ -673,7 +794,7 @@ impl VerificationInputs {
     ) -> Result<Self> {
         Ok(Self {
             revision: backend.revision()?,
-            features_digest: digest_features(&project_root.join("givn/specs"))?,
+            features_digest: digest_features(&project_root.join(&manifest.verify.features_path))?,
             command_digest: digest_text(command),
             content_digest: digest_content(project_root, backend, change, manifest, true)?,
             scope: scope.to_owned(),
@@ -739,6 +860,18 @@ pub fn digest_features(dir: &Path) -> Result<String> {
 }
 
 impl ChangeReceipt {
+    /// The number of scenarios the tested execution covered.
+    pub fn executed_total(&self) -> u64 {
+        let scoped: u64 = self.scopes.values().map(|outcome| outcome.total).sum();
+        if scoped > 0 {
+            scoped
+        } else {
+            self.component
+                .as_ref()
+                .map_or(self.result.total, |component| component.result.total)
+        }
+    }
+
     pub fn read(change_dir: &Path) -> Result<Self> {
         let path = change_dir.join(CHANGE_RECEIPT_FILE);
         let text = std::fs::read_to_string(&path).with_context(|| {
@@ -764,7 +897,7 @@ impl ChangeReceipt {
         backend: &crate::scm::Backend,
         project_root: &Path,
     ) -> Result<ProofStatus> {
-        if self.schema != 1 && self.schema != 2 {
+        if !matches!(self.schema, 1..=3) {
             return Ok(ProofStatus::Stale(vec![
                 StaleReason::UnsupportedReceiptSchema {
                     schema: self.schema,
@@ -774,83 +907,127 @@ impl ChangeReceipt {
 
         let current_revision = backend.revision()?;
         let mut reasons = Vec::new();
-        let green = self.status == "passed"
-            && self.runner_exit == 0
-            && self.result.failed == 0
-            && self.result.skipped == 0
-            && self.result.total > 0
-            && self.result.passed == self.result.total
-            && self.result.passed + self.result.failed + self.result.skipped == self.result.total;
-        if !green {
-            reasons.push(StaleReason::NotGreen);
-        }
-
-        let current_features = digest_features(&change_dir.join("specs"))?;
-        if self.features_digest != current_features {
-            reasons.push(StaleReason::FeaturesChanged {
-                receipt: self.features_digest.clone(),
-                current: current_features,
-            });
-        }
-        let current_command = digest_text(&manifest.verify.command);
-        if self.command_digest != current_command {
-            reasons.push(StaleReason::CommandChanged {
-                receipt: self.command_digest.clone(),
-                current: current_command,
-            });
-        }
-
         let mut documentation_only = false;
-        match self.schema {
-            1 => {
-                if self.head != current_revision {
-                    reasons.push(StaleReason::LegacyReceiptWithoutContentBinding {
-                        tested_revision: self.head.clone(),
+
+        if self.schema == 3 {
+            self.scope_stale_reasons(
+                manifest,
+                change_dir,
+                backend,
+                project_root,
+                &current_revision,
+                &mut reasons,
+                &mut documentation_only,
+            )?;
+        } else {
+            let green = self.status == "passed"
+                && self.runner_exit == 0
+                && self.result.failed == 0
+                && self.result.skipped == 0
+                && self.result.total > 0
+                && self.result.passed == self.result.total
+                && self.result.passed + self.result.failed + self.result.skipped
+                    == self.result.total;
+            if !green {
+                reasons.push(StaleReason::NotGreen);
+            }
+
+            if self.features_path.is_empty() {
+                let current_features = digest_features(&change_dir.join("specs"))?;
+                if self.features_digest != current_features {
+                    reasons.push(StaleReason::FeaturesChanged {
+                        receipt: self.features_digest.clone(),
+                        current: current_features,
+                    });
+                }
+            } else {
+                let recorded = project_root.join(&self.features_path);
+                let current_features = digest_features(&recorded)?;
+                if self.features_digest != current_features {
+                    reasons.push(StaleReason::FeaturesChanged {
+                        receipt: self.features_digest.clone(),
+                        current: current_features,
                     });
                 }
             }
-            2 => match self.content_scope.as_deref() {
-                Some(scope) if scope != CONTENT_SCOPE => {
-                    reasons.push(StaleReason::UnsupportedContentScope {
-                        scope: scope.to_string(),
-                    });
-                }
-                Some(CONTENT_SCOPE) => match &self.tested_content_digest {
-                    None => {
-                        if self.head != current_revision {
-                            reasons.push(StaleReason::LegacyReceiptWithoutContentBinding {
-                                tested_revision: self.head.clone(),
-                            });
-                        }
-                    }
-                    Some(receipt_digest) => {
-                        let current_digest =
-                            digest_tested_content(project_root, backend, &self.change, manifest)?;
-                        if receipt_digest != &current_digest {
-                            reasons.push(StaleReason::TestedContentChanged {
-                                receipt: receipt_digest.clone(),
-                                current: current_digest,
-                            });
-                        } else if self.head != current_revision {
-                            if backend.is_ancestor(&self.head)? {
-                                documentation_only = true;
-                            } else {
-                                reasons.push(StaleReason::TestedRevisionUnavailable {
-                                    tested_revision: self.head.clone(),
-                                });
-                            }
-                        }
-                    }
-                },
-                _ => {
+            let current_command = digest_text(&manifest.verify.command);
+            if self.command_digest != current_command {
+                reasons.push(StaleReason::CommandChanged {
+                    receipt: self.command_digest.clone(),
+                    current: current_command,
+                });
+            }
+
+            match self.schema {
+                1 => {
                     if self.head != current_revision {
                         reasons.push(StaleReason::LegacyReceiptWithoutContentBinding {
                             tested_revision: self.head.clone(),
                         });
                     }
                 }
-            },
-            _ => unreachable!("schema was checked above"),
+                2 => match self.content_scope.as_deref() {
+                    Some(scope) if scope != CONTENT_SCOPE => {
+                        reasons.push(StaleReason::UnsupportedContentScope {
+                            scope: scope.to_string(),
+                        });
+                    }
+                    Some(CONTENT_SCOPE) => match &self.tested_content_digest {
+                        None => {
+                            if self.head != current_revision {
+                                reasons.push(StaleReason::LegacyReceiptWithoutContentBinding {
+                                    tested_revision: self.head.clone(),
+                                });
+                            }
+                        }
+                        Some(receipt_digest) => {
+                            let current_digest = digest_tested_content(
+                                project_root,
+                                backend,
+                                &self.change,
+                                manifest,
+                            )?;
+                            if receipt_digest != &current_digest {
+                                reasons.push(StaleReason::TestedContentChanged {
+                                    receipt: receipt_digest.clone(),
+                                    current: current_digest,
+                                });
+                            } else if self.head != current_revision {
+                                if backend.is_ancestor(&self.head)? {
+                                    documentation_only = true;
+                                } else {
+                                    reasons.push(StaleReason::TestedRevisionUnavailable {
+                                        tested_revision: self.head.clone(),
+                                    });
+                                }
+                            }
+                        }
+                    },
+                    _ => {
+                        if self.head != current_revision {
+                            reasons.push(StaleReason::LegacyReceiptWithoutContentBinding {
+                                tested_revision: self.head.clone(),
+                            });
+                        }
+                    }
+                },
+                _ => unreachable!("schema was checked above"),
+            }
+        }
+
+        if let Some(declared) =
+            crate::ise::adopt::adopted_component_test_tier(project_root, change_dir)?
+        {
+            reasons.extend(self.component_stale_reasons(
+                project_root,
+                backend,
+                manifest,
+                change_dir,
+                &current_revision,
+                declared,
+                &mut documentation_only,
+            )?);
+            Self::deduplicate_stale_reasons(&mut reasons);
         }
 
         if !reasons.is_empty() {
@@ -863,6 +1040,351 @@ impl ChangeReceipt {
         } else {
             Ok(ProofStatus::Current)
         }
+    }
+
+    /// The schema-3 rule: every applicable delta tier must be green, bound to
+    /// the current runner result, and carry reusable inputs.
+    #[allow(clippy::too_many_arguments)]
+    fn scope_stale_reasons(
+        &self,
+        manifest: &crate::config::manifest::Manifest,
+        change_dir: &Path,
+        backend: &crate::scm::Backend,
+        project_root: &Path,
+        current_revision: &str,
+        reasons: &mut Vec<StaleReason>,
+        documentation_only: &mut bool,
+    ) -> Result<()> {
+        if self.status != "passed" || self.runner_exit != 0 {
+            reasons.push(StaleReason::NotGreen);
+        }
+        match self.content_scope.as_deref() {
+            Some(scope) if scope != CONTENT_SCOPE => {
+                reasons.push(StaleReason::UnsupportedContentScope {
+                    scope: scope.to_string(),
+                });
+                return Ok(());
+            }
+            None => {
+                reasons.push(StaleReason::UnsupportedContentScope {
+                    scope: "<missing>".to_string(),
+                });
+                return Ok(());
+            }
+            _ => {}
+        }
+
+        let delta = change_dir.join("specs");
+        let current_features = digest_features(&delta)?;
+        let content_bound = self.content_scope.as_deref() == Some(CONTENT_SCOPE);
+        let current_content = content_bound
+            .then(|| digest_tested_content(project_root, backend, &self.change, manifest))
+            .transpose()?;
+        let mut features_reported = false;
+        let mut content_reported = false;
+        let mut any_applicable = false;
+        let mut checked_revisions: BTreeSet<String> = BTreeSet::new();
+
+        for (scope, applicable, command) in [
+            (
+                SCOPE_REGULAR,
+                crate::gherkin::parse::has_regular_scenarios(&delta),
+                &manifest.verify.command,
+            ),
+            (
+                SCOPE_E2E,
+                crate::gherkin::parse::has_e2e_scenarios(&delta),
+                &manifest.verify.e2e_command,
+            ),
+        ] {
+            if !applicable {
+                continue;
+            }
+            any_applicable = true;
+            let Some(outcome) = self.scopes.get(scope) else {
+                reasons.push(StaleReason::ScopeMissing {
+                    scope: scope.to_string(),
+                });
+                continue;
+            };
+            let green = outcome.status == "passed"
+                && outcome.failed == 0
+                && outcome.skipped == 0
+                && outcome.total > 0
+                && outcome.passed == outcome.total
+                && outcome.passed + outcome.failed + outcome.skipped == outcome.total;
+            if !green {
+                reasons.push(StaleReason::ScopeNotGreen {
+                    scope: scope.to_string(),
+                });
+            }
+            let Some(evidence) = self.scope_evidence.get(scope) else {
+                reasons.push(StaleReason::ScopeEvidenceMissing {
+                    scope: scope.to_string(),
+                });
+                continue;
+            };
+
+            if !features_reported && evidence.inputs.features_digest != current_features {
+                reasons.push(StaleReason::FeaturesChanged {
+                    receipt: evidence.inputs.features_digest.clone(),
+                    current: current_features.clone(),
+                });
+                features_reported = true;
+            }
+
+            let current_command = digest_text(command);
+            if evidence.inputs.command_digest != current_command {
+                reasons.push(StaleReason::CommandChanged {
+                    receipt: evidence.inputs.command_digest.clone(),
+                    current: current_command,
+                });
+            }
+
+            if content_bound
+                && !content_reported
+                && let Some(current_content) = current_content.as_deref()
+            {
+                match self.tested_content_digest.as_deref() {
+                    Some(recorded) if recorded == evidence.inputs.content_digest => {
+                        if evidence.inputs.content_digest != current_content {
+                            reasons.push(StaleReason::TestedContentChanged {
+                                receipt: recorded.to_string(),
+                                current: current_content.to_string(),
+                            });
+                            content_reported = true;
+                        }
+                    }
+                    Some(recorded) => {
+                        reasons.push(StaleReason::TestedContentChanged {
+                            receipt: recorded.to_string(),
+                            current: current_content.to_string(),
+                        });
+                        content_reported = true;
+                    }
+                    None => {
+                        reasons.push(StaleReason::TestedContentChanged {
+                            receipt: "<missing>".to_string(),
+                            current: current_content.to_string(),
+                        });
+                        content_reported = true;
+                    }
+                }
+            }
+
+            let result_path = change_dir.join(change_scope_result_relative(scope));
+            let current_result_digest = std::fs::read_to_string(&result_path)
+                .ok()
+                .map(|text| digest_text(&text));
+            if current_result_digest.as_deref() != Some(evidence.result_digest.as_str()) {
+                reasons.push(StaleReason::ScopeResultChanged {
+                    scope: scope.to_string(),
+                });
+            }
+
+            if evidence.inputs.revision != self.head {
+                reasons.push(StaleReason::EvidenceRevisionMismatch {
+                    scope: scope.to_string(),
+                    head: self.head.clone(),
+                    evidence: evidence.inputs.revision.clone(),
+                });
+            }
+
+            if evidence.inputs.revision != current_revision
+                && checked_revisions.insert(evidence.inputs.revision.clone())
+            {
+                let inputs_unchanged = evidence.inputs.features_digest == current_features
+                    && evidence.inputs.command_digest == digest_text(command)
+                    && (!content_bound
+                        || current_content.as_deref()
+                            == Some(evidence.inputs.content_digest.as_str()));
+                if inputs_unchanged {
+                    if backend.is_ancestor(&evidence.inputs.revision)? {
+                        *documentation_only = true;
+                    } else {
+                        reasons.push(StaleReason::TestedRevisionUnavailable {
+                            tested_revision: evidence.inputs.revision.clone(),
+                        });
+                    }
+                }
+            }
+        }
+
+        if !any_applicable {
+            if self.features_digest != current_features {
+                reasons.push(StaleReason::FeaturesChanged {
+                    receipt: self.features_digest.clone(),
+                    current: current_features.clone(),
+                });
+            }
+            if content_bound
+                && let Some(current_content) = current_content.as_deref()
+                && let Some(recorded) = self.tested_content_digest.as_deref()
+                && recorded != current_content
+            {
+                reasons.push(StaleReason::TestedContentChanged {
+                    receipt: recorded.to_string(),
+                    current: current_content.to_string(),
+                });
+            }
+            if self.tested_content_digest.is_none() && content_bound {
+                reasons.push(StaleReason::TestedContentChanged {
+                    receipt: "<missing>".to_string(),
+                    current: current_content.unwrap_or_default(),
+                });
+            }
+            if self.head != current_revision {
+                if backend.is_ancestor(&self.head)? {
+                    *documentation_only = true;
+                } else {
+                    reasons.push(StaleReason::TestedRevisionUnavailable {
+                        tested_revision: self.head.clone(),
+                    });
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Remove identical stale reasons so a defect shared by the delta and
+    /// component rules is reported once.
+    fn deduplicate_stale_reasons(reasons: &mut Vec<StaleReason>) {
+        let mut unique = Vec::with_capacity(reasons.len());
+        for reason in reasons.drain(..) {
+            if !unique.contains(&reason) {
+                unique.push(reason);
+            }
+        }
+        *reasons = unique;
+    }
+
+    /// The retained component corpus reasons an adopted rebuild adds to the
+    /// shared freshness rule. A schema-3 receipt records the component
+    /// separately and binds it to the current source, command, result file,
+    /// and revision; an older receipt may record the corpus as its primary run.
+    #[allow(clippy::too_many_arguments)]
+    fn component_stale_reasons(
+        &self,
+        project_root: &Path,
+        backend: &crate::scm::Backend,
+        manifest: &crate::config::manifest::Manifest,
+        change_dir: &Path,
+        current_revision: &str,
+        declared: usize,
+        documentation_only: &mut bool,
+    ) -> Result<Vec<StaleReason>> {
+        let mut reasons = Vec::new();
+        let evidence = if self.schema == 3 {
+            self.component
+                .as_ref()
+                .map(|component| (&component.result, component.features_digest.as_str()))
+        } else if self.features_path == manifest.verify.features_path {
+            Some((&self.result, self.features_digest.as_str()))
+        } else {
+            self.component
+                .as_ref()
+                .map(|component| (&component.result, component.features_digest.as_str()))
+        };
+        let Some((result, recorded_digest)) = evidence else {
+            return Ok(vec![StaleReason::ComponentTierMissing]);
+        };
+        let green = result.failed == 0
+            && result.skipped == 0
+            && result.total > 0
+            && result.passed == result.total
+            && result.passed + result.failed + result.skipped == result.total;
+        if !green {
+            reasons.push(StaleReason::ComponentTierNotGreen);
+        }
+        if result.total != declared as u64 {
+            reasons.push(StaleReason::ComponentTierCountMismatch {
+                executed: usize::try_from(result.total).unwrap_or(usize::MAX),
+                declared,
+            });
+        }
+        let corpus = project_root.join(&manifest.verify.features_path);
+        let current_features = digest_features(&corpus)?;
+        let corpus_reported = recorded_digest != current_features;
+        if corpus_reported {
+            reasons.push(StaleReason::ComponentCorpusChanged {
+                receipt: recorded_digest.to_string(),
+                current: current_features.clone(),
+            });
+        }
+
+        if self.schema != 3 {
+            return Ok(reasons);
+        }
+
+        let Some(scope_evidence) = self.scope_evidence.get("component") else {
+            reasons.push(StaleReason::ScopeEvidenceMissing {
+                scope: "component".to_string(),
+            });
+            return Ok(reasons);
+        };
+
+        if !corpus_reported && scope_evidence.inputs.features_digest != current_features {
+            reasons.push(StaleReason::ComponentCorpusChanged {
+                receipt: scope_evidence.inputs.features_digest.clone(),
+                current: current_features.clone(),
+            });
+        }
+
+        let current_command = digest_text(&manifest.verify.command);
+        if scope_evidence.inputs.command_digest != current_command {
+            reasons.push(StaleReason::CommandChanged {
+                receipt: scope_evidence.inputs.command_digest.clone(),
+                current: current_command.clone(),
+            });
+        }
+
+        let current_content = digest_tested_content(project_root, backend, &self.change, manifest)?;
+        let content_matches = self.tested_content_digest.as_deref()
+            == Some(current_content.as_str())
+            && scope_evidence.inputs.content_digest == current_content;
+        if !content_matches {
+            reasons.push(StaleReason::TestedContentChanged {
+                receipt: self
+                    .tested_content_digest
+                    .clone()
+                    .unwrap_or_else(|| "<missing>".to_string()),
+                current: current_content.clone(),
+            });
+        }
+
+        let result_path = change_dir.join(CHANGE_COMPONENT_RESULT_FILE);
+        let current_result_digest = std::fs::read_to_string(&result_path)
+            .ok()
+            .map(|text| digest_text(&text));
+        if current_result_digest.as_deref() != Some(scope_evidence.result_digest.as_str()) {
+            reasons.push(StaleReason::ScopeResultChanged {
+                scope: "component".to_string(),
+            });
+        }
+
+        if scope_evidence.inputs.revision != self.head {
+            reasons.push(StaleReason::EvidenceRevisionMismatch {
+                scope: "component".to_string(),
+                head: self.head.clone(),
+                evidence: scope_evidence.inputs.revision.clone(),
+            });
+        }
+
+        if scope_evidence.inputs.revision != current_revision {
+            let inputs_unchanged = scope_evidence.inputs.features_digest == current_features
+                && scope_evidence.inputs.command_digest == current_command
+                && scope_evidence.inputs.content_digest == current_content;
+            if inputs_unchanged {
+                if backend.is_ancestor(&scope_evidence.inputs.revision)? {
+                    *documentation_only = true;
+                } else {
+                    reasons.push(StaleReason::TestedRevisionUnavailable {
+                        tested_revision: scope_evidence.inputs.revision.clone(),
+                    });
+                }
+            }
+        }
+        Ok(reasons)
     }
 
     /// Strict revision equality used by older callers and tests.
@@ -911,8 +1433,10 @@ pub fn is_documentation_or_evidence_path(
     {
         return true;
     }
-    if normalized == "givn/specs/fragments/fragment.md"
-        || (normalized.starts_with("givn/specs/") && normalized.ends_with("/usecase.md"))
+    let features_path = manifest.verify.features_path.trim_end_matches('/');
+    if normalized == format!("{features_path}/fragments/fragment.md")
+        || (normalized.starts_with(&format!("{features_path}/"))
+            && normalized.ends_with("/usecase.md"))
     {
         return true;
     }
@@ -972,35 +1496,12 @@ fn digest_content(
     }
     for entry in entries {
         let relative = entry.path.to_string_lossy().replace('\\', "/");
-        hasher.update(relative.as_bytes());
-        hasher.update(b"\0");
-        let absolute = project_root.join(&entry.path);
-        let metadata = std::fs::symlink_metadata(&absolute)
-            .with_context(|| format!("cannot read tested content path '{relative}'"))?;
-        #[cfg(unix)]
-        let executable = {
-            use std::os::unix::fs::PermissionsExt;
-            metadata.permissions().mode() & 0o111 != 0
-        };
-        #[cfg(not(unix))]
-        let executable = false;
-        hasher.update(if executable { b"1" } else { b"0" });
-        hasher.update(b"\0");
-        if let Some(object) = &entry.gitlink {
-            hasher.update(b"gitlink\0");
-            hasher.update(object.as_bytes());
-        } else if metadata.file_type().is_symlink() {
-            let target = std::fs::read_link(&absolute)
-                .with_context(|| format!("cannot read symlink target '{relative}'"))?;
-            hasher.update(target.to_string_lossy().as_bytes());
-        } else if metadata.is_dir() {
-            hasher.update(b"directory\0");
-        } else {
-            let bytes = std::fs::read(&absolute)
-                .with_context(|| format!("cannot read tested content path '{relative}'"))?;
-            hasher.update(&bytes);
-        }
-        hasher.update(b"\0");
+        crate::spec_paths::hash_entry(
+            &mut hasher,
+            project_root,
+            &relative,
+            entry.gitlink.as_deref(),
+        )?;
     }
     Ok(hasher
         .finalize()
@@ -1017,29 +1518,118 @@ pub fn write_change_receipt(
     change: &str,
     head: &str,
     command: &str,
+    e2e_command: &str,
     tested_content_digest: &str,
-    result: RunnerResult,
+    verification: ChangeVerification,
     finished_at_unix: u64,
 ) -> Result<()> {
-    let features = change_dir.join("specs");
-    let features_path = features
+    let delta = change_dir.join("specs");
+    let features_path = delta
         .strip_prefix(project_root)
-        .unwrap_or(&features)
+        .unwrap_or(&delta)
         .to_string_lossy()
         .replace('\\', "/");
+    let features_digest = digest_features(&delta)?;
+
+    let mut scopes = BTreeMap::new();
+    let mut scope_evidence = BTreeMap::new();
+    for (scope, run, scope_command) in [
+        (SCOPE_REGULAR, verification.regular.as_ref(), command),
+        (SCOPE_E2E, verification.e2e.as_ref(), e2e_command),
+    ] {
+        let Some(run) = run else {
+            scopes.insert(scope.to_string(), ScopeOutcome::not_applicable());
+            continue;
+        };
+        let relative_result = change_scope_result_relative(scope);
+        let result_path = change_dir.join(relative_result);
+        if let Some(parent) = result_path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        if !result_path.exists() {
+            std::fs::write(
+                &result_path,
+                format!(
+                    "{}\n",
+                    serde_json::json!({
+                        "total": run.result.total,
+                        "passed": run.result.passed,
+                        "failed": run.result.failed,
+                        "skipped": run.result.skipped,
+                    })
+                ),
+            )?;
+        }
+        let result_digest = digest_text(&std::fs::read_to_string(&result_path)?);
+        scopes.insert(
+            scope.to_string(),
+            ScopeOutcome::passed(&run.result, run.seconds),
+        );
+        scope_evidence.insert(
+            scope.to_string(),
+            ScopeEvidence {
+                inputs: VerificationInputs {
+                    revision: head.to_string(),
+                    features_digest: features_digest.clone(),
+                    command_digest: digest_text(scope_command),
+                    content_digest: tested_content_digest.to_string(),
+                    scope: scope.to_string(),
+                },
+                result_digest,
+            },
+        );
+    }
+
+    let summary = verification
+        .regular
+        .as_ref()
+        .map(|run| run.result.clone())
+        .or_else(|| verification.e2e.as_ref().map(|run| run.result.clone()))
+        .unwrap_or_default();
+    if let Some(component) = &verification.component {
+        let result_path = change_dir.join(CHANGE_COMPONENT_RESULT_FILE);
+        let result_digest =
+            digest_text(&std::fs::read_to_string(&result_path).with_context(|| {
+                format!(
+                    "read the component corpus result '{}'",
+                    result_path.display()
+                )
+            })?);
+        scope_evidence.insert(
+            "component".to_string(),
+            ScopeEvidence {
+                inputs: VerificationInputs {
+                    revision: head.to_string(),
+                    features_digest: component.features_digest.clone(),
+                    command_digest: digest_text(command),
+                    content_digest: tested_content_digest.to_string(),
+                    scope: "component".to_string(),
+                },
+                result_digest,
+            },
+        );
+    }
+    let summary_command = if verification.regular.is_some() || verification.e2e.is_none() {
+        command
+    } else {
+        e2e_command
+    };
     let receipt = ChangeReceipt {
-        schema: 2,
+        schema: 3,
         change: change.to_string(),
         status: "passed".to_string(),
         head: head.to_string(),
         features_path,
-        features_digest: digest_features(&features)?,
-        command_digest: digest_text(command),
-        command: Some(command.to_string()),
+        features_digest,
+        command_digest: digest_text(summary_command),
+        command: Some(summary_command.to_string()),
         tested_content_digest: Some(tested_content_digest.to_string()),
         content_scope: Some(CONTENT_SCOPE.to_string()),
         runner_exit: 0,
-        result,
+        result: summary,
+        scopes,
+        scope_evidence,
+        component: verification.component,
         finished_at_unix,
     };
     let dir = change_dir.join("verification");
@@ -1122,13 +1712,22 @@ pub fn result_path(archive_dir: &Path, scope: &str) -> PathBuf {
     archive_dir.join(RESULTS_DIR).join(format!("{scope}.json"))
 }
 
+/// The raw result file a change tier writes, relative to the change directory.
+pub fn change_scope_result_relative(scope: &str) -> &'static str {
+    match scope {
+        SCOPE_REGULAR => CHANGE_REGULAR_RESULT_FILE,
+        SCOPE_E2E => CHANGE_E2E_RESULT_FILE,
+        _ => CHANGE_COMPONENT_RESULT_FILE,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::config::manifest::Manifest;
 
     #[test]
-    fn archive_exclusive_commands_and_shared_inputs_have_distinct_witnesses() {
+    fn archive_exclusive_commands_and_shared_inputs_have_distinct_fingerprints() {
         let (root, backend) = git_fixture();
         let mut manifest = Manifest::load_embedded().unwrap();
         std::fs::create_dir_all(root.path().join("givn")).unwrap();
@@ -1162,7 +1761,7 @@ mod tests {
     }
 
     #[test]
-    fn stable_witness_rejects_changes_in_each_input() {
+    fn stable_fingerprint_rejects_changes_in_each_input() {
         let (root, backend) = git_fixture();
         let mut manifest = Manifest::load_embedded().unwrap();
         let features = root.path().join("givn/changes/demo/specs");
@@ -1231,7 +1830,7 @@ mod tests {
         Receipt::record_scope(
             root.path(),
             "regular",
-            ScopeOutcome::passed(&RunnerResult::read(&path, "regular").unwrap(), 1.0),
+            ScopeOutcome::passed(&RunnerResult::read(&path).unwrap(), 1.0),
             inputs.clone(),
             &path,
         )
@@ -1477,13 +2076,20 @@ mod tests {
             "demo",
             "abc",
             "runner",
+            "e2e-runner",
             "digest",
-            RunnerResult {
-                scope: None,
-                total: 1,
-                passed: 1,
-                failed: 0,
-                skipped: 0,
+            ChangeVerification {
+                regular: Some(ChangeScopeResult {
+                    result: RunnerResult {
+                        total: 1,
+                        passed: 1,
+                        failed: 0,
+                        skipped: 0,
+                    },
+                    seconds: 0.0,
+                }),
+                e2e: None,
+                component: None,
             },
             1,
         )
@@ -1516,13 +2122,20 @@ mod tests {
             "demo",
             "abc",
             "runner",
+            "e2e-runner",
             "digest",
-            RunnerResult {
-                scope: None,
-                total: 2,
-                passed: 2,
-                failed: 0,
-                skipped: 0,
+            ChangeVerification {
+                regular: Some(ChangeScopeResult {
+                    result: RunnerResult {
+                        total: 2,
+                        passed: 2,
+                        failed: 0,
+                        skipped: 0,
+                    },
+                    seconds: 0.0,
+                }),
+                e2e: None,
+                component: None,
             },
             1,
         )
@@ -1586,6 +2199,32 @@ mod tests {
         }
     }
 
+    fn git_output(root: &Path, args: &[&str]) -> String {
+        use std::process::Command;
+        let output = Command::new("git")
+            .args(args)
+            .current_dir(root)
+            .env("GIT_AUTHOR_NAME", "fixture")
+            .env("GIT_AUTHOR_EMAIL", "fixture@example.com")
+            .env("GIT_COMMITTER_NAME", "fixture")
+            .env("GIT_COMMITTER_EMAIL", "fixture@example.com")
+            .output()
+            .expect("run git");
+        assert!(
+            output.status.success(),
+            "git {:?} failed: {}",
+            args,
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8_lossy(&output.stdout).trim().to_string()
+    }
+
+    /// A real commit that exists but is not an ancestor of HEAD.
+    fn unreachable_commit(root: &Path, label: &str) -> String {
+        let tree = git_output(root, &["rev-parse", "HEAD^{tree}"]);
+        git_output(root, &["commit-tree", &tree, "-p", "HEAD", "-m", label])
+    }
+
     fn manifest() -> crate::config::manifest::Manifest {
         crate::config::manifest::Manifest::load_embedded().unwrap()
     }
@@ -1610,6 +2249,11 @@ mod tests {
         let root = dir.path();
         let change = root.join("givn/changes/demo");
         std::fs::create_dir_all(change.join("specs")).unwrap();
+        std::fs::write(
+            change.join("specs/demo.feature"),
+            "Feature: Demo\n\n  Scenario: One\n    Given a step\n",
+        )
+        .unwrap();
         let manifest = manifest();
         let head = backend.revision().unwrap();
         let digest = digest_tested_content(root, &backend, "demo", &manifest).unwrap();
@@ -1619,13 +2263,20 @@ mod tests {
             "demo",
             &head,
             &manifest.verify.command,
+            &manifest.verify.e2e_command,
             &digest,
-            RunnerResult {
-                scope: None,
-                total: 1,
-                passed: 1,
-                failed: 0,
-                skipped: 0,
+            ChangeVerification {
+                regular: Some(ChangeScopeResult {
+                    result: RunnerResult {
+                        total: 1,
+                        passed: 1,
+                        failed: 0,
+                        skipped: 0,
+                    },
+                    seconds: 0.0,
+                }),
+                e2e: None,
+                component: None,
             },
             1,
         )
@@ -1654,6 +2305,440 @@ mod tests {
                     if reasons.iter().any(|reason| matches!(reason, StaleReason::TestedContentChanged { .. }))
             ),
             "expected a tested-content stale reason, got {status:?}"
+        );
+    }
+
+    #[test]
+    fn freshness_binds_a_component_only_receipt_to_tested_content() {
+        let (dir, backend) = git_fixture();
+        let root = dir.path();
+        let manifest = manifest();
+        std::fs::create_dir_all(root.join("givn")).unwrap();
+        std::fs::write(root.join("givn/config.yaml"), "addons:\n  ise: true\n").unwrap();
+        let corpus = root.join("givn/specs");
+        std::fs::create_dir_all(&corpus).unwrap();
+        std::fs::write(
+            corpus.join("demo.feature"),
+            "Feature: Demo\n\n  Scenario: One\n    Given a step\n\n  Scenario: Two\n    Given a step\n",
+        )
+        .unwrap();
+        let change = root.join("givn/changes/demo");
+        std::fs::create_dir_all(&change).unwrap();
+        std::fs::write(
+            change.join("proposal.md"),
+            "# Proposal\n\nBehavior change: none\n",
+        )
+        .unwrap();
+        std::fs::write(change.join(".givn-skip"), "specs\n").unwrap();
+        std::fs::write(
+            change.join("design.md"),
+            "# Design\n\nRebuild scope: component\nRebuild access: working-tree\nRebuild outcome: adopt\n",
+        )
+        .unwrap();
+        std::fs::write(
+            change.join("config-lock.yaml"),
+            "version: 1\naddons:\n  ise: true\noverrides: []\n",
+        )
+        .unwrap();
+        commit_git(root, "component fixture");
+        let head = backend.revision().unwrap();
+        let digest = digest_tested_content(root, &backend, "demo", &manifest).unwrap();
+        std::fs::create_dir_all(change.join("verification")).unwrap();
+        std::fs::write(
+            change.join(CHANGE_COMPONENT_RESULT_FILE),
+            "{\"total\":2,\"passed\":2,\"failed\":0,\"skipped\":0}\n",
+        )
+        .unwrap();
+        let write = |digest: &str| {
+            write_change_receipt(
+                root,
+                &change,
+                "demo",
+                &head,
+                &manifest.verify.command,
+                &manifest.verify.e2e_command,
+                digest,
+                ChangeVerification {
+                    regular: None,
+                    e2e: None,
+                    component: Some(ChangeComponentEvidence {
+                        features_path: manifest.verify.features_path.clone(),
+                        features_digest: digest_features(&corpus).unwrap(),
+                        result: RunnerResult {
+                            total: 2,
+                            passed: 2,
+                            failed: 0,
+                            skipped: 0,
+                        },
+                    }),
+                },
+                1,
+            )
+            .unwrap();
+            ChangeReceipt::read(&change).unwrap()
+        };
+        let receipt = write(&digest);
+        assert!(receipt.scope_evidence.contains_key("component"));
+        assert_eq!(
+            receipt
+                .freshness(&manifest, &change, &backend, root)
+                .unwrap(),
+            ProofStatus::Current
+        );
+
+        let receipt_path = change.join(CHANGE_RECEIPT_FILE);
+        let mut value: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&receipt_path).unwrap()).unwrap();
+        value["scope_evidence"]["component"]["inputs"]["revision"] =
+            serde_json::json!(unreachable_commit(root, "unreachable-component"));
+        std::fs::write(&receipt_path, serde_json::to_string_pretty(&value).unwrap()).unwrap();
+        let status = ChangeReceipt::read(&change)
+            .unwrap()
+            .freshness(&manifest, &change, &backend, root)
+            .unwrap();
+        assert!(
+            matches!(
+                status,
+                ProofStatus::Stale(ref reasons)
+                    if reasons.iter().any(|reason| matches!(reason, StaleReason::EvidenceRevisionMismatch { scope, .. } if scope == "component"))
+            ),
+            "a component revision outside the receipt head must be stale, got {status:?}"
+        );
+
+        write(&digest);
+        let mut value: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&receipt_path).unwrap()).unwrap();
+        value
+            .as_object_mut()
+            .unwrap()
+            .remove("tested_content_digest");
+        std::fs::write(&receipt_path, serde_json::to_string_pretty(&value).unwrap()).unwrap();
+        let status = ChangeReceipt::read(&change)
+            .unwrap()
+            .freshness(&manifest, &change, &backend, root)
+            .unwrap();
+        assert!(
+            matches!(
+                status,
+                ProofStatus::Stale(ref reasons)
+                    if reasons.iter().any(|reason| matches!(reason, StaleReason::TestedContentChanged { .. }))
+            ),
+            "a schema-3 receipt without tested_content_digest must be stale, got {status:?}"
+        );
+
+        write(&digest);
+        std::fs::write(root.join("src/lib.rs"), "pub fn fixture() -> u32 { 2 }\n").unwrap();
+        commit_git(root, "source");
+        let status = ChangeReceipt::read(&change)
+            .unwrap()
+            .freshness(&manifest, &change, &backend, root)
+            .unwrap();
+        assert!(
+            matches!(
+                status,
+                ProofStatus::Stale(ref reasons)
+                    if reasons.iter().any(|reason| matches!(reason, StaleReason::TestedContentChanged { .. }))
+            ),
+            "a source commit after the component tier must be stale, got {status:?}"
+        );
+    }
+
+    #[test]
+    fn freshness_requires_every_applicable_delta_scope() {
+        let (dir, backend) = git_fixture();
+        let root = dir.path();
+        let change = root.join("givn/changes/demo");
+        let specs = change.join("specs");
+        std::fs::create_dir_all(&specs).unwrap();
+        std::fs::write(
+            specs.join("demo.feature"),
+            "Feature: Demo\n\n  Scenario: Regular\n    Given a step\n\n  @e2e\n  Scenario: Real interaction\n    Given a browser\n",
+        )
+        .unwrap();
+        let manifest = manifest();
+        let head = backend.revision().unwrap();
+        let digest = digest_tested_content(root, &backend, "demo", &manifest).unwrap();
+        let passed = || ChangeScopeResult {
+            result: RunnerResult {
+                total: 2,
+                passed: 2,
+                failed: 0,
+                skipped: 0,
+            },
+            seconds: 0.0,
+        };
+        let write = |verification: ChangeVerification| {
+            write_change_receipt(
+                root,
+                &change,
+                "demo",
+                &head,
+                &manifest.verify.command,
+                &manifest.verify.e2e_command,
+                &digest,
+                verification,
+                1,
+            )
+            .unwrap();
+            ChangeReceipt::read(&change).unwrap()
+        };
+
+        let both = write(ChangeVerification {
+            regular: Some(passed()),
+            e2e: Some(passed()),
+            component: None,
+        });
+        assert_eq!(
+            both.freshness(&manifest, &change, &backend, root).unwrap(),
+            ProofStatus::Current
+        );
+
+        let regular_only = write(ChangeVerification {
+            regular: Some(passed()),
+            e2e: None,
+            component: None,
+        });
+        let status = regular_only
+            .freshness(&manifest, &change, &backend, root)
+            .unwrap();
+        assert!(
+            matches!(
+                status,
+                ProofStatus::Stale(ref reasons)
+                    if reasons.contains(&StaleReason::ScopeNotGreen { scope: SCOPE_E2E.to_string() })
+                        && reasons.contains(&StaleReason::ScopeEvidenceMissing { scope: SCOPE_E2E.to_string() })
+            ),
+            "expected the missing E2E scope to be refused, got {status:?}"
+        );
+
+        let both = write(ChangeVerification {
+            regular: Some(passed()),
+            e2e: Some(passed()),
+            component: None,
+        });
+        let mut changed_command = manifest.clone();
+        changed_command.verify.e2e_command = "changed e2e runner".to_string();
+        let status = both
+            .freshness(&changed_command, &change, &backend, root)
+            .unwrap();
+        assert!(
+            matches!(
+                status,
+                ProofStatus::Stale(ref reasons)
+                    if reasons.iter().any(|reason| matches!(reason, StaleReason::CommandChanged { .. }))
+            ),
+            "expected the E2E command change to be stale, got {status:?}"
+        );
+    }
+
+    #[test]
+    fn freshness_refuses_a_schema_3_receipt_without_content_scope() {
+        let (dir, backend) = git_fixture();
+        let root = dir.path();
+        let change = root.join("givn/changes/demo");
+        let specs = change.join("specs");
+        std::fs::create_dir_all(&specs).unwrap();
+        std::fs::write(
+            specs.join("demo.feature"),
+            "Feature: Demo\n\n  Scenario: Regular\n    Given a step\n",
+        )
+        .unwrap();
+        let manifest = manifest();
+        let head = backend.revision().unwrap();
+        let digest = digest_tested_content(root, &backend, "demo", &manifest).unwrap();
+        write_change_receipt(
+            root,
+            &change,
+            "demo",
+            &head,
+            &manifest.verify.command,
+            &manifest.verify.e2e_command,
+            &digest,
+            ChangeVerification {
+                regular: Some(ChangeScopeResult {
+                    result: RunnerResult {
+                        total: 1,
+                        passed: 1,
+                        failed: 0,
+                        skipped: 0,
+                    },
+                    seconds: 0.0,
+                }),
+                e2e: None,
+                component: None,
+            },
+            1,
+        )
+        .unwrap();
+
+        let receipt_path = change.join(CHANGE_RECEIPT_FILE);
+        let mut value: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&receipt_path).unwrap()).unwrap();
+        assert_eq!(value["head"], head, "the receipt must be bound to HEAD");
+        value.as_object_mut().unwrap().remove("content_scope");
+        std::fs::write(&receipt_path, serde_json::to_string_pretty(&value).unwrap()).unwrap();
+
+        std::fs::write(root.join("src/lib.rs"), "pub fn fixture() -> u32 { 2 }\n").unwrap();
+        let status = ChangeReceipt::read(&change)
+            .unwrap()
+            .freshness(&manifest, &change, &backend, root)
+            .unwrap();
+        assert!(
+            matches!(
+                status,
+                ProofStatus::Stale(ref reasons)
+                    if reasons.contains(&StaleReason::UnsupportedContentScope {
+                        scope: "<missing>".to_string()
+                    })
+            ),
+            "a schema-3 receipt without content_scope must be refused even at HEAD, got {status:?}"
+        );
+    }
+
+    #[test]
+    fn freshness_binds_a_receipt_with_no_applicable_scope() {
+        let (dir, backend) = git_fixture();
+        let root = dir.path();
+        let change = root.join("givn/changes/demo");
+        let specs = change.join("specs");
+        std::fs::create_dir_all(&specs).unwrap();
+        std::fs::write(
+            specs.join("retired.feature"),
+            "@givn.delta @givn.retired @dead-cap\nFeature: Dead capability\n",
+        )
+        .unwrap();
+        let manifest = manifest();
+        let write = || {
+            let head = backend.revision().unwrap();
+            let digest = digest_tested_content(root, &backend, "demo", &manifest).unwrap();
+            write_change_receipt(
+                root,
+                &change,
+                "demo",
+                &head,
+                &manifest.verify.command,
+                &manifest.verify.e2e_command,
+                &digest,
+                ChangeVerification {
+                    regular: None,
+                    e2e: None,
+                    component: None,
+                },
+                1,
+            )
+            .unwrap();
+            ChangeReceipt::read(&change).unwrap()
+        };
+
+        let receipt = write();
+        assert_eq!(
+            receipt
+                .freshness(&manifest, &change, &backend, root)
+                .unwrap(),
+            ProofStatus::Current
+        );
+
+        std::fs::write(root.join("README.md"), "documentation-only change\n").unwrap();
+        commit_git(root, "docs");
+        let status = ChangeReceipt::read(&change)
+            .unwrap()
+            .freshness(&manifest, &change, &backend, root)
+            .unwrap();
+        assert!(
+            matches!(status, ProofStatus::DocumentationOnly { .. }),
+            "expected documentation-only reuse, got {status:?}"
+        );
+
+        write();
+        std::fs::write(root.join("src/lib.rs"), "pub fn fixture() -> u32 { 9 }\n").unwrap();
+        commit_git(root, "source");
+        let status = ChangeReceipt::read(&change)
+            .unwrap()
+            .freshness(&manifest, &change, &backend, root)
+            .unwrap();
+        assert!(
+            matches!(
+                status,
+                ProofStatus::Stale(ref reasons)
+                    if reasons.iter().any(|reason| matches!(reason, StaleReason::TestedContentChanged { .. }))
+            ),
+            "expected a tested-content stale reason, got {status:?}"
+        );
+    }
+
+    #[test]
+    fn freshness_checks_each_scope_revision_once_and_binds_it_to_head() {
+        let (dir, backend) = git_fixture();
+        let root = dir.path();
+        let change = root.join("givn/changes/demo");
+        let specs = change.join("specs");
+        std::fs::create_dir_all(&specs).unwrap();
+        std::fs::write(
+            specs.join("demo.feature"),
+            "Feature: Demo\n\n  Scenario: Regular\n    Given a step\n\n  @e2e\n  Scenario: Browser\n    Given a browser\n",
+        )
+        .unwrap();
+        let manifest = manifest();
+        let head = backend.revision().unwrap();
+        let digest = digest_tested_content(root, &backend, "demo", &manifest).unwrap();
+        let passed = || ChangeScopeResult {
+            result: RunnerResult {
+                total: 2,
+                passed: 2,
+                failed: 0,
+                skipped: 0,
+            },
+            seconds: 0.0,
+        };
+        write_change_receipt(
+            root,
+            &change,
+            "demo",
+            &head,
+            &manifest.verify.command,
+            &manifest.verify.e2e_command,
+            &digest,
+            ChangeVerification {
+                regular: Some(passed()),
+                e2e: Some(passed()),
+                component: None,
+            },
+            1,
+        )
+        .unwrap();
+
+        let first = unreachable_commit(root, "unreachable-one");
+        let second = unreachable_commit(root, "unreachable-two");
+        let path = change.join(CHANGE_RECEIPT_FILE);
+        let mut value: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        value["head"] = serde_json::json!(first);
+        value["scope_evidence"]["regular"]["inputs"]["revision"] = serde_json::json!(first);
+        value["scope_evidence"]["e2e"]["inputs"]["revision"] = serde_json::json!(second);
+        std::fs::write(&path, serde_json::to_string_pretty(&value).unwrap()).unwrap();
+
+        let status = ChangeReceipt::read(&change)
+            .unwrap()
+            .freshness(&manifest, &change, &backend, root)
+            .unwrap();
+        let ProofStatus::Stale(reasons) = status else {
+            panic!("expected stale reasons, got {status:?}");
+        };
+        assert_eq!(
+            reasons
+                .iter()
+                .filter(|reason| matches!(reason, StaleReason::TestedRevisionUnavailable { .. }))
+                .count(),
+            2,
+            "{reasons:?}"
+        );
+        assert!(
+            reasons.contains(&StaleReason::EvidenceRevisionMismatch {
+                scope: SCOPE_E2E.to_string(),
+                head: first,
+                evidence: second,
+            }),
+            "{reasons:?}"
         );
     }
 
@@ -1720,13 +2805,17 @@ mod tests {
     }
 
     #[test]
-    fn runner_result_reads_counts_without_a_scope() {
+    fn runner_result_reads_counts_and_ignores_unknown_fields() {
         let dir = tempfile::TempDir::new().unwrap();
         let path = dir.path().join("change.json");
-        std::fs::write(&path, r#"{"total":2,"passed":2,"failed":0,"skipped":0}"#).unwrap();
-        let result = RunnerResult::read_counts(&path, "the change verification").unwrap();
+        std::fs::write(
+            &path,
+            r#"{"scope":"legacy","total":2,"passed":2,"failed":0,"skipped":0,"extra":true}"#,
+        )
+        .unwrap();
+        let result = RunnerResult::read(&path).unwrap();
         assert_eq!(result.total, 2);
-        assert!(result.scope.is_none());
+        assert_eq!(result.passed, 2);
     }
 
     #[test]
@@ -1735,44 +2824,36 @@ mod tests {
         let path = dir.path().join("regular.json");
         let write = |json: &str| std::fs::write(&path, json).unwrap();
 
-        write(r#"{"scope":"regular","total":2,"passed":2,"failed":0,"skipped":0}"#);
-        assert!(RunnerResult::read(&path, "regular").is_ok());
+        write(r#"{"total":2,"passed":2,"failed":0,"skipped":0}"#);
+        assert!(RunnerResult::read(&path).is_ok());
 
-        write(r#"{"scope":"e2e","total":2,"passed":2,"failed":0,"skipped":0}"#);
+        write(r#"{"total":0,"passed":0,"failed":0,"skipped":0}"#);
         assert!(
-            RunnerResult::read(&path, "regular")
-                .unwrap_err()
-                .to_string()
-                .contains("declares scope")
-        );
-
-        write(r#"{"scope":"regular","total":0,"passed":0,"failed":0,"skipped":0}"#);
-        assert!(
-            RunnerResult::read(&path, "regular")
+            RunnerResult::read(&path)
                 .unwrap_err()
                 .to_string()
                 .contains("zero scenarios")
         );
 
-        write(r#"{"scope":"regular","total":2,"passed":1,"failed":1,"skipped":0}"#);
+        write(r#"{"total":2,"passed":1,"failed":1,"skipped":0}"#);
         assert!(
-            RunnerResult::read(&path, "regular")
+            RunnerResult::read(&path)
                 .unwrap_err()
                 .to_string()
                 .contains("failed")
         );
 
-        write(r#"{"scope":"regular","total":2,"passed":1,"failed":0,"skipped":1}"#);
+        write(r#"{"total":2,"passed":1,"failed":0,"skipped":1}"#);
         assert!(
-            RunnerResult::read(&path, "regular")
+            RunnerResult::read(&path)
                 .unwrap_err()
                 .to_string()
                 .contains("skipped")
         );
 
-        write(r#"{"scope":"regular","total":3,"passed":2,"failed":0,"skipped":0}"#);
+        write(r#"{"total":3,"passed":2,"failed":0,"skipped":0}"#);
         assert!(
-            RunnerResult::read(&path, "regular")
+            RunnerResult::read(&path)
                 .unwrap_err()
                 .to_string()
                 .contains("reconcile")
@@ -1780,19 +2861,16 @@ mod tests {
 
         write("{ not json");
         assert!(
-            RunnerResult::read(&path, "regular")
+            RunnerResult::read(&path)
                 .unwrap_err()
                 .to_string()
                 .contains("malformed")
         );
 
         std::fs::remove_file(&path).unwrap();
-        assert!(
-            RunnerResult::read(&path, "regular")
-                .unwrap_err()
-                .to_string()
-                .contains("no runner result")
-        );
+        let error = RunnerResult::read(&path).unwrap_err().to_string();
+        assert!(error.contains("no runner result"), "{error}");
+        assert!(error.starts_with("verification blocked:"), "{error}");
     }
 
     #[test]
@@ -1831,5 +2909,175 @@ mod tests {
             &manifest,
             Path::new("src/lib.rs")
         ));
+    }
+
+    fn rebuild_project(design: &str, corpus: Option<&str>) -> tempfile::TempDir {
+        let dir = tempfile::TempDir::new().unwrap();
+        let root = dir.path();
+        let change = root.join("givn/changes/rebuild");
+        std::fs::create_dir_all(&change).unwrap();
+        std::fs::write(
+            change.join("proposal.md"),
+            "# Proposal: rebuild\n\nBehavior change: none\n",
+        )
+        .unwrap();
+        std::fs::write(change.join(".givn-skip"), "specs\n").unwrap();
+        std::fs::write(
+            change.join("config-lock.yaml"),
+            "version: 1\naddons:\n  ise: true\noverrides: []\n",
+        )
+        .unwrap();
+        std::fs::write(change.join("design.md"), design).unwrap();
+        if let Some(corpus) = corpus {
+            let specs = root.join("givn/specs/demo");
+            std::fs::create_dir_all(&specs).unwrap();
+            std::fs::write(specs.join("demo.feature"), corpus).unwrap();
+        }
+        dir
+    }
+
+    #[test]
+    fn an_adopted_rebuild_requires_change_verification() {
+        let dir = rebuild_project(
+            "**Decides D1: a whole-system rebuild with `Rebuild outcome: adopt`.**\n\n\
+             Rebuild scope: system\nRebuild access: working-tree\nRebuild outcome: adopt\n",
+            Some(
+                "Feature: Demo\n\n  Scenario: One\n    Given a step\n\n  Scenario: Two\n    Given a step\n",
+            ),
+        );
+        let root = dir.path();
+        let change = root.join("givn/changes/rebuild");
+        assert!(change_verification_required(root, &change).unwrap());
+        assert_eq!(
+            crate::ise::adopt::adopted_component_test_tier(root, &change).unwrap(),
+            Some(2)
+        );
+    }
+
+    #[test]
+    fn a_change_without_an_adopt_outcome_needs_no_component_test_tier() {
+        let dir = rebuild_project(
+            "**Decides D1: a formatting fix.**\n",
+            Some("Feature: Demo\n\n  Scenario: One\n    Given a step\n"),
+        );
+        let root = dir.path();
+        let change = root.join("givn/changes/rebuild");
+        assert!(!change_verification_required(root, &change).unwrap());
+        assert_eq!(
+            crate::ise::adopt::adopted_component_test_tier(root, &change).unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn an_invalid_rebuild_outcome_is_refused_by_the_adopt_gate() {
+        let dir = rebuild_project(
+            "Rebuild scope: component\nRebuild access: working-tree\nRebuild outcome: ship\n",
+            None,
+        );
+        let root = dir.path();
+        let change = root.join("givn/changes/rebuild");
+        let error = crate::ise::adopt::adopted_component_test_tier(root, &change)
+            .expect_err("an invalid outcome is refused");
+        let message = format!("{error:#}");
+        assert!(message.contains("Rebuild outcome:"), "{message}");
+        assert!(message.contains("ship"), "{message}");
+    }
+
+    #[test]
+    fn a_discard_outcome_needs_no_component_test_tier() {
+        let dir = rebuild_project(
+            "Rebuild scope: component\nRebuild access: clean-room\nRebuild outcome: discard\n",
+            Some("Feature: Demo\n\n  Scenario: One\n    Given a step\n"),
+        );
+        let root = dir.path();
+        let change = root.join("givn/changes/rebuild");
+        assert!(!change_verification_required(root, &change).unwrap());
+        assert_eq!(
+            crate::ise::adopt::adopted_component_test_tier(root, &change).unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn an_adopt_outcome_with_no_component_units_needs_no_component_test_tier() {
+        let dir = rebuild_project(
+            "Rebuild scope: system\nRebuild access: working-tree\nRebuild outcome: adopt\n",
+            None,
+        );
+        let root = dir.path();
+        let change = root.join("givn/changes/rebuild");
+        assert!(!change_verification_required(root, &change).unwrap());
+        assert_eq!(
+            crate::ise::adopt::adopted_component_test_tier(root, &change).unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn an_adopted_rebuild_that_executes_too_few_units_is_refused() {
+        let dir = rebuild_project(
+            "Rebuild scope: system\nRebuild access: working-tree\nRebuild outcome: adopt\n",
+            None,
+        );
+        let root = dir.path();
+        let change = root.join("givn/changes/rebuild");
+        let specs = root.join("givn/specs/demo");
+        std::fs::create_dir_all(&specs).unwrap();
+        std::fs::write(
+            specs.join("demo.feature"),
+            "Feature: Demo\n\n  Scenario: One\n    Given a step\n\n  Scenario: Two\n    Given a step\n",
+        )
+        .unwrap();
+        let manifest = manifest();
+        let digest = digest_features(&root.join(&manifest.verify.features_path)).unwrap();
+        let receipt = ChangeReceipt {
+            schema: 3,
+            change: "rebuild".to_string(),
+            status: "green".to_string(),
+            head: "head".to_string(),
+            features_path: "change-specs".to_string(),
+            features_digest: "delta".to_string(),
+            command_digest: "command".to_string(),
+            command: None,
+            tested_content_digest: None,
+            content_scope: None,
+            runner_exit: 0,
+            result: RunnerResult {
+                total: 1,
+                passed: 1,
+                failed: 0,
+                skipped: 0,
+            },
+            scopes: BTreeMap::new(),
+            scope_evidence: BTreeMap::new(),
+            component: Some(ChangeComponentEvidence {
+                features_path: manifest.verify.features_path.clone(),
+                features_digest: digest,
+                result: RunnerResult {
+                    total: 1,
+                    passed: 1,
+                    failed: 0,
+                    skipped: 0,
+                },
+            }),
+            finished_at_unix: 0,
+        };
+        let backend = crate::scm::Backend::Git(crate::git::Worktree::at(root));
+        let reasons = receipt
+            .component_stale_reasons(root, &backend, &manifest, &change, "head", 2, &mut false)
+            .unwrap();
+        assert_eq!(
+            reasons,
+            vec![
+                StaleReason::ComponentTierCountMismatch {
+                    executed: 1,
+                    declared: 2,
+                },
+                StaleReason::ScopeEvidenceMissing {
+                    scope: "component".to_string(),
+                },
+            ]
+        );
     }
 }

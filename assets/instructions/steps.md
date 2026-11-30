@@ -24,10 +24,11 @@ scenario.
 One file per capability — never a single file for the whole change. A
 giant all-in-one step file is a red flag: it hides empty/no-op stubs.
 
-- Rust (`cucumber-rs`): `tests/steps/<capability>.rs`.
-- Python (`behave`): `features/steps/<capability>_steps.py`.
-- Node (`cucumber-js`): `features/steps/<capability>.steps.js`.
-- Java (`cucumber-jvm`): `src/test/java/.../steps/<Capability>Steps.java`.
+The stack instruction for the change's runner carries that runner's step
+definition path, binding form, empty-body stub, strict mechanism, and
+single-scenario command. Use `givn instructions steps-<stack>` for `rust`,
+`python`, `node`, `java`, `go`, or `ruby`; this instruction carries no stack
+body.
 
 `@e2e` scenarios use separate step definitions and the same one-file-per-
 capability rule. Read the canonical E2E policy with
@@ -64,7 +65,7 @@ it.
 ## Rule: `@e2e` tags are immutable — never remove them
 
 Once a scenario is tagged `@e2e` in a delta `.feature` file, the tag MUST
-NOT be removed. If the verify-e2e gate fails because no e2e runner is
+NOT be removed. If the E2E tier fails because no e2e runner is
 configured, fix the configuration — never delete the `@e2e` tag. Removing
 `@e2e` tags to bypass the gate is a procedure violation and is independently
 detected at review time (`givn check review`) and lint time (`givn lint
@@ -105,18 +106,9 @@ as-is — its assertions are already proven. New: write fresh.
 
 ## Rule: step body is never empty
 
-`{}`, bare `pass`, bare `return`, whitespace-only — all indistinguishable
-from PASS in most Cucumber runners. Banned at every phase, not just RED.
-Unimplemented steps use:
-
-| Language / framework | Stub |
-|---|---|
-| Rust (`cucumber-rs`) | `unimplemented!()` or `todo!()` |
-| Java (`cucumber-jvm`) | `throw new io.cucumber.java.PendingException("TODO");` |
-| Python (`behave`) | `raise NotImplementedError("TODO")` |
-| JS/TS (`cucumber-js`) | `return "pending";` or `throw new Error("TODO")` |
-| Go (`godog`) | `return godog.ErrPending` |
-| Ruby (`cucumber-ruby`) | `pending("TODO")` |
+Unimplemented steps use the empty-body stub the stack instruction names for
+the change's runner; never `{}`, bare `pass`, bare `return`, or a
+whitespace-only body.
 
 Exempt only once a step has a real assertion (GREEN) or performs a real
 reused action. Before trusting any PASS, confirm the runner is strict; the
@@ -136,8 +128,9 @@ Individual examples do not need their own failing test or production diff.
    Tests and bindings must run before production edits for new behavior. The
    observed RED is a meaningful behavioral failure rather than missing
    bindings, syntax, registration, fixtures, or environment failure.
-3. Record the actual command and a short observed failure compactly in the
-   batch task as they occur. Do not reconstruct the RED from memory or history.
+3. Record the actual command and a short observed failure compactly as batch
+   implementation evidence; `tasks.md` records scenario status and the batch
+   commit only. Do not reconstruct the RED from memory or history.
    A failing test must fail on its assertion, not on discovery, registration,
    step binding, import, fixture, or environment startup. Fix setup failures
    and rerun; do not write production code for them.
@@ -161,12 +154,13 @@ Individual examples do not need their own failing test or production diff.
 7. Implement the behavior batch or wire the real implementation. List every
    production file created or modified. Run the relevant scenarios; they must
    exit zero. Capture the output. The minimum implementation is followed by
-   actual GREEN and REFACTOR checks recorded briefly in the batch task.
+   actual GREEN and REFACTOR checks recorded briefly as batch evidence, not
+   in `tasks.md`.
    - E2e: bring up the local environment from design.md if needed; assert
      primarily on the real external interface. Never substitute an internal
      stub for a browser or CLI E2E.
 
-5a. Validate coverage measurement before evaluating gaps:
+8. Validate coverage measurement before evaluating gaps:
 
     - Instrument every production process used by the batch.
     - Launch instrumented artifacts, not normal builds.
@@ -177,7 +171,7 @@ Individual examples do not need their own failing test or production diff.
 
 ### REFACTOR
 
-8. Clean up without changing behaviour. Run the relevant scenarios; they must
+9. Clean up without changing behaviour. Run the relevant scenarios; they must
    still exit zero. Capture the output.
 
 {{#if addons.outline}}

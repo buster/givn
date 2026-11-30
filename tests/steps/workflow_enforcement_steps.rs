@@ -3,6 +3,7 @@ use std::process::Output;
 
 use super::GivnWorld;
 use crate::common;
+use crate::steps::ise_boundary_support;
 
 fn output(world: &GivnWorld) -> &Output {
     world
@@ -350,19 +351,29 @@ fn write_fixture_change_receipt(world: &GivnWorld, id: &str) {
     let manifest = givn::config::manifest::Manifest::load_embedded().expect("embedded manifest");
     let tested_content_digest = givn::proof::digest_tested_content(&root, &backend, id, &manifest)
         .expect("digest tested content");
+    let regular = givn::gherkin::parse::has_regular_scenarios(&change.join("specs"));
+    let e2e = givn::gherkin::parse::has_e2e_scenarios(&change.join("specs"));
+    let passed = || givn::proof::ChangeScopeResult {
+        result: givn::proof::RunnerResult {
+            total: 2,
+            passed: 2,
+            failed: 0,
+            skipped: 0,
+        },
+        seconds: 0.0,
+    };
     givn::proof::write_change_receipt(
         &root,
         &change,
         id,
         &head,
         "./emit-result.sh regular",
+        "./emit-result.sh e2e",
         &tested_content_digest,
-        givn::proof::RunnerResult {
-            scope: None,
-            total: 2,
-            passed: 2,
-            failed: 0,
-            skipped: 0,
+        givn::proof::ChangeVerification {
+            regular: regular.then(passed),
+            e2e: e2e.then(passed),
+            component: None,
         },
         1,
     )
@@ -738,8 +749,8 @@ fn scan_guidance_assets(world: &mut GivnWorld) {
         "delegate to a fresh context",
         "fresh delegated context",
         "architect subagent",
-        "grilling subagent",
-        "hardening subagent",
+        "plan review subagent",
+        "plan updates subagent",
         "coding subagent",
         "review subagent",
         "spawn both subagents",
@@ -1303,6 +1314,10 @@ fn change_new_capability(world: &mut GivnWorld) {
         std::fs::remove_dir_all(&specs_root).unwrap();
     }
     std::fs::create_dir_all(&specs_root).unwrap();
+    common::write_fixture_permanent_corpus(
+        world.env.as_ref().expect("a fixture project is required"),
+        "baseline",
+    );
     let permanent = specs_root.join("new-cap");
     std::fs::create_dir_all(&permanent).unwrap();
     let document = givn::gherkin::usecase_md::usecase_md_template()
@@ -2473,7 +2488,7 @@ fn verification_ready_change(world: &mut GivnWorld, id: &str) {
     set_ready_proposal(world, id);
     let change = change_dir_for(world, id);
     let _ = std::fs::remove_file(change.join("verification/tasks-verification.json"));
-    let _ = std::fs::remove_file(change.join("verification/tasks-result.json"));
+    let _ = std::fs::remove_file(change.join("verification/regular-result.json"));
     common::commit_fixture(workflow_env(world));
 }
 
@@ -2493,7 +2508,7 @@ fn valid_runner(mutation: &str) -> String {
     format!(
         r#"#!/bin/sh
 {mutation}
-printf '{{"scope":"change","total":2,"passed":2,"failed":0,"skipped":0}}\n' > "$GIVN_RESULT_FILE"
+printf '{{"total":2,"passed":2,"failed":0,"skipped":0}}\n' > "$GIVN_RESULT_FILE"
 "#
     )
 }
@@ -2506,11 +2521,11 @@ fn change_ready_for_verification(world: &mut GivnWorld) {
 #[given("a change ready for changed-scenario verification with a stale passing runner result")]
 fn change_with_stale_result(world: &mut GivnWorld) {
     verification_ready_change(world, "verify-demo");
-    let result = change_dir_for(world, "verify-demo").join("verification/tasks-result.json");
+    let result = change_dir_for(world, "verify-demo").join("verification/regular-result.json");
     std::fs::create_dir_all(result.parent().expect("result parent")).expect("create result dir");
     std::fs::write(
         &result,
-        "{\"scope\":\"change\",\"total\":2,\"passed\":2,\"failed\":0,\"skipped\":0}\n",
+        "{\"total\":2,\"passed\":2,\"failed\":0,\"skipped\":0}\n",
     )
     .expect("write stale result");
     write_workflow_runner(
@@ -2538,13 +2553,11 @@ fn runner_writes_invalid_output(world: &mut GivnWorld, kind: String) {
         "reporting skipped scenarios" => "skipped",
         "reporting zero scenarios" => "zero",
         "reporting counts that do not reconcile" => "unreconciled",
-        "reporting a different scope" => "wrong-scope",
         other => panic!("unknown invalid output {other}"),
     };
     crate::steps::archive_proof_support::write_result_runner(workflow_env(world), kind);
     let runner = r#"#!/bin/sh
 kind=__KIND__
-scope=$1
 if [ -z "${GIVN_RESULT_FILE:-}" ]; then exit 0; fi
 case "$kind" in
     malformed) printf '{"scope":' > "$GIVN_RESULT_FILE"; exit 0 ;;
@@ -2552,10 +2565,9 @@ case "$kind" in
     skipped) total=2; passed=1; failed=0; skipped=1 ;;
     zero) total=0; passed=0; failed=0; skipped=0 ;;
     unreconciled) total=3; passed=2; failed=0; skipped=0 ;;
-    wrong-scope) scope=regular; total=2; passed=2; failed=0; skipped=0 ;;
     *) total=2; passed=2; failed=0; skipped=0 ;;
 esac
-printf '{"scope":"%s","total":%s,"passed":%s,"failed":%s,"skipped":%s}\n' "$scope" "$total" "$passed" "$failed" "$skipped" > "$GIVN_RESULT_FILE"
+printf '{"total":%s,"passed":%s,"failed":%s,"skipped":%s}\n' "$total" "$passed" "$failed" "$skipped" > "$GIVN_RESULT_FILE"
 "#;
     write_workflow_runner(world, &runner.replace("__KIND__", kind));
     commit_workflow_runner(world);
@@ -2895,7 +2907,6 @@ fn review_and_integrity_pass_short(world: &mut GivnWorld) {
 #[then("neither change-scoped nor full-suite verification executes")]
 fn no_verification_executes(world: &mut GivnWorld) {
     let change = change_dir_for(world, &current_change_id(world));
-    assert!(!change.join("verification/tasks-result.json").exists());
     assert!(!change.join("verification/invocations.log").exists());
 }
 
@@ -3414,8 +3425,6 @@ fn independent_cheap_failures(world: &mut GivnWorld) {
     std::fs::create_dir_all(usecase.parent().expect("usecase parent")).expect("create usecase dir");
     std::fs::write(&usecase, "# Use Case: Demo Cap\n\n## Level\n\n!\n")
         .expect("write malformed usecase");
-    let result = change.join("verification/tasks-result.json");
-    let _ = std::fs::remove_file(result);
     common::commit_fixture(workflow_env(world));
     crate::steps::archive_proof_support::refresh_change_receipt(world, "verify-demo");
 }
@@ -3452,7 +3461,7 @@ fn no_dependent_success(world: &mut GivnWorld) {
     );
     assert!(
         !change_dir_for(world, &current_change_id(world))
-            .join("verification/tasks-result.json")
+            .join("verification/invocations.log")
             .exists()
     );
 }
@@ -3520,4 +3529,328 @@ fn developer_runs_migration_coverage(world: &mut GivnWorld) {
         &["check", "migration", "--change", "migration-test"],
     );
     world.last_output = Some(out);
+}
+
+// --- declared e2e boundary fixtures ---------------------------------------
+
+#[given(
+    "an ise-effective change ready for change-scoped verification whose e2e path sits under a source root"
+)]
+fn ise_change_with_path_under_source(world: &mut GivnWorld) {
+    ise_boundary_support::ise_change(world);
+    ise_boundary_support::declare(world, &["src/e2e-tests"], &["src/**"]);
+    ise_boundary_support::write_file(world, "src/e2e-tests/harness.py", "print('acceptance')\n");
+    ise_boundary_support::commit(world);
+}
+
+#[given(
+    "an ise-effective change ready for change-scoped verification whose source root sits under a declared e2e path"
+)]
+fn ise_change_with_source_under_e2e(world: &mut GivnWorld) {
+    ise_boundary_support::ise_change_with_source_under_e2e(world);
+}
+
+#[given(
+    "an ise-effective Python change ready for change-scoped verification with no package manifest"
+)]
+fn ise_change_without_package_manifest(world: &mut GivnWorld) {
+    ise_boundary_support::ise_python_change_ready_for_verification(world);
+}
+
+#[given(
+    "an ise-effective change ready for change-scoped verification whose declared e2e paths match nothing"
+)]
+fn ise_change_with_missing_e2e_path(world: &mut GivnWorld) {
+    ise_boundary_support::ise_change_with_missing_e2e_path(world);
+}
+
+#[given(
+    "an ise-effective change ready for change-scoped verification with an unreadable Ise configuration"
+)]
+fn ise_change_with_unreadable_ise_config(world: &mut GivnWorld) {
+    ise_boundary_support::ise_change_with_unreadable_ise_config(world);
+}
+
+#[given("an ise-effective change with no behavior change and no readable Ise configuration")]
+fn ise_change_without_behavior_change(world: &mut GivnWorld) {
+    ise_boundary_support::ise_change_without_behavior_change(world);
+}
+
+#[then("stderr names the absent Ise configuration")]
+fn stderr_names_absent_ise_config(world: &mut GivnWorld) {
+    let observed = stderr(world);
+    assert!(
+        observed.contains("the declared e2e boundary cannot be resolved"),
+        "stderr does not refuse the unresolvable boundary: {observed}"
+    );
+    assert!(
+        observed.contains("givn/ise.yaml") && observed.contains("is absent"),
+        "stderr does not name the absent Ise configuration: {observed}"
+    );
+}
+
+#[then("stderr names the unreadable Ise configuration")]
+fn stderr_names_unreadable_ise_config(world: &mut GivnWorld) {
+    let observed = stderr(world);
+    assert!(
+        observed.contains("the declared e2e boundary cannot be resolved"),
+        "stderr does not refuse the unreadable Ise configuration: {observed}"
+    );
+    assert!(
+        observed.contains("givn/ise.yaml"),
+        "stderr does not name the unreadable Ise configuration: {observed}"
+    );
+}
+
+#[then("stderr names the e2e path and the source root")]
+fn stderr_names_e2e_path_and_source_root(world: &mut GivnWorld) {
+    let observed = stderr(world);
+    let state = ise_boundary_support::state(world);
+    let path = state
+        .declared_entry
+        .clone()
+        .expect("the fixture declares an e2e path");
+    assert!(
+        observed.contains(&path),
+        "stderr does not name the e2e path {path:?}:\n{observed}"
+    );
+    assert!(
+        observed.contains("source root"),
+        "stderr does not name the source root condition:\n{observed}"
+    );
+    let names_source = state.source_roots.iter().any(|root| {
+        let prefix = root.trim_end_matches("/**");
+        observed.contains(root) || observed.contains(prefix)
+    });
+    assert!(
+        names_source,
+        "stderr names no declared source root:\n{observed}"
+    );
+}
+
+#[then("no change verification receipt is written")]
+fn no_change_verification_receipt(world: &mut GivnWorld) {
+    let id = current_change_id(world);
+    let receipt = change_dir_for(world, &id).join("verification/tasks-verification.json");
+    assert!(
+        !receipt.exists(),
+        "a change verification receipt was written at {}",
+        receipt.display()
+    );
+}
+
+// --- change verification receipt shape ------------------------------------
+
+fn change_receipt_json(world: &GivnWorld) -> serde_json::Value {
+    let id = current_change_id(world);
+    let path = change_dir_for(world, &id).join("verification/tasks-verification.json");
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|error| {
+        panic!(
+            "read change verification receipt {}: {error}",
+            path.display()
+        )
+    });
+    serde_json::from_str(&text).expect("the change verification receipt is valid JSON")
+}
+
+#[given("a change ready for change-scoped verification with ise off")]
+fn change_without_ise(world: &mut GivnWorld) {
+    ise_boundary_support::change_ready_for_verification_without_ise(world);
+}
+
+#[then("the change verification receipt records the regular tier and the not applicable e2e tier")]
+fn receipt_records_two_tiers(world: &mut GivnWorld) {
+    let receipt = change_receipt_json(world);
+    assert_eq!(receipt["scopes"]["regular"]["status"], "passed");
+    assert_eq!(receipt["scopes"]["e2e"]["status"], "not_applicable");
+    assert!(
+        receipt["scope_evidence"]["regular"]["result_digest"].is_string(),
+        "the regular tier has no result evidence: {receipt}"
+    );
+    assert!(
+        receipt["scope_evidence"].get("e2e").is_none(),
+        "a not-applicable tier records result evidence: {receipt}"
+    );
+    let recorded = receipt
+        .as_object()
+        .expect("the change verification receipt is a JSON object");
+    assert!(
+        !recorded.contains_key("e2e_identity"),
+        "a receipt records an E2E identity: {receipt}"
+    );
+    let mut keys: Vec<&str> = recorded.keys().map(String::as_str).collect();
+    keys.sort_unstable();
+    let expected = [
+        "change",
+        "command",
+        "command_digest",
+        "content_scope",
+        "features_digest",
+        "features_path",
+        "finished_at_unix",
+        "head",
+        "result",
+        "runner_exit",
+        "schema",
+        "scope_evidence",
+        "scopes",
+        "status",
+        "tested_content_digest",
+    ];
+    assert_eq!(
+        keys, expected,
+        "the receipt shape changed beyond the schema-3 keys: {receipt}"
+    );
+}
+
+// --- delta verification tiers ---------------------------------------------
+
+fn delta_with_tiers(world: &mut GivnWorld, e2e_only: bool) {
+    verification_ready_change(world, "verify-demo");
+    let change = change_dir_for(world, "verify-demo");
+    let feature = change.join("specs/demo-cap/demo-cap.feature");
+    let text = if e2e_only {
+        "@givn.delta @demo-cap\nFeature: Demo Capability\n\n  @givn.added @e2e\n  Scenario: Browser interaction\n    Given a browser\n    Then it works\n"
+    } else {
+        "@givn.delta @demo-cap\nFeature: Demo Capability\n\n  @givn.added\n  Scenario: Regular behavior\n    Given a thing\n    Then it works\n\n  @givn.added @e2e\n  Scenario: Browser interaction\n    Given a browser\n    Then it works\n"
+    };
+    std::fs::write(&feature, text).expect("write tiered delta feature");
+    let env = workflow_env(world);
+    crate::steps::archive_proof_support::write_result_runner(env, "record");
+    crate::steps::archive_proof_support::configure_commands(env);
+    for result in [
+        "verification/tasks-verification.json",
+        "verification/regular-result.json",
+        "verification/e2e-result.json",
+    ] {
+        let _ = std::fs::remove_file(change.join(result));
+    }
+    common::commit_fixture(env);
+}
+
+#[given("a committed change whose delta contains one regular scenario and one @e2e scenario")]
+fn delta_with_regular_and_e2e(world: &mut GivnWorld) {
+    delta_with_tiers(world, false);
+}
+
+#[given("a committed change whose delta contains only one @e2e scenario")]
+fn delta_with_only_e2e(world: &mut GivnWorld) {
+    delta_with_tiers(world, true);
+}
+
+#[given("the regular and E2E runners record their tier and write green results")]
+fn runners_record_their_tier(_world: &mut GivnWorld) {
+    // The fixture runner logs its first argument and writes green counts.
+}
+
+fn delta_invocation_count(world: &GivnWorld, tier: &str) -> usize {
+    let change = change_dir_for(world, &current_change_id(world));
+    let log = change.join("verification/invocations.log");
+    let content = std::fs::read_to_string(&log).unwrap_or_default();
+    let expected = format!("{tier} {}", change.join("specs").display());
+    content.lines().filter(|line| *line == expected).count()
+}
+
+#[then("the regular command runs once against the delta")]
+fn regular_runs_once(world: &mut GivnWorld) {
+    assert_eq!(delta_invocation_count(world, "regular"), 1);
+    assert_eq!(delta_invocation_count(world, "e2e"), 1);
+}
+
+#[then("the E2E command runs once against the delta")]
+fn e2e_runs_once(world: &mut GivnWorld) {
+    assert_eq!(delta_invocation_count(world, "e2e"), 1);
+}
+
+#[then("only the E2E command runs against the delta")]
+fn only_e2e_runs(world: &mut GivnWorld) {
+    assert_eq!(delta_invocation_count(world, "regular"), 0);
+    assert_eq!(delta_invocation_count(world, "e2e"), 1);
+}
+
+#[then("the change verification receipt records passed regular and e2e scopes")]
+fn receipt_records_passed_scopes(world: &mut GivnWorld) {
+    let receipt = change_receipt_json(world);
+    for scope in ["regular", "e2e"] {
+        assert_eq!(receipt["scopes"][scope]["status"], "passed", "{receipt}");
+        assert!(
+            receipt["scope_evidence"][scope]["result_digest"].is_string(),
+            "{scope} tier has no evidence: {receipt}"
+        );
+    }
+    let change = change_dir_for(world, &current_change_id(world));
+    assert!(change.join("verification/regular-result.json").is_file());
+    assert!(change.join("verification/e2e-result.json").is_file());
+}
+
+#[then("the change verification receipt records the regular scope as not applicable")]
+fn receipt_records_regular_not_applicable(world: &mut GivnWorld) {
+    let receipt = change_receipt_json(world);
+    assert_eq!(receipt["scopes"]["regular"]["status"], "not_applicable");
+    assert_eq!(receipt["scopes"]["e2e"]["status"], "passed");
+    assert!(receipt["scope_evidence"].get("regular").is_none());
+    let change = change_dir_for(world, &current_change_id(world));
+    assert!(!change.join("verification/regular-result.json").exists());
+}
+
+// --- adopted rebuild component corpus -------------------------------------------------
+
+#[given(
+    regex = r#"^an ise-effective adopted rebuild declaring two retained component scenarios and a runner that (.+)$"#
+)]
+fn ise_adopted_rebuild_with_runner(world: &mut GivnWorld, runner: String) {
+    let mode = match runner.as_str() {
+        "reports every declared scenario" => "every",
+        "exits 0 without a result file" => "none",
+        "reports one executed scenario" => "one",
+        other => panic!("unknown adopted-rebuild runner '{other}'"),
+    };
+    ise_boundary_support::ise_ship_change(world, mode);
+}
+
+#[given(
+    "an ise-effective adopted rebuild with two retained scenarios under a configured feature path"
+)]
+fn ise_adopted_rebuild_with_configured_features(world: &mut GivnWorld) {
+    ise_boundary_support::ise_ship_change_with_features_path(world, "spec");
+}
+
+#[given(
+    "an ise-effective adopted rebuild that keeps one delta scenario and two retained component scenarios"
+)]
+fn ise_adopted_rebuild_with_a_delta(world: &mut GivnWorld) {
+    ise_boundary_support::ise_ship_change_with_delta(world);
+}
+
+fn adopted_rebuild_receipt(world: &GivnWorld) -> serde_json::Value {
+    let path = change_dir_for(world, "ise-boundary").join("verification/tasks-verification.json");
+    let content = std::fs::read_to_string(&path).expect("read the adopted-rebuild receipt");
+    serde_json::from_str(&content).expect("parse the adopted-rebuild receipt")
+}
+
+#[then(
+    regex = r#"^the change verification receipt records the retained component corpus at "([^"]+)" with two scenarios$"#
+)]
+fn receipt_records_the_retained_component_corpus(world: &mut GivnWorld, features_path: String) {
+    let receipt = adopted_rebuild_receipt(world);
+    assert_eq!(receipt["component"]["features_path"], features_path);
+    assert_eq!(receipt["component"]["result"]["total"], 2);
+    assert_eq!(receipt["component"]["result"]["passed"], 2);
+    assert_eq!(receipt["scopes"]["regular"]["status"], "not_applicable");
+    assert_eq!(receipt["scopes"]["e2e"]["status"], "not_applicable");
+}
+
+#[then("the change verification receipt records a delta result of one scenario")]
+fn receipt_records_one_delta_scenario(world: &mut GivnWorld) {
+    let receipt = adopted_rebuild_receipt(world);
+    assert_eq!(receipt["result"]["total"], 1);
+    assert_eq!(receipt["result"]["passed"], 1);
+}
+
+#[then("the change verification receipt records a component result of two scenarios")]
+fn receipt_records_two_component_scenarios(world: &mut GivnWorld) {
+    let receipt = adopted_rebuild_receipt(world);
+    assert_eq!(receipt["component"]["features_path"], "givn/specs");
+    assert_eq!(receipt["component"]["result"]["total"], 2);
+    assert_eq!(receipt["component"]["result"]["passed"], 2);
 }

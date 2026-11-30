@@ -1,0 +1,156 @@
+# Ise addon
+
+**TL;DR:** The `ise` addon applies [The Ise Principle](https://iseprinciple.org) to a Givn project. The Specification stays declared while the code under `source:` is replaceable in the working tree. `givn ise clean` removes that code, and `givn ise check --since <revision> [<path>...]` confirms the Specification and End-to-end tests stayed frozen and reports changes outside the rebuild scope. Version control protects the previous state, so no external rebuild directory or record exists. `ise` is opt-in: run `givn addons enable ise`. It depends on no other addon; `architecture_principles` is an optional companion.
+
+In practice, a rebuild deletes the Source code that `givn/ise.yaml` marks as replaceable. The builder writes that code again from the Specification and the retained tests, without copying the previous implementation. The test commands check the result, and `givn ise check` confirms that neither the Specification nor the End-to-end tests moved.
+
+The canonical rules are served by `givn instructions ise`. This page is the entry point: the model, a compact Rust example, a Java/Maven structure sketch, and the rebuild commands.
+
+## When `ise` pays off
+
+`ise` pays off for a small Component with a clear Component interface, behavior rules recorded in the Specification, and executable checks that cover that behavior. Rebuild it on a routine schedule to find gaps before a replacement is needed. For ordinary test-driven development (TDD), `ise` adds nothing: the tests already drive the code in place, and no rebuild is planned.
+
+## The model
+
+`givn/ise.yaml` splits the project into two parts:
+
+```text
+keep: + e2e: + givn/ise.yaml   retained, read only
+source:                         deleted by givn ise clean and rebuilt
+```
+
+| Key | Holds |
+|---|---|
+| `keep` | The retained Specification entries: behavior specifications including the `@e2e` scenarios, served instruction text, vocabulary and structural model, templates and static assets, build manifests and contracts, and technical limits |
+| `e2e` | The End-to-end (E2E) package: runner and every `@e2e` step definition |
+| `source` | The replaceable roots |
+
+`givn/ise.yaml` itself is an implicit Specification entry, so a clean never removes it. At least one `keep:` or `e2e:` entry must be declared before a clean, and the `e2e:` entries stay disjoint from `source:`. A file the rebuild needs that the configuration leaves undeclared is a `spec gap`. A declared entry must survive `givn archive`: name the archived path or another durable path.
+
+## Rebuild and confirm
+
+1. Commit the Specification or delta and use that revision as `<base-revision>`.
+2. Run `givn ise clean [<path>...]` to remove the replaceable source.
+3. Rebuild from the Specification without reading branch, tag, stash, reflog, or remote history.
+4. Run `verify.command` and `verify.e2e_command`, then run `givn ise check --since <base-revision> [<path>...]`.
+5. Adopt the result through the change, or discard it. Read the discard warning in `givn instructions ise` before running any restore command.
+
+## Declare the Specification: Rust
+
+Every entry is a project-relative path or glob.
+
+```yaml
+keep:
+  - "givn/specs/**"
+  - "docs/glossary.md"
+  - "assets/templates/**"
+  - "Cargo.toml"
+  - "Cargo.lock"
+  - "rust-toolchain.toml"
+e2e:
+  - "e2e"
+source:
+  - "src/**"
+  - "tests/**"
+```
+
+Remove one Component, rebuild it, then confirm the freeze:
+
+```sh
+givn ise clean src/parser tests/parser
+givn ise check --since <base-revision> src/parser tests/parser
+```
+
+The runner writes the four counts to `GIVN_RESULT_FILE` for the feature path in `GIVN_FEATURES`; see [Runner contract](reference.md#runner-contract).
+
+## Declare the Specification: Java with Maven
+
+Keep the product in a normal Maven layout and give the End-to-end tests their own Maven project. The `e2e/` module depends on no product artifact and asserts only the published CLI output.
+
+```text
+price-calculator/
+├── .gitignore                  # target/
+├── pom.xml                     # product build and component tests
+├── givn/ise.yaml
+├── givn/commands.yaml
+├── givn/specs/                 # retained Gherkin corpus
+├── src/main/java/com/example/pricing/PriceCalculator.java
+├── src/test/java/com/example/pricing/PriceCalculatorTest.java
+└── e2e/
+    ├── pom.xml                 # own Maven project, no product dependency
+    └── src/test/java/com/example/pricing/e2e/PriceCalculatorE2eTest.java
+```
+
+```yaml
+# givn/ise.yaml
+keep: ["givn/specs/**", "docs/glossary.md", "pom.xml"]
+e2e: ["e2e"]
+source: ["src/main/java/**", "src/test/java/**"]
+```
+
+```yaml
+# givn/commands.yaml
+verify:
+  command: "./scripts/verify-component.sh"   # reads GIVN_FEATURES, writes GIVN_RESULT_FILE
+  e2e_command: "mvn -q package && mvn -q -f e2e/pom.xml test"
+```
+
+Add `target/` to `.gitignore`, so build output never enters the content-path view. `verify.e2e_command` builds the product before the End-to-end module runs, so the suite tests a fresh JAR rather than a stale one. The component command and the `@e2e` Cucumber step definitions follow the [Runner contract](reference.md#runner-contract): read `GIVN_FEATURES`, write `GIVN_RESULT_FILE`, and keep the regular and `@e2e` tiers separate.
+
+Remove one Component, rebuild it, then confirm the freeze:
+
+```sh
+givn ise clean src/main/java/com/example/pricing src/test/java/com/example/pricing
+givn ise check --since <base-revision> src/main/java/com/example/pricing src/test/java/com/example/pricing
+```
+
+The component command executes the retained Gherkin corpus. A green End-to-end suite never substitutes for the component corpus.
+
+## Changed outside scope and the SCM view
+
+`givn ise check` reads the selected backend's content paths: tracked files plus untracked, non-ignored files. Ignored files are not part of that view. A changed ignored file therefore never appears under `Changed outside scope`, and an ignored Specification input is invisible to the check until it stops being ignored. `Changed outside scope` is advisory and exits 0; Specification or End-to-end drift exits non-zero.
+
+## Clean-room audit
+
+A clean-room rebuild removes the previous implementation from the rebuild environment. Export a revision into a fresh temporary directory, delete the declared source roots there, and rebuild by hand. The export has no `.git` or `.fslckout`, so Givn's commands cannot run inside it.
+
+```sh
+workdir="$(mktemp -d)"
+trap 'rm -rf "$workdir"' EXIT
+git archive <base-revision> | tar -x -C "$workdir"
+rm -rf "$workdir/src/main/java" "$workdir/src/test/java"
+```
+
+The Fossil equivalent:
+
+```sh
+workdir="$(mktemp -d)"
+trap 'rm -rf "$workdir"' EXIT
+fossil tarball <base-revision> "$workdir/base.tar"
+tar -xf "$workdir/base.tar" -C "$workdir"
+rm -rf "$workdir/src/main/java" "$workdir/src/test/java"
+```
+
+A clean-room rebuild proves the Specification was sufficient for the cases the checks cover, not for every case. Givn writes no record for it.
+
+Because `tests/**` sits under `source:` and is rewritten during the rebuild, only the frozen `e2e:` suite protects against weakened assertions in the rewritten Component tests. A green Component suite is not independent evidence that its own assertions still match the original intent.
+
+## Routine rebuild
+
+Givn runs no scheduler: the rebuild cadence belongs to the team or CI calendar. A routine rebuild without a Specification delta runs in one of two ways:
+
+- **Discard.** Run the rebuild as `Rebuild outcome: discard`. Nothing enters the project; a finding opens a follow-up change that records a `Rebuild finding`.
+- **Adopt.** Run it as `Behavior change: none` with `.givn-skip` for `specs`. The replacement enters through the normal change checks.
+
+`Strangler Ise` starts with `givn-reverse-engineer`: characterize the existing Component's behavior, review it as domain behavior, then rebuild it with `givn ise clean <path>`.
+
+## References
+
+- Served rules: `givn instructions ise`
+- Ise configuration: [`givn/ise.yaml`](../givn/ise.yaml)
+- Worktree rebuild decision: [`docs/arc42/adr/ADR-081-worktree-first-ise-rebuild.md`](arc42/adr/ADR-081-worktree-first-ise-rebuild.md)
+- Rebuild scenarios: [`givn/specs/rebuild-in-working-tree/`](../givn/specs/rebuild-in-working-tree/)
+- Command reference: [`docs/reference.md`](reference.md#ise-rebuild-commands)
+- Reverse engineering entry: `givn-reverse-engineer`
+
+*[Documentation index](INDEX.md)*

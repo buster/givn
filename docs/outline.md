@@ -1,9 +1,10 @@
 # Outline addon
 
 **TL;DR:** The `outline` addon is enabled by default and produces an advisory
-report for production Rust, Python, Java, TypeScript, and JavaScript. Read a unit's outline — a per-component
-call tree of method declarations, signatures, and calls, without bodies or data
-— to explain its responsibility and call order. Use it once per behavior batch
+report for production Rust, Python, Java, TypeScript, and JavaScript. Read a
+unit's outline (a per-component call tree of method declarations, signatures,
+and calls, without bodies or data) to explain its responsibility and call
+order. Use it once per behavior batch
 during REFACTOR for changed supported components and relevant neighbors, and
 reuse relevant reports during review. Metrics are hints. The report never blocks
 review or archive, needs no verdict, waiver, or second reviewer, stores no
@@ -13,8 +14,8 @@ classifications may change.
 ## What it does
 
 - **Report.** `givn outline report` prints each unit's per-component call tree
-  first — method declarations, signatures, and calls, with same-unit calls
-  nested and other components as tagged leaves — then the metric hints. Human
+  first: method declarations, signatures, and calls, with same-unit calls
+  nested and other components as tagged leaves; then the metric hints. Human
   text is the default; `--json` emits schema version 5; `--out` writes the
   selected form to a path.
 - **No gate.** The report is advisory. It never changes review or archive
@@ -25,7 +26,7 @@ classifications may change.
   path. There is no baseline, watchlist, cache, classification history, or
   feedback ledger.
 
-## Outline comprehension — the core idea
+## Outline comprehension: the core idea
 
 The addon is not a size counter. Its central idea is that a reader given only a
 unit's outline should be able to state (a) what the unit is responsible for and
@@ -49,7 +50,7 @@ and the calls each method makes. The unit is the root: every method is a
 first-level branch, and same-unit calls nest under their caller. A call to
 another component is a leaf tagged with the target component; its callee's
 calls stay in that component's outline. The report never prints reverse
-callers. Data — fields and enum variants — is not part of the outline. It
+callers. Data (fields and enum variants) is not part of the outline. It
 contains no method bodies and no comments. `givn outline report` prints the
 outline for every unit; `--json` keeps the flat per-unit methods and their
 call-resolution labels under `units[].outline`. The nested tree is the human
@@ -274,7 +275,7 @@ otherwise. Both analyzers use the same neutral resolver and the same tree
 renderer. The report names these limits as analyzer limitations. An unsupported
 construct is named in the report's `unsupported` list; it is not a gate failure.
 Supporting another language needs another adapter behind the neutral
-`SourceAnalyzer` port (ADR-074); no adapter pretends to understand another
+`SourceAnalyzer` Component interface (ADR-074); no adapter pretends to understand another
 language's syntax.
 
 ## Expected outcome
@@ -335,7 +336,7 @@ changes. Givn itself does not depend on the report.
 
 - Report specification: [`givn/specs/assess-code-structure/outline-report.feature`](../givn/specs/assess-code-structure/outline-report.feature)
 - Use-case contract: [`givn/specs/assess-code-structure/usecase.md`](../givn/specs/assess-code-structure/usecase.md)
-- Neutral analyzer port: [`docs/arc42/adr/ADR-074-neutral-source-analyzer-port.md`](arc42/adr/ADR-074-neutral-source-analyzer-port.md)
+- Neutral analyzer Component interface: [`docs/arc42/adr/ADR-074-neutral-source-analyzer-port.md`](arc42/adr/ADR-074-neutral-source-analyzer-port.md)
 - Known risks and post-1.0 backlog: [`docs/arc42/11-risks-and-technical-debt.md`](arc42/11-risks-and-technical-debt.md)
 - REFACTOR and review guidance: `givn instructions steps` and
   `givn instructions review`

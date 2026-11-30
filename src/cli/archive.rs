@@ -26,6 +26,17 @@ enum Witness {
     Tested,
 }
 
+/// Whether an archive candidate keeps an executable scope. A retirement or
+/// removed-only delta is valid input even when it removes the last permanent
+/// scenario, so archive does not refuse the capability withdrawal.
+fn has_executable_archive_scope(delta: &Path, corpus: &Path) -> bool {
+    crate::gherkin::parse::has_regular_scenarios(delta)
+        || crate::gherkin::parse::has_regular_scenarios(corpus)
+        || has_e2e_scenarios(delta)
+        || crate::gherkin::parse::has_e2e_scenarios(corpus)
+        || crate::gherkin::parse::has_only_retired_or_removed_deltas(delta)
+}
+
 /// Archive a completed change (ADR-070, arc42 ch.6.7).
 ///
 /// Forward-only publication:
@@ -54,7 +65,7 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
     let manifest = load_effective()?;
     let change_dir = crate::state::resolve_change_dir(&project_root, change)?;
     let archive_target = project_root.join("givn/archive").join(change);
-    let specs_dir = project_root.join("givn/specs");
+    let specs_dir = project_root.join(&manifest.verify.features_path);
 
     if change_dir.exists() {
         crate::proof::validate_no_behavior_change(&change_dir)?;
@@ -132,6 +143,16 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
     if fresh {
         ensure_clean(&backend, &project_root, change, &manifest, Witness::Project)?;
         ensure_change_receipt(&backend, &manifest, &project_root, &change_dir, change)?;
+        // A declared retained path must survive the move. The Ise
+        // configuration is read through the one strict loader and only while
+        // `ise` is effective; nothing is written before this refusal.
+        ensure_declared_paths_survive_archive(
+            &project_root,
+            &backend,
+            &manifest,
+            change,
+            &change_dir,
+        )?;
         println!(
             "[{}] Archiving change '{change}'...",
             crate::subprocess::local_timestamp()
@@ -155,9 +176,7 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
             "[{}] Running archive gate hooks...",
             crate::subprocess::local_timestamp()
         );
-        let mut hooks_manifest = manifest.clone();
-        crate::cli::check::remove_verification_hooks(&mut hooks_manifest);
-        crate::hooks::run_archive_gate_hooks(&hooks_manifest, &features_path)?;
+        crate::hooks::run_archive_gate_hooks(&manifest, &features_path)?;
         println!(
             "[{}] ✓ Gate hooks passed",
             crate::subprocess::local_timestamp()
@@ -195,7 +214,16 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
         //    verification result: block before any mutation.
         let merged_has_e2e = has_e2e_scenarios(&source_specs)
             || crate::gherkin::parse::has_e2e_scenarios(&specs_dir);
-        ensure_e2e_configured(&manifest, merged_has_e2e, &specs_dir)?;
+        if !has_executable_archive_scope(&source_specs, &specs_dir)
+            && !crate::proof::change_verification_not_applicable(&change_dir)?
+        {
+            bail!(
+                "archive blocked: the change and the permanent corpus contain no executable \
+                 scenario; add a scenario or declare `Behavior change: none` with an explicit \
+                 specs skip"
+            );
+        }
+        crate::hooks::ensure_e2e_configured(&manifest, merged_has_e2e, &specs_dir)?;
 
         // 7. Write the pending receipt into the active change, then move the
         //    whole directory with one rename. The merge runs against the
@@ -264,10 +292,21 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
         ensure_step_definitions_merged(&project_root, &archive_target, StepGatePhase::Resume)?;
         validate_delta_publication(&archive_target.join("specs"))?;
 
-        // Re-check the e2e precondition against the permanent corpus before
-        // re-running.
-        let merged_has_e2e = crate::gherkin::parse::has_e2e_scenarios(&specs_dir);
-        ensure_e2e_configured(&manifest, merged_has_e2e, &specs_dir)?;
+        // Re-check the executable scope against the archived delta and the
+        // permanent corpus before re-running.
+        let merged_has_e2e =
+            crate::gherkin::parse::has_e2e_scenarios(&archive_target.join("specs"))
+                || crate::gherkin::parse::has_e2e_scenarios(&specs_dir);
+        if !has_executable_archive_scope(&archive_target.join("specs"), &specs_dir)
+            && !crate::proof::change_verification_not_applicable(&archive_target)?
+        {
+            bail!(
+                "archive blocked: the change and the permanent corpus contain no executable \
+                 scenario; add a scenario or declare `Behavior change: none` with an explicit \
+                 specs skip"
+            );
+        }
+        crate::hooks::ensure_e2e_configured(&manifest, merged_has_e2e, &specs_dir)?;
 
         let mut merge_applied = false;
         if merge_needed {
@@ -322,15 +361,20 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
     println!(
         "Archive proof excludes the entire archive directory; executable changes inside exempt paths may escape cheap input checks."
     );
-    let regular = verify_archive_scope(
-        &project_root,
-        &backend,
-        &manifest,
-        change,
-        &archive_target,
-        SCOPE_REGULAR,
-        &manifest.verify.command,
-    )?;
+    let merged_has_regular = crate::gherkin::parse::has_regular_scenarios(&specs_dir);
+    let regular = if merged_has_regular {
+        verify_archive_scope(
+            &project_root,
+            &backend,
+            &manifest,
+            change,
+            &archive_target,
+            SCOPE_REGULAR,
+            &manifest.verify.command,
+        )?
+    } else {
+        crate::proof::ScopeOutcome::not_applicable()
+    };
     scopes.insert(SCOPE_REGULAR.to_string(), regular);
 
     let merged_has_e2e = crate::gherkin::parse::has_e2e_scenarios(&specs_dir);
@@ -1349,7 +1393,7 @@ fn ensure_change_receipt(
     change_dir: &Path,
     change: &str,
 ) -> Result<()> {
-    if crate::proof::change_verification_not_applicable(change_dir)? {
+    if !crate::proof::change_verification_required(project_root, change_dir)? {
         println!(
             "  changed-scenario verification: not applicable (Behavior change: none; specs explicitly skipped)"
         );
@@ -1365,7 +1409,7 @@ fn ensure_change_receipt(
             println!(
                 "[{}] ✓ change verification receipt passed ({} scenario(s))",
                 crate::subprocess::local_timestamp(),
-                receipt.result.total
+                receipt.executed_total()
             );
         }
         crate::proof::ProofStatus::DocumentationOnly {
@@ -1376,7 +1420,7 @@ fn ensure_change_receipt(
                 "[{}] ✓ change verification receipt reused across documentation-only revision \
                  {current_revision} (tested at {tested_revision}, {} scenario(s))",
                 crate::subprocess::local_timestamp(),
-                receipt.result.total
+                receipt.executed_total()
             );
         }
         crate::proof::ProofStatus::Stale(reasons) => {
@@ -1392,6 +1436,203 @@ fn ensure_change_receipt(
         }
     }
     Ok(())
+}
+
+/// The largest number of isolated retained paths the refusal lists before it
+/// counts the remainder.
+const MAX_REPORTED_RETAINED_PATHS: usize = 20;
+
+/// One declared retained entry the archive move would isolate.
+struct RetainedPathOffender {
+    entry_key: &'static str,
+    entry: String,
+    moved_path: String,
+    advice: Option<String>,
+}
+
+/// Refuse a fresh archive while `ise` is effective and a declared retained
+/// path would be isolated by the move (design.md "Guard Algorithm").
+///
+/// The Ise configuration is project-owned: it is read through the one strict
+/// loader and never written. An entry survives when it matches a content path
+/// outside `givn/changes/<id>/` or the `givn/archive/<id>/` form of one inside
+/// it. A project with `ise` off reads no Ise configuration.
+fn ensure_declared_paths_survive_archive(
+    project_root: &Path,
+    backend: &crate::scm::Backend,
+    manifest: &crate::config::manifest::Manifest,
+    change: &str,
+    change_dir: &Path,
+) -> Result<()> {
+    let effective = crate::config::lock::ise_effective_for_change(change_dir, manifest)?;
+    if !effective {
+        return Ok(());
+    }
+    let config = match crate::config::ise::IseConfig::load(project_root) {
+        Ok(Some(config)) => config,
+        Ok(None) => bail!(
+            "archive blocked: the Ise configuration cannot be resolved: '{}' is absent",
+            crate::config::ise::ISE_CONFIG_PATH
+        ),
+        Err(error) => {
+            bail!("archive blocked: the Ise configuration cannot be read: {error}")
+        }
+    };
+    crate::ise::require_declared_boundary(backend, &config)?;
+    let mut content_paths: Vec<String> = backend
+        .content_paths()?
+        .iter()
+        .map(|entry| entry.path.to_string_lossy().replace('\\', "/"))
+        .collect();
+    content_paths.sort();
+    let offenders = declared_retained_path_offenders(&config, change, &content_paths);
+    if offenders.is_empty() {
+        return Ok(());
+    }
+    bail!("{}", retained_path_refusal(&offenders, change))
+}
+
+/// The declared retained entries the move isolates, ordered by configuration
+/// order then entry text.
+fn declared_retained_path_offenders(
+    config: &crate::config::ise::IseConfig,
+    change: &str,
+    content_paths: &[String],
+) -> Vec<RetainedPathOffender> {
+    let (moved, surviving) = partition_content_paths(change, content_paths);
+    let archived: Vec<String> = moved
+        .iter()
+        .map(|path| archived_counterpart(path, change))
+        .collect();
+    let mut offenders: Vec<(usize, RetainedPathOffender)> = Vec::new();
+    for (entry_order, (key, entries)) in [
+        ("keep", config.keep_entries()),
+        ("e2e", config.e2e_entries()),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for entry in entries {
+            let glob = crate::spec_paths::Glob::compile(entry);
+            let Some(first_matched) = moved
+                .iter()
+                .find(|path| crate::spec_paths::glob_matches_path_or_parent(&glob, path))
+            else {
+                continue;
+            };
+            let survives = surviving
+                .iter()
+                .map(|path| path.as_str())
+                .chain(archived.iter().map(String::as_str))
+                .any(|path| crate::spec_paths::glob_matches_path_or_parent(&glob, path));
+            if survives {
+                continue;
+            }
+            offenders.push((
+                entry_order,
+                RetainedPathOffender {
+                    entry_key: key,
+                    entry: entry.clone(),
+                    moved_path: reported_moved_path(&glob, change, first_matched.as_str()),
+                    advice: archive_advice(entry),
+                },
+            ));
+        }
+    }
+    offenders.sort_by(|(left_order, left), (right_order, right)| {
+        left_order
+            .cmp(right_order)
+            .then_with(|| left.entry.cmp(&right.entry))
+    });
+    offenders
+        .into_iter()
+        .map(|(_, offender)| offender)
+        .collect()
+}
+
+/// Split the content listing into the paths this archive moves and the paths
+/// that stay.
+fn partition_content_paths<'a>(
+    change: &str,
+    content_paths: &'a [String],
+) -> (Vec<&'a String>, Vec<&'a String>) {
+    let root = format!("givn/changes/{change}");
+    let under = format!("{root}/");
+    let mut moved = Vec::new();
+    let mut surviving = Vec::new();
+    for path in content_paths {
+        if path == &root || path.starts_with(&under) {
+            moved.push(path);
+        } else {
+            surviving.push(path);
+        }
+    }
+    (moved, surviving)
+}
+
+/// The archive location of a path the move carries:
+/// `givn/changes/<id><rest>` → `givn/archive/<id><rest>`.
+fn archived_counterpart(path: &str, change: &str) -> String {
+    match path.strip_prefix(&format!("givn/changes/{change}")) {
+        Some(rest) => format!("givn/archive/{change}{rest}"),
+        None => path.to_string(),
+    }
+}
+
+/// The shallowest prefix of `matched`, at or below `givn/changes/<id>`, that
+/// the pattern itself matches: the moved path the refusal names.
+fn reported_moved_path(glob: &crate::spec_paths::Glob, change: &str, matched: &str) -> String {
+    let root = format!("givn/changes/{change}");
+    let under = format!("{root}/");
+    for (index, _) in matched.match_indices('/') {
+        let prefix = &matched[..index];
+        if (prefix == root || prefix.starts_with(&under)) && glob.matches(prefix) {
+            return prefix.to_string();
+        }
+    }
+    matched.to_string()
+}
+
+/// The shape-preserving archived pattern to declare instead: the leading
+/// `givn/changes` segments replaced by `givn/archive`. `None` when the entry
+/// reaches the change tree through another prefix, so no narrower path is
+/// invented.
+fn archive_advice(entry: &str) -> Option<String> {
+    let mut segments: Vec<&str> = entry.split('/').collect();
+    if segments.len() < 2 || segments[0] != "givn" || segments[1] != "changes" {
+        return None;
+    }
+    segments[1] = "archive";
+    Some(segments.join("/"))
+}
+
+/// The refusal text: bounded offender lines, the remainder count, and the
+/// repair sentence naming the Ise configuration.
+fn retained_path_refusal(offenders: &[RetainedPathOffender], change: &str) -> String {
+    let mut lines = vec![String::from(
+        "archive blocked: a declared retained path is moved by this archive:",
+    )];
+    for offender in offenders.iter().take(MAX_REPORTED_RETAINED_PATHS) {
+        let advice = match &offender.advice {
+            Some(advice) => format!("declare '{advice}'"),
+            None => format!("the archived paths must still match '{}'", offender.entry),
+        };
+        lines.push(format!(
+            "  - {} entry '{}' matches '{}'; {advice}",
+            offender.entry_key, offender.entry, offender.moved_path
+        ));
+    }
+    if offenders.len() > MAX_REPORTED_RETAINED_PATHS {
+        lines.push(format!(
+            "  +{} more",
+            offenders.len() - MAX_REPORTED_RETAINED_PATHS
+        ));
+    }
+    lines.push(format!(
+        "A keep: or e2e: entry names a path that survives `givn archive`. Declare the archived \
+         or another durable path in givn/ise.yaml and rerun `givn archive --change {change}`."
+    ));
+    lines.join("\n")
 }
 
 /// Block unless the dirty worktree contains only evidence paths.
@@ -1438,26 +1679,6 @@ fn ensure_clean(
     }
 }
 
-/// The E2E runner must be configured when the merged corpus has @e2e
-/// scenarios; otherwise the archive blocks before any mutation.
-fn ensure_e2e_configured(
-    manifest: &crate::config::manifest::Manifest,
-    merged_has_e2e: bool,
-    specs_dir: &Path,
-) -> Result<()> {
-    let configured = !manifest.verify.e2e_command.is_empty()
-        && manifest.verify.e2e_command != "givn missing-e2e-runner";
-    if merged_has_e2e && !configured {
-        bail!(
-            "'{}' contains @e2e-tagged scenario(s) but verify.e2e_command is not \
-             configured in givn/commands.yaml. An @e2e scenario without a configured \
-             e2e runner is an unenforced gap, not an optional one — set verify.e2e_command.",
-            specs_dir.display()
-        );
-    }
-    Ok(())
-}
-
 /// Run one verification scope and validate its fail-closed result. Returns
 /// the parsed result and the wall-clock seconds the scope took.
 #[allow(clippy::too_many_arguments)]
@@ -1487,7 +1708,8 @@ fn verify_archive_scope(
         );
         return Ok(receipt.scopes[scope].clone());
     }
-    let (result, seconds) = run_scope(project_root, command, scope, &path)?;
+    let corpus = project_root.join(&manifest.verify.features_path);
+    let (result, seconds) = run_scope(project_root, command, scope, &path, &corpus)?;
     let current = load_effective()?;
     let current_command = if scope == SCOPE_REGULAR {
         &current.verify.command
@@ -1555,6 +1777,7 @@ fn run_scope(
     command: &str,
     scope: &str,
     result_path: &Path,
+    features_dir: &Path,
 ) -> Result<(crate::proof::RunnerResult, f64)> {
     if let Some(parent) = result_path.parent() {
         std::fs::create_dir_all(parent)?;
@@ -1566,6 +1789,7 @@ fn run_scope(
         project_root.join(result_path)
     };
     let result_file = absolute.to_string_lossy().into_owned();
+    let features_path = features_dir.to_string_lossy().into_owned();
 
     println!(
         "[{}] Running {scope} verification: {command}",
@@ -1575,9 +1799,8 @@ fn run_scope(
     let status = crate::subprocess::sh_streamed(
         command,
         &[
-            ("GIVN_FEATURES", "givn/specs"),
+            ("GIVN_FEATURES", &features_path),
             ("GIVN_RESULT_FILE", &result_file),
-            ("GIVN_RESULT_SCOPE", scope),
         ],
         Some(project_root),
         &format!("{scope} verification"),
@@ -1591,7 +1814,7 @@ fn run_scope(
             status.code().unwrap_or(-1)
         );
     }
-    let result = crate::proof::RunnerResult::read(&absolute, scope)?;
+    let result = crate::proof::RunnerResult::read(&absolute)?;
     Ok((result, seconds))
 }
 
@@ -1874,12 +2097,147 @@ fn record_retirement(
 mod tests {
     use super::*;
 
+    /// An Ise configuration whose only populated entry is `keep:`, loaded
+    /// through the real strict loader.
+    fn config_with_keep(entries: &[&str]) -> crate::config::ise::IseConfig {
+        let root = tempfile::TempDir::new().unwrap();
+        let mut text = String::from("keep:\n");
+        for entry in entries {
+            text.push_str(&format!("  - \"{entry}\"\n"));
+        }
+        text.push_str("e2e: []\nsource:\n  - \"src/**\"\n");
+        std::fs::create_dir_all(root.path().join("givn")).unwrap();
+        std::fs::write(root.path().join("givn/ise.yaml"), text).unwrap();
+        crate::config::ise::IseConfig::load(root.path())
+            .expect("the fixture Ise configuration loads")
+            .expect("the fixture Ise configuration exists")
+    }
+
+    fn listing(paths: &[&str]) -> Vec<String> {
+        paths.iter().map(|path| (*path).to_string()).collect()
+    }
+
+    #[test]
+    fn a_literal_under_the_change_tree_is_refused_with_its_archived_path() {
+        let config = config_with_keep(&["givn/changes/moved-limits/design.md"]);
+        let content = listing(&["givn/changes/moved-limits/design.md", "givn/config.yaml"]);
+        let offenders = declared_retained_path_offenders(&config, "moved-limits", &content);
+        assert_eq!(offenders.len(), 1);
+        assert_eq!(offenders[0].entry_key, "keep");
+        assert_eq!(
+            offenders[0].moved_path,
+            "givn/changes/moved-limits/design.md"
+        );
+        assert_eq!(
+            offenders[0].advice.as_deref(),
+            Some("givn/archive/moved-limits/design.md")
+        );
+    }
+
+    #[test]
+    fn an_entry_matching_only_the_archived_counterpart_survives() {
+        let config = config_with_keep(&["givn/*/moved-limits/design.md"]);
+        let content = listing(&["givn/changes/moved-limits/design.md", "givn/config.yaml"]);
+        assert!(declared_retained_path_offenders(&config, "moved-limits", &content).is_empty());
+    }
+
+    #[test]
+    fn a_wildcard_spanning_the_change_tree_is_refused_with_its_archived_pattern() {
+        let config = config_with_keep(&["givn/changes/**"]);
+        let content = listing(&["givn/changes/moved-limits/design.md", "givn/config.yaml"]);
+        let offenders = declared_retained_path_offenders(&config, "moved-limits", &content);
+        assert_eq!(offenders.len(), 1);
+        assert_eq!(offenders[0].moved_path, "givn/changes/moved-limits");
+        assert_eq!(offenders[0].advice.as_deref(), Some("givn/archive/**"));
+    }
+
+    #[test]
+    fn a_broad_root_covering_surviving_content_is_accepted() {
+        let config = config_with_keep(&["givn/**"]);
+        let content = listing(&["givn/changes/moved-limits/design.md", "givn/config.yaml"]);
+        assert!(declared_retained_path_offenders(&config, "moved-limits", &content).is_empty());
+    }
+
+    #[test]
+    fn a_literal_for_another_active_change_is_unaffected() {
+        let config = config_with_keep(&["givn/changes/other-change/design.md"]);
+        let content = listing(&[
+            "givn/changes/moved-limits/design.md",
+            "givn/changes/other-change/design.md",
+        ]);
+        assert!(declared_retained_path_offenders(&config, "moved-limits", &content).is_empty());
+    }
+
+    #[test]
+    fn an_entry_matching_a_content_path_outside_the_move_is_accepted() {
+        let config = config_with_keep(&["givn/changes/**"]);
+        let content = listing(&[
+            "givn/changes/moved-limits/design.md",
+            "givn/changes/other-active/design.md",
+        ]);
+        assert!(declared_retained_path_offenders(&config, "moved-limits", &content).is_empty());
+    }
+
+    #[test]
+    fn the_refusal_lists_twenty_offenders_and_counts_the_rest() {
+        let entries: Vec<String> = (1..=21)
+            .map(|index| format!("givn/changes/many-limits/limit-{index:02}.md"))
+            .collect();
+        let entry_refs: Vec<&str> = entries.iter().map(String::as_str).collect();
+        let config = config_with_keep(&entry_refs);
+        let content: Vec<String> = entries.clone();
+        let offenders = declared_retained_path_offenders(&config, "many-limits", &content);
+        assert_eq!(offenders.len(), 21);
+        let refusal = retained_path_refusal(&offenders, "many-limits");
+        assert_eq!(refusal.matches("matches '").count(), 20, "{refusal}");
+        assert!(refusal.contains("limit-20.md"), "{refusal}");
+        assert!(!refusal.contains("limit-21.md"), "{refusal}");
+        assert!(refusal.contains("  +1 more"), "{refusal}");
+    }
+
+    #[test]
+    fn an_entry_reaching_the_change_tree_through_another_prefix_has_no_archived_advice() {
+        let config = config_with_keep(&["**/changes/moved-limits/**"]);
+        let content = listing(&["givn/changes/moved-limits/design.md", "givn/config.yaml"]);
+        let offenders = declared_retained_path_offenders(&config, "moved-limits", &content);
+        assert_eq!(offenders.len(), 1, "the entry isolates the moved content");
+        assert_eq!(
+            offenders[0].advice, None,
+            "the entry reaches the change tree through another prefix, so no replacement \
+             pattern is invented"
+        );
+    }
+
+    #[test]
+    fn the_refusal_states_that_archived_paths_must_still_match_a_prefixless_entry() {
+        let config = config_with_keep(&["**/changes/moved-limits/**"]);
+        let content = listing(&["givn/changes/moved-limits/design.md", "givn/config.yaml"]);
+        let offenders = declared_retained_path_offenders(&config, "moved-limits", &content);
+        let refusal = retained_path_refusal(&offenders, "moved-limits");
+        assert!(
+            refusal.contains(
+                "  - keep entry '**/changes/moved-limits/**' matches \
+                 'givn/changes/moved-limits'; the archived paths must still match \
+                 '**/changes/moved-limits/**'"
+            ),
+            "the refusal must state the entry the archived paths have to still match: {refusal}"
+        );
+        assert!(
+            !refusal.contains("declare '"),
+            "the refusal must not invent a replacement pattern: {refusal}"
+        );
+    }
+
     #[test]
     fn scope_runner_receives_its_declared_environment() {
         let root = tempfile::TempDir::new().unwrap();
         let result = root.path().join("result.json");
-        let command = "printf '{\"scope\":\"%s\",\"total\":1,\"passed\":1,\"failed\":0,\"skipped\":0}' \"$GIVN_RESULT_SCOPE\" > \"$GIVN_RESULT_FILE\"";
-        run_scope(root.path(), command, "regular", &result).unwrap();
+        let command = "printf '{\"total\":1,\"passed\":1,\"failed\":0,\"skipped\":0}' > \"$GIVN_RESULT_FILE\"; printf '%s' \"$GIVN_FEATURES\" > features.txt";
+        run_scope(root.path(), command, "regular", &result, Path::new("spec")).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(root.path().join("features.txt")).unwrap(),
+            "spec"
+        );
     }
 
     use crate::gherkin::parse::parse_str;
@@ -1915,6 +2273,43 @@ Feature: Dead capability
     /// Parse a delta feature from gherkin text.
     fn parse_delta(text: &str) -> gherkin::Feature {
         parse_str(text).unwrap()
+    }
+
+    #[test]
+    fn a_retirement_only_delta_keeps_the_archive_scope_executable() {
+        let (root, project, _backup) = temp_project();
+        let delta = root.path().join("delta");
+        std::fs::create_dir_all(&delta).unwrap();
+        std::fs::write(
+            delta.join("dead-cap.feature"),
+            "@givn.delta @givn.retired @dead-cap\nFeature: Dead capability\n",
+        )
+        .unwrap();
+        let corpus = project.join("givn/specs");
+        assert!(has_executable_archive_scope(&delta, &corpus));
+        std::fs::remove_dir_all(&corpus).unwrap();
+        assert!(
+            has_executable_archive_scope(&delta, &corpus),
+            "withdrawing the last capability must not block an archive resume"
+        );
+    }
+
+    #[test]
+    fn a_removed_only_delta_keeps_the_archive_scope_executable() {
+        let (root, project, _backup) = temp_project();
+        let delta = root.path().join("delta");
+        std::fs::create_dir_all(&delta).unwrap();
+        std::fs::write(
+            delta.join("dead-cap.feature"),
+            "@givn.delta @dead-cap\nFeature: Dead capability\n\n  @givn.removed\n  Scenario: Old flow\n    Given the old flow exists\n",
+        )
+        .unwrap();
+        let corpus = project.join("givn/specs");
+        std::fs::remove_dir_all(&corpus).unwrap();
+        assert!(
+            has_executable_archive_scope(&delta, &corpus),
+            "a removed-only delta must not block an archive resume"
+        );
     }
 
     #[test]

@@ -54,12 +54,20 @@ Feature: Review architecture documentation
     And  unchanged chapters do not require repeated whole-baseline approval
 
   @review-architecture-documentation
+  Scenario: Architecture review checks the recorded assessment once
+    Given  a Givn project
+    Then  the served design-review instruction contains "do not re-derive a second 12-row table"
+    And  the served design-review instruction contains "open only the affected chapters"
+    And  the served design-review instruction contains "first completed change that introduces arc42"
+    And  the served review instruction contains "supplies the single assessment"
+
+  @review-architecture-documentation
   Scenario: Architecture review checks substantive boundaries from the first implementation
     Given  a change's first implementation is ready for review
     When  the reviewer reads the architecture conformance guidance
-    Then  review checks cohesive responsibilities narrow consumer contracts external adapters separate composition and explicit dependency direction
+    Then  review checks cohesive responsibilities narrow Component interfaces external adapters separate composition and explicit dependency direction
     And  review confirms actual imports and calls rather than inferring boundaries from filenames
-    And  narrow module APIs may satisfy a contract while explicit interfaces are required where isolation or substitution needs them
+    And  narrow module APIs may satisfy a Component interface while explicit interfaces are required where isolation or substitution needs them
     And  confirmed Personas remain stakeholder review lenses without invented identities or an internal-change exemption
 
   @review-architecture-documentation

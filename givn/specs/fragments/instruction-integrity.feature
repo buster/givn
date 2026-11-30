@@ -18,9 +18,9 @@ Feature: Instruction and skill guidance remains complete and machine-readable
   Scenario: Design guidance requires the complete E2E setup record
     Given  a Givn project with an active change
     When  the author requests the design instructions through the Givn CLI
-    Then  the guidance requires explicit regular and E2E scope selection and the appropriate real interface driver
+    Then  the guidance requires two tiered runners and the appropriate real interface driver
     And  bootstrap requires a project runner to execute the selected Gherkin features from GIVN_FEATURES
-    And  bootstrap requires change to execute every delta scenario and regular/E2E to partition permanent scenarios
+    And  bootstrap requires two tiered runners over the selected Gherkin features
     And  bootstrap requires fresh actual counts in GIVN_RESULT_FILE
     And  bootstrap distinguishes setup failure from a behavior assertion RED
     And  the runner contract keeps missing malformed zero failed and skipped results fail-closed
@@ -61,12 +61,12 @@ Feature: Instruction and skill guidance remains complete and machine-readable
     And  the returned guidance keeps the deterministic spec toolchain wording
 
   @instruction-integrity
-  Scenario: Review guidance names the deterministic disposition gates
+  Scenario: Review guidance names the deterministic classification gates
     Given  a Givn project with an active change
     When  the reviewer requests the review instructions through the Givn CLI
     Then  the guidance requires split-or-keep for each reported long scenario with a brief keep reason
     And  a chosen split must be completed before sign-off
-    And  shape-match pairs are advisory discovery rather than mandatory dispositions
+    And  shape-match pairs are advisory discovery rather than mandatory classifications
     And  advisory findings are not completed verification evidence
 
   Scenario: The canonical dialog policy is retrievable through the Givn CLI
@@ -137,14 +137,14 @@ Feature: Instruction and skill guidance remains complete and machine-readable
     And  the returned guidance rejects a channel as an answer
     And  the returned guidance requires goal-shaped capability names
 
-  Scenario: The proposal instruction carries the question disposition rule
+  Scenario: The proposal instruction carries the question status rule
     Given  the proposal instructions are requested
-    When  an author reads the question disposition rule
-    Then  the guidance requires each intersecting seed question to be dispositioned
-    And  the guidance names the answered carried and out-of-scope dispositions
+    When  an author reads the question status rule
+    Then  the guidance requires each intersecting seed question to have its status recorded
+    And  the guidance names the answered carried and out-of-scope statuses
     And  the guidance rejects a bare deferral to the design
     And  the guidance assigns stable question IDs
-    And  the guidance marks the disposition rule advisory without an ideation source
+    And  the guidance marks the status rule advisory without an ideation source
 
   Scenario: The design and design-review guidance carry the decision ledger
     Given  the design and design-review instructions are requested
@@ -164,7 +164,7 @@ Feature: Instruction and skill guidance remains complete and machine-readable
     When  the user runs `givn eject proposal:template`
     And  the user runs `givn eject design:template`
     And  the user runs `givn eject design-review:template`
-    Then  the file "givn/artifacts/proposal/proposal.md" contains "Disposition"
+    Then  the file "givn/artifacts/proposal/proposal.md" contains "Question status"
     And  the file "givn/artifacts/design/design.md" contains "## Decisions"
     And  the file "givn/artifacts/design/design.md" contains "Decides D"
     And  the file "givn/artifacts/design-review/design-review.md" contains "ledger"
@@ -344,3 +344,164 @@ Feature: Instruction and skill guidance remains complete and machine-readable
     When  the author requests the normal Givn startup instructions through the Givn CLI
     Then  the startup guidance says the reported step applies when continuing that change
     And  the startup guidance says the reported step does not authorize unrelated work
+
+  @instruction-integrity
+  Scenario: The ise instruction carries the six rebuild obligations
+    Given  a Givn project with the ise addon enabled and the skills synchronized
+    When  the consumer requests the `ise` instruction
+    Then  the command exits 0
+    And  the served instruction names Specification completeness, the two-layer test boundary, persisted-state continuity, the Ise rebuild decision, implementation freedom, and the Rebuild finding classification
+    And  the served instruction uses the established Component, Component interface, contract, Specification, Source code, and System vocabulary
+
+  @instruction-integrity
+  Scenario: The review guidance asks the outside-scope question without a gate
+    Given  a Givn project with the ise addon enabled and the skills synchronized
+    When  the consumer requests the review guidance
+    Then  the command exits 0
+    And  the served review guidance asks for the "Changed outside scope" line and its paths
+    And  the served review guidance states that outside-scope changes are advisory
+    And  the served review guidance keeps the manual clean-room audit outside the record
+    And  the served review guidance states that the answer is a review question, never a gate
+
+  @instruction-integrity
+  Scenario: Every instruction id a served instruction names resolves
+    Given  a Givn project with an active change and the guidance reference check available
+    When  the maintainer runs the guidance reference check over every served instruction
+    Then  every instruction id a served instruction names resolves in the context that instruction needs
+    And  every instruction id an effective addon instruction names resolves
+    And  the check names no unresolved instruction id
+
+  @instruction-integrity
+  Scenario: A dangling stack instruction id fails the reference check by name
+    Given  a Givn project with an active change
+    And  a steps instruction override that names "steps-rustt"
+    When  the maintainer runs the guidance reference check over the served steps guidance
+    Then  the check fails
+    And  it names "steps-rustt"
+
+  @instruction-integrity
+  Scenario: A policy instruction named with a change context is a finding
+    Given  a Givn project with an active change and the guidance reference check available
+    And  a served instruction names "proposal" without a change context
+    And  a served instruction names "steps" with a change context
+    When  the maintainer runs the guidance reference check over the served guidance
+    Then  the check fails
+    And  it names "steps" and the extra change context
+    And  it reports no finding for "proposal"
+
+  @instruction-integrity
+  Scenario: The ise instruction names only instruction ids that resolve
+    Given  a Givn project with the ise addon enabled and the guidance reference check available
+    When  the maintainer requests the ise instruction and runs the reference check over it
+    Then  the served text names "steps" as the mapping for the change's stack mechanics
+    And  the served text names "steps-rust" as one stack instruction example
+    And  the served text names the artifact instruction that owns the Ise rebuild decision record and the one that owns the Rebuild finding record
+    And  every named instruction id resolves
+
+  @instruction-integrity
+  Scenario: The review guidance keeps every surviving obligation
+    Given  a Givn project with an active change
+    When  the maintainer requests the review instructions through the Givn CLI
+    Then  the served text carries "`@e2e` tag integrity"
+    And  the served text carries "two verification tiers"
+    And  the served text carries "receipt reading"
+    And  the served text carries "opposite classification"
+    And  the served text carries "local run command"
+    And  the served text carries "second `@e2e` file"
+    And  the served text carries "Design match:"
+    And  the served text carries "Interaction coverage maps"
+    And  the served text carries "no fourth bucket"
+
+  @instruction-integrity
+  Scenario: The ise instruction says declared keep or e2e entries survive archiving
+    Given  a Givn project with the ise addon enabled and the skills synchronized
+    When  the consumer requests the `ise` instruction
+    Then  the served instruction says a declared specification entry must survive `givn archive`
+    And  the served instruction names the archive location a change's artifacts move to
+
+  @instruction-integrity
+  Scenario: The ise instruction reports outside-scope changes from the check
+    Given  a Givn project with the ise addon enabled and the skills synchronized
+    When  the consumer requests the `ise` instruction
+    Then  the command exits 0
+    And  the served instruction names the "Changed outside scope" line
+    And  the served instruction states that outside-scope changes never change the exit code
+
+  @instruction-integrity
+  Scenario: The ise instruction keeps discarded rebuilt code out of the project
+    Given  a Givn project with the ise addon enabled and the skills synchronized
+    When  the consumer requests the `ise` instruction
+    Then  the command exits 0
+    And  the served instruction states that a discard rebuild does not adopt the rebuilt Source code into the project
+    And  the served instruction states that "git restore" restores the working tree under Git
+    And  the served instruction states that "fossil revert" restores the working tree under Fossil
+
+  @instruction-integrity
+  Scenario: The ise instruction teaches the working-tree rebuild sequence
+    Given  a Givn project with the ise addon enabled and the skills synchronized
+    When  the consumer requests the `ise` instruction
+    Then  the command exits 0
+    And  the served instruction teaches the working-tree rebuild sequence in order
+    And  the served instruction states that the rebuild happens in the current project working tree
+
+  @instruction-integrity
+  Scenario: The ise instruction states the working-tree rebuild limitation
+    Given  a Givn project with the ise addon enabled and the skills synchronized
+    When  the consumer requests the `ise` instruction
+    Then  the command exits 0
+    And  the served instruction states that a passing working-tree verification proves tested behaviour
+    And  the served instruction states that it does not prove the Specification alone was sufficient
+    And  the served instruction states that the working-tree rebuild makes no clean-room claim
+
+  @instruction-integrity
+  Scenario: The ise instruction restarts verification when the Specification changes after a rebuild starts
+    Given  a Givn project with the ise addon enabled and the skills synchronized
+    When  the consumer requests the `ise` instruction
+    Then  the command exits 0
+    And  the served instruction states that a changed Specification or E2E suite after the rebuild starts records a new frozen revision
+    And  the served instruction states that the relevant verification reruns against it
+
+  @instruction-integrity
+  Scenario: The ise instruction cites the principle source
+    Given  a Givn project with the ise addon enabled and the skills synchronized
+    When  the consumer requests the `ise` instruction
+    Then  the command exits 0
+    And  the served instruction cites https://iseprinciple.org
+
+  @instruction-integrity
+  Scenario: The ise instruction's file references resolve in a consumer project
+    Given  a Givn project with the ise addon enabled and the guidance reference check available
+    When  the consumer requests the `ise` instruction
+    Then  the command exits 0
+    And  the served ise instruction's file references resolve in the consumer project
+
+  @instruction-integrity
+  Scenario: Printed guidance omits the opt-in ise rules
+    Given  a Givn project with an active change and the guidance reference check available
+    When  the author requests every instruction Givn prints
+    Then  the printed guidance carries no ise-only phrases
+
+  @instruction-integrity
+  Scenario: The ise instruction states the two worktree commands
+    Given  a Givn project with the ise addon enabled and the skills synchronized
+    When  the consumer requests the `ise` instruction
+    Then  the command exits 0
+    And  the served instruction names "givn ise clean" as the removal command
+    And  the served instruction names "givn ise check --since" as the read-only Specification check
+
+  @instruction-integrity
+  Scenario: The ise instruction keeps the manual clean-room export outside Givn's commands
+    Given  a Givn project with the ise addon enabled and the skills synchronized
+    When  the consumer requests the `ise` instruction
+    Then  the command exits 0
+    And  the served instruction names "git archive" and "fossil tarball" as the manual export
+    And  the served instruction states that the export omits `.git` or `.fslckout`
+    And  the served instruction states that Givn writes no record and enforces nothing for the export
+
+  @instruction-integrity
+  Scenario: The ise instruction names the worktree as the rebuild location
+    Given  a Givn project with the ise addon enabled and the skills synchronized
+    When  the consumer requests the `ise` instruction
+    Then  the command exits 0
+    And  the served instruction states that version control protects the previous state
+    And  the served instruction states that no external rebuild directory, lockfile, or verification record exists

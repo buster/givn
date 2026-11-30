@@ -10,8 +10,8 @@
 > and also when the change deliberately records `- Interface: none` for a
 > non-visual software surface. Delete it only when the change has no visual
 > design contract at all; a change without this section is exempt from the
-> visual review gate. A declared contract, including `Interface: none`, still
-> requires a confirmed Persona in `review.md`.
+> visual review gate. A web or terminal contract requires a confirmed Persona
+> in `review.md`; `Interface: none` is exempt from the `PERSONAS:` gate.
 >
 > ```
 > - Interface: web | terminal | none
@@ -48,8 +48,8 @@
 > Technology-decision justification belongs in `design.md`. An ADR
 > candidate refers to the concise change assessment (`arc42.md`) and does not
 > repeat its qualification tests here. Promote a decision to an ADR only when
-> the assessment records an architectural commitment, real alternatives, a
-> durable consequence, and an existing-decision search.
+> the assessment records that all three qualification questions pass, together
+> with its existing-decision route.
 >
 > **Version freshness (mandatory):** never write a version number from
 > memory. For each versioned choice below, state "latest" / the ecosystem's
@@ -88,11 +88,13 @@ Test runner command (from `verify.command` in givn/commands.yaml):
 ```
 
 Single-scenario run command (exact invocation to run ONE named scenario, not
-the whole suite — used by every RED/GREEN check in tasks.md):
+the whole suite; used for focused RED/GREEN checks while `tasks.md` records
+scenario status and the batch commit only):
 
 ```
-(e.g. cargo test <name> -- --exact, mvn test -Dcucumber.filter.name="<title>",
- cucumber-js --name "<title>", behave -n "<title>")
+(e.g. cargo test --test features_runner -- --name "<title>",
+ mvn test -Dcucumber.filter.name="<title>", cucumber-js --name "<title>",
+ behave -n "<title>")
 ```
 
 ## Internal Primitives

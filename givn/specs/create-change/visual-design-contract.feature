@@ -97,12 +97,13 @@ Feature: Visual Design Contract
     And  stdout contains "rendered in a browser"
     And  stdout contains "must say why"
 
-  Scenario: Design-review guidance records the persona disposition
+  Scenario: Design-review guidance records the persona review
     Given  a givn project
     When  the user runs `givn instructions design-review --change visual-design-contract`
     Then  stdout contains "per persona"
     And  stdout contains "relevance and evidence"
-    And  stdout contains "operator confirmation"
+    And  stdout contains "Interface: none"
+    And  stdout contains "exempt"
 
   Scenario: Design-review guidance requires an operator question before a deferral
     Given  a givn project
@@ -111,12 +112,12 @@ Feature: Visual Design Contract
     And  stdout contains "mandatory check"
     And  stdout contains "do not sign off"
 
-  Scenario: Proposal guidance requires confirmed personas or a reasoned none
+  Scenario: Proposal guidance scopes confirmed personas to visual contracts
     Given  a givn project
     When  the user runs `givn instructions proposal --change visual-design-contract`
-    Then  stdout contains "user-visible"
-    And  stdout contains "operator confirmation"
-    And  stdout contains "reason"
+    Then  stdout contains "user or CLI text output"
+    And  stdout contains "Interface: none"
+    And  stdout contains "at least one confirmed Persona"
 
   Scenario: The design template carries the state, breakpoint, and accessibility lines
     Given  a project root with givn/ initialised
@@ -133,7 +134,7 @@ Feature: Visual Design Contract
     And  the ejected proposal template contains "Confirmed Personas"
     And  the ejected proposal template contains "operator confirmation"
 
-  Scenario: The review template carries the persona disposition and deferral markers
+  Scenario: The review template carries the persona review and deferral markers
     Given  a project root with givn/ initialised
     When  the user runs `givn eject review:template`
     Then  the command succeeds
@@ -141,7 +142,7 @@ Feature: Visual Design Contract
     And  the ejected review template contains "DEFERRAL:"
     And  the ejected review template contains "OPERATOR-DECISION:"
 
-  Scenario: The design-review template carries the persona disposition table
+  Scenario: The design-review template carries the persona review table
     Given  a project root with givn/ initialised
     When  the user runs `givn eject design-review:template`
     Then  the command succeeds
@@ -155,4 +156,4 @@ Feature: Visual Design Contract
     Then  the served design instruction contains "renders HTML, CSS, or JavaScript in a browser"
     And  the served design instruction contains "default browser driver"
     And  the served design-review instruction contains "opposite classification"
-    And  the served proposal instruction contains "operator confirmation"
+    And  the served proposal instruction contains "at least one confirmed Persona"

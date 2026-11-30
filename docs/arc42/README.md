@@ -1,6 +1,6 @@
-# givn — Architecture Documentation (arc42)
+# givn: Architecture Documentation (arc42)
 
-This is the durable architecture documentation for the current checkout,
+This is the durable architecture documentation for the project,
 organized according to the [arc42](https://arc42.org) template. Each chapter is
 a separate file. Chapter 9 is a register whose decisions are stored as
 individual MADR files.
@@ -20,24 +20,25 @@ Each contract has one home:
 | Post-1.0 work | Chapter [11](11-risks-and-technical-debt.md) |
 
 An active change's proposal, design, and specs own its planned behavior until it
-archives. Docs describe the current checkout; they do not present a planned or
+archives. Docs describe the project; they do not present a planned or
 completed change as pending work.
 
 ## Current State
 
-The checkout contains the Rust CLI, the Git and Fossil adapters, the change
+The project contains the Rust CLI, the Git and Fossil adapters, the change
 lifecycle and archive proof, the deterministic specification tools, the
 skills-only guidance pipeline, the arc42 addon, the development record and
-report, and the advisory outline report.
+report, the worktree rebuild commands, and the advisory outline report.
 
 Current architecture facts that recur in the chapters:
 
 - One feature-free Rust binary; no Cargo features and no model dependency.
 - Configuration authority is split: `givn/config.yaml` owns policy and graph,
   `givn/commands.yaml` owns `verify`, `coverage`, and `run`.
-- Every registered addon is enabled by default; an explicit `false` is the
-  opt-out. `communication_policy` and `challenge` replace the retired
-  `absolute_mode`, `grill_me`, and `grill_with_docs` keys without aliases.
+- Every registered addon except an Opt-in addon is enabled by default; an
+  explicit `false` is the opt-out. `communication_policy` and `challenge`
+  replace the retired `absolute_mode`, `grill_me`, and `grill_with_docs` keys
+  without aliases.
 - Skills are the only generated invocation surface. Claude Code and OpenCode
   use their skill slash, OMP uses `/skill:<name>`, the neutral `agents` target
   uses skill discovery, and Maki uses an explicit or agent-selected skill.
@@ -47,6 +48,14 @@ Current architecture facts that recur in the chapters:
 - Review and archive reuse a fresh change verification receipt while its tested
   content is unchanged; archive runs its merged scopes against the published
   candidate.
+- `givn ise clean` removes the replaceable source from the working tree, and
+  `givn ise check --since <revision>` names every changed, missing, or added
+  Specification and End-to-end path. No copy, lockfile, or verification record
+  is written (ADR-081).
+- With `ise` effective, `givn archive` refuses before mutation when a declared
+  `keep:` or `e2e:` entry in `givn/ise.yaml` would be isolated by the change
+  move, naming the entry and the archived path to declare instead; the served
+  `ise` guidance states that specification entries must survive archiving.
 - The outline report is advisory. There is no outline review gate, verdict,
   waiver, baseline, or forced reviewer context.
 - The supported migration baseline is 1.0. The shipped migration catalog is
@@ -62,7 +71,7 @@ not claimed as delivered:
   and [chapter 11](11-risks-and-technical-debt.md).
 - Production-scale performance of the record store and the report; no bottleneck
   has been measured. See [chapter 11](11-risks-and-technical-debt.md).
-- Gherkin dialects other than English, `Rule:` publication, Java/Go structure
+- Gherkin dialects other than English, `Rule:` publication, Go structure
   adapters, complete outline coverage or metric parity, and semantic duplicate
   matching. See [chapter 11](11-risks-and-technical-debt.md).
 - Future migration bundles beyond the declared 1.0 baseline. The catalog
@@ -84,7 +93,7 @@ not claimed as delivered:
 | 9 | [Architecture Decisions](09-architecture-decisions.md) | Pointer to the [ADR register](adr/README.md) and individual records |
 | 10 | [Quality Requirements](10-quality-requirements.md) | Quality tree, scenarios, and verification boundaries |
 | 11 | [Risks and Technical Debt](11-risks-and-technical-debt.md) | Current risks, deliberate debt, resolved boundaries, post-1.0 backlog |
-| 12 | [Glossary](12-glossary.md) | Canonical domain and technical vocabulary |
+| 12 | [Glossary](12-glossary.md) | Canonical domain vocabulary; technical terms live in the [internals glossary](../internals-glossary.md) |
 
 ## Reading Order
 
@@ -98,11 +107,12 @@ not claimed as delivered:
 
 ## Related Documents
 
-- [`../../README.md`](../../README.md) — user-facing project overview.
-- [`../workflow.md`](../workflow.md) — lifecycle, gates, and recovery overview.
-- [`../reference.md`](../reference.md) — operational contracts.
-- [`../migrations/README.md`](../migrations/README.md) — manual 1.0 transition
+- [`../../README.md`](../../README.md): user-facing project overview.
+- [`../workflow.md`](../workflow.md): lifecycle, gates, and recovery overview.
+- [`../reference.md`](../reference.md): operational contracts.
+- [`../migrations/README.md`](../migrations/README.md): manual 1.0 transition
   and the future migration-bundle contract.
-- [`../outline.md`](../outline.md) — the advisory structure report.
+- [`../outline.md`](../outline.md): the advisory structure report.
+- [`../ise.md`](../ise.md): the worktree rebuild model, examples, and commands.
 
 *[Architecture documentation index](README.md)*

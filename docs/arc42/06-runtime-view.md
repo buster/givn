@@ -1,6 +1,6 @@
 # 6. Runtime View
 
-This chapter records the runtime order implemented by the current checkout. It
+This chapter records the runtime order implemented by the project working tree. It
 distinguishes manifest-driven hooks from binary mandatory checks.
 
 ## 6.1 `givn init`
@@ -11,11 +11,11 @@ The sequence is:
 2. Decide whether a fresh `givn/config.yaml` will be written (absent, or
    `--force`). If so, resolve the agent-target selection before the first
    write: `--agents`, else one piped answer line, else the interactive
-   checkbox prompt, which opens with `.opencode` marked and re-asks — with an
-   error naming the requirement — until a target is marked. Recognized
+   checkbox prompt, which opens with `.opencode` marked and re-asks (with an
+   error naming the requirement) until a target is marked. Recognized
    selections are `.opencode`, `.agents`, `.claude`, `.omp`, and `.maki`. A
    non-terminal empty or unknown-only selection refuses with a non-zero exit
-   and leaves the checkout unchanged.
+   and leaves the project working tree unchanged.
 3. Create `givn/specs`, `givn/changes`, and `givn/archive`.
 4. Write `givn/config.yaml` from the embedded, versioned scaffold unless the
    file already exists and `--force` is absent; append the resolved selection
@@ -217,6 +217,17 @@ advisory and never changes the exit code. Forward references during an active
 ideation topic stay quiet, and the persona scan runs in both the default and
 `--change` scopes.
 
+When `ise` is effective, the default whole-tree scope also reads
+`givn/ise.yaml` through the one strict Ise-configuration loader and reports
+three advisory findings: a declared `keep:` or `e2e:` path that matches nothing,
+a `.feature` file outside every `keep:` entry, and an `e2e:` path that overlaps
+`source:` in either direction. The overlap is a project-relative path and glob
+comparison; no package manifest, dependency edge, or import is read. The three
+findings never change the exit code. A malformed Ise configuration is a blocking
+error (exit `1`) and no advisory finding is computed from it. The change scope
+and explicit paths never read the Ise configuration, so no configuration finding
+becomes a review blocker.
+
 ## 6.5 `givn status` and `givn graph`
 
 Both commands load the effective manifest and derive state from the change
@@ -248,13 +259,27 @@ through its dedicated `verify`/`coverage`/`run` schema after the
 For `givn check tasks`, the binary runs the non-configurable mandatory checks:
 
 1. For a change delta, reject non-removed scenarios that still have `@wip`.
-2. Run `verify.command` with `GIVN_FEATURES` set to the active change specs.
+2. When the change's `config-lock.yaml` has `ise` effective, load
+   `givn/ise.yaml` and refuse, writing no receipt, when a matched `e2e:` path
+   sits under a `source:` entry or a matched `source:` path sits under an `e2e:`
+   entry. No package manifest, dependency edge, import, or
+   runner token is inspected.
+3. Detect the delta's tiers. Run `verify.command` for regular scenarios and
+   `verify.e2e_command` for `@e2e` scenarios, both with `GIVN_FEATURES` set to
+   the active change specs and their own `GIVN_RESULT_FILE`. Record a tier the
+   delta does not contain as `not_applicable`. An adopted rebuild with a
+   declared component corpus additionally runs `verify.features_path` into
+   `verification/component-result.json`; the retained result must equal the
+   declared component units.
+4. Write the change verification receipt (schema 3) with `scopes` and
+   `scope_evidence` for both delta tiers, plus the component record only when
+   the adopted rebuild requires it.
 
 For `givn check review`, it runs:
 
 1. The integrity hook for task revision identifiers, promised files, enabled Arc42 or
-   coverage checks, and — when `design.md` declares a visual interface — the
-   visual verdict, the persona disposition, the final-state and per-state
+   coverage checks, and when `design.md` declares a visual interface, the
+   visual verdict, the Persona review, the final-state and per-state
    evidence, and the operator decision for any recorded deferral.
 2. For a named change, the review-context record: the proposal's requested kind,
    the performed design-review kind, and the performed review kind must agree;
@@ -262,7 +287,7 @@ For `givn check review`, it runs:
    and the design-review and review records must name one reviewer context.
 3. The deterministic run-declaration check.
 4. For a named change, change-scoped lint; when it passes, the overlap
-   disposition gate, retirement disclosure, and capability-routing checks.
+   classification gate, retirement disclosure, and capability-routing checks.
 5. The change-scoped verification receipt, so a stale receipt is reported
    without running the suite.
 6. For a named change, the scenario-commit evidence check.
@@ -272,19 +297,18 @@ advisory only.
 
 The visual gate reads the `## Visual Design Contract` section from
 `design.md`. An absent section fully exempts the change from the Persona
-disposition, the visual verdict, and visual evidence. A declared contract
+review, the visual verdict, and visual evidence. A `web` or `terminal` contract
 always requires a `PERSONAS:` line in `review.md` naming at least one confirmed
-Persona whose value resolves to `givn/personas/<id>.md` — including
-`Interface: none`, where that line is the only visual-review requirement and a
-`none`, reasoned `none`, or empty value fails. For a declared `web` interface the gate
+Persona whose value resolves to `givn/personas/<id>.md`; a `none`, reasoned
+`none`, or empty value fails. `Interface: none` is exempt from the Persona gate
+and has no verdict or evidence requirement. For a declared `web` interface the gate
 also requires a committed final-state screenshot for every delta `@e2e`
 scenario at each declared viewport, plus one `<viewport>--<state>.png` for
 every state the contract declares; for `terminal` it requires a committed
 transcript per scenario. A `web` or `terminal` contract must carry
 `VISUAL-REVIEW: PASS`; `VISUAL-REVIEW: UNVERIFIED` fails until a human resolves
 it. For those interfaces the verdict check runs before the Persona check, so a
-missing verdict is reported first; `Interface: none` has no verdict check, so
-its first failure is the Persona disposition. A `DEFERRAL:` line anywhere in
+missing verdict is reported first. A `DEFERRAL:` line anywhere in
 `review.md` requires a matching `OPERATOR-DECISION:` record.
 
 ```mermaid
@@ -292,24 +316,24 @@ flowchart TD
     D[design.md] --> S{Visual Design Contract section?}
     S -- no --> X[Exempt: persona, verdict, evidence]
     S -- yes --> V{Interface}
-    V -- none --> P[Require PERSONAS: confirmed Persona] --> Y[Pass: no verdict, no evidence]
+    V -- none --> Y[Pass: no persona, no verdict, no evidence]
     V -- web --> W[Require verdict, Persona, viewport and state evidence]
     V -- terminal --> T[Require verdict, Persona, transcript]
 ```
 
 Review does not execute `verify.command` or `verify.e2e_command`. Scenario
 execution is proven once per archive by the verification receipt; review
-inspects the static artifacts and the implementation evidence check instead.
+inspects the static artifacts, the receipt, and the implementation evidence
+check instead.
 
 These mandatory checks are in `src/cli/check.rs` and cannot be removed by
 removing a `post` entry. Built-in hook names also ignore `allow_failure` when
 they are configured in a post list.
 
-The `verify-e2e` built-in used by configured post hooks skips only when its
-sentinel is effective, there are no direct `@e2e` scenarios in scope, and
-`tasks.md` contains no E2E intent. If the sentinel is effective while E2E is
-present or planned, it fails. The archive E2E scope applies the same sentinel
-rule when deciding that the scope is not applicable.
+The archive and check gates apply the `verify.e2e_command` sentinel only when
+the selected corpus has no `@e2e` scenario. If `@e2e` is present while the
+sentinel is effective, they fail before running any tier. The retired
+`verify-e2e` post hook is refused with a migration message.
 
 ### No artifact argument
 
@@ -344,7 +368,7 @@ sequenceDiagram
     D->>A: givn archive --change id
     A->>S: select backend + clean-state witness
     alt fresh archive
-        A->>A: structural gates (artifacts, step-definition comparison, hooks, run declaration, README, merge preconditions)
+        A->>A: structural gates (Ise-configuration presence and disjointness, declared specification entries, artifacts, step-definition comparison, hooks, run declaration, README, merge preconditions)
         A->>A: write pending verification.json (merge_completed: false)
         A->>A: move givn/changes/id to givn/archive/id with one rename
         A->>A: merge use-case docs and deltas from the archived candidate
@@ -380,11 +404,17 @@ Stages:
    `givn/changes/<id>/verification/**`, any archive's receipt, `results/**`,
    `evidence/**`, and `verification/**`, `README.md`, and the configured
    coverage paths), which keep a failed attempt resumable.
-3. Fresh or interrupted-move only — structural gates before any mutation:
+3. Fresh or interrupted-move only. Structural gates run before any mutation:
    `apply.requires` completeness, the delta step-definition comparison,
    configured archive hooks, the run-declaration gate, the README completeness
    gate, use-case and delta prevalidation, the e2e-runner configuration check,
-   and the shared change-receipt freshness check (section 6.7.1). The
+   and the shared change-receipt freshness check (section 6.7.1). Before the
+   artifact gates, an `ise`-effective project's Ise configuration is checked: every
+   `keep:` or `e2e:` entry that matches a content path under `givn/changes/<id>/`
+   must also match a content path that stays or the archived
+   `givn/archive/<id>/` form of a content path it matches, or the archive is
+   refused by name before the pending receipt is written. A project with `ise`
+   off reads no Ise configuration. The
    step-definition comparison reads the change's `specs/**` step files, collects
    the phrases bound by their binding expressions, compares them with the
    permanent test tree (the project root minus the change, archive, history,
@@ -398,7 +428,7 @@ Stages:
    The same pre-mutation stage projects the accepted interaction inventory from
    an in-memory `SpecCorpus` and refuses a mismatch before the pending receipt
    is written or the change moves.
-4. Fresh only — move and publish the candidate: write the pending receipt into
+4. Fresh only. Move and publish the candidate: write the pending receipt into
    the active change, then move the directory to `givn/archive/<id>/` with one
    rename. Both paths are under the project root; a failed rename leaves the
    active change in place with its pending receipt (an exempt evidence path),
@@ -450,42 +480,51 @@ merged bytes.
 
 `givn check tasks --change <id>` is the only change-scoped test execution. It
 requires a clean committed tree except evidence/verification paths, sets
-`GIVN_FEATURES` to the delta specs and `GIVN_RESULT_FILE` to
-`givn/changes/<id>/verification/tasks-result.json`, runs `verify.command`, and
-validates four green counts. Before the run it captures the tested-content
-digest: every tracked and untracked non-ignored path outside the closed
+`GIVN_FEATURES` to the delta specs, and runs each applicable tier into its own
+result file (`regular-result.json` or `e2e-result.json`) and validates four
+green counts. Before the runs it captures the tested-content digest: every
+tracked and untracked non-ignored path outside the closed
 documentation/evidence allowlist, sorted, hashed with its executable marker and
 file bytes. It then writes
-`givn/changes/<id>/verification/tasks-verification.json` (schema 2) with the
-tested revision, features digest, verify-command digest, tested-content digest,
-`content_scope: "change-proof/v1"`, and counts.
+`givn/changes/<id>/verification/tasks-verification.json` (schema 3) with the
+tested revision, features digest, command digests, tested-content digest,
+`content_scope: "change-proof/v1"`, `scopes` and `scope_evidence` for both
+tiers, and an optional component record. A tier without scenarios is recorded
+as `not_applicable`.
+
+When the design records `Rebuild outcome: adopt` and `givn/specs/**` declares a
+component unit, the receipt's `features_path`/`features_digest` name the
+executed subject (`givn/specs` for a change with no delta) and the optional
+`component` record carries the retained corpus result when the delta also ran.
+A missing or short retained result refuses as
+`component_executed=<executed>/<declared>`.
 
 `givn check review` runs no tests: it reads that receipt and refuses a missing
 or stale one with `givn check tasks --change <id>`. `givn archive` performs the
 same validation before the move and merge; after the candidate is published it
 runs only the merged regular and e2e scopes. Both commands use the same
-freshness result, in order: the counts must be green; the verify-command and
-delta-feature digests must match; a schema 2 receipt with the
-`change-proof/v1` scope must match the recomputed tested-content digest and its
-tested revision must be available: Git requires ancestry from `HEAD`, while
-Fossil's seam can prove only that the revision exists in the repository. A
-schema 1 receipt, or a schema 2 receipt without the scope, requires strict
-revision equality; an unknown content scope or unknown schema is refused
-without reuse. Unchanged tested content under a different, available revision
+freshness result, in order: every applicable tier must be green; each tier's
+command digest, the delta-feature digest, and the tested-content digest must
+match; each raw tier result must match its recorded digest; and the tested
+revision must be available: Git requires ancestry from `HEAD`, while Fossil's
+seam can prove only that the revision exists in the repository. A schema 3
+receipt without a known content scope is refused; schema 1 and 2 receipts keep
+their strict legacy rule; an unknown schema is refused without reuse. Unchanged tested content under a different, available revision
 is accepted as a documentation-only revision and keeps the proof current: the
 command prints the reused-proof message and runs no change-suite test. The
 check establishes tested-content equality; it does not inspect the intervening
-diff. A failed check reports every independent stale reason (changed features,
-changed command, changed tested content, unavailable tested revision, unbound
-schema 1 receipt, unsupported content scope, or unsupported schema) and routes
-to `givn check tasks --change <id>`.
+diff. A failed check reports
+every independent stale reason (changed features, changed command, changed
+tested content, unavailable tested revision, unbound schema 1 receipt,
+unsupported content scope, or unsupported schema) and
+routes to `givn check tasks --change <id>`.
 
 `givn check review` reports every use-case schema and capability-routing
 problem in one pass. The routing gate parses each referenced document and every
 active delta narrative once, collects parser diagnostics and independent
 routing checks, deduplicates the exact messages, and prints them grouped under
-the document path. Root diagnostics — an invalid title line or an invalid
-`## Level` — are reported first and make the document unusable for routing, so
+the document path. Root diagnostics (an invalid title line or an invalid
+`## Level`) are reported first and make the document unusable for routing, so
 dependent schema-completeness findings (missing or empty required sections and
 the leaf-use-case capability requirement) are withheld until the root is
 corrected; genuinely unknown headings and local shape findings are still
@@ -534,9 +573,13 @@ add-on set. Review and archive compare the current effective values with the
 lock and refuse on drift.
 
 `givn addons list` reads enabled flags from `givn/config.yaml` and lists every
-registered addon with its effective default. All registered addons are enabled
-by default; a missing key resolves to enabled, and only an explicit `false`
-disables a flag.
+registered addon with its effective default. Every addon except an opt-in addon
+is enabled by default; a missing key resolves to that addon's declared default,
+and only an explicit `false` disables a default-on addon. `ise` is the one
+opt-in addon: it requires no other addon, and the first effective enable writes
+`givn/ise.yaml` when the file is absent. A second enable, or an enable on a
+project that edited the Ise configuration, reports the existing file and leaves
+it byte-for-byte.
 
 The listing also compares each addon's stored setting against its **addon
 materialization**: the declared paths it scaffolds and, for a skill addon, the
@@ -548,8 +591,8 @@ the command executes none of them and writes nothing, including the change
 lock. An enabled addon with `missing` artifacts exits 1; files present for a
 disabled addon and retired keys exit 0.
 
-`enable arc42` sets the flag, scaffolds missing fixed-path
-chapter files and `docs/glossary.md`, and expands the effective graph;
+`enable arc42` sets the flag, scaffolds missing fixed-path chapter files and
+`docs/glossary.md`, and expands the effective graph;
 `disable arc42` leaves existing docs in place. `enable domain_modeling` sets the
 flag and creates missing `docs/glossary.md` and `docs/domain-model.md`;
 `disable domain_modeling` removes the generated skill but leaves the documents.
@@ -575,9 +618,9 @@ The command first validates `givn/config.yaml`. Malformed YAML, a retired addon
 key, or a `verify`/`coverage`/`run` block in `config.yaml` is refused with a
 manual-transition message before any write. It then selects the project's
 version-control backend through the SCM seam (section 6.16) and verifies that
-the checkout is clean; a dirty checkout or missing backend is refused before any
-file changes. Managed staging records exactly the calculated allowlist on both
-backends — `git add [-f]` on Git, `fossil add [--force]` on Fossil — and the
+the project working tree is clean; a dirty project working tree or missing
+backend is refused before any file changes. Managed staging records exactly the calculated allowlist on both
+backends (`git add [-f]` on Git, `fossil add [--force]` on Fossil), and the
 managed revision is committed through the same seam. A failed preflight returns
 before changing any project file.
 
@@ -585,9 +628,12 @@ The command records the checkpoint revision, refreshes `givn/config.yaml`,
 backfills the `run:` scaffold into `givn/commands.yaml` when the file exists and
 has no top-level `run:` key (idempotent; a project that already declares `run:`
 produces no diff), and synchronizes generated skills and Givn-owned `AGENTS.md`
-blocks. It stages an explicit allowlist — including `givn/commands.yaml` for the
-backfill — never a complete directory or worktree, and creates one managed
-commit when files changed.
+blocks. When `ise` is effective and `givn/ise.yaml` is absent, it also writes the Ise
+configuration scaffold and stages it in the same allowlist revision; an existing
+Ise configuration is left byte-for-byte, reported as project-owned, and
+staged by neither path. It stages an explicit allowlist, including
+`givn/commands.yaml` for the backfill, never a complete directory or worktree,
+and creates one managed commit when files changed.
 
 The shipped catalog is `migrations: []` at the 1.0 baseline. No pre-1.0 route is
 resolved, so no aggregate maintenance change is created; a project must have a
@@ -629,6 +675,20 @@ repository or external service participates. The `ready_fixture` test target
 plays the started product in `givn run` scenarios: it binds a port, answers a
 readiness path, and can self-exit, fail early, answer failure forever, or trap
 signals into a marker file.
+
+Givn's own repository runs two test tiers. The component test tier is the
+`tests/features_runner.rs` binary: it creates an isolated temporary project,
+invokes the compiled CLI, captures exit status and stdout/stderr, and performs
+secondary filesystem assertions for non-`@e2e` scenarios. The End-to-end (E2E)
+test tier is the standalone `e2e` package: its runner selects `@e2e` scenarios from
+the same feature files, executes `GIVN_BIN` against a temporary project, fails
+on an unbound or skipped step, and writes the four counts and the declared
+scope to `GIVN_RESULT_FILE`. `./run-tests.sh --e2e --package e2e` canonicalizes
+the feature and result paths, builds the product binary unless an instrumented
+`GIVN_BIN` is supplied, exports its path, and runs the package; `givn check
+tasks` and `givn archive` run the same command with their own feature path and
+result file. The package runner first refuses a `Cargo.lock` naming a product
+crate.
 
 ## 6.15 `givn run`
 
@@ -715,7 +775,7 @@ when a unique top use-case affinity reaches the floor (`2.0`), and no signal
 on a tie or below the floor. A no-signal report prints the reason and omits
 the ranked list, so the output never presents ranking noise as a
 recommendation. The recorded decision in the proposal remains the
-declaration; the command stays advisory.
+decision; the command stays advisory.
 
 ## 6.18 `givn history` and `givn timeline`
 
@@ -745,7 +805,7 @@ Every write is best-effort: a store that cannot be written produces one warning
 and the command keeps its own exit code. The store is opened append-only and is
 never rewritten; the development record's ignore entry keeps it out of
 repository history independently of the `rules` policy and never writes a
-versioned file — the recorder re-asserts `.git/info/exclude` on every write in a
+versioned file; the recorder re-asserts `.git/info/exclude` on every write in a
 Git worktree and writes Fossil's repository-level `ignore-glob` setting only
 while no managed file overrides it. The tracked `.gitignore` gets the same
 record block, and a Fossil checkout that already has
@@ -795,8 +855,8 @@ come from the binary-side pending state. None of the three can corrupt the
 record: the intake validates, and a signal a harness cannot deliver is rendered
 as missing rather than as zero.
 
-Capture follows the project's `record.mode`. Under `off` nothing is written — no
-append, no pending state, no record-side ignore write — while reads still serve
+Capture follows the project's `record.mode`. Under `off` nothing is written (no
+append, no pending state, no record-side ignore write), while reads still serve
 what the store already holds. Two sites enforce that even against a stale
 reporter: `givn history ingest` warns once and exits 0 without appending, and
 the Claude `harness_hook` resolves the mode in-process and writes neither a
@@ -813,21 +873,21 @@ the same entry under the documented caps. The intake is the single enforcement
 site for the mode and every bound, so content sent under `on` is dropped while
 the event is kept. Lowering the mode retains already-captured entries; it never
 purges them. Reporters ask `givn history settings --json` (source `config` or
-`default`) once per session by subprocess — omp and opencode at setup, Maki at
-its first event callback through the flush's own jobstart/jobwait mechanism —
+`default`) once per session by subprocess (omp and opencode at setup, Maki at
+its first event callback through the flush's own jobstart/jobwait mechanism),
 while Claude's hook process resolves it in-process inside the binary; a failed
 query is treated as `on`, warns once, and never blocks the harness.
 
 `givn timeline [--change <id>|--topic <id>] [--out <path>]` reads the record for
-one scope — or, with no scope flag, renders the project report, whose "outside a
-scope" band carries the project's own entries — builds the report model (the workflow phase scaffold with the current state,
+one scope (or, with no scope flag, renders the project report, whose "outside a
+scope" band carries the project's own entries) builds the report model (the workflow phase scaffold with the current state,
 phase aggregates, lane groups, the no-stage group, the ranked longest measured entries of any kind, question wait totals,
 repeated-step groups, subagent fan-out, token totals overall, per model, and per subagent), first dropping the recorder's own
 command entries (the intake's flush and the process-per-hook mapper's invocation) from the model before any derivation,
 substitutes that model into the
-embedded report document twice — as the machine-readable model payload element
+embedded report document twice, as the machine-readable model payload element
 the document's inline script parses, and as the text-only initial view the
-written file itself carries — writes one self-contained HTML file (by
+written file itself carries, and writes one self-contained HTML file (by
 default `givn/history/reports/<scope>.html`), and prints its path. The command
 opens nothing itself and publishes no JSON model: the machine-readable view of
 the record is `givn history --json`. The document contains its own CSS,
@@ -846,8 +906,8 @@ historical topic. The
 lane log carries the captured metadata facts and one bounded content region;
 the report embeds full content only up to the **8 MiB total budget** and marks
 the rest `content omitted; see the record`, while the store keeps every byte.
-A scope whose model holds no entries — including a record that holds only the
-recorder's own command entries — renders the empty state rather than an empty
+A scope whose model holds no entries, including a record that holds only the
+recorder's own command entries, renders the empty state rather than an empty
 workflow.
 
 ## 6.19 `givn outline report`
@@ -901,8 +961,8 @@ sequenceDiagram
    grammar. An unsupported-only scope names the unsupported production sources
    and refuses rather than claiming no sources exist.
 3. The adapter returns one neutral `Analysis`. A shared resolution pass matches
-   every call's shape — free function with an optional qualifier, or method
-   with `self`/named/unknown receiver evidence — against candidate owners. It
+   every call's shape (free function with an optional qualifier, or method
+   with `self`/named/unknown receiver evidence) against candidate owners. It
    claims `same_file`/`project_other_file` only when the owner agrees; an
    unknown receiver stays `name_only`, several compatible candidates are
    `ambiguous`, and a contradictory qualifier is `external`. The pass syncs the
@@ -941,4 +1001,50 @@ advisory outline guide ([`docs/outline.md`](../outline.md)). Historical gate
 material remains in archived changes and ADR history; it is not current
 architecture.
 
-*[Architecture documentation index](README.md)*
+## 6.21 `givn ise clean` and `givn ise check`
+
+Both commands are bound to `addons.ise`; with it off each refuses by name
+before reading the Ise configuration. The change's `config-lock.yaml` decides
+only the change-scoped boundary gate.
+
+### Clean
+
+1. Load the effective Givn configuration and select the backend through the SCM
+   seam; a missing, mixed, or nested repository refuses by name.
+2. Read the working-tree `givn/ise.yaml` and require it committed
+   byte-identically at the current revision; a missing or changed file refuses
+   by path, and a malformed one refuses by the loader's reason. Refuse any
+   `e2e:`/`source:` overlap.
+3. Read the current revision's tracked paths. Build the Specification set from
+   every `keep:` and `e2e:` match plus a tracked `givn/ise.yaml`; the removal
+   set is the remaining tracked `source:` matches. With paths, accept named
+   files and tracked files beneath named directories, never expand a glob, and
+   check every path before the first deletion.
+4. On `--dry-run`, print `Would remove: <n>` and stop. Otherwise delete the
+   files, prune empty parents below the project root, and print
+   `Removed: <n>`.
+
+The report prints `Backend`, `Base revision`, `Removed` or `Would remove`,
+`Kept specification`, and `Next`. A refusal exits 1 and leaves the working tree
+unchanged; a usage error exits 2.
+
+### Check
+
+1. Load the effective Givn configuration; `ise` off refuses by name. Require
+   that `--since <revision>` names an existing revision.
+2. Read that revision's `givn/ise.yaml` through `revision_blob` and its tracked
+   paths. Split the base paths into `Specification files` (`keep:` entries plus
+   `givn/ise.yaml`) and `End-to-end tests` (`e2e:` entries); `e2e:` wins an
+   overlap.
+3. Compare each base path with the working tree through
+   `std::fs::symlink_metadata`: no entry is `missing`; different bytes,
+   executable bit, or symlink target is `changed`. A current content path the
+   base does not list and a current `keep:` or `e2e:` entry matches is `added`.
+4. Print `match` alone or the counts `changed`, `missing`, `added` with one
+   `-` or `+` path line each, then `Changed outside scope` with its advisory
+   count for changes outside the declared rebuild scope. Exit 0 only when both
+   sets match; drift or a refusal exits 1; a usage error exits 2.
+
+The command is read-only. A change inside the declared rebuild scope produces
+no line. The served `ise` instruction owns the project procedure; this section
+owns the runtime behavior.

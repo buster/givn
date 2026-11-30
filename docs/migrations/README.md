@@ -14,7 +14,7 @@ own copy of the old values and translate the settings it actually uses.
 
 `0.9.10` is the compatibility boundary. `0.9.3` and `0.9.4` are unmerged
 experiment branches; `0.9.5`-`0.9.8` are untagged mainline increments; the first
-tag after `0.9.2` is `0.9.9`. The path is `0.9.2 -> 0.9.9 -> 0.9.17`.
+tag after `0.9.2` is `0.9.9`. The path is `0.9.2 -> 0.9.9 -> 0.9.17 -> 1.0.0`.
 
 User-visible additions (headline: 0.9.10's skills-only integration):
 
@@ -49,6 +49,23 @@ Compatibility breaks and required actions:
 | Add-on lock blocks mutation | Use `--operator --reason` on a TTY |
 | arc42 glossary is no longer the vocabulary authority | Move entries to `docs/glossary.md`; create `docs/domain-model.md`; link chapter 12 |
 
+## From 0.9.17 to 1.0.0
+
+The v1.0 baseline is the 1.0.0 release. `0.9.15` adds Java and TypeScript
+outline analysis, and `0.9.20` rewrites the communication policy. `1.0.0`
+ships the two-tier runner contract, outline JSON schema v5, the opt-in `ise`
+addon, and the removal of the `verify`/`verify-e2e` hook names.
+
+| Break | Action |
+|---|---|
+| Outline JSON schema v5 | Update JSON consumers for the current `givn outline report --json` shape. |
+| `ise` addon is opt-in | Run `givn addons enable ise` before using `givn ise clean` or `givn ise check`; a fresh init omits the key. |
+| `verify` and `verify-e2e` hooks removed | Remove them from `post:` lists; `givn check tasks` and `givn archive` run `verify.command` and `verify.e2e_command` directly. |
+| Runner result `scope` field retired | Write only `total`, `passed`, `failed`, and `skipped`; unknown fields are ignored. |
+
+The runner migration details are in
+[the v1.0 migration notes for test runners](../reference.md#v10-migration-notes-for-test-runners).
+
 ## Before you start
 
 1. Use the target Givn binary. Do not run a mixed set of old and new binaries
@@ -75,7 +92,7 @@ The renamed addons are:
 |---|---|---|
 | `absolute_mode` | `communication_policy` | The managed `AGENTS.md` block is now `communication-policy`; the mandatory dialog obligation is independent of the addon. |
 | `grill_me` | `challenge` | The two grill skills/commands become the single `givn-challenge` skill and the canonical challenge instruction. No lifecycle gate is added. |
-| `grill_with_docs` | `challenge` | Same replacement; project-specific review prompts belong in the challenge instruction or a project-owned rule, not a second generated command. |
+| `grill_with_docs` | `challenge` | Same replacement; project-specific review prompts belong in the challenge instruction or a project-owned instruction extension, not a second generated command. |
 
 Edit `givn/config.yaml` by hand:
 
@@ -97,7 +114,8 @@ Givn commands and reports custom files for manual review.
 The configuration authority is split:
 
 - `givn/config.yaml` owns policy and structure: artifact graph, addons, skills
-  targets, rules policy, record mode, and instruction extensions.
+  targets, tool-integration policy (`rules:` key), record mode, and instruction
+  extensions.
 - `givn/commands.yaml` owns executable settings: `verify`, `coverage`, and
   `run`.
 
@@ -160,7 +178,7 @@ givn skills sync
 Sync regenerates the selected skills, removes recognizable Givn command files
 from earlier releases, and preserves a custom command whose name matches but
 whose content is not Givn-generated. Review that manual notice and either port
-the custom behavior into the project's own rules or delete the stale command
+the custom behavior into the project's own instructions or delete the stale command
 yourself. Do not keep a project command that restates a retired policy.
 
 `givn-start` replaces `givn-explore`; sync removes a recognizable generated

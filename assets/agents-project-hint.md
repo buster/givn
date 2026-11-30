@@ -1,8 +1,8 @@
 This project uses **givn** for spec-driven development. This block is
-auto-maintained by `givn init` / `givn skills sync` — do not edit it by hand.
+auto-maintained by `givn init` / `givn skills sync`; do not edit it by hand.
 
 - Run `givn instructions` as the first action of every session. Do not
-  search, grep, or inspect files to determine what to do next — this command
+  search, grep, or inspect files to determine what to do next; this command
   reports the current project state and the next lifecycle step, including
   `--change <CHANGE>` for active changes. A reported step applies when
   continuing that change; it does not authorize unrelated work or require every
@@ -28,4 +28,4 @@ auto-maintained by `givn init` / `givn skills sync` — do not edit it by hand.
   active change (includes task progress and pending task descriptions).
 {{RESIDENT_RULES}}
 - The full workflow and available skills are documented in the output of
-  these commands — this block is intentionally just a pointer.
+  these commands; this block is intentionally just a pointer.

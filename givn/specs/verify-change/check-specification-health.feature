@@ -507,3 +507,79 @@ Feature: check-specification-health
     When  the user runs `givn lint --change projected-change`
     Then  the command exits 1
     And  stderr contains "unlisted @e2e scenario 'Consumer cancels an order'"
+
+  @check-specification-health
+  Scenario: An absent Ise configuration is reported by name and no advisory finding is computed
+    Given  an ise-enabled project selecting opencode with no Ise configuration file
+    When  the user runs `givn lint`
+    Then  the command exits non-zero
+    And  stderr names "givn/ise.yaml"
+    And  stderr contains "checks were not performed"
+
+  @check-specification-health
+  Scenario: A declared path missing from the tree is reported as advisory
+    Given  an ise-enabled project selecting opencode whose keep entry declares "docs/performance.md"
+    And  the path "docs/performance.md" does not exist
+    When  the user runs `givn lint`
+    Then  the command exits 0
+    And  stderr contains "advisory"
+    And  stderr names "docs/performance.md"
+    And  stdout does not contain "clean"
+
+  @check-specification-health
+  Scenario: A .feature file outside the keep entries is reported as advisory
+    Given  an ise-enabled project selecting opencode whose keep entry declares only "givn/specs/orders/**"
+    And  a .feature file at "givn/specs/billing/invoice.feature"
+    When  the user runs `givn lint`
+    Then  the command exits 0
+    And  stderr contains "advisory"
+    And  stderr names "givn/specs/billing/invoice.feature"
+
+  @check-specification-health
+  Scenario: A declared e2e package missing from the tree is reported as advisory
+    Given  an ise-enabled project selecting opencode whose e2e entry declares "tests/e2e"
+    And  the path "tests/e2e" does not exist
+    When  the user runs `givn lint`
+    Then  the command exits 0
+    And  stderr contains "advisory"
+    And  stderr names "tests/e2e"
+    And  stderr reports the missing e2e package once
+
+  @check-specification-health
+  Scenario: The JSON path exposes Ise-configuration findings with advisory severity
+    Given  an ise-enabled project selecting opencode whose keep entry declares "docs/performance.md"
+    And  the path "docs/performance.md" does not exist
+    When  the user runs `givn lint --json`
+    Then  the command exits 0
+    And  stdout reports a finding with severity "advisory" naming "docs/performance.md"
+
+  @check-specification-health
+  Scenario: Change-scoped lint does not read the Ise configuration
+    Given  an ise-enabled project selecting opencode with a malformed Ise configuration
+    And  an active change with one clean delta feature
+    When  the user runs `givn lint --change add-ise-config-check`
+    Then  the command exits 0
+    And  stderr contains no Ise-configuration finding
+
+  @check-specification-health
+  Scenario: An empty entry list matches nothing and produces no finding
+    Given  an ise-enabled project selecting opencode with the scaffolded Ise configuration
+    When  the user runs `givn lint`
+    Then  the command exits 0
+    And  stderr contains no Ise-configuration finding
+
+  @check-specification-health
+  Scenario: A non-Rust project with a complete Ise configuration reports no advisory
+    Given  an ise-enabled Python project selecting opencode whose Ise configuration names only existing paths
+    When  the user runs `givn lint`
+    Then  the command exits 0
+    And  stderr contains no Ise-configuration advisory
+
+  @check-specification-health
+  Scenario: Overlapping e2e and source paths are reported as advisory
+    Given  an ise-enabled project selecting opencode whose e2e entry "tests/e2e" overlaps source "tests/**"
+    When  the user runs `givn lint`
+    Then  the command exits 0
+    And  stderr contains "advisory"
+    And  stderr names "tests/e2e"
+    And  stderr names "source"

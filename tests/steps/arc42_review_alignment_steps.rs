@@ -197,13 +197,13 @@ fn reviewer_reads_architecture_conformance(world: &mut GivnWorld) {
 }
 
 #[then(
-    "review checks cohesive responsibilities narrow consumer contracts external adapters separate composition and explicit dependency direction"
+    "review checks cohesive responsibilities narrow Component interfaces external adapters separate composition and explicit dependency direction"
 )]
 fn review_checks_substantive_boundaries(world: &mut GivnWorld) {
     let content = normalized_guidance(world);
     for marker in [
         "cohesive responsibilities",
-        "narrow consumer contracts",
+        "narrow Component interfaces",
         "external adapters separate from the domain",
         "separate composition root",
         "explicit dependency direction",
@@ -228,12 +228,13 @@ fn review_confirms_imports_and_calls(world: &mut GivnWorld) {
 }
 
 #[then(
-    "narrow module APIs may satisfy a contract while explicit interfaces are required where isolation or substitution needs them"
+    "narrow module APIs may satisfy a Component interface while explicit interfaces are required where isolation or substitution needs them"
 )]
-fn narrow_module_apis_may_satisfy_contract(world: &mut GivnWorld) {
+fn narrow_module_apis_may_satisfy_component_interface(world: &mut GivnWorld) {
     assert!(
-        normalized_guidance(world)
-            .contains("narrow module API may satisfy a contract unless isolation or substitution"),
+        normalized_guidance(world).contains(
+            "narrow module API may satisfy a Component interface unless isolation or substitution"
+        ),
         "architecture review demands an interface everywhere"
     );
 }
@@ -481,12 +482,14 @@ fn outline_cannot_block(world: &mut GivnWorld) {
 )]
 fn returned_guidance_compares_design_tasks_and_implementation(world: &mut GivnWorld) {
     let content = last_stdout(world);
+    let normalized = content.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
-        content.contains("Arc42 design tasks and the completed implementation against available"),
+        normalized
+            .contains("Arc42 design tasks and the completed implementation against available"),
         "review guidance does not compare design tasks and the completed implementation: {content}"
     );
     assert!(
-        content.contains("not an unwritten review verdict or a future archive receipt"),
+        normalized.contains("not an unwritten review verdict or a future archive receipt"),
         "review guidance demands an unwritten verdict or future receipt: {content}"
     );
 }
@@ -503,8 +506,10 @@ fn guidance_requires_resolving_arc42_mismatches(world: &mut GivnWorld) {
     "the guidance does not require an unwritten review verdict or future archive receipt as evidence"
 )]
 fn guidance_rejects_unwritten_verdict(world: &mut GivnWorld) {
+    let content = last_stdout(world);
+    let normalized = content.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
-        last_stdout(world).contains("not an unwritten review verdict or a future archive receipt"),
+        normalized.contains("not an unwritten review verdict or a future archive receipt"),
         "review guidance accepts an unwritten verdict or future receipt"
     );
 }
@@ -516,9 +521,10 @@ fn ejected_template_records_arc42_conformance(world: &mut GivnWorld) {
     let content =
         std::fs::read_to_string(project_root(world).join("givn/artifacts/review/review.md"))
             .expect("read ejected review template");
+    let normalized = content.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
-        content.contains("Arc42 design tasks and the completed")
-            && content.contains("implementation against available evidence"),
+        normalized.contains("Arc42 design tasks and the completed")
+            && normalized.contains("implementation against available evidence"),
         "ejected review template does not record implementation conformance: {content}"
     );
 }

@@ -23,7 +23,7 @@ human reviewer. One context covers both the design-review and final-review
 obligations for the change. The reviewer must not be the author, must not
 receive the author's conversation history, and must review only.
 
-Do not start planning, design, hardening, coverage, implementation, or
+Do not start planning, design, plan updates, coverage, implementation, or
 additional review subagents. Never start more than one review context.
 
 A change is major when any of these is true, and the change records the reason:
@@ -62,11 +62,18 @@ specs, design, tasks, ADRs, glossary, coverage, or README.
 The implementing agent runs the mechanical checks and fixes every failure before
 starting the review:
 
-- full `verify.command`;
-- full `verify.e2e_command`;
-- the project's coverage command with branch instrumentation;
+- full `verify.command` with a fresh `GIVN_RESULT_FILE` when the delta has
+  regular scenarios: `total > 0`, zero failed, and zero skipped;
+{{#if addons.ise}}
+- for an adopted rebuild, the executed count also equals the declared component units;
+{{/if}}
+- full `verify.e2e_command` with a fresh `GIVN_RESULT_FILE` when the delta has
+  `@e2e` scenarios and the command is configured: the declared `@e2e` units,
+  zero failed, zero skipped;
+- when `addons.coverage` is enabled, the project's coverage command with
+  branch instrumentation;
 - `givn check review --change <id>`;
-- dead code and dead port/contract members;
+- dead code and dead Component interface members;
 - receipt freshness;
 - canonical proposal and use-case format;
 - README badges and other generated evidence.
@@ -75,13 +82,22 @@ Do not start the review on a tree that still fails a mechanical check.
 The review is for semantic findings, not for discovering work the implementer
 can verify deterministically.
 
+A declared test tier with no executed result is a critical finding, not
+a non-critical follow-up and not an acceptable known limit. This covers the
+`@e2e` test tier when its scenarios exist and, for an adopted rebuild, the retained
+component corpus when a rebuilt source root owns its step definitions or
+fakes. `REVIEW: PASS` is invalid while such a test tier is missing.
+
 After review, fix every finding and verify each one. One targeted closure checks
 the recorded findings and material regressions introduced by their fixes; it is
 not another open-ended audit and does not require a redundant full-suite run.
 Critical defects remain repairable blockers. Minor naming, style polish, and
 unrelated findings go to the existing backlog or a separate follow-up batch. A
-new non-critical finding goes to the next change. A new critical finding
-invalidates the trial rather than extending the loop.
+new non-critical finding goes to the next change.
+{{#if addons.ise}}
+A new critical finding invalidates the rebuild result rather than
+extending the loop.
+{{/if}}
 
 ## Step 0 (mandatory, first): implementation evidence check
 
@@ -89,12 +105,12 @@ A change can reach review with every task checked off, the runner exiting
 0, and almost nothing actually implemented — if steps were left as
 empty/no-op stubs. Mechanical check, before trusting any other artifact:
 
-0. **Verify @e2e tag integrity.** Grep every delta `.feature` file in
+0. **Verify `@e2e` tag integrity.** Grep every delta `.feature` file in
    `givn/changes/<change-id>/specs/`. If any scenario's tags were changed
    from including `@e2e` to excluding it, record this as a
    implementation-evidence finding: `@e2e` coverage was planned and then removed
-   to bypass the verify-e2e gate. The fix is to restore the `@e2e` tag and
-   configure `verify.e2e_command`. Tag removal is independently detected by
+   to bypass the E2E tier. The fix is to restore the `@e2e` tag and configure
+   `verify.e2e_command`. Tag removal is independently detected by
    `givn check review` and `givn lint` through tasks.md cross-reference.
 
 1. Grep every step definition file for empty/trivial bodies: `{}`, `() {}`,
@@ -127,10 +143,11 @@ Examples:
    controller/module) exists in the tree. List anything missing —
    incomplete implementation, not a "hard to test" gap.
 {{#if addons.architecture_principles}}
-   Also check that every declared contract is the only surface its consumers
-   use; an import of the component's implementation is a finding. Apply `givn
-   instructions architecture-principles` when the design declares contracts.
-   The composition root and the implementation's own tests are the exceptions.
+   Also check that every declared Component interface is the only surface its
+   consumers use; an import of the Component's implementation is a finding.
+   Apply `givn instructions architecture-principles` when the design declares
+   Component interfaces. The composition root and the implementation's own
+   tests are the exceptions.
 {{/if}}
 4. Confirm the runner's strict-mode proof is present with output in
    tasks.md. Missing = every PASS in this change is unverified.
@@ -163,11 +180,12 @@ Examples:
    E2E scenario. Variants, error cases, and output-affecting flag combinations
    of the same action are regular scenarios. Excess E2E scenarios are a
    implementation-evidence finding.
-9. **Confirm the E2E scope is selected explicitly.** When regular and E2E
-   verification share one runner command, an explicit scope selection such as
-   `GIVN_RESULT_SCOPE` must distinguish the executions. Equal test counts or
+9. **Confirm the two verification tiers and receipt reading.** `verify.command`
+   must run the regular tier and exclude `@e2e`; `verify.e2e_command` must run
+   only `@e2e`; both receive the same `GIVN_FEATURES` path. Equal test counts or
    identical command strings do not by themselves invalidate honestly isolated
-   scopes. Read the archive verification receipt's per-scope evidence; required
+   tiers. Read the change verification receipt's per-tier evidence
+   (`givn/changes/<change-id>/verification/tasks-verification.json`); required
    executions and zero failed or skipped tests remain required, without an
    extra isolation run. Do not re-run the suite in review; the receipt is the
    execution evidence.
@@ -175,19 +193,18 @@ Examples:
     layout, and framework choices — do not just check they exist.**
     design.md names specific things: the exact `verify.e2e_command` value
     (including its tag-filter flag), exact step-definition file paths (e.g.
-    separate files per capability), exact framework/driver. If the
-    as-built project deviates from what design.md explicitly named — same
-    step file used for both e2e and non-e2e when design.md named two, a
-    different or unfiltered command than design.md specified, a different
-    driver — and `design.md` was never updated to reflect a deliberate,
-    re-reviewed change, this is not a coverage gap or an acceptable
-    "practical" shortcut. It is an implementation that silently overrode an
-    already-reviewed design decision. Record it as a implementation-evidence
-    finding: the fix is to either (a) conform the implementation to
-    design.md as originally reviewed, or (b) update design.md with the
-    corrected decision and re-run design-review (and reassess the arc42
-    chapter table if the change is structural) before the task can be
-    considered done — never to silently keep the deviation.
+    separate files per capability), exact framework/driver. A small technical
+    adjustment (a changed step-definition path, a renamed internal helper, an
+    equivalent command flag) that leaves observable behavior, external
+    contracts, and component interfaces unchanged is valid when design.md was
+    updated to record it. A substantive or structural deviation (observable
+    behavior, external contract, component interface, architecture boundary,
+    test framework or strategy) that design.md never recorded is an
+    implementation-evidence finding: the fix is to either (a) conform the
+    implementation to design.md as originally reviewed, or (b) update
+    design.md with the corrected decision and re-run design-review (and
+    reassess the affected arc42 chapters) before the task can be considered
+    done — never to silently keep the deviation.
 11. **Interaction coverage verification** — cross-reference the interaction
     inventory in the owning use-case document against the design's
     Interaction Coverage Matrix and the actual `.feature` file + step
@@ -205,8 +222,8 @@ Examples:
        the same interaction.
     d. For each matrix row, grep the e2e step definition file(s) for the
        promised driving mechanism. If the matrix says "Playwright: click
-       button X", the step file must import/use Playwright (not `reqwest`,
-       not raw HTTP). If the driving mechanism is an HTTP client for an
+       button X", the step file must import/use Playwright (not an HTTP
+       client, not raw HTTP). If the driving mechanism is an HTTP client for an
        API-only capability, confirm the step file uses that HTTP client.
        Mismatch = driving-mechanism finding: the implementation silently
        used a different driver than the reviewed design committed to.
@@ -220,39 +237,83 @@ Examples:
 
 Record the result even when clean: "0 empty step bodies found across N files."
 
-{{#if addons.arc42}}
-## Arc42 implementation conformance
+{{#if addons.ise}}
+## Ise rebuild decision and Rebuild finding
 
+Read the change's design ledger and its proposal before classifying any
+difference.
+
+- **One `Ise rebuild decision` for a rebuilding change.** A rebuilding change
+  records exactly one decision with all three axes: `Rebuild scope`,
+  `Rebuild access`, and `Rebuild outcome`. A change that does not rebuild
+  records none.
+- **A working-tree adopt states its limitation.** A rebuild with
+  `Rebuild access: working-tree` and `Rebuild outcome: adopt` relies on an
+  instruction not to consult accessible history. A green verification proves
+  tested behaviour, not that the Specification alone was sufficient; a review
+  that claims otherwise is a finding.
+- **Both test tiers are executed for an adopted rebuild.** Review the
+  component result and the End-to-end result. A review that accepts a
+  frozen-only run, or that records the component corpus as a known limit, is a
+  finding.
+- **One `Rebuild finding` outcome before any fix.** Record exactly one
+  `Rebuild finding` outcome before any fix: `spec gap`, `implementation bug`,
+  `e2e test bug`, or `irrelevant deviation`. More than one outcome, or an
+  outcome recorded after a fix, is a finding. The record names the artifact
+  that is wrong, not who found it.
+- **Only `spec gap` is a gap in the Specification.** An `e2e test bug` is a
+  gap in the E2E test, an `implementation bug` is a gap in the build, and an
+  `irrelevant deviation` is no gap at all.
+- **An `e2e test bug` stops the rebuild.** Stop the rebuild,
+  correct the E2E test, and restart from the corrected suite. The `e2e` package
+  is part of the Specification, so the corrected test is a Specification
+  correction, not an exception to the freeze.
+- **Outside-scope changes come from the check.** Read the `Changed outside
+  scope` line and its paths from `givn ise check --since <base-revision>`.
+  Keep or E2E drift blocks; outside-scope paths are advisory, so assess
+  whether the rebuild needed a Specification entry. A file the rebuild read
+  but the Specification did not declare is a `spec gap`. This is one review
+  question, never a gate; the optional manual clean-room audit stays outside
+  Givn's commands and writes no record.
+
+{{/if}}
+{{#if addons.arc42}}
 ## Architecture conformance from the first implementation
 
 Review checks substantive boundaries from the first implementation, not filenames
 or a later architecture polish pass:
 
-- cohesive responsibilities and narrow consumer contracts;
+- cohesive responsibilities and narrow Component interfaces;
 - external adapters separate from the domain, with a separate composition root;
 - explicit dependency direction, with consumers using the declared boundary and
   confirmed actual imports and calls rather than inferring boundaries from filenames;
-- a narrow module API may satisfy a contract unless isolation or substitution
-  needs an explicit interface;
+- a narrow module API may satisfy a Component interface unless isolation or
+  substitution needs an explicit interface;
 - confirmed Personas remain stakeholder review lenses, without invented
   identities or an internal-change exemption (no internal-change exemption).
 
 Run this block after the implementation evidence check and before coverage classification.
+
+## Arc42 implementation conformance
 
 The check is mandatory. It catches both directions of
 drift: durable architecture documentation that is stale or missing a completed
 change, and architecture facts that the change's design, tasks, or completed
 implementation ignores or contradicts.
 
-1. Read the durable `docs/arc42/` chapters and the change-level `arc42.md`.
-2. Independently derive the affected chapters and concrete architecture facts
-   from the completed implementation, `design.md`, and `tasks.md` before
-   accepting the change-level Arc42 claims. The returned guidance compares
-   Arc42 design tasks and the completed implementation against available
-   evidence, not an unwritten review verdict or a future archive receipt.
-3. For every chapter marked affected by either assessment, open the chapter and
+1. Read the durable `docs/arc42/` chapters and the change-level `arc42.md`
+   assessment. Confirm every one of its 12 rows carries an explicit Yes/No and
+   a reason; a missing row or an unreasoned "No" is a finding.
+2. Derive the concrete architecture facts from the completed implementation,
+   `design.md`, and `tasks.md`. Do not re-derive a second 12-row chapter table:
+   `arc42.md` supplies the single assessment and this review checks it against
+   the implementation. Compare Arc42 design tasks and the completed
+   implementation against available evidence, not an unwritten review verdict
+   or a future archive receipt.
+3. For every chapter marked affected in `arc42.md`, open the chapter once and
    check that it contains current, decision-specific content rather than a
-   placeholder or stale contradiction.
+   placeholder or stale contradiction. Chapters marked "No" need no file
+   inspection.
 4. Cross-reference each relevant fact or decision against `design.md`, the
    specific task(s) in `tasks.md`, and evidence from the completed
    implementation. Record the full comparison in the `Arc42 implementation
@@ -264,10 +325,11 @@ implementation ignores or contradicts.
 
 5. Treat every omission, contradiction, stale chapter, or missing task mapping
    as a finding and record and resolve every material conformance mismatch. Fix the affected Arc42 chapter, `arc42.md`, `design.md`,
-   `tasks.md`, or implementation, then repeat the comparison. If `design.md`
-   changes, run design-review again before continuing.
+   `tasks.md`, or implementation, then repeat the comparison. A substantive
+   `design.md` change requires design-review again; a small technical
+   adjustment is recorded in `design.md` and checked here.
 6. Record `ARC42 CONFORMANCE: CLEAN` as the explicit clean marker only when
-   every row matches and all five sign-off checks in the template are checked.
+   every row matches and all six sign-off checks in the template are checked.
    Do not write `REVIEW: PASS`
    while this block contains an unresolved finding.
 
@@ -372,7 +434,7 @@ outcomes. Actors remain interaction roles; Persona biographies remain review
 context. Record migration-ledger evidence where applicable. Do not sign off
 invented or silently promoted Personas.
 
-Record the disposition for every confirmed Persona; when none is confirmed, record the reason. A declared visual design contract — including `Interface: none` — requires at least one confirmed Persona; only a change that declares no visual design contract may record a reasoned `none`. A user-visible surface still requires at least one confirmed Persona.
+Record the Persona review for every confirmed Persona; when none is confirmed, record the reason. A web or terminal visual design contract requires at least one confirmed Persona; `Interface: none` is exempt from the `PERSONAS:` gate. A change with visible user or CLI text output names relevant Personas when they inform the design, but records no artificial `PERSONAS:` entry for `Interface: none`.
 
 ### Use-case scope rejection criteria
 
@@ -411,11 +473,12 @@ Run this block when the change's design declares a visual interface (a
   terminal interface. Missing evidence blocks the review.
 - The vision review runs in the recorded review context: the reviewer sees the
   committed screenshots and judges, for each confirmed Persona, whether that
-  Persona can reach its goal with what is shown. Record every finding with a
-  disposition, and never invent a Persona.
+  Persona can reach its goal with what is shown. Record every finding with its
+  outcome, and never invent a Persona.
 - The vision review names the state screenshots the review saw for each declared UI state.
 - End the block with `VISUAL-REVIEW: PASS` only when the evidence is
-  complete, the baseline holds, and every Persona finding is dispositioned.
+  complete, the baseline holds, and every Persona finding has a recorded
+  outcome.
 - Every finding names a contract rule or a failed Persona goal: no pixel-level
   or coordinate findings are accepted. A finding that only says "2px off" is
   invalid.
@@ -426,22 +489,19 @@ Run this block when the change's design declares a visual interface (a
   `VISUAL-REVIEW: UNVERIFIED`. That verdict blocks until a human sign-off
   replaces it with `VISUAL-REVIEW: PASS`; it never silently passes.
 
-## Deterministic gate dispositions
+## Deterministic gate classifications
 
 For every shape match involving the change, complete the **Overlap
-dispositions** table in `review.md`. Write the section with the exact
-heading `## Overlap dispositions` and one row per finding pair. The
-Decision column must be exactly one of `duplicate`, `variant`, or
-`boundary` (case-insensitive) — an empty or unrecognised word does not
-clear the finding. For every scenario longer than the gate threshold,
-record a **split-or-keep** decision: write the section with the exact
-heading `## Split-or-keep`, one row per long scenario, each Decision
-either `split` or `keep` with a brief keep reason. A chosen split must be
-completed before sign-off. For every removed+added pair, record whether the
-new scenario supersedes the removed one or is unrelated. These decisions
-are review evidence, not score thresholds. An overlap finding is
-advisory evidence until its disposition is recorded; the recorded disposition,
-not the finding's presence, is the completed verification evidence.
+dispositions** table in `review.md` with one row per finding pair and record
+one overlap classification per row. Write the section with the exact heading
+`## Overlap dispositions` (the gate's retained heading). The Decision column
+must be exactly one of `duplicate`, `variant`, or `boundary`
+(case-insensitive) — an empty or unrecognised word does not clear the finding.
+For every scenario longer than the gate threshold, record a **split-or-keep**
+decision: write the section with the exact heading `## Split-or-keep`, one row per long scenario, each Decision either `split` or `keep` with a brief keep reason. A chosen split must be completed before sign-off. For every removed+added pair, record whether the new scenario supersedes the removed one or is unrelated. These decisions are review evidence, not score thresholds. An
+overlap finding is advisory evidence until its classification is recorded; the
+recorded classification, not the finding's presence, is the completed
+verification evidence.
 
 {{#if addons.readme}}
 ## README impact decision
@@ -462,18 +522,18 @@ blocks the archive gate regardless of this line.
 {{/if}}
 ## Sign-off checklist
 
-- Fabrication audit: clean (or all findings remediated).
+- Implementation evidence check: clean (or all findings remediated).
 - Every checked task has a verified commit touching production code.
 - Every promised component exists.
 {{#if addons.architecture_principles}}
-- Every consumer uses only its declared contract.
+- Every consumer uses only its declared Component interface.
 {{/if}}
 - Strict-mode proof present and passing.
-- Scenario execution evidence is recorded per scope in the archive
+- Scenario execution evidence is recorded per scope in the change
   verification receipt; review does not re-run the suite.
 - Coverage classification uses the most recent available measured evidence;
   the archive receipt will carry the merged result.
-- Every coverage gap classified and resolved.
+- Every coverage gap is classified and resolved; no fourth bucket.
 - Dead code deleted. Missing tests added. Hard-to-test gaps justified.
 - Redundant unit tests removed.
 - No `@wip` tags remain. No implementation-layer detail in the spec.
@@ -485,17 +545,20 @@ blocks the archive gate regardless of this line.
 - The local run command starts the full stack (including digital twins)
   cleanly, verified during this review.
 - The exact file(s) `verify.e2e_command` invokes were identified and read;
-  the tree (including untracked files) was searched for a second/parallel
-  e2e implementation before accepting a weaker one.
-- The E2E scope is selected explicitly (`GIVN_RESULT_SCOPE` or equivalent);
-  equal counts or command strings are acceptable only with that honest
-  isolation, and required executions report zero failures and skips.
-- Implementation (commands, file layout, framework/driver) matches what
-  design.md explicitly named — any deviation was resolved by updating
-  design.md and re-running design-review, never left as a silent shortcut.
-- Interaction coverage verified: every use-case inventory entry maps to a
-  design matrix row, an existing `@e2e` scenario, and step definitions
-  using the promised driving mechanism — no mismatches.
+  the tree (including untracked files) was searched for a second `@e2e` file
+  implementation before accepting a weaker one.
+- Both verification tiers are recorded (`regular` and `e2e` scopes in the
+  change verification receipt, including `not_applicable`); equal counts or
+  command strings are acceptable only with that honest isolation, and required
+  executions report zero failures and skips.
+- Design match: implementation (commands, file layout, framework/driver)
+  matches what `design.md` explicitly named — a small technical adjustment is
+  recorded in `design.md` and checked here; a substantive deviation was
+  resolved by updating `design.md` and re-running design-review, never left as
+  a silent shortcut.
+- Interaction coverage maps every use-case inventory entry to a design matrix
+  row, an existing `@e2e` scenario, and step definitions using the promised
+  driving mechanism — no mismatches.
 - No finding was excused with a classification outside the three buckets
   (no "acceptable for now," "future scope," "sufficient for current scope,"
   or similar invented exception anywhere in this report).
@@ -520,13 +583,14 @@ reported result:
    did not mention. A report that never names the exact invoked file(s) or
    never mentions the parallel-implementation check is incomplete — reject it.
 6. Read both `verify.command` and `verify.e2e_command` from
-   `givn/commands.yaml` yourself and confirm the E2E execution names an explicit
-   scope selection such as `GIVN_RESULT_SCOPE`. Equal counts or identical
-   command strings are acceptable only with that honest isolation, and a report
-   without the required execution evidence (zero failures and skips) is
-   incomplete.
+   `givn/commands.yaml` yourself and confirm the regular command excludes
+   `@e2e` while the E2E command selects only `@e2e`; both receive the same
+   `GIVN_FEATURES` path. Equal counts or identical command strings are
+   acceptable only with that honest isolation, and a report without the
+   required execution evidence (zero failures and skips) is incomplete.
 7. Spot-check one command, file-layout, or framework/driver decision
-   `design.md` names against what was actually built. A mismatch not backed by
+   `design.md` names against what was actually built. A small technical
+   adjustment must be recorded in `design.md`; a substantive mismatch without
    an updated `design.md` plus a re-run design-review rejects PASS.
 8. Scan `review.md` itself for invented exception language ("acceptable for
    now," "future scope," "sufficient for current scope," or similar) — any

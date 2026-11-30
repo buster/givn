@@ -1,4 +1,4 @@
-Feature: A project extends an instruction's built-in rules
+Feature: A project extends an instruction's built-in guidance
 
   @e2e
   Scenario: A developer records an extension and it governs the next guidance request
@@ -16,11 +16,11 @@ Feature: A project extends an instruction's built-in rules
     And  no installed guidance file carries the changed rule
     And  no revision carries the changed rule
 
-  Scenario: Removing an extension restores the built-in rules alone
+  Scenario: Removing an extension restores the built-in guidance alone
     Given  a Givn project with an active change and an extension for the proposal instruction
     When  the developer removes the project's extension for the proposal instruction
     And  the agent requests the proposal instructions through the Givn CLI
-    Then  the served content is the built-in rules alone
+    Then  the served content is the built-in guidance alone
     And  the installed guidance is unchanged
 
   Scenario: An extension for an unknown instruction is dropped with a warning
@@ -28,14 +28,14 @@ Feature: A project extends an instruction's built-in rules
     When  the project's configuration names the unknown instruction "propozal"
     And  the agent requests the proposal instructions through the Givn CLI
     Then  a warning names the unknown instruction "propozal"
-    And  the served content is the built-in rules alone
+    And  the served content is the built-in guidance alone
 
   Scenario: A malformed extension entry is dropped with a warning
     Given  a Givn project with an active change
     When  the project's configuration carries a malformed extension entry for the proposal instruction
     And  the agent requests the proposal instructions through the Givn CLI
     Then  a warning names the malformed entry
-    And  the served content is the built-in rules alone
+    And  the served content is the built-in guidance alone
 
   Scenario: An empty extension list is valid and adds nothing
     Given  a Givn project with an active change
@@ -50,7 +50,7 @@ Feature: A project extends an instruction's built-in rules
     And  the project's configuration carries a whitespace-only rule for the proposal instruction
     When  the agent requests the proposal instructions through the Givn CLI
     Then  a warning names the malformed extension for the proposal instruction
-    And  the served content is the built-in rules alone
+    And  the served content is the built-in guidance alone
 
   Scenario: A repeated instruction key keeps the last entry
     Given  a Givn project with an active change
@@ -72,4 +72,4 @@ Feature: A project extends an instruction's built-in rules
     When  the consumer upgrades the project through the Givn CLI
     And  the agent requests the proposal instructions through the Givn CLI
     Then  the upgrade revision carries no extension content
-    And  the served content carries the project's rule beside the current built-in rules
+    And  the served content carries the project's addition beside the current built-in guidance

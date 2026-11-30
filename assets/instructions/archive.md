@@ -49,6 +49,19 @@ holds:
    missing phrases (a bounded list followed by `+N more`). The repair is to
    merge each definition into its permanent per-capability step file and rerun
    the archive.
+{{#if addons.ise}}
+6. When `ise` is effective, every declared `keep:` or `e2e:` entry in
+   `givn/ise.yaml` still resolves after the move. An entry that
+   matches a content path under `givn/changes/<id>/` survives only when it also
+   matches a content path outside that move or the `givn/archive/<id>/` form of
+   a content path it matches; otherwise it refuses before any mutation and
+   names the key, the entry, the moved path, and the archived path to
+   declare instead. A literal entry is answered with its archived literal path,
+   a wildcard entry with the same pattern under `givn/archive`. An entry that
+   also resolves after the move (for example `givn/**`) is unaffected, and a
+   project with `ise` off reads no Ise configuration. An Ise configuration
+   the loader refuses blocks the gate by name.
+{{/if}}
 
 A gate failure exits non-zero with a clear error; nothing is archived. A
 resumed unproven candidate repeats the step-definition comparison before its
@@ -96,5 +109,5 @@ After a successful archive, bring the README up to the current project state:
 - `givn lint` is static: it never runs tests.
 - Exit 1 is a parse error; exit 2 means `@wip` scenarios remain; exit 0 is
   clean.
-- The gate's hooks (verify, verify-e2e, lint) run the real suite; the gate
+- The gate's hooks (lint and configured user hooks) run the real checks; the gate
   fails closed.

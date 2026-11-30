@@ -200,6 +200,11 @@ enum Commands {
         #[arg(long)]
         print: bool,
     },
+    /// Remove replaceable source and confirm the frozen Specification.
+    Ise {
+        #[command(subcommand)]
+        command: IseCommands,
+    },
     /// Sentinel default verify.command: prints setup guidance and exits non-zero.
     #[command(name = "missing-testrunner", hide = true)]
     MissingTestrunner,
@@ -253,6 +258,27 @@ enum AttributionCommands {
     },
     /// Convert a Claude Code Bash hook payload into an optional command update.
     ClaudePreToolUse,
+}
+
+#[derive(Subcommand)]
+enum IseCommands {
+    /// Remove the replaceable source from the working tree.
+    Clean {
+        /// Component paths: a tracked file or a directory's tracked files.
+        paths: Vec<String>,
+        /// Report the removal count without deleting anything.
+        #[arg(long)]
+        dry_run: bool,
+    },
+    /// Confirm the Specification stayed unchanged since a base revision.
+    Check {
+        /// The base revision the rebuild started from.
+        #[arg(long)]
+        since: String,
+        /// Component paths that define the rebuild scope; omit for the whole
+        /// system.
+        paths: Vec<String>,
+    },
 }
 
 /// The `history` command's subcommands: the read view is the command itself.
@@ -535,7 +561,7 @@ fn dispatch(cli: Cli) -> anyhow::Result<()> {
         Commands::Addons { command } => match command {
             AddonsCommands::List => {
                 // A broken enabled addon exits 1 without being an error: the
-                // listing itself succeeded (ADR-076).
+                // listing itself succeeded (ADR-080).
                 if cli::addons::run_list()? {
                     std::process::exit(1);
                 }
@@ -591,6 +617,21 @@ fn dispatch(cli: Cli) -> anyhow::Result<()> {
             }
         },
         Commands::Run { port, print } => std::process::exit(cli::run::execute(port, print)),
+        Commands::Ise { command } => {
+            let project_root = std::env::current_dir()?;
+            let exit_code = match command {
+                IseCommands::Clean { paths, dry_run } => {
+                    cli::ise::clean(&project_root, &paths, dry_run)
+                }
+                IseCommands::Check { since, paths } => {
+                    cli::ise::check(&project_root, &since, &paths)
+                }
+            };
+            if exit_code != 0 {
+                std::process::exit(exit_code);
+            }
+            Ok(())
+        }
         Commands::MissingTestrunner => cli::missing_testrunner::run(),
         Commands::TestResult {
             total,

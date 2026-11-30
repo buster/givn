@@ -1,4 +1,4 @@
-<!-- givn:base-sha256:bc4bddb80391007bbd67b4f1dc45e5488adacb2e2fd87b8c197a91bb3da605b6 -->
+<!-- givn:base-sha256:8d4f981c7ab6b05709359bbdcc0efa721a0d85ee4f5127c807f55525c7c0be68 -->
 # Use case: create-change
 
 ## Level
@@ -21,17 +21,25 @@ The developer starts a new change.
 ## Preconditions
 
 - The project is initialized as a Givn project.
+- For a corrective change, an observed difference between the frozen `End-to-end (E2E) test` result and the declared `Specification` exists and is available for classification.
 
 ## Main flow
 
-1. The developer creates a change; the system writes the scaffold with a
-   stable identity.
-2. The developer reads the artifact guidance; the system keeps one canonical
-   policy per topic and points derived guidance at it.
+1. The developer starts a change; the system writes the scaffold with a
+   stable identity and records the effective add-on set with the change.
+2. The developer records the change's authoring decisions: the Ise rebuild
+   decision when the change rebuilds, and, when the change responds to an
+   observed difference, exactly one `Rebuild finding` outcome before any fix;
+   the system requires the decision as the design's decision-ledger entry and
+   keeps the classification with the corrective change.
+3. The developer reads the artifact guidance; the system keeps one canonical
+   policy per topic, states the declared E2E package boundary there, and
+   points derived guidance at it.
 
 ## Extensions
 
 - 1: the requested identity is invalid → the system rejects it and leaves the project unchanged; protects the minimal guarantee.
+- 2: the `Rebuild finding` outcome is `implementation bug` → the change's proposal carries no corpus or E2E suite edit and the difference returns to the agent inside the working-tree rebuild; recovers the classification without a corpus edit.
 
 ## Rules
 
@@ -43,16 +51,46 @@ The developer starts a new change.
 - Dialog supplies decision-critical facts, concrete consequences, material revision costs, and proportional clarification; discoverable facts are researched rather than delegated to the user as questions.
 - A change proposal carries one release note. Plan coherent named behavior batches with scenarios, validation, and intended commit boundaries; each completed batch's explicit-path revision uses the release note as subject and identifies the batch in the body, or the scenario title for a single-scenario batch.
 - Actual behavioral RED runs before production edits; actual GREEN and REFACTOR checks are recorded compactly. Existing-behavior regressions may pass immediately without a production edit for that requirement; skipped RED is admitted, never reconstructed. Record the actual completed batch revision before checking off its scenario tasks.
-- Regular and E2E executions select scope explicitly, including a shared command using GIVN_RESULT_SCOPE. Equal counts or command strings do not invalidate honest isolation; required executions still require zero failures and skips without an extra isolation run.
+- Regular and E2E executions use two commands: `verify.command` runs the regular tier and `verify.e2e_command` runs only `@e2e`. The E2E execution runs the declared `e2e` package and links no production source. Equal counts or command strings do not invalidate honest isolation; required executions still require zero failures and skips without an extra isolation run.
 - Justified E2E reclassification aligns inventory, tasks, and review reasons and retains exactly one smoke for each real action; tags are never removed merely to evade verification.
-- Evidence matches the actual product interface: a real browser may render static content without invented state changes; a library's public API may be called in-process; CLI uses the binary and services their public protocol. Isolation, twins, and full-stack infrastructure are required only for dependencies that exist. Preserve applicable visual contracts, baselines, screenshots or transcripts, and honest obstacle reporting.
+- Evidence matches the actual product interface: a real browser may render static content without invented state changes; a library's public API may be called in-process only from the declared `e2e` package; a call that needs production source becomes a component scenario; CLI uses the binary and services their public protocol. Isolation, twins, and full-stack infrastructure are required only for dependencies that exist. Preserve applicable visual contracts, baselines, screenshots or transcripts, and honest obstacle reporting.
+- The scaffold records the effective add-on set with the change, so a change started while `ise` is off carries `ise: false` and no `ise` gate appears halfway through.
+- A change that rebuilds records one `Ise rebuild decision` with the three axes `Rebuild scope` (`component` or `system`), `Rebuild access` (`working-tree` or `clean-room`), and `Rebuild outcome` (`adopt` or `discard`); a change that does not rebuild records no Ise rebuild decision and no rebuild axis.
+- The decision is the design's existing `Decides D<n>` entry; it names the affected consumers, the persisted state, and the rebuild boundary, and it adds no mandatory design field.
+- An unresolved or unrecorded Ise rebuild decision, or a rebuilding change with a missing axis, is a design-review finding, not a missing artifact.
+- A single-component rebuild with `Rebuild access: working-tree` and `Rebuild outcome: adopt` writes the updated Specification as the active change's delta, keeps the previous implementation in revision history, removes that Component's Source code and coupled unit tests from the project working tree, rebuilds the replacement there without consulting that history, verifies it against the active delta and the applicable End-to-end (E2E) scenarios, commits the replacement, and archives once; no rebuild directory, candidate revision, early archive merge, generated rebuild lockfile, repository view that hides history, or sandbox is required.
+- A passing working-tree verification proves the replacement's tested behaviour, not that the Specification alone was sufficient, because the previous implementation stays accessible in history; the review states that limitation.
+- If the Specification or the End-to-end (E2E) suite changes after the rebuild starts, the change records a new frozen revision and reruns the relevant verification against it.
+- Prose writes `Ise rebuild decision` in full, and says `single-component rebuild` or `whole-system rebuild`; a bare `decision` names no domain decision.
+- A `Rebuild finding` record holds exactly one of `spec gap`, `implementation bug`, `e2e test bug`, or `irrelevant deviation`, recorded before any fix.
+- The record names the artifact that is wrong, not who found it.
+- Only `spec gap` is a gap in the Specification; an `e2e test bug` is a gap in the test, an `implementation bug` is a gap in the build, and an `irrelevant deviation` is no gap at all.
+- A corrective proposal names the record and its outcome: an outcome of `spec gap` or `e2e test bug` carries the corpus or E2E suite edit in that change; `implementation bug` returns to the agent inside the working-tree rebuild; `irrelevant deviation` is recorded in the corpus.
+- A `Rebuild finding` of `e2e test bug` recorded during a rebuild stops that rebuild, and the rebuild restarts after the E2E test is corrected. The `e2e` package is part of the Specification, so the corrected test is a Specification correction, not an exception to the freeze.
+- No difference is closed as silent drift.
+- The `specs` instruction owns the canonical `@e2e` policy; the design, steps, and review instructions point at it and do not restate it.
+- With `ise` effective, the canonical `@e2e` policy states that the declared `e2e:` entries hold the runner and every `@e2e` step definition; that package links no production source, `verify.e2e_command` runs it, and an unbound or skipped step fails the run.
+- Feature files stay shared, so an `@e2e` scenario and a component scenario may live in one `.feature` file; no phrase-uniqueness rule applies, because a step definition in the declared package cannot reach production source.
+- Component scenarios stay in the Specification unchanged; only their step definitions, fakes, and harness are implementation, and a new feature's step bindings are expected.
+- Only the `End-to-end (E2E) test` package, as the declared `e2e:` entries resolve it, is frozen as acceptance authority during a rebuild.
+- The `ise` instruction states the same two-layer test boundary: `@e2e` scenarios run from the declared package and survive a rebuild, while component scenarios stay in the Specification and only their step definitions and fakes are replaceable.
+- The `ise`-effective policy content, the `ise`-off allowance, and the `ise` instruction's two-layer wording are variants of the canonical-guidance action; they add no interaction-inventory entry and are regular scenarios.
 
 ## Examples
 
+- A formatting fix records no Ise rebuild decision; tasks 2 and 3 realize it, and no rebuild runs.
+- A key-parser swap records `Decides D4` with `Rebuild scope: component; Rebuild access: working-tree; Rebuild outcome: discard`; tasks 3 to 5 realize it, and neighboring Component interfaces keep their wording.
+- A whole-system rewrite records `Decides D1` with `Rebuild scope: system; Rebuild access: working-tree; Rebuild outcome: adopt`; tasks 2 to 9 realize it.
+- A parser swap recorded as `Rebuild scope: component; Rebuild access: working-tree; Rebuild outcome: adopt` updates the parser's scenarios in the active delta, removes `src/parse.rs` and its unit tests from the working tree, rebuilds the file there, passes the delta and E2E scenarios, commits the replacement, and archives once; the review states that the passing checks prove behaviour, not that the Specification alone was sufficient.
+- A rebuild reports a missing exit code that the Specification never named: the record reads `Rebuild finding: spec gap`, and the corrective change adds the rule to the corpus. If the Specification named the exit code, the record reads `Rebuild finding: implementation bug`, and the builder fixes it in the working tree with no corpus edit.
+- An undocumented column-spacing change that no consumer depends on records `Rebuild finding: irrelevant deviation` and is added to the corpus.
+- A project whose `e2e` package imports a production module violates the canonical policy; the step moves to a component scenario or drives the product through its real interface. An `@e2e` scenario and a component scenario may stay in one `.feature` file, because the package boundary, not the file, decides what the E2E runner executes.
+- A served `ise` instruction that called component scenarios implementation is corrected: component scenarios stay in the Specification unchanged, and only their step definitions and fakes may be rewritten inside the component boundary.
+- A change started while `ise` is off records `ise: false`; enabling `ise` during that change is refused as an add-on change until the change ends.
 - A developer creates a multi-word change without manual scaffolding.
 - An author entering through a skill relies on managed bootstrap to load dialog once before the first question and reads the relevant indexed companion examples; the skill does not carry a duplicate policy block.
 - Two scenarios in one behavior batch share its actual implementation or regression-test revision; a maintenance batch with no behavior change does not invent delta scenarios.
-- A static browser page is verified in a real browser, while a library without a service is exercised through real public API calls without inventing server infrastructure.
+- A static browser page is verified in a real browser, while a library without a service is exercised through real public API calls from the declared E2E package without inventing server infrastructure.
 
 ## Minimal guarantee
 
@@ -61,7 +99,10 @@ The project remains unchanged when an invalid identity is rejected.
 ## Success guarantee
 
 The project has the requested change, ready to carry from intent to
-executable specification.
+executable specification; the change's authoring contract requires one Ise
+rebuild decision in the design ledger when it rebuilds, a corrective change
+names one `Rebuild finding` outcome, and the canonical `@e2e` policy states the
+declared package boundary.
 
 ## Personas
 
@@ -72,8 +113,10 @@ executable specification.
 ## Capabilities
 
 - change-release-note
+- ise-rebuild-decision
 - create-a-change
 - prose-consolidation
+- rebuild-finding
 - visual-design-contract
 
 ## Interactions
@@ -87,6 +130,8 @@ executable specification.
 | change-release-note | create a change | A new change's proposal carries the release-note field |
 | change-release-note | read the proposal guidance | The proposal guidance requires a release note |
 | change-release-note | read the generated implementation guidance | The generated implementation guidance shares the release note |
+| ise-rebuild-decision | read the design guidance for a rebuilding change (design-review guidance and the three axes are variants) | The design guidance requires one Ise rebuild decision for a rebuilding change |
+| rebuild-finding | read the review guidance after a rebuild (the proposal guidance and the four outcomes are variants) | The review guidance requires one rebuild finding outcome before any fix |
 
 ## Includes
 
@@ -99,12 +144,17 @@ executable specification.
 ## Out of scope
 
 Implementing the change's product behavior; archiving the change
-(`archive-change`); managed upgrade (`maintain-project`).
+(`archive-change`); managed upgrade (`maintain-project`); the `@e2e` boundary
+gate and the verification receipt (`verify-change`); declaring the
+`keep:`, `e2e:`, and `source:` entries (`configure-ise`).
 
 ## Diagram
 
 ```mermaid
 flowchart LR
-  Actor((Developer)) --> New[[Create change]]
-  New --> Guidance[[Read canonical guidance]]
+  Dev((Developer)) --> New[[Create change]]
+  New --> Strategy[[Record the Ise rebuild decision]]
+  New -->|corrective change| Gap[[Name one Rebuild finding outcome]]
+  Strategy --> Guidance[[Read canonical guidance]]
+  Gap --> Guidance
 ```

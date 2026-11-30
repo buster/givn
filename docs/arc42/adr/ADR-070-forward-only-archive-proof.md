@@ -12,6 +12,11 @@ informed:
 
 # Publish archives forward-only and bind proof to a committed candidate
 
+Amended 2026-11-19 by `ise-ship-component-test-tier`: an `ise`-effective change
+whose design records `Rebuild outcome: adopt` and whose `givn/specs/**` declares
+a component execution unit requires the retained component test tier; the
+receipt records the executed subject and an optional component result.
+
 ## Qualification
 
 ADR-QUALIFICATION: PASS
@@ -46,21 +51,21 @@ replacement_adr: null
       re-derive rollback semantics or treat the pending receipt as
       optional; supporting only, never a gate.
 
-- **alternatives** — three materially different options recorded below
+- **alternatives**: three materially different options recorded below
   (transactional rollback with backups, a dual-mode rollback/forward flag,
   forward-only candidate plus verification receipt).
-- **architectural_impact** — a Git-backed publication boundary, a new Git
+- **architectural_impact**: a Git-backed publication boundary, a new Git
   wrapper and proof module, a receipt data model, and a changed archive
   runtime contract; permanent specs gain a single responsible writer.
-- **durable_consequence** — `givn/archive/<id>/verification.json` becomes
+- **durable_consequence**: `givn/archive/<id>/verification.json` becomes
   durable project data; consumers and tooling may read it, and changing the
   semantics later requires migration rather than a code edit.
-- **lower_level_artifact** — the candidate/proven state machine and the
+- **lower_level_artifact**: the candidate/proven state machine and the
   fail-closed result contract are executable behaviour owned by the
   `archive-proof` capability specs and the design; the ADR records only the
   irreversible boundary (forward-only publication) and the ownership of
   verification.
-- **existing_adr_check** — searched the active and archived register:
+- **existing_adr_check**: searched the active and archived register:
   ADR-014 (filesystem-derived state), ADR-015 (declared runner), and
   ADR-028 (hooks versus mandatory checks) constrain adjacent boundaries but
   no record owns archive transactionality or proof. Route: `NEW_ADR`.
@@ -159,7 +164,7 @@ audit, and arc42 conformance.
 - Bad, because unproven candidates are visible project state and must be
   surfaced by status and instructions.
 
-## Amendment — tested-content receipt binding (review-friction-hardening)
+## Amendment: tested-content receipt binding (review-friction-hardening)
 
 Amended by the `review-friction-hardening` change on 2026-10-21. This is a
 refinement of the existing durable receipt contract, not a new record.
@@ -178,23 +183,23 @@ canonical_artifact: null
 target_adr: ADR-070
 replacement_adr: null
 
-- **alternatives** — proposal D2 compared a closed documentation/evidence
+- **alternatives**: proposal D2 compared a closed documentation/evidence
   allowlist with treating every Markdown file as documentation and with
   classifying an SCM diff; D3 compared a tested-content digest with a history
   diff and with refreshing the receipt head; D6 compared a schema 2 receipt
   with a schema 1 fallback against a permissive fallback and against rejecting
   every schema 1 receipt.
-- **architectural_impact** — the receipt contract now fixes what review and
+- **architectural_impact**: the receipt contract now fixes what review and
   archive may reuse without rerunning the change suite, across both SCM
   backends.
-- **durable_consequence** — receipts are durable project data; the schema
+- **durable_consequence**: receipts are durable project data; the schema
   number and `change-proof/v1` scope are compatibility commitments, so a later
   boundary change needs a new scope rather than a reinterpretation.
-- **lower_level_artifact** — the observable current, documentation-only, and
+- **lower_level_artifact**: the observable current, documentation-only, and
   stale behavior is owned by the `verify-change` and `archive-change` specs and
   the change design. This record gains only the durable binding and
   compatibility boundary.
-- **existing_adr_check** — the active and archived registers were searched. No
+- **existing_adr_check**: the active and archived registers were searched. No
   record mentions `givn/changes/<id>/verification/tasks-verification.json`;
   ADR-070 owns the archive proof and its driver requires that "verification
   must not be duplicated across review and archive", which this pre-publication
@@ -208,15 +213,15 @@ without a compatibility rule.
 
 ### MADR checklist evidence
 
-- [x] **Hard to reverse** — the schema number and `change-proof/v1` scope are
+- [x] **Hard to reverse**: the schema number and `change-proof/v1` scope are
       durable compatibility commitments; changing them later requires a new
       scope and a receipt migration, not a silent reinterpretation.
-- [x] **Shapes quality attributes** — the binding keeps the review/archive
+- [x] **Shapes quality attributes**: the binding keeps the review/archive
       audit guarantee while removing a full test rerun after documentation
       edits; the tested bytes remain the unit of proof.
-- [x] **Structural** — it fixes what review and archive may reuse and keeps the
+- [x] **Structural**: it fixes what review and archive may reuse and keeps the
       SCM seam as the single content-path authority on Git and Fossil.
-- [x] **Must be shared** — supporting only: an implementer must not infer
+- [x] **Must be shared**: supporting only: an implementer must not infer
       docs-only reuse from a diff or treat an unbound receipt as reusable.
 
 ### Context and Problem Statement
@@ -258,7 +263,7 @@ review report, proof reuse after documentation-only edits, and refusal after a
 delta-feature, verify-command, or source-code change. Receipt unit tests cover
 digest stability, schema 1 strict equality, and unknown-schema refusal.
 
-## Amendment — fresh stable witness and lean scope reuse (prepare-0-9-10)
+## Amendment: fresh stable witness and lean scope reuse (prepare-0-9-10)
 
 Amended by the `prepare-0-9-10` change on 2026-10-29. This refines the receipt
 and recovery contract; it does not replace the forward-only publication
@@ -278,19 +283,19 @@ canonical_artifact: null
 target_adr: ADR-070
 replacement_adr: null
 
-- **alternatives** — stale receipts accepted after launch, arbitrary source-path
+- **alternatives**: stale receipts accepted after launch, arbitrary source-path
   exemptions, fine-grained dependency inference, and blanket retry
   revalidation were rejected in favor of a captured execution witness and
   conservative shared input digests.
-- **architectural_impact** — the receipt now binds the stable inputs captured
+- **architectural_impact**: the receipt now binds the stable inputs captured
   before launch and the equality checked after launch, and a no-behavior-change
   declaration stores applicability instead of a fabricated green result.
-- **durable_consequence** — archive scope evidence becomes durable per scope;
+- **durable_consequence**: archive scope evidence becomes durable per scope;
   a later input-identity change needs a new witness scope rather than a silent
   reinterpretation.
-- **lower_level_artifact** — the observable freshness, applicability, and
+- **lower_level_artifact**: the observable freshness, applicability, and
   retry behavior is owned by the verify-change and archive-change specs.
-- **existing_adr_check** — the receipt and forward-only boundary remain owned
+- **existing_adr_check**: the receipt and forward-only boundary remain owned
   by ADR-070. ADR-072 owns witness-bounded publication and is unchanged. Route:
   `AMEND_ADR`.
 
@@ -315,6 +320,60 @@ The original tested-content binding (the `review-friction-hardening`
 amendment) remains in force; this amendment adds the stable execution witness
 and the lean per-scope recovery rule.
 
+## Amendment 2026-11-19: the retained component corpus for an Ise ship
+
+Amended 2026-11-19 by `ise-ship-component-test-tier`: the applicability rule now
+excludes an `ise`-effective change whose design records `Rebuild outcome: adopt`
+while `givn/specs/**` declares at least one component execution unit. Such a
+change is not not-applicable. `givn check tasks` executes the retained corpus
+with `GIVN_RESULT_FILE`, requires exactly the declared component units with zero
+failed and zero skipped, and records the executed subject and result in the
+receipt. `givn check review` and `givn archive` read that component evidence
+through the same freshness rule, before any archive mutation.
+
+The schema-3 receipt keeps the change delta in the top-level `features_path`
+and `features_digest`, and the optional `component` object carries the retained
+corpus result (`features_path`, `features_digest`, `result`) together with
+`scope_evidence["component"]` when the delta also ran. A `Rebuild outcome:
+discard` change and a change with no declared component unit keep the
+applicability rule stated above.
+
+### Amendment Decision Outcome
+
+Chosen option: **extend the change verification receipt instead of adding a
+second ship command**. The change-scope command already honours
+`GIVN_FEATURES`; the retained corpus is one more subject, and
+`component_executed=<executed>/<declared>` already names the rebuild verification refusal. A
+`givn ise verify-ship` command would duplicate the receipt and freshness rules
+for the same evidence.
+
+**Bad, because** the change-scope evidence is count-based: a runner can report
+the declared count without binding the scenario titles. The rebuild verification gate names
+titles; the change-scope gate compares counts and the corpus digest. ADR-081
+owns the working-tree rebuild, and R-174 records the limit.
+
+### Amendment Confirmation
+
+`A whole-system Ise ship executes the retained component corpus`,
+`An Ise ship with a delta also executes the retained component corpus`,
+`A whole-system Ise ship without a runner result is refused`, and
+`A whole-system Ise ship that executes fewer component scenarios is refused`
+drive the compiled binary through the real change check.
+
+## Amendment 2026-11-29: schema 3 and the four-count runner contract
+
+The v1.0 receipt is schema 3. It records `regular` and `e2e` under `scopes` and
+`scope_evidence`, keeps `features_path`/`features_digest` bound to the change
+delta, and adds the optional `component` object with
+`scope_evidence["component"]` for an adopted rebuild.
+
+The runner result is four integer counts: `total`, `passed`, `failed`, and
+`skipped`. Unknown fields, including the `scope` an older runner wrote, are
+ignored. `GIVN_RESULT_SCOPE` and the single `change` scope are retired; the
+regular and E2E commands run against the same `GIVN_FEATURES` path, and
+`givn check tasks` selects the tier from the delta's tags. See [the migration
+notes](../../reference.md#v10-migration-notes-for-test-runners).
+
 ## More Information
 
 - Amendment design: `givn/changes/review-friction-hardening/design.md` and
@@ -323,7 +382,8 @@ and the lean per-scope recovery rule.
   (`archive-proof`, `extract-coverage-gate`, `enforce-post-merge-e2e-gate`)
   and `specs/verify-change/givn-workflow-enforcement.feature`.
 - Design: `givn/changes/archive-proof/design.md`.
-- Related decisions: ADR-014 (filesystem-derived state), ADR-015 (declared
-  runner), ADR-028 (hooks versus mandatory checks), ADR-069 (feature-free
-  binary; the receipt and result formats use the existing JSON dependency).
-- Risk records: chapter 11 R-5, R-53, R-54, R-55.
+- Related decisions: ADR-010 (configuration authority; the declaration),
+  ADR-014 (filesystem-derived state), ADR-015 (declared runner), ADR-028
+  (hooks versus mandatory checks), ADR-069 (feature-free binary; the receipt
+  and result formats use the existing JSON dependency).
+- Risk records: chapter 11 R-5, R-53, R-54, R-55, R-139.

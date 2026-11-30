@@ -17,6 +17,18 @@ pub enum EntryKind {
     Submodule,
 }
 
+/// One tracked path at a revision, with the facts a working-tree clean and the
+/// checksum rule need.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RevisionEntry {
+    pub path: String,
+    pub kind: EntryKind,
+    pub executable: bool,
+    /// A submodule's recorded object id. `None` for other kinds and for a
+    /// backend that does not expose one.
+    pub gitlink: Option<String>,
+}
+
 /// One content path plus its backend-specific identity. `gitlink` carries a
 /// submodule's recorded object id; other paths leave it empty.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,6 +47,14 @@ pub enum Backend {
 }
 
 impl Backend {
+    /// The backend's name in command reports.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Git(_) => "git",
+            Self::Fossil(_) => "fossil",
+        }
+    }
+
     /// The current revision identifier of the project.
     pub fn revision(&self) -> Result<String> {
         match self {
@@ -179,23 +199,30 @@ impl Backend {
         }
     }
 
-    /// Regular files under `root` in `revision`, with their entry kind.
-    pub fn revision_files(&self, revision: &str, root: &str) -> Result<Vec<(String, EntryKind)>> {
+    /// Tracked files under `root` in `revision`, with their entry kind.
+    pub fn revision_files(&self, revision: &str, root: &str) -> Result<Vec<RevisionEntry>> {
         match self {
             Self::Git(worktree) => worktree.revision_files(revision, root),
             Self::Fossil(checkout) => checkout.revision_files(revision, root),
         }
     }
 
-    /// Read the named blobs from `revision`.
-    pub fn revision_blobs(
-        &self,
-        revision: &str,
-        paths: &[String],
-    ) -> Result<Vec<(String, Vec<u8>)>> {
+    /// One path's bytes at `revision`, or `None` when the backend holds no
+    /// blob for it. The caller owns the refusal sentence, because which read
+    /// refused (the declaration or a compared input) changes the words.
+    pub fn revision_blob(&self, revision: &str, path: &str) -> Result<Option<Vec<u8>>> {
         match self {
-            Self::Git(worktree) => worktree.revision_blobs(revision, paths),
-            Self::Fossil(checkout) => checkout.revision_blobs(revision, paths),
+            Self::Git(worktree) => worktree.revision_blob(revision, path),
+            Self::Fossil(checkout) => checkout.revision_blob(revision, path),
+        }
+    }
+
+    /// Paths whose content differs from `revision`: committed changes after
+    /// it, the working tree, and untracked non-ignored files.
+    pub fn changed_since(&self, revision: &str) -> Result<Vec<String>> {
+        match self {
+            Self::Git(worktree) => worktree.changed_since(revision),
+            Self::Fossil(checkout) => checkout.changed_since(revision),
         }
     }
 

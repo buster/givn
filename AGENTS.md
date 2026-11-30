@@ -15,8 +15,8 @@ tool from this checkout and regenerate the agent integrations:
 cargo install --path . --locked --force
 givn skills sync
 givn instructions
-./run-tests.sh
-./run-tests.sh --e2e
+./run-tests.sh --non-e2e
+./run-tests.sh --e2e --package e2e
 ```
 
 The installed `$HOME/.cargo/bin/givn` must be the current checkout's
@@ -66,10 +66,10 @@ binary.
 
 <!-- givn:begin:givn-project -->
 This project uses **givn** for spec-driven development. This block is
-auto-maintained by `givn init` / `givn skills sync` — do not edit it by hand.
+auto-maintained by `givn init` / `givn skills sync`; do not edit it by hand.
 
 - Run `givn instructions` as the first action of every session. Do not
-  search, grep, or inspect files to determine what to do next — this command
+  search, grep, or inspect files to determine what to do next; this command
   reports the current project state and the next lifecycle step, including
   `--change <CHANGE>` for active changes. A reported step applies when
   continuing that change; it does not authorize unrelated work or require every
@@ -93,7 +93,7 @@ auto-maintained by `givn init` / `givn skills sync` — do not edit it by hand.
   agent-selected skill. No generated Givn command files exist.
 - Run `givn status --change <CHANGE>` for a full artifact checklist of an
   active change (includes task progress and pending task descriptions).
-- Tick off each scenario task when its batch is complete — not when the code
+- Tick off each scenario task when its batch is complete, not when the code
   merely compiles. Never batch-check boxes at the end.
 - One atomic `givn commit` per coherent behavior batch, not per scenario. The
   revision message carries the release note as its message subject and names the batch
@@ -107,7 +107,7 @@ auto-maintained by `givn init` / `givn skills sync` — do not edit it by hand.
   force a production diff per scenario. Deduplicate or parameterize genuine
   repetition.
 - The full workflow and available skills are documented in the output of
-  these commands — this block is intentionally just a pointer.
+  these commands; this block is intentionally just a pointer.
 <!-- givn:end:givn-project -->
 
 <!-- givn:begin:communication-policy -->
