@@ -31,6 +31,8 @@ fn run_coverage_gate_inner(
         );
     }
 
+    ensure_local_scripts_exist(project_root, cov)?;
+
     let paths = CoveragePaths::new(project_root, cov)?;
 
     for path in [&paths.non_e2e, &paths.e2e, &paths.output] {
@@ -130,6 +132,35 @@ fn project_path(project_root: &Path, configured: &str) -> Result<PathBuf> {
     Ok(project_root.join(path))
 }
 
+fn ensure_local_scripts_exist(
+    project_root: &Path,
+    coverage: &crate::config::manifest::Coverage,
+) -> Result<()> {
+    for (setting, command) in [
+        (
+            "coverage.measure_command",
+            coverage.measure_command.as_str(),
+        ),
+        ("coverage.merge_command", coverage.merge_command.as_str()),
+    ] {
+        let Some(script) = command
+            .split_whitespace()
+            .find(|token| token.starts_with("./") || token.starts_with("../"))
+        else {
+            continue;
+        };
+        if project_root.join(script).is_file() {
+            continue;
+        }
+        bail!(
+            "archive blocked: {setting} references '{script}', but that file does not exist. \
+             Create the script or update {setting} in givn/commands.yaml. See \
+             `givn instructions testrunner` for the runner and coverage contract."
+        );
+    }
+    Ok(())
+}
+
 fn run_command(
     project_root: &Path,
     command: &str,
@@ -207,5 +238,27 @@ mod tests {
         assert!(run_coverage_gate(root.path(), &manifest).is_err());
         assert!(!paths.non_e2e.exists());
         assert!(!paths.e2e.exists());
+    }
+
+    #[test]
+    fn missing_local_coverage_script_names_setup_guidance() {
+        let root = tempfile::TempDir::new().unwrap();
+        for (measure, merge, missing) in [
+            ("./measure-coverage.sh", "true", "./measure-coverage.sh"),
+            ("true", "./merge-coverages.sh", "./merge-coverages.sh"),
+        ] {
+            let mut manifest = manifest();
+            manifest.coverage.measure_command = measure.into();
+            manifest.coverage.merge_command = merge.into();
+            let message = run_coverage_gate(root.path(), &manifest)
+                .unwrap_err()
+                .to_string();
+            assert!(message.contains(missing), "{message}");
+            assert!(message.contains("givn/commands.yaml"), "{message}");
+            assert!(
+                message.contains("givn instructions testrunner"),
+                "{message}"
+            );
+        }
     }
 }

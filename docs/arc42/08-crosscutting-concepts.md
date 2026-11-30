@@ -582,9 +582,8 @@ writes explicit false values for every known add-on, and
 The registry holds seven addons: six default-on (`arc42`,
 `communication_policy`, `readme`, `coverage`, `domain_modeling`, `outline`) and
 one opt-in (`ise`). `ise` declares a false default, a fresh init omits its key,
-and it requires no other addon. The architecture-principles, engineering-
-principles, and challenge instructions are built-in core behavior with no
-addon switch.
+and it requires no other addon. The architecture-principles, dev-principles, and
+challenge instructions are built-in core behavior with no addon switch.
 The first effective enable scaffolds `givn/ise.yaml` from its documented shape when the file is absent and never
 rewrites an existing Ise configuration. A project that never enables `ise` receives no
 new key, no new file, no new finding, and no new gate. An `ise`-effective project

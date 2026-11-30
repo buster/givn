@@ -6,7 +6,10 @@ result contract, and the JaCoCo coverage recipe.
 
 The testrunner protocol is in [Reference](reference.md#testrunner-protocol) and in
 `givn instructions testrunner`. Givn calls the commands in
-`givn/commands.yaml`; it does not read the Cucumber JSON itself.
+`givn/commands.yaml` and reads the four-count result from `GIVN_RESULT_FILE`;
+it does not parse Cucumber JSON during a check. When the runner already writes
+a Cucumber JSON report, `givn test-result --cucumber-json <path>` derives the
+four counts and writes them to `GIVN_RESULT_FILE`.
 
 Run `givn init` first if the repository has no `givn/` directory. The pom targets
 Java 21; change `maven.compiler.release` for another supported JDK.

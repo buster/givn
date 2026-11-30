@@ -25,9 +25,12 @@ The sequence is:
    `givn missing-testrunner` and `givn missing-run-command` sentinel commands,
    the `givn missing-e2e-runner` comparison value, plus coverage paths; it does not invent
    project scripts.
-6. Unless `--no-addons` is set, enable every registered addon. In the current
-   registry this scaffolds Arc42, creates the missing standalone `docs/glossary.md`
-   and `docs/domain-model.md` from the embedded templates, manages the
+6. Unless `--no-addons` is set, enable every addon whose declared default is
+   on. In the current registry that is six addons (`arc42`,
+   `communication_policy`, `readme`, `coverage`, `domain_modeling`, `outline`);
+   the opt-in `ise` addon stays off and its key is omitted. This scaffolds
+   Arc42, creates the missing standalone `docs/glossary.md` and
+   `docs/domain-model.md` from the embedded templates, manages the
    `communication-policy` fenced block, may scaffold README content, enables the
    archive coverage gate, and enables the project-level skills plus the advisory
    outline report. With `--no-addons`, write an explicit `false` for every known
@@ -43,9 +46,11 @@ The sequence is:
    exists, install or refresh the local dispatcher without replacing an
    existing `commit-msg` hook.
 
-The embedded default manifest enables every addon, and initialized projects
-receive the same enabled settings. A missing addon key in a partial `addons:`
-block resolves to enabled; only an explicit `false` disables a flag. `givn init
+The embedded default manifest enables the six default-on addons, and
+initialized projects receive the same enabled settings. A missing addon key in
+a partial `addons:` block resolves to that addon's declared default: the six
+default-on addons resolve to `true` and `ise` resolves to `false`; only an
+explicit `false` disables a default-on flag. `givn init
 --no-addons` writes that explicit false for every known addon, and `givn addons
 disable <name>` opts one addon out later. Existing Arc42 files are not
 overwritten by addon scaffolding.

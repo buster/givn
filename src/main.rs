@@ -167,8 +167,8 @@ enum Commands {
         #[command(subcommand)]
         command: SkillsCommands,
     },
-    /// Work with the permanent spec corpus: coverage inventory, duplicate
-    /// report, tree overview, lexical scenario search, and proposal routing.
+    /// Work with the permanent spec corpus: duplicate report, tree overview,
+    /// lexical scenario search, and proposal routing.
     Spec {
         #[command(subcommand)]
         command: SpecCommands,

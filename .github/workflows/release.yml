@@ -102,8 +102,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ ! "$RELEASE_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            printf 'version must be a plain semantic version such as 0.9.0: %s\n' \
+          if [[ ! "$RELEASE_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+            printf 'version must be a semantic version such as 0.9.0 or 1.0.0-rc.1: %s\n' \
               "$RELEASE_VERSION" >&2
             exit 1
           fi
@@ -112,16 +112,35 @@ jobs:
           current_version="$(jq -er --arg crate "$CRATE_NAME" \
             '.packages[] | select(.name == $crate) | .version' <<<"$metadata")"
 
-          IFS=. read -r current_major current_minor current_patch <<<"$current_version"
-          IFS=. read -r release_major release_minor release_patch <<<"$RELEASE_VERSION"
+          release_core="${RELEASE_VERSION%%-*}"
+          current_core="${current_version%%-*}"
+          IFS=. read -r current_major current_minor current_patch <<<"$current_core"
+          IFS=. read -r release_major release_minor release_patch <<<"$release_core"
           if ((
             release_major < current_major ||
             (release_major == current_major && release_minor < current_minor) ||
-            (release_major == current_major && release_minor == current_minor && release_patch <= current_patch)
+            (release_major == current_major && release_minor == current_minor && release_patch < current_patch)
           )); then
             printf 'release version %s must be newer than Cargo.toml version %s\n' \
               "$RELEASE_VERSION" "$current_version" >&2
             exit 1
+          fi
+          if ((
+            release_major == current_major &&
+            release_minor == current_minor &&
+            release_patch == current_patch
+          )); then
+            if [[ "$RELEASE_VERSION" != *-* && "$current_version" != *-* ]]; then
+              printf 'release version %s must be newer than Cargo.toml version %s\n' \
+                "$RELEASE_VERSION" "$current_version" >&2
+              exit 1
+            fi
+            if [[ "$RELEASE_VERSION" == *-* ]] &&
+              { [[ "$current_version" != *-* ]] || [[ "$RELEASE_VERSION" == "$current_version" ]]; }; then
+              printf 'release version %s must be newer than Cargo.toml version %s\n' \
+                "$RELEASE_VERSION" "$current_version" >&2
+              exit 1
+            fi
           fi
 
           release_tag="v$RELEASE_VERSION"
@@ -206,6 +225,16 @@ jobs:
       - name: Update Cargo manifest and lockfile
         run: cargo release version --execute --no-confirm --isolated --allow-branch "$PRIMARY_BRANCH" "$RELEASE_VERSION"
 
+      - name: Update project config version
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$(grep -c '^givn_config_version:' givn/config.yaml)" != 1 ]]; then
+            printf 'givn/config.yaml must contain exactly one givn_config_version line\n' >&2
+            exit 1
+          fi
+          sed -i -E "s/^givn_config_version: .*/givn_config_version: \"$RELEASE_VERSION\"/" givn/config.yaml
+
       - name: Verify Cargo versions
         shell: bash
         run: |
@@ -240,8 +269,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          latest_tag="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' \
-            --sort=-version:refname | awk 'NR == 1 { print; exit }')"
+          latest_tag="$(scripts/latest-release-tag.sh)"
           if [[ -n "$latest_tag" ]]; then
             changelog_range="$latest_tag..HEAD"
           else
@@ -389,7 +417,7 @@ jobs:
           git diff --check
           while IFS= read -r path; do
             case "$path" in
-              Cargo.toml|Cargo.lock|CHANGELOG.md)
+              Cargo.toml|Cargo.lock|CHANGELOG.md|givn/config.yaml)
                 ;;
               "")
                 ;;
@@ -402,7 +430,7 @@ jobs:
           printf 'worktree before the release commit:\n'
           git status --porcelain --untracked-files=all || true
           tracked_leftovers="$(git status --porcelain --untracked-files=all |
-            awk '$1 != "??" && $2 != "Cargo.toml" && $2 != "Cargo.lock" && $2 != "CHANGELOG.md"')"
+            awk '$1 != "??" && $2 != "Cargo.toml" && $2 != "Cargo.lock" && $2 != "CHANGELOG.md" && $2 != "givn/config.yaml"')"
           if [[ -n "$tracked_leftovers" ]]; then
             printf 'release preparation left unexpected tracked changes:\n%s\n' \
               "$tracked_leftovers" >&2
@@ -415,7 +443,7 @@ jobs:
           fi
           git config user.name "buster"
           git config user.email "me@bstr.eu"
-          git add Cargo.toml Cargo.lock CHANGELOG.md
+          git add Cargo.toml Cargo.lock CHANGELOG.md givn/config.yaml
           git commit -m "chore(release): prepare $RELEASE_TAG"
 
       - name: Review package and publish dry run
@@ -519,7 +547,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ ! "$RELEASE_TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+          if [[ ! "$RELEASE_TAG" =~ ^v((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?)$ ]]; then
             printf 'invalid release tag: %s\n' "$RELEASE_TAG" >&2
             exit 1
           fi
@@ -636,8 +664,13 @@ jobs:
             printf 'CHANGELOG.md has no release notes for %s\n' "$RELEASE_TAG" >&2
             exit 1
           fi
+          prerelease_flag=()
+          if [[ "$release_version" == *-* ]]; then
+            prerelease_flag=(--prerelease)
+          fi
           gh release create "$RELEASE_TAG" \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
             --notes-file "$notes_file" \
-            --title "$RELEASE_TAG"
+            --title "$RELEASE_TAG" \
+            "${prerelease_flag[@]}"

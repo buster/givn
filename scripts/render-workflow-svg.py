@@ -183,9 +183,9 @@ ROWS = [
         ],
         checks=[
             Card(
-                "givn spec duplicates &#183; givn spec coverage",
+                "givn spec duplicates",
                 [
-                    "deterministic duplicate and coverage reports",
+                    "deterministic duplicate report",
                     "over the permanent corpus",
                 ],
                 blocking=False,

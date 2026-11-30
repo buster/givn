@@ -10,7 +10,7 @@ This guide is a manual transition, not a promise that every 0.x project layout
 is supported. A project whose configuration uses an unknown format must keep its
 own copy of the old values and translate the settings it actually uses.
 
-## From 0.9.17 to 1.0.0
+## From 0.9.x to 1.0.0
 
 The v1.0 baseline is the 1.0.0 release. `1.0.0` ships the two-test-level
 testrunner protocol, outline JSON schema v5, the opt-in `ise` addon, and the
@@ -83,9 +83,11 @@ addons:
 ```
 
 Remove the retired keys in the table. Givn 1.0 refuses them by name and performs
-no automatic conversion. A missing add-on key now means enabled, so write
-`false` for every add-on you do not want; `outline` is new and enabled by
-default. If the old project relied on the former addon's generated files, delete
+no automatic conversion. A missing add-on key resolves that addon's declared
+default: the six default-on addons (`arc42`, `communication_policy`, `readme`,
+`coverage`, `domain_modeling`, `outline`) default `true`, and `ise` is opt-in
+and defaults `false`. Write `false` for every default-on addon you do not want.
+If the old project relied on the former addon's generated files, delete
 them after the transition; `givn skills sync` removes recognizable Givn commands
 and reports custom files for manual review.
 

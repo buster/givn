@@ -6,9 +6,11 @@
 #  read from here.
 #  `givn/config.yaml` stores addon and policy settings; test commands live HERE.
 #
-#  The shipped defaults are sentinels that print setup guidance and exit
-#  non-zero — nothing ever falsely reports GREEN until you configure real
-#  runners.
+#  The shipped defaults print setup guidance and exit non-zero, so nothing
+#  ever falsely reports GREEN until you configure real runners. `verify` and
+#  `run` default to the `givn missing-*` sentinels; `coverage` defaults to the
+#  project scripts `./measure-coverage.sh` and `./merge-coverages.sh`, which
+#  you must create before the archive coverage gate can run.
 # ============================================================================
 
 # --- Test runner -------------------------------------------------------------
