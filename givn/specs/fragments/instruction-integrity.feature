@@ -403,7 +403,7 @@ Feature: Instruction and skill guidance remains complete and machine-readable
     Given  a Givn project with an active change
     When  the maintainer requests the review instructions through the Givn CLI
     Then  the served text carries "`@e2e` tag integrity"
-    And  the served text carries "two verification tiers"
+    And  the served text carries "two test levels"
     And  the served text carries "receipt reading"
     And  the served text carries "opposite classification"
     And  the served text carries "local run command"

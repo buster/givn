@@ -30,7 +30,7 @@ The developer starts a working-tree rebuild.
 
 ## Main flow
 
-1. The developer finalizes the Specification or its delta and commits it. That revision is the base revision.
+1. The developer finalizes the Specification (`keep:` + `e2e:` + `givn/ise.yaml`) or its delta and commits it. That revision is the base revision.
 2. The developer runs `givn ise clean` to rebuild the whole System, or `givn ise clean <path>...` to rebuild one Component. Each path names a tracked file or a tracked directory.
 3. The system checks the `ise` addon, the clean working tree, the Ise configuration at the base revision, the disjointness of the `e2e:` and `source:` entries, and the recorded content of every deletion candidate before it deletes anything.
 4. The system resolves the removal set: every tracked file under a `source:` root that no `keep:` or `e2e:` entry covers and that is not `givn/ise.yaml`. Without a path that is the whole replaceable source; with paths, only the named files and the tracked files beneath the named directories.
@@ -40,7 +40,7 @@ The developer starts a working-tree rebuild.
 8. The agent writes the replacement from the Specification. It reads the Specification files, the component tests, and the project's normal test workflow, and it does not consult version-control history for the removed source.
 9. The developer runs the component tests and the End-to-end tests declared in `givn/commands.yaml`.
 10. The developer runs `givn ise check --since <base-revision>`, with the rebuilt component paths for a single-component rebuild. The system reads the Ise configuration and the tracked files at the base revision and compares each Specification file with the working tree: a file that no longer exists is `missing`, one whose bytes, executable bit, or symlink target differ is `changed`, and a working-tree file that a current `keep:` or `e2e:` entry matches and the base revision did not record is `added`.
-11. The system prints `Specification files: match` or the non-zero counts with one `- <path>` line per changed or missing file and one `+ <path>` line per added file, then `End-to-end tests: match` or the same form for the `e2e:` entries alone, then `Changed outside scope: <n>` with one path line per changed, missing, or added path outside the rebuild scope. It exits 0 when both frozen sets say `match`, even when outside-scope changes exist.
+11. The system prints `Specification: match` or the combined non-zero counts across both sets, then `Retained files (keep): match` or the same form for the `keep:` entries plus `givn/ise.yaml`, then `End-to-end tests (e2e): match` or the same form for the `e2e:` entries alone, then `Changed outside scope: <n>` with one path line per changed, missing, or added path outside the rebuild scope. It exits 0 when both frozen sets say `match`, even when outside-scope changes exist.
 12. For `Rebuild outcome: adopt` the developer commits the result and archives the change normally. For `discard`, the developer restores the previous state with `git restore` or `fossil revert` and records the finding as a `Rebuild finding`.
 
 ## Extensions
@@ -74,15 +74,15 @@ The developer starts a working-tree rebuild.
 - Empty parent directories left by the deletion are removed up to, but never including, the project root. A directory that still holds files stays.
 - `givn ise check --since <revision> [<path>...]` reads the Ise configuration and the tracked paths at the base revision, never the working-tree Ise configuration, so an Ise configuration edited during the rebuild cannot redefine the frozen set.
 - Without paths the rebuild scope is every declared `source:` entry; with paths it is each named path and its descendants, normalized relative to the project root.
-- An outside-scope path is a changed, missing, or added path outside `keep:`, `e2e:`, and the rebuild scope. The comparison covers changes committed after the base revision as well as working-tree changes and untracked non-ignored files. The `Changed outside scope` line is advisory: it never changes the exit code. Specification or End-to-end drift still exits 1.
-- The two compared sets are `Specification files` (the `keep:` entries plus `givn/ise.yaml`) and `End-to-end tests` (the `e2e:` entries). A path belongs to exactly one set, and `e2e` wins when both match.
+- An outside-scope path is a changed, missing, or added path outside `keep:`, `e2e:`, and the rebuild scope. & and untracked non-ignored files. The `Changed outside scope` line is advisory: it never changes the exit code. Specification or End-to-end drift still exits 1.
+- The Specification is `keep:` + `e2e:` + `givn/ise.yaml`. Its two compared sets are `Retained files (keep)` (the `keep:` entries plus `givn/ise.yaml`) and `End-to-end tests (e2e)` (the `e2e:` entries), and the `Specification:` line combines both. A path belongs to exactly one set, and `e2e` wins when both match.
 - A base Specification path is compared with the working tree through its filesystem entry: a regular file by bytes and executable bit, a symlink by its target text, and a repository link by its recorded gitlink object id. A recorded gitlink whose working-tree identity cannot be read is refused rather than treated as a match. A symlinked parent directory makes the path `changed`. The index alone is not evidence: a file deleted only on disk stays listed by Git and must report as `missing`.
-- An `added` path is a working-tree content path that the base revision does not list, that physically exists on disk, and that the current Ise configuration matches. It is classified into `End-to-end tests` when an `e2e:` entry matches it and into `Specification files` otherwise.
+- An `added` path is a working-tree content path that the base revision does not list, that physically exists on disk, and that the current Ise configuration matches. It is classified into `End-to-end tests (e2e)` when an `e2e:` entry matches it and into `Retained files (keep)` otherwise.
 - A changed or missing path prints one `- <path>` line; an added path prints one `+ <path>` line. The count line lists only non-zero counts in the order `changed`, `missing`, `added`, comma-separated, and prints `match` alone when the set holds no drift.
 - A successful check exits 0, including when `Changed outside scope` is non-zero; Specification or End-to-end drift or a refusal exits 1, and a usage error exits 2.
 - Both commands operate on project-relative paths and the selected backend. No language-specific discovery, no package manifest, and no import analysis participates.
 - `givn ise check` is read-only. It never edits the working tree and never runs a test command.
-- The gate on `Rebuild outcome: adopt` and the archive gates are unchanged: an adopted rebuild still executes the retained component corpus, and the archive still enforces the regular, End-to-end, and coverage results.
+- The gate on `Rebuild outcome: adopt` and the archive gates are unchanged: an adopted rebuild still executes the retained component corpus, and the archive still enforces the non_e2e, e2e, and coverage results.
 
 ## Examples
 
@@ -95,15 +95,15 @@ The developer starts a working-tree rebuild.
 - An Ise configuration declares `e2e: ["tests/e2e"]` and `source: ["tests/**"]`; the committed `tests/e2e/case.py` matches both, and `givn ise clean` refuses.
 - A Fossil checkout commits `service/api/handler.py` and `service/app/model.py` under `source: ["service/**"]`; `givn ise clean` prints `Backend: fossil` and removes both.
 - The developer deletes `src/one.py` and writes `src/rebuilt.py`, then runs `givn ise check --since <base>`; both sets say `match` and the command exits 0.
-- The developer edits `docs/glossary.md` after the base revision; the check prints `Specification files: 1 changed` and `- docs/glossary.md`, and exits 1.
-- The developer deletes `docs/glossary.md` from disk but the base revision still lists it; the check prints `Specification files: 1 missing` and `- docs/glossary.md`, and exits 1.
-- The developer adds `givn/specs/extra.feature` after the base revision; the check prints `Specification files: 1 added` and `+ givn/specs/extra.feature`, and exits 1.
-- The developer edits `tests/e2e/run.py`; the check prints `Specification files: match` and `End-to-end tests: 1 changed` with `- tests/e2e/run.py`, and exits 1.
+- The developer edits `docs/glossary.md` after the base revision; the check prints `Specification: 1 changed` and `Retained files (keep): 1 changed` and `- docs/glossary.md`, and exits 1.
+- The developer deletes `docs/glossary.md` from disk but the base revision still lists it; the check prints `Specification: 1 missing` and `Retained files (keep): 1 missing` and `- docs/glossary.md`, and exits 1.
+- The developer adds `givn/specs/extra.feature` after the base revision; the check prints `Specification: 1 added` and `Retained files (keep): 1 added` and `+ givn/specs/extra.feature`, and exits 1.
+- The developer edits `tests/e2e/run.py`; the check prints `Specification: 1 changed`, `Retained files (keep): match`, and `End-to-end tests (e2e): 1 changed` with `- tests/e2e/run.py`, and exits 1.
 - The developer runs `givn ise check --since 0000000`; the refusal names the revision as unknown.
-- A whole-system rebuild changes only files under `source:`; the Specification and End-to-end lines both say `match`, `Changed outside scope: 0` follows, and the change commits normally.
+- A whole-system rebuild changes only files under `source:`; the Specification, retained-files, and End-to-end lines say `match`, `Changed outside scope: 0` follows, and the change commits normally.
 - A single-component rebuild runs `givn ise check --since <base> src/keys`; `src/keys/parser.py` changed inside the scope, so `Changed outside scope: 0` and the command exits 0.
 - The same component rebuild also edits `src/tui.py`; the check reports `Changed outside scope: 1` with `- src/tui.py` and still exits 0, including after both edits are committed.
-- The component rebuild edits `docs/glossary.md`; `Specification files: 1 changed` exits 1 even though outside-scope changes are advisory.
+- The component rebuild edits `docs/glossary.md`; `Specification: 1 changed` and `Retained files (keep): 1 changed` exit 1 even though outside-scope changes are advisory.
 
 ## Minimal guarantee
 
@@ -111,7 +111,7 @@ A refused command leaves the working tree byte-for-byte unchanged and prints no 
 
 ## Success guarantee
 
-**Working-tree rebuild outcome.** The replaceable source is absent from the working tree (or reported by a dry run) while every Specification file and the End-to-end tests remain; a rebuild that wrote under the declared rebuild scope leaves `givn ise check --since <base-revision> [<path>...]` reporting `Specification files: match` and `End-to-end tests: match`, and any drift is named path by path. `Changed outside scope` names every changed, missing, or added path outside the scope and never changes an otherwise clean exit code.
+**Working-tree rebuild outcome.** The replaceable source is absent from the working tree (or reported by a dry run) while every Specification file and the End-to-end tests remain; a rebuild that wrote under the declared rebuild scope leaves `givn ise check --since <base-revision> [<path>...]` reporting `Specification: match`, `Retained files (keep): match`, and `End-to-end tests (e2e): match`, and any drift is named path by path. `Changed outside scope` names every changed, missing, or added path outside the scope and never changes an otherwise clean exit code.
 
 ## Personas
 

@@ -189,16 +189,16 @@ fn candidate_still_unproven(world: &mut GivnWorld) {
     );
 }
 
-#[then("no regular scope result exists for the candidate")]
-fn no_regular_result(world: &mut GivnWorld) {
+#[then("no non_e2e test level result exists for the candidate")]
+fn no_non_e2e_result(world: &mut GivnWorld) {
     let id = world.last_change_id.clone().expect("a change id");
     let path = project_root(world)
         .join("givn/archive")
         .join(id)
-        .join("results/regular.json");
+        .join("results/non_e2e.json");
     assert!(
         !path.exists(),
-        "the regular scope ran and wrote a result: {}",
+        "the non_e2e test level ran and wrote a result: {}",
         path.display()
     );
 }

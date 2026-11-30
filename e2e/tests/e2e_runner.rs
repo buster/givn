@@ -1,6 +1,6 @@
 //! The `@e2e` acceptance runner.
 //!
-//! This binary is the E2E scope's single entry point. It selects every
+//! This binary is the e2e test level's single entry point. It selects every
 //! scenario tagged `@e2e` from the shared feature corpus (`GIVN_FEATURES`),
 //! skips `@givn.removed` merge records, and drives the built product binary
 //! through `GIVN_BIN`. It links no product crate.
@@ -19,7 +19,7 @@
 //! Givn reads the real counts instead of an absent file.
 
 mod harness;
-// The step tree binds only the phrases the @e2e scope selects. A shared
+// The step tree binds only the phrases the @e2e test level selects. A shared
 // support helper can stay unreachable from those scenarios; the scenarios,
 // not the item list, are the acceptance authority.
 #[allow(dead_code)]

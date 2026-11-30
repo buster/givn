@@ -65,7 +65,7 @@ holds:
 
 A gate failure exits non-zero with a clear error; nothing is archived. A
 resumed unproven candidate repeats the step-definition comparison before its
-verification scopes run again, so it is never re-verified with a permanent tree
+test levels run again, so it is never re-verified with a permanent tree
 that still lacks a phrase.
 
 On success the command has run the suite, merged the delta `.feature` files

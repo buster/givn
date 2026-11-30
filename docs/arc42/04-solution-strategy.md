@@ -19,13 +19,13 @@ is in the [ADR register](adr/README.md); mechanics are in
 | Guidance | Skills only. Selected targets receive `<target>/skills/<name>/SKILL.md`; served instructions own the rules; project extensions are appended at request time. Core step instructions name each on-demand stack instruction id and the condition that selects it instead of carrying per-runner mechanics; instruction length carries no numeric cap, and prose that adds no rule is the length defect (ADR-077). `givn-start` is the proportionate entry skill; `givn instructions` reports state without authorizing unrelated work. |
 | Agent targets | `opencode`, `agents`, `claude`, `omp`, and `maki`. Invocation is harness-owned; no generated command files. |
 | Commit attribution | `givn commit` is the SCM-neutral explicit-path commit path; on Git a checked-in message hook additionally stamps raw commits, while a Fossil checkout relies on `givn commit`. OpenCode, Claude, omp, and Maki adapters provide best-effort runtime values without making human commits a gate. |
-| Test execution | `verify.command` and `verify.e2e_command` come from `givn/commands.yaml`; lint is separate. The E2E command runs the standalone `e2e` package; the regular command runs the in-process component test tier. |
-| Acceptance package | The `@e2e` test tier is a standalone `e2e` workspace package with its own workspace root, excluded from the published crate. It shares the feature files, selects by tag, reaches the product only through the built binary named by `GIVN_BIN`, and is the target of `verify.e2e_command`. |
+| Test execution | `verify.command` and `verify.e2e_command` come from `givn/commands.yaml`; lint is separate. The E2E command runs the standalone `e2e` package; the `non_e2e` command runs the in-process component test level. |
+| Acceptance package | The `e2e` test level is a standalone `e2e` workspace package with its own workspace root, excluded from the published crate. It shares the feature files, selects by tag, reaches the product only through the built binary named by `GIVN_BIN`, and is the target of `verify.e2e_command`. |
 | Change verification | `givn check tasks` is the only change-scoped test execution: it records a receipt binding the tested revision, selected features, verify command, tested content, and green counts. With `ise` effective it also refuses a declared `e2e`/`source:` path overlap. When the design records `Rebuild outcome: adopt` and the retained corpus declares a component unit, it executes the corpus at `verify.features_path` and binds the component result. Review validates that receipt without rerunning the change suite; archive still runs the merged suite once. |
 | Working-tree rebuild | `givn ise clean` reads the current revision through the SCM seam and removes every tracked file under a `source:` root that no `keep:` or `e2e:` entry covers; named paths remove one Component and are never glob-expanded, and several paths may name coupled unit tests. An entry of `.` covers every project path, an all-empty Ise configuration refuses, and a submodule refuses before the first deletion. `givn ise check --since <revision> [<path>...]` reads the Ise configuration and tracked files at the base revision, compares the Specification and the End-to-end tests with the working tree, and reports changed, missing, and added paths outside the declared rebuild scope as an advisory line. The previous state stays in revision history, so no external rebuild directory, lockfile, or verification record is written and `givn/commands.yaml` carries no `ise` key. Both commands are opt-in with `ise`, which needs no other addon; the served instruction and [ise.md](../ise.md) explain the same model. |
 | Review diagnostics | `givn check review` reports every use-case schema and capability-routing problem in one pass, grouped by document, while the schema stays strict and the existing gate order is preserved. |
 | Review closure | One substantive review, then one targeted closure over recorded findings and material regressions from their fixes. Minor new observations enter the backlog; closure is not another open-ended audit. |
-| Archive publication | Forward-only and SCM-backed on Git or Fossil: the merged candidate is published before verification, each scope runs once and reports fail-closed counts, and the receipt is committed as finalization. Successful scope evidence is persisted and reused only when its inputs match. |
+| Archive publication | Forward-only and SCM-backed on Git or Fossil: the merged candidate is published before verification, each test level runs once and reports fail-closed counts, and the receipt is committed as finalization. Successful test-level evidence is persisted and reused only when its inputs match. |
 | Product start | One author-owned `run:` declaration documents and gates how the built product starts; `givn run` executes it with a std-only readiness probe, a greppable ready line, a spec'd exit-code contract, and unix signal forwarding. |
 | Gate safety | `givn check tasks|review` contains non-deactivatable mandatory checks; `post` is additive customization. |
 | Code-structure report | The enabled-by-default `outline` addon is advisory over production Rust, Python, Java, TypeScript, and JavaScript. It prints each unit's per-component call tree first, then metrics and classification as hints above a neutral `SourceAnalyzer` Component interface. It stores no baseline, has no verdict vocabulary, and never gates. |
@@ -67,7 +67,7 @@ from an in-memory `SpecCorpus` and refuses an interaction-inventory mismatch,
 an undeclared feature, or an unplaceable delta capability. Review and
 change-scoped lint run the same projection, so the failure reaches the
 developer while the change is still active. A merged candidate rechecks the
-actual permanent inventory before its verification scopes. The projection and
+actual permanent inventory before its test levels. The projection and
 the archive share one merge-text implementation (`spec::merge_plan`);
 `spec::projection` owns the projected corpus and `spec::corpus` owns the
 in-memory representation.
@@ -99,7 +99,7 @@ project through its normal review.
 ### Reliable evidence
 
 Verification receipts bind stable inputs and fail closed. Archive recovery is
-fix-forward with persisted scope evidence. Advisory metrics and missing
+fix-forward with persisted test-level evidence. Advisory metrics and missing
 measurements are labeled unavailable rather than zero, and the outline report
 never turns a hint into a verdict.
 

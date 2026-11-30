@@ -18,15 +18,15 @@
 # During the first product change, adapt or create the project's Gherkin runner.
 # The adapter must execute GIVN_FEATURES, remove/write a fresh GIVN_RESULT_FILE,
 # and report actual total, passed, failed, and skipped counts.
-# verify.command runs the regular tier: scenarios not tagged @e2e.
+# verify.command runs the `non_e2e` test level: scenarios not tagged @e2e.
 # verify.e2e_command runs only @e2e scenarios. Both receive the same GIVN_FEATURES path;
-# each command selects its tier with its own tag filter.
+# each command selects its test level with its own tag filter.
 # A failed, undefined, pending, ambiguous, or skipped scenario must fail the
 # command. Run the default sentinel for runner/tooling choices and see
 # `givn instructions testrunner` for the complete contract.
 #
 # The coverage commands below are separate archive inputs. They must produce
-# distinct regular and E2E Cobertura reports; selecting a coverage-instrumented
+# distinct `non_e2e` and `e2e` test-level Cobertura reports; selecting a coverage-instrumented
 # runner alone is not a complete coverage setup.
 verify:
   command: "givn missing-testrunner"   # unconfigured sentinel: prints setup guidance and exits nonzero

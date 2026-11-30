@@ -23,7 +23,7 @@ flowchart LR
 | Developer | Runs lifecycle, lint, check, archive, addon, outline, report, and run commands. |
 | AI coding agent | Reads effective instructions and generated skills, edits project artifacts and source, and reports activity through the harness integration. |
 | Project filesystem | Stores `givn/`, source code, `AGENTS.md`, generated agent files, and durable `docs/arc42/`. |
-| Test runner | Is configured in `givn/commands.yaml`; receives `GIVN_FEATURES` and `GIVN_RESULT_FILE`, and writes four scenario counts. Two commands partition the regular and `@e2e` tiers. |
+| Test runner | Is configured in `givn/commands.yaml`; receives `GIVN_FEATURES` and `GIVN_RESULT_FILE`, and writes four scenario counts. Two commands partition the `non_e2e` and `e2e` test levels. |
 | Git CLI | Answers backend selection, stores archive/upgrade revisions, reports the worktree state, and provides recovery history for forward repair. |
 | Fossil CLI | Answers checkout discovery and revision identity, reports checkout state including `EXTRA` files, records and commits archive/upgrade/`givn commit` revisions, and provides recovery history. |
 | Fossil checkout marker | `.fslckout` or `_FOSSIL_` at the project root identifies a Fossil checkout; archive and managed upgrade run on it through the selected backend. |
@@ -50,8 +50,8 @@ sync; the current optional presentation and documentation block is
 | `givn/ise.yaml` | in | The declared Specification: `keep:` and `e2e:` entries and one `source:` list of replaceable roots. Strict and read-only; a project declares it, Givn scaffolds it once and never rewrites it. |
 | `givn/commands.yaml` | in/out | Executable settings only: `verify`, `coverage`, and `run`. Parsed with a dedicated schema; policy keys are refused. |
 | `givn/**` artifacts | in/out | Markdown and `.feature` lifecycle files. |
-| `GIVN_FEATURES` | in | Feature path or scope exported to project command processes. |
-| `GIVN_RESULT_FILE` | out | Per-scope result path exported to the verification runner; the runner writes the fail-closed four-count result Givn reconciles. |
+| `GIVN_FEATURES` | in | Feature path exported to project command processes. |
+| `GIVN_RESULT_FILE` | out | Per-test-level result path exported to the verification runner; the runner writes the fail-closed four-count result Givn reconciles. |
 | `givn addons enable|disable` | in/out | Refused while a locked change is active; the interactive operator override records the add-on, before/after, reason, and timestamp in the change lock. |
 | `givn instructions [<id>] [--json]` | out | No id: project state and request routing (`next_command`, `next_skill`, `overview`). With an artifact id: one object with `id`, `generates`, `requires`, and resolved `instruction`; policy ids use empty artifact arrays and may add `skill_to_load`. |
 | `givn instructions arc42-docs` / `design-review` | out | Effective architecture and review guidance; the project cascade may override the default source. |
@@ -59,12 +59,12 @@ sync; the current optional presentation and documentation block is
 | `givn spec find/tree/duplicates/coverage/route` | in/out | Deterministic specification queries and advisory routing. |
 | `givn check review --change <id>` | in/out | Integrity, run declaration, change-scoped lint, overlap, retirement, routing, receipt, add-on drift, and scenario-commit checks. It runs no suite and no outline gate. |
 | `givn ise clean [<path>...] [--dry-run]` | in/out | Reads the current revision through the selected backend and deletes the tracked files under `source:` that no `keep:` or `e2e:` entry covers, or only the named files and the tracked files beneath named directories. Prints `Backend`, `Base revision`, `Removed` or `Would remove`, `Kept specification`, and `Next`; a refusal deletes nothing and exits 1. |
-| `givn ise check --since <revision>` | out | Reads the Ise configuration and the tracked files at the base revision and compares every Specification file and End-to-end test with the working tree. Prints `Specification files` and `End-to-end tests`, each `match` or its `changed`/`missing`/`added` counts with `-`/`+` path lines; exits 0 only when both match. |
+| `givn ise check --since <revision>` | out | Reads the Ise configuration and the tracked files at the base revision and compares the Specification (`keep:` + `e2e:` + `givn/ise.yaml`) with the working tree. Prints `Specification`, `Retained files (keep)`, and `End-to-end tests (e2e)`, each `match` or its `changed`/`missing`/`added` counts with `-`/`+` path lines; exits 0 only when both frozen sets match. |
 | `givn readme check` | out | Deterministic README report: open placeholders, legacy scaffold texts, development/run managed block damage or ambiguity, unmanaged or missing README; exit status reflects findings. |
 | `givn run [--port <n>] [--print]` | in/out | Starts the declared product; for servers waits for readiness, prints `givn run: ready at http://127.0.0.1:<port><ready_path>` on stdout, forwards the child's exit code, and forwards SIGINT/SIGTERM on unix. `--print` emits one sh-eval-able start line without executing. |
 | `givn upgrade` | in/out | Clean project working tree preflight through the selected backend, managed scaffold and guidance refresh, checkpoint reporting, and one allowlist-only revision when files changed. No pre-1.0 route is shipped. |
 | `assets/migrations/catalog.yaml` | in | Release-owned migration bundle policy. The 1.0 baseline ships `migrations: []`; future routes use the same schema. |
-| `givn/archive/<id>/` | out | Archived change directory, its pending/proven verification receipt, and the raw per-scope runner results. |
+| `givn/archive/<id>/` | out | Archived change directory, its pending/proven verification receipt, and the raw per-test-level runner results. |
 | Agent target directories | out | `.opencode/skills/`, `.agents/skills/`, `.claude/skills/`, `.omp/skills/`, and `.maki/skills/`. No target receives generated command files. |
 | OpenCode plugin boundary | in | `.opencode/plugins/givn-attribution.js` contributes shell attribution variables; `.opencode/plugins/givn-timeline.js` reports development activity through `givn history ingest`. |
 | Claude hook boundary | in | `.claude/hooks/givn-attribution.sh` rewrites Bash commands with attribution variables and `.claude/hooks/givn-timeline.sh` is registered per event in `.claude/settings.local.json`, piping payloads to `givn history harness-hook --harness claude`. |
@@ -75,8 +75,8 @@ sync; the current optional presentation and documentation block is
 | Durable Arc42 path | out | Fixed `docs/arc42/`; no effective output-dir setting exists. |
 | `givn history ingest` | in | The one intake contract for reported agent activity: JSON on stdin, per-event validation, exit `0` when read and `2` for unreadable stdin, with rejected events named on stderr. It enforces `record.mode` and every bound. |
 | `givn history settings` | out | Human `record mode: <mode> (source: <config\|default>)` or JSON `{"mode":…,"source":…}`; a non-recorded read view. |
-| `givn history` | out | The record of one scope as text or JSON. |
-| `givn timeline` | out | One self-contained HTML report for a change, topic, or the project, written to `givn/history/reports/<scope>.html` unless `--out` names another path. |
+| `givn history` | out | The record of one change, topic, or the project as text or JSON. |
+| `givn timeline` | out | One self-contained HTML report for a change, topic, or the project, written to `givn/history/reports/<change-or-topic>.html` unless `--out` names another path. |
 | `givn/history/events.jsonl` | out | The append-only local record, kept out of repository history by Givn's own ignore entries; never a gate input. |
 
 ## 3.3 Scope

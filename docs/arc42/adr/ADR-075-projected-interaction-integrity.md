@@ -96,7 +96,7 @@ archive's block-before-mutation rule.
   inventory predicate and one merge-plan implementation.
 - Good, because a fresh archive refuses before the pending receipt or the
   rename, and a merged candidate is rechecked on the actual corpus before its
-  verification scopes.
+  test levels.
 - Bad, because a project with pre-existing interaction-inventory drift is
   blocked at its next review or archive until it repairs the inventory; the
   projection deliberately does not subtract pre-existing findings.

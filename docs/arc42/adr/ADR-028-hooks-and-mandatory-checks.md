@@ -53,9 +53,9 @@ The project needs to run project commands at lifecycle gates while preventing a 
 
 ## Decision Outcome
 
-Chosen option: **Keep mandatory checks in the binary and use `post` for additional hooks**. `givn check tasks` always runs WIP protection and change verification. `givn check review` always runs `integrity`, the run declaration, change-scoped lint, overlap/retirement/routing, the verification receipt, and scenario-commit checks. Scenario execution is proven by the receipt and by archive's merged scopes, not re-run in review. These mandatory checks are not disabled by removing or marking a `post` entry. Configured `post` hooks run separately; built-in names (`lint`, `integrity`) cannot be downgraded with `allow_failure`, while custom shell commands can.
+Chosen option: **Keep mandatory checks in the binary and use `post` for additional hooks**. `givn check tasks` always runs WIP protection and change verification. `givn check review` always runs `integrity`, the run declaration, change-scoped lint, overlap/retirement/routing, the verification receipt, and scenario-commit checks. Scenario execution is proven by the receipt and by archive's merged test levels, not re-run in review. These mandatory checks are not disabled by removing or marking a `post` entry. Configured `post` hooks run separately; built-in names (`lint`, `integrity`) cannot be downgraded with `allow_failure`, while custom shell commands can.
 
-**v1.0:** the `verify` and `verify-e2e` hook names are removed. `givn check tasks` executes `verify.command`; `givn archive` executes `verify.command` and `verify.e2e_command` directly per merged scope and records the result in the receipt. A bare `givn check` executes no built-in verification, and `givn check review` validates the receipt instead of re-running the suite.
+**v1.0:** the `verify` and `verify-e2e` hook names are removed. `givn check tasks` executes `verify.command`; `givn archive` executes `verify.command` and `verify.e2e_command` directly per merged test level and records the result in the receipt. A bare `givn check` executes no built-in verification, and `givn check review` validates the receipt instead of re-running the suite.
 
 The original record listed `verify` and `verify-e2e` as review members. The
 verification split moved change-suite execution to `givn check tasks` and merged
@@ -87,7 +87,7 @@ be removed by a `post` entry.
 
 - The embedded default manifest has empty `post` lists for `tasks` and `review`; older comments claiming default `post: [verify]` are not the effective runtime contract.
 - `givn check` without an artifact runs only configured `post` hooks for applicable outputs; it does not invoke the artifact-specific mandatory path and runs no built-in verification. `givn check tasks` and `givn archive` execute the configured runner commands directly; the removed `verify`/`verify-e2e` hook names are not accepted.
-- `givn archive` runs configured hooks of `apply.requires`, then performs its own hard-coded structural gates, candidate publication, per-scope verification, optional coverage, and finalization stages.
+- `givn archive` runs configured hooks of `apply.requires`, then performs its own hard-coded structural gates, candidate publication, per-test-level verification, optional coverage, and finalization stages.
 - `verify.command` and coverage commands are read from `givn/commands.yaml` through its dedicated executable schema after the `givn/config.yaml` policy overlay.
 
 ### Confirmation

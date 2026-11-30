@@ -59,7 +59,7 @@ design-review finding.
 
 A change that rebuilds records one `Ise rebuild decision` as a `Decides D<n>` entry. A change that does not rebuild records no Ise rebuild decision and no rebuild axis. The entry names one value on each axis (`Rebuild scope`: `component` or `system`; `Rebuild access`: `working-tree` or `clean-room`; `Rebuild outcome`: `adopt` or `discard`) plus the affected consumers, the persisted state, and the rebuild boundary. Read the axes, the two records, and the discard duty from `givn instructions ise`.
 
-A `single-component rebuild` with `Rebuild access: working-tree` and `Rebuild outcome: adopt` follows the working-tree sequence in `givn instructions ise`. A `whole-system rebuild` with `Rebuild outcome: adopt` names one step-definition file per capability, the fakes and fixture builders for every external dependency, the component runner command, both test tier commands, and each test tier's declared execution-unit count; a design that leaves the retained component corpus without a runner is incomplete.
+A `single-component rebuild` with `Rebuild access: working-tree` and `Rebuild outcome: adopt` follows the working-tree sequence in `givn instructions ise`. A `whole-system rebuild` with `Rebuild outcome: adopt` names one step-definition file per capability, the fakes and fixture builders for every external dependency, the component runner command, both test-level commands, and each test level's declared execution-unit count; a design that leaves the retained component corpus without a runner is incomplete.
 
 {{/if}}
 ## Component interfaces and Components (mandatory)
@@ -202,10 +202,10 @@ never silently keep a deviation and never reject a conforming improvement.
 Every capability with `@e2e` scenarios MUST document:
 
 - **E2E runner command**: the exact `verify.e2e_command` value and its `@e2e`
-  tag filter. It may share a runner with `verify.command`, but the regular
-  command must exclude `@e2e` and the E2E command must select only `@e2e`;
+  tag filter. It may share a runner with `verify.command`, but the `non_e2e`
+  command must exclude `@e2e` and the `e2e` command must select only `@e2e`;
   both receive the same `GIVN_FEATURES` path. Equal counts or command strings
-  do not invalidate honestly isolated tiers, and both executions must still
+  do not invalidate honestly isolated test levels, and both executions must still
   report zero failed or skipped tests.
 - **E2E step definition location**: separate from unit/integration steps, one
   file per capability.
@@ -343,7 +343,7 @@ obstacle; it must not introduce a second wording of the policy.
 
 ## Executable-spec invariant
 
-`verify.command` MUST execute the regular `.feature` scenarios from
+`verify.command` MUST execute the non-`@e2e` `.feature` scenarios from
 `givn/specs/**` and the change's `specs/**`; `verify.e2e_command` MUST execute
 the `@e2e` scenarios from the same selected path. A bare unit-test runner alone
 is not acceptable. Wrap it in or replace it with the Gherkin runner for the

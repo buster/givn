@@ -118,7 +118,7 @@ The `ise` addon is opt-in and adds a declared Specification plus `givn ise clean
 
 - [`docs/INDEX.md`](docs/INDEX.md): Full documentation index
 - [`docs/workflow.md`](docs/workflow.md): Lifecycle phases and blocking gates
-- [`docs/reference.md`](docs/reference.md): CLI commands, configuration, and runner contracts
+- [`docs/reference.md`](docs/reference.md): CLI commands, configuration, and the testrunner protocol
 - [`docs/java-quickstart.md`](docs/java-quickstart.md): Cucumber-JVM, Maven, `givn test-result`, and JaCoCo coverage
 - [`docs/ise.md`](docs/ise.md): The Ise Principle, the declared Specification, and worktree rebuilds; setup starts with `givn instructions ise`
 - [`docs/outline.md`](docs/outline.md): Static code structure reports (Rust, Python, Java, TypeScript, JavaScript)

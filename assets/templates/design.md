@@ -201,7 +201,7 @@ scenario status and the batch commit only):
 > shortcut only exercises the API, not the UI. For an API-only capability, a
 > real HTTP client genuinely is the real interface.
 >
-> **E2E scope:** read `givn instructions specs --change <id>` for the
+> **E2E test level:** read `givn instructions specs --change <id>` for the
 > canonical one-E2E-per-distinct-action policy; do not redefine it here.
 
 ## Architecture Impact

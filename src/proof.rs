@@ -3,7 +3,7 @@
 //!
 //! `verification.json` is the durable record of an archive's state. Pending
 //! receipts are committed with the candidate; proven receipts are committed
-//! as the evidence-only finalization after every scope passed.
+//! as the evidence-only finalization after every test level passed.
 
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
@@ -16,16 +16,59 @@ pub const CONTENT_SCOPE: &str = "change-proof/v1";
 
 /// File name of the verification receipt inside `givn/archive/<id>/`.
 pub const RECEIPT_FILE: &str = "verification.json";
-/// Directory (relative to the archive directory) holding raw scope results.
+/// Directory (relative to the archive directory) holding raw test-level results.
 pub const RESULTS_DIR: &str = "results";
-/// Receipt status before every verification scope passed.
+/// Receipt status before every test level passed.
 pub const STATUS_PENDING: &str = "pending";
-/// Receipt status after every verification scope passed.
+/// Receipt status after every test level passed.
 pub const STATUS_PROVEN: &str = "proven";
-/// Verification scope covering the regular (non-e2e-filtered) suite.
-pub const SCOPE_REGULAR: &str = "regular";
-/// Verification scope covering `@e2e` scenarios.
-pub const SCOPE_E2E: &str = "e2e";
+/// Test level covering the non-`@e2e` suite.
+pub const TEST_LEVEL_NON_E2E: &str = "non_e2e";
+/// Test level covering `@e2e` scenarios.
+pub const TEST_LEVEL_E2E: &str = "e2e";
+/// The value older receipts recorded for the non-`@e2e` test level.
+const TEST_LEVEL_NON_E2E_LEGACY: &str = "regular";
+
+/// Normalize a test-level key read from an older receipt.
+fn normalize_test_level_key(test_level: String) -> String {
+    if test_level == TEST_LEVEL_NON_E2E_LEGACY {
+        TEST_LEVEL_NON_E2E.to_string()
+    } else {
+        test_level
+    }
+}
+
+/// Rename the legacy `regular` key to `non_e2e` while keeping the first value
+/// when a receipt carries both names.
+fn normalize_test_levels<T>(test_levels: BTreeMap<String, T>) -> BTreeMap<String, T> {
+    let mut normalized = BTreeMap::new();
+    for (test_level, value) in test_levels {
+        normalized
+            .entry(normalize_test_level_key(test_level))
+            .or_insert(value);
+    }
+    normalized
+}
+
+fn deserialize_test_levels<'de, D>(
+    deserializer: D,
+) -> std::result::Result<BTreeMap<String, TestLevelOutcome>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let test_levels = BTreeMap::<String, TestLevelOutcome>::deserialize(deserializer)?;
+    Ok(normalize_test_levels(test_levels))
+}
+
+fn deserialize_test_level_evidence<'de, D>(
+    deserializer: D,
+) -> std::result::Result<BTreeMap<String, TestLevelEvidence>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let evidence = BTreeMap::<String, TestLevelEvidence>::deserialize(deserializer)?;
+    Ok(normalize_test_levels(evidence))
+}
 
 /// Archive provenance derived from the receipt file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -150,12 +193,20 @@ pub struct Receipt {
     pub candidate_revision: Option<String>,
     #[serde(default, alias = "tested_commit")]
     pub tested_revision: Option<String>,
-    #[serde(default)]
-    pub scopes: BTreeMap<String, ScopeOutcome>,
+    #[serde(
+        default,
+        alias = "scopes",
+        deserialize_with = "deserialize_test_levels"
+    )]
+    pub test_levels: BTreeMap<String, TestLevelOutcome>,
     #[serde(default)]
     pub coverage: Option<CoverageOutcome>,
-    #[serde(default)]
-    pub scope_evidence: BTreeMap<String, ScopeEvidence>,
+    #[serde(
+        default,
+        alias = "scope_evidence",
+        deserialize_with = "deserialize_test_level_evidence"
+    )]
+    pub test_level_evidence: BTreeMap<String, TestLevelEvidence>,
     #[serde(default)]
     pub coverage_inputs: Option<VerificationInputs>,
     #[serde(default)]
@@ -175,25 +226,25 @@ pub struct Receipt {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ScopeEvidence {
+pub struct TestLevelEvidence {
     pub inputs: VerificationInputs,
     pub result_digest: String,
 }
 
 impl Receipt {
-    pub fn record_scope(
+    pub fn record_test_level(
         archive_dir: &Path,
-        scope: &str,
-        outcome: ScopeOutcome,
+        test_level: &str,
+        outcome: TestLevelOutcome,
         inputs: VerificationInputs,
         result_path: &Path,
     ) -> Result<()> {
         let mut receipt = read_receipt(archive_dir).context("archive receipt missing")?;
         let result_digest = digest_text(&std::fs::read_to_string(result_path)?);
-        receipt.scopes.insert(scope.to_owned(), outcome);
-        receipt.scope_evidence.insert(
-            scope.to_owned(),
-            ScopeEvidence {
+        receipt.test_levels.insert(test_level.to_owned(), outcome);
+        receipt.test_level_evidence.insert(
+            test_level.to_owned(),
+            TestLevelEvidence {
                 inputs,
                 result_digest,
             },
@@ -201,17 +252,17 @@ impl Receipt {
         write_receipt(archive_dir, &receipt)
     }
 
-    pub fn reusable_scope(
+    pub fn reusable_test_level(
         &self,
-        scope: &str,
+        test_level: &str,
         inputs: &VerificationInputs,
         result_path: &Path,
     ) -> bool {
-        let Some(evidence) = self.scope_evidence.get(scope) else {
+        let Some(evidence) = self.test_level_evidence.get(test_level) else {
             return false;
         };
-        self.scopes
-            .get(scope)
+        self.test_levels
+            .get(test_level)
             .is_some_and(|outcome| outcome.status == "passed")
             && evidence.inputs.reusable_for(inputs)
             && std::fs::read_to_string(result_path)
@@ -264,7 +315,7 @@ impl Receipt {
         merge_targets: BTreeMap<String, String>,
     ) -> Result<()> {
         let receipt = Self {
-            schema: 1,
+            schema: 4,
             change: change.to_string(),
             status: STATUS_PENDING.to_string(),
             merge_completed,
@@ -274,9 +325,9 @@ impl Receipt {
             merge_targets,
             candidate_revision: None,
             tested_revision: None,
-            scopes: BTreeMap::new(),
+            test_levels: BTreeMap::new(),
             coverage: None,
-            scope_evidence: BTreeMap::new(),
+            test_level_evidence: BTreeMap::new(),
             coverage_inputs: None,
             started_at_unix: Some(started_at_unix),
             finished_at_unix: None,
@@ -291,13 +342,13 @@ impl Receipt {
         archive_dir: &Path,
         change: &str,
         tested_revision: &str,
-        scopes: BTreeMap<String, ScopeOutcome>,
+        test_levels: BTreeMap<String, TestLevelOutcome>,
         coverage: Option<CoverageOutcome>,
         started_at_unix: u64,
         finished_at_unix: u64,
     ) -> Result<()> {
         let receipt = Self {
-            schema: 1,
+            schema: 4,
             change: change.to_string(),
             status: STATUS_PROVEN.to_string(),
             merge_completed: true,
@@ -307,10 +358,10 @@ impl Receipt {
             merge_targets: BTreeMap::new(),
             candidate_revision: Some(tested_revision.to_string()),
             tested_revision: Some(tested_revision.to_string()),
-            scopes,
+            test_levels,
             coverage,
-            scope_evidence: read_receipt(archive_dir)
-                .map(|r| r.scope_evidence)
+            test_level_evidence: read_receipt(archive_dir)
+                .map(|r| r.test_level_evidence)
                 .unwrap_or_default(),
             coverage_inputs: read_receipt(archive_dir).and_then(|r| r.coverage_inputs),
             started_at_unix: Some(started_at_unix),
@@ -376,9 +427,9 @@ fn write_receipt(archive_dir: &Path, receipt: &Receipt) -> Result<()> {
         .with_context(|| format!("publish verification receipt {}", path.display()))
 }
 
-/// The outcome of one verification scope.
+/// The outcome of one test level.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ScopeOutcome {
+pub struct TestLevelOutcome {
     /// `passed` or `not_applicable`.
     pub status: String,
     #[serde(default)]
@@ -393,7 +444,7 @@ pub struct ScopeOutcome {
     pub seconds: f64,
 }
 
-impl ScopeOutcome {
+impl TestLevelOutcome {
     pub fn passed(result: &RunnerResult, seconds: f64) -> Self {
         Self {
             status: "passed".to_string(),
@@ -413,7 +464,7 @@ impl ScopeOutcome {
     }
 }
 
-impl Default for ScopeOutcome {
+impl Default for TestLevelOutcome {
     fn default() -> Self {
         Self {
             status: String::new(),
@@ -524,9 +575,9 @@ pub struct ChangeComponentEvidence {
     pub result: RunnerResult,
 }
 
-/// One executed delta tier and the wall-clock seconds it took.
+/// One executed delta test level and the wall-clock seconds it took.
 #[derive(Debug, Clone)]
-pub struct ChangeScopeResult {
+pub struct ChangeTestLevelResult {
     pub result: RunnerResult,
     pub seconds: f64,
 }
@@ -534,10 +585,10 @@ pub struct ChangeScopeResult {
 /// The verification outcome a change-scoped run records in its receipt.
 #[derive(Debug, Clone, Default)]
 pub struct ChangeVerification {
-    /// The regular (non-`@e2e`) delta run; `None` records `not_applicable`.
-    pub regular: Option<ChangeScopeResult>,
+    /// The non-`@e2e` delta run; `None` records `not_applicable`.
+    pub non_e2e: Option<ChangeTestLevelResult>,
     /// The `@e2e` delta run; `None` records `not_applicable`.
-    pub e2e: Option<ChangeScopeResult>,
+    pub e2e: Option<ChangeTestLevelResult>,
     /// The retained component corpus when an adopted rebuild requires it.
     pub component: Option<ChangeComponentEvidence>,
 }
@@ -565,12 +616,20 @@ pub struct ChangeReceipt {
     pub runner_exit: i32,
     #[serde(default)]
     pub result: RunnerResult,
-    /// Per-tier outcomes. Schema 3 records both tiers, including
-    /// `not_applicable`; an older schema keeps this map empty.
-    #[serde(default)]
-    pub scopes: BTreeMap<String, ScopeOutcome>,
-    #[serde(default)]
-    pub scope_evidence: BTreeMap<String, ScopeEvidence>,
+    /// Per-test-level outcomes. Schema 3 and later record both test levels,
+    /// including `not_applicable`; an older schema keeps this map empty.
+    #[serde(
+        default,
+        alias = "scopes",
+        deserialize_with = "deserialize_test_levels"
+    )]
+    pub test_levels: BTreeMap<String, TestLevelOutcome>,
+    #[serde(
+        default,
+        alias = "scope_evidence",
+        deserialize_with = "deserialize_test_level_evidence"
+    )]
+    pub test_level_evidence: BTreeMap<String, TestLevelEvidence>,
     /// The retained component corpus when an adopted rebuild requires it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub component: Option<ChangeComponentEvidence>,
@@ -608,7 +667,7 @@ pub enum StaleReason {
         tested_revision: String,
     },
     EvidenceRevisionMismatch {
-        scope: String,
+        test_level: String,
         head: String,
         evidence: String,
     },
@@ -621,21 +680,21 @@ pub enum StaleReason {
     UnsupportedReceiptSchema {
         schema: u32,
     },
-    ScopeMissing {
-        scope: String,
+    TestLevelMissing {
+        test_level: String,
     },
-    ScopeNotGreen {
-        scope: String,
+    TestLevelNotGreen {
+        test_level: String,
     },
-    ScopeEvidenceMissing {
-        scope: String,
+    TestLevelEvidenceMissing {
+        test_level: String,
     },
-    ScopeResultChanged {
-        scope: String,
+    TestLevelResultChanged {
+        test_level: String,
     },
-    ComponentTierMissing,
-    ComponentTierNotGreen,
-    ComponentTierCountMismatch {
+    ComponentEvidenceMissing,
+    ComponentEvidenceNotGreen,
+    ComponentEvidenceCountMismatch {
         executed: usize,
         declared: usize,
     },
@@ -664,11 +723,11 @@ impl StaleReason {
                 "the tested revision {tested_revision} is not available from the current revision"
             ),
             Self::EvidenceRevisionMismatch {
-                scope,
+                test_level,
                 head,
                 evidence,
             } => format!(
-                "the {scope} evidence was captured at revision {evidence}, not at the receipt's tested revision {head}; run `givn check tasks` once"
+                "the {test_level} test level evidence was captured at revision {evidence}, not at the receipt's tested revision {head}; run `givn check tasks` once"
             ),
             Self::LegacyReceiptWithoutContentBinding { tested_revision } => format!(
                 "the receipt is a legacy receipt without tested-content binding (tested revision {tested_revision}); run `givn check tasks` once"
@@ -679,23 +738,27 @@ impl StaleReason {
             Self::UnsupportedReceiptSchema { schema } => {
                 format!("unsupported change verification receipt schema {schema}")
             }
-            Self::ScopeMissing { scope } => format!(
-                "the receipt records no applicable {scope} verification scope; run `givn check tasks`"
+            Self::TestLevelMissing { test_level } => format!(
+                "the receipt records no applicable {test_level} test level; run `givn check tasks`"
             ),
-            Self::ScopeNotGreen { scope } => {
-                format!("the {scope} verification scope is not green")
+            Self::TestLevelNotGreen { test_level } => {
+                format!("the {test_level} test level is not green")
             }
-            Self::ScopeEvidenceMissing { scope } => {
-                format!("the receipt records no {scope} scope evidence")
+            Self::TestLevelEvidenceMissing { test_level } => {
+                format!("the receipt records no {test_level} test level evidence")
             }
-            Self::ScopeResultChanged { scope } => {
-                format!("the {scope} runner result is missing or changed from the receipt")
+            Self::TestLevelResultChanged { test_level } => {
+                format!("the {test_level} runner result is missing or changed from the receipt")
             }
-            Self::ComponentTierMissing => "the receipt records no component corpus result for an \
+            Self::ComponentEvidenceMissing => {
+                "the receipt records no component corpus result for an \
                  adopted rebuild; run `givn check tasks` once"
-                .to_string(),
-            Self::ComponentTierNotGreen => "the component corpus result is not green".to_string(),
-            Self::ComponentTierCountMismatch { executed, declared } => format!(
+                    .to_string()
+            }
+            Self::ComponentEvidenceNotGreen => {
+                "the component corpus result is not green".to_string()
+            }
+            Self::ComponentEvidenceCountMismatch { executed, declared } => format!(
                 "the component corpus executed {executed} of {declared} declared execution units"
             ),
             Self::ComponentCorpusChanged { receipt, current } => format!(
@@ -707,8 +770,8 @@ impl StaleReason {
 
 /// Path of the change-scoped verification receipt.
 pub const CHANGE_RECEIPT_FILE: &str = "verification/tasks-verification.json";
-/// Path of the regular (non-`@e2e`) delta runner result.
-pub const CHANGE_REGULAR_RESULT_FILE: &str = "verification/regular-result.json";
+/// Path of the `non_e2e` delta runner result; the file name stays `regular-result.json`.
+pub const CHANGE_NON_E2E_RESULT_FILE: &str = "verification/regular-result.json";
 /// Path of the `@e2e` delta runner result.
 pub const CHANGE_E2E_RESULT_FILE: &str = "verification/e2e-result.json";
 /// Path of the retained component corpus result an adopted rebuild writes.
@@ -764,7 +827,7 @@ pub fn change_verification_required(project_root: &Path, change_dir: &Path) -> R
     if !change_verification_not_applicable(change_dir)? {
         return Ok(true);
     }
-    Ok(crate::ise::adopt::adopted_component_test_tier(project_root, change_dir)?.is_some())
+    Ok(crate::ise::adopt::adopted_component_test_level(project_root, change_dir)?.is_some())
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -773,7 +836,8 @@ pub struct VerificationInputs {
     pub features_digest: String,
     pub command_digest: String,
     pub content_digest: String,
-    pub scope: String,
+    #[serde(alias = "scope")]
+    pub test_level: String,
 }
 
 impl VerificationInputs {
@@ -781,7 +845,7 @@ impl VerificationInputs {
         self.features_digest == current.features_digest
             && self.command_digest == current.command_digest
             && self.content_digest == current.content_digest
-            && self.scope == current.scope
+            && self.test_level == current.test_level
     }
 
     pub fn capture_archive(
@@ -790,14 +854,14 @@ impl VerificationInputs {
         change: &str,
         manifest: &crate::config::manifest::Manifest,
         command: &str,
-        scope: &str,
+        test_level: &str,
     ) -> Result<Self> {
         Ok(Self {
             revision: backend.revision()?,
             features_digest: digest_features(&project_root.join(&manifest.verify.features_path))?,
             command_digest: digest_text(command),
             content_digest: digest_content(project_root, backend, change, manifest, true)?,
-            scope: scope.to_owned(),
+            test_level: test_level.to_owned(),
         })
     }
 
@@ -808,14 +872,14 @@ impl VerificationInputs {
         manifest: &crate::config::manifest::Manifest,
         features: &Path,
         command: &str,
-        scope: &str,
+        test_level: &str,
     ) -> Result<Self> {
         Ok(Self {
             revision: backend.revision()?,
             features_digest: digest_features(features)?,
             command_digest: digest_text(command),
             content_digest: digest_tested_content(project_root, backend, change, manifest)?,
-            scope: scope.to_owned(),
+            test_level: test_level.to_owned(),
         })
     }
 
@@ -862,9 +926,9 @@ pub fn digest_features(dir: &Path) -> Result<String> {
 impl ChangeReceipt {
     /// The number of scenarios the tested execution covered.
     pub fn executed_total(&self) -> u64 {
-        let scoped: u64 = self.scopes.values().map(|outcome| outcome.total).sum();
-        if scoped > 0 {
-            scoped
+        let executed: u64 = self.test_levels.values().map(|outcome| outcome.total).sum();
+        if executed > 0 {
+            executed
         } else {
             self.component
                 .as_ref()
@@ -897,7 +961,7 @@ impl ChangeReceipt {
         backend: &crate::scm::Backend,
         project_root: &Path,
     ) -> Result<ProofStatus> {
-        if !matches!(self.schema, 1..=3) {
+        if !matches!(self.schema, 1..=4) {
             return Ok(ProofStatus::Stale(vec![
                 StaleReason::UnsupportedReceiptSchema {
                     schema: self.schema,
@@ -909,7 +973,7 @@ impl ChangeReceipt {
         let mut reasons = Vec::new();
         let mut documentation_only = false;
 
-        if self.schema == 3 {
+        if self.schema >= 3 {
             self.scope_stale_reasons(
                 manifest,
                 change_dir,
@@ -1016,7 +1080,7 @@ impl ChangeReceipt {
         }
 
         if let Some(declared) =
-            crate::ise::adopt::adopted_component_test_tier(project_root, change_dir)?
+            crate::ise::adopt::adopted_component_test_level(project_root, change_dir)?
         {
             reasons.extend(self.component_stale_reasons(
                 project_root,
@@ -1042,7 +1106,7 @@ impl ChangeReceipt {
         }
     }
 
-    /// The schema-3 rule: every applicable delta tier must be green, bound to
+    /// The schema-3-and-later rule: every applicable test level must be green, bound to
     /// the current runner result, and carry reusable inputs.
     #[allow(clippy::too_many_arguments)]
     fn scope_stale_reasons(
@@ -1085,14 +1149,14 @@ impl ChangeReceipt {
         let mut any_applicable = false;
         let mut checked_revisions: BTreeSet<String> = BTreeSet::new();
 
-        for (scope, applicable, command) in [
+        for (test_level, applicable, command) in [
             (
-                SCOPE_REGULAR,
+                TEST_LEVEL_NON_E2E,
                 crate::gherkin::parse::has_regular_scenarios(&delta),
                 &manifest.verify.command,
             ),
             (
-                SCOPE_E2E,
+                TEST_LEVEL_E2E,
                 crate::gherkin::parse::has_e2e_scenarios(&delta),
                 &manifest.verify.e2e_command,
             ),
@@ -1101,9 +1165,9 @@ impl ChangeReceipt {
                 continue;
             }
             any_applicable = true;
-            let Some(outcome) = self.scopes.get(scope) else {
-                reasons.push(StaleReason::ScopeMissing {
-                    scope: scope.to_string(),
+            let Some(outcome) = self.test_levels.get(test_level) else {
+                reasons.push(StaleReason::TestLevelMissing {
+                    test_level: test_level.to_string(),
                 });
                 continue;
             };
@@ -1114,13 +1178,13 @@ impl ChangeReceipt {
                 && outcome.passed == outcome.total
                 && outcome.passed + outcome.failed + outcome.skipped == outcome.total;
             if !green {
-                reasons.push(StaleReason::ScopeNotGreen {
-                    scope: scope.to_string(),
+                reasons.push(StaleReason::TestLevelNotGreen {
+                    test_level: test_level.to_string(),
                 });
             }
-            let Some(evidence) = self.scope_evidence.get(scope) else {
-                reasons.push(StaleReason::ScopeEvidenceMissing {
-                    scope: scope.to_string(),
+            let Some(evidence) = self.test_level_evidence.get(test_level) else {
+                reasons.push(StaleReason::TestLevelEvidenceMissing {
+                    test_level: test_level.to_string(),
                 });
                 continue;
             };
@@ -1172,19 +1236,19 @@ impl ChangeReceipt {
                 }
             }
 
-            let result_path = change_dir.join(change_scope_result_relative(scope));
+            let result_path = change_dir.join(change_test_level_result_relative(test_level));
             let current_result_digest = std::fs::read_to_string(&result_path)
                 .ok()
                 .map(|text| digest_text(&text));
             if current_result_digest.as_deref() != Some(evidence.result_digest.as_str()) {
-                reasons.push(StaleReason::ScopeResultChanged {
-                    scope: scope.to_string(),
+                reasons.push(StaleReason::TestLevelResultChanged {
+                    test_level: test_level.to_string(),
                 });
             }
 
             if evidence.inputs.revision != self.head {
                 reasons.push(StaleReason::EvidenceRevisionMismatch {
-                    scope: scope.to_string(),
+                    test_level: test_level.to_string(),
                     head: self.head.clone(),
                     evidence: evidence.inputs.revision.clone(),
                 });
@@ -1259,7 +1323,7 @@ impl ChangeReceipt {
     }
 
     /// The retained component corpus reasons an adopted rebuild adds to the
-    /// shared freshness rule. A schema-3 receipt records the component
+    /// shared freshness rule. A schema-3-or-later receipt records the component
     /// separately and binds it to the current source, command, result file,
     /// and revision; an older receipt may record the corpus as its primary run.
     #[allow(clippy::too_many_arguments)]
@@ -1274,7 +1338,7 @@ impl ChangeReceipt {
         documentation_only: &mut bool,
     ) -> Result<Vec<StaleReason>> {
         let mut reasons = Vec::new();
-        let evidence = if self.schema == 3 {
+        let evidence = if self.schema >= 3 {
             self.component
                 .as_ref()
                 .map(|component| (&component.result, component.features_digest.as_str()))
@@ -1286,7 +1350,7 @@ impl ChangeReceipt {
                 .map(|component| (&component.result, component.features_digest.as_str()))
         };
         let Some((result, recorded_digest)) = evidence else {
-            return Ok(vec![StaleReason::ComponentTierMissing]);
+            return Ok(vec![StaleReason::ComponentEvidenceMissing]);
         };
         let green = result.failed == 0
             && result.skipped == 0
@@ -1294,10 +1358,10 @@ impl ChangeReceipt {
             && result.passed == result.total
             && result.passed + result.failed + result.skipped == result.total;
         if !green {
-            reasons.push(StaleReason::ComponentTierNotGreen);
+            reasons.push(StaleReason::ComponentEvidenceNotGreen);
         }
         if result.total != declared as u64 {
-            reasons.push(StaleReason::ComponentTierCountMismatch {
+            reasons.push(StaleReason::ComponentEvidenceCountMismatch {
                 executed: usize::try_from(result.total).unwrap_or(usize::MAX),
                 declared,
             });
@@ -1312,28 +1376,28 @@ impl ChangeReceipt {
             });
         }
 
-        if self.schema != 3 {
+        if self.schema < 3 {
             return Ok(reasons);
         }
 
-        let Some(scope_evidence) = self.scope_evidence.get("component") else {
-            reasons.push(StaleReason::ScopeEvidenceMissing {
-                scope: "component".to_string(),
+        let Some(test_level_evidence) = self.test_level_evidence.get("component") else {
+            reasons.push(StaleReason::TestLevelEvidenceMissing {
+                test_level: "component".to_string(),
             });
             return Ok(reasons);
         };
 
-        if !corpus_reported && scope_evidence.inputs.features_digest != current_features {
+        if !corpus_reported && test_level_evidence.inputs.features_digest != current_features {
             reasons.push(StaleReason::ComponentCorpusChanged {
-                receipt: scope_evidence.inputs.features_digest.clone(),
+                receipt: test_level_evidence.inputs.features_digest.clone(),
                 current: current_features.clone(),
             });
         }
 
         let current_command = digest_text(&manifest.verify.command);
-        if scope_evidence.inputs.command_digest != current_command {
+        if test_level_evidence.inputs.command_digest != current_command {
             reasons.push(StaleReason::CommandChanged {
-                receipt: scope_evidence.inputs.command_digest.clone(),
+                receipt: test_level_evidence.inputs.command_digest.clone(),
                 current: current_command.clone(),
             });
         }
@@ -1341,7 +1405,7 @@ impl ChangeReceipt {
         let current_content = digest_tested_content(project_root, backend, &self.change, manifest)?;
         let content_matches = self.tested_content_digest.as_deref()
             == Some(current_content.as_str())
-            && scope_evidence.inputs.content_digest == current_content;
+            && test_level_evidence.inputs.content_digest == current_content;
         if !content_matches {
             reasons.push(StaleReason::TestedContentChanged {
                 receipt: self
@@ -1356,30 +1420,30 @@ impl ChangeReceipt {
         let current_result_digest = std::fs::read_to_string(&result_path)
             .ok()
             .map(|text| digest_text(&text));
-        if current_result_digest.as_deref() != Some(scope_evidence.result_digest.as_str()) {
-            reasons.push(StaleReason::ScopeResultChanged {
-                scope: "component".to_string(),
+        if current_result_digest.as_deref() != Some(test_level_evidence.result_digest.as_str()) {
+            reasons.push(StaleReason::TestLevelResultChanged {
+                test_level: "component".to_string(),
             });
         }
 
-        if scope_evidence.inputs.revision != self.head {
+        if test_level_evidence.inputs.revision != self.head {
             reasons.push(StaleReason::EvidenceRevisionMismatch {
-                scope: "component".to_string(),
+                test_level: "component".to_string(),
                 head: self.head.clone(),
-                evidence: scope_evidence.inputs.revision.clone(),
+                evidence: test_level_evidence.inputs.revision.clone(),
             });
         }
 
-        if scope_evidence.inputs.revision != current_revision {
-            let inputs_unchanged = scope_evidence.inputs.features_digest == current_features
-                && scope_evidence.inputs.command_digest == current_command
-                && scope_evidence.inputs.content_digest == current_content;
+        if test_level_evidence.inputs.revision != current_revision {
+            let inputs_unchanged = test_level_evidence.inputs.features_digest == current_features
+                && test_level_evidence.inputs.command_digest == current_command
+                && test_level_evidence.inputs.content_digest == current_content;
             if inputs_unchanged {
-                if backend.is_ancestor(&scope_evidence.inputs.revision)? {
+                if backend.is_ancestor(&test_level_evidence.inputs.revision)? {
                     *documentation_only = true;
                 } else {
                     reasons.push(StaleReason::TestedRevisionUnavailable {
-                        tested_revision: scope_evidence.inputs.revision.clone(),
+                        tested_revision: test_level_evidence.inputs.revision.clone(),
                     });
                 }
             }
@@ -1531,17 +1595,17 @@ pub fn write_change_receipt(
         .replace('\\', "/");
     let features_digest = digest_features(&delta)?;
 
-    let mut scopes = BTreeMap::new();
-    let mut scope_evidence = BTreeMap::new();
-    for (scope, run, scope_command) in [
-        (SCOPE_REGULAR, verification.regular.as_ref(), command),
-        (SCOPE_E2E, verification.e2e.as_ref(), e2e_command),
+    let mut test_levels = BTreeMap::new();
+    let mut test_level_evidence = BTreeMap::new();
+    for (test_level, run, test_level_command) in [
+        (TEST_LEVEL_NON_E2E, verification.non_e2e.as_ref(), command),
+        (TEST_LEVEL_E2E, verification.e2e.as_ref(), e2e_command),
     ] {
         let Some(run) = run else {
-            scopes.insert(scope.to_string(), ScopeOutcome::not_applicable());
+            test_levels.insert(test_level.to_string(), TestLevelOutcome::not_applicable());
             continue;
         };
-        let relative_result = change_scope_result_relative(scope);
+        let relative_result = change_test_level_result_relative(test_level);
         let result_path = change_dir.join(relative_result);
         if let Some(parent) = result_path.parent() {
             std::fs::create_dir_all(parent)?;
@@ -1561,19 +1625,19 @@ pub fn write_change_receipt(
             )?;
         }
         let result_digest = digest_text(&std::fs::read_to_string(&result_path)?);
-        scopes.insert(
-            scope.to_string(),
-            ScopeOutcome::passed(&run.result, run.seconds),
+        test_levels.insert(
+            test_level.to_string(),
+            TestLevelOutcome::passed(&run.result, run.seconds),
         );
-        scope_evidence.insert(
-            scope.to_string(),
-            ScopeEvidence {
+        test_level_evidence.insert(
+            test_level.to_string(),
+            TestLevelEvidence {
                 inputs: VerificationInputs {
                     revision: head.to_string(),
                     features_digest: features_digest.clone(),
-                    command_digest: digest_text(scope_command),
+                    command_digest: digest_text(test_level_command),
                     content_digest: tested_content_digest.to_string(),
-                    scope: scope.to_string(),
+                    test_level: test_level.to_string(),
                 },
                 result_digest,
             },
@@ -1581,7 +1645,7 @@ pub fn write_change_receipt(
     }
 
     let summary = verification
-        .regular
+        .non_e2e
         .as_ref()
         .map(|run| run.result.clone())
         .or_else(|| verification.e2e.as_ref().map(|run| run.result.clone()))
@@ -1595,27 +1659,27 @@ pub fn write_change_receipt(
                     result_path.display()
                 )
             })?);
-        scope_evidence.insert(
+        test_level_evidence.insert(
             "component".to_string(),
-            ScopeEvidence {
+            TestLevelEvidence {
                 inputs: VerificationInputs {
                     revision: head.to_string(),
                     features_digest: component.features_digest.clone(),
                     command_digest: digest_text(command),
                     content_digest: tested_content_digest.to_string(),
-                    scope: "component".to_string(),
+                    test_level: "component".to_string(),
                 },
                 result_digest,
             },
         );
     }
-    let summary_command = if verification.regular.is_some() || verification.e2e.is_none() {
+    let summary_command = if verification.non_e2e.is_some() || verification.e2e.is_none() {
         command
     } else {
         e2e_command
     };
     let receipt = ChangeReceipt {
-        schema: 3,
+        schema: 4,
         change: change.to_string(),
         status: "passed".to_string(),
         head: head.to_string(),
@@ -1627,8 +1691,8 @@ pub fn write_change_receipt(
         content_scope: Some(CONTENT_SCOPE.to_string()),
         runner_exit: 0,
         result: summary,
-        scopes,
-        scope_evidence,
+        test_levels,
+        test_level_evidence,
         component: verification.component,
         finished_at_unix,
     };
@@ -1707,16 +1771,18 @@ pub fn unix_now() -> u64 {
         .unwrap_or(0)
 }
 
-/// Path of a scope result file inside the archive directory.
-pub fn result_path(archive_dir: &Path, scope: &str) -> PathBuf {
-    archive_dir.join(RESULTS_DIR).join(format!("{scope}.json"))
+/// Path of a test-level result file inside the archive directory.
+pub fn result_path(archive_dir: &Path, test_level: &str) -> PathBuf {
+    archive_dir
+        .join(RESULTS_DIR)
+        .join(format!("{test_level}.json"))
 }
 
-/// The raw result file a change tier writes, relative to the change directory.
-pub fn change_scope_result_relative(scope: &str) -> &'static str {
-    match scope {
-        SCOPE_REGULAR => CHANGE_REGULAR_RESULT_FILE,
-        SCOPE_E2E => CHANGE_E2E_RESULT_FILE,
+/// The raw result file a change test level writes, relative to the change directory.
+pub fn change_test_level_result_relative(test_level: &str) -> &'static str {
+    match test_level {
+        TEST_LEVEL_NON_E2E => CHANGE_NON_E2E_RESULT_FILE,
+        TEST_LEVEL_E2E => CHANGE_E2E_RESULT_FILE,
         _ => CHANGE_COMPONENT_RESULT_FILE,
     }
 }
@@ -1732,32 +1798,32 @@ mod tests {
         let mut manifest = Manifest::load_embedded().unwrap();
         std::fs::create_dir_all(root.path().join("givn")).unwrap();
         std::fs::write(root.path().join("givn/commands.yaml"), "first").unwrap();
-        let capture = |manifest: &Manifest, scope: &str| {
+        let capture = |manifest: &Manifest, test_level: &str| {
             VerificationInputs::capture_archive(
                 root.path(),
                 &backend,
                 "demo",
                 manifest,
-                if scope == "regular" {
+                if test_level == TEST_LEVEL_NON_E2E {
                     &manifest.verify.command
                 } else {
                     &manifest.verify.e2e_command
                 },
-                scope,
+                test_level,
             )
             .unwrap()
         };
-        let regular = capture(&manifest, "regular");
-        let e2e = capture(&manifest, "e2e");
+        let non_e2e = capture(&manifest, TEST_LEVEL_NON_E2E);
+        let e2e = capture(&manifest, TEST_LEVEL_E2E);
         manifest.verify.e2e_command = "repaired e2e runner".into();
         std::fs::write(root.path().join("givn/commands.yaml"), "reformatted").unwrap();
-        assert!(regular.reusable_for(&capture(&manifest, "regular")));
-        assert!(!e2e.reusable_for(&capture(&manifest, "e2e")));
+        assert!(non_e2e.reusable_for(&capture(&manifest, TEST_LEVEL_NON_E2E)));
+        assert!(!e2e.reusable_for(&capture(&manifest, TEST_LEVEL_E2E)));
         std::fs::write(root.path().join("src/lib.rs"), "changed source").unwrap();
-        assert!(!regular.reusable_for(&capture(&manifest, "regular")));
-        let before = capture(&manifest, "regular");
+        assert!(!non_e2e.reusable_for(&capture(&manifest, TEST_LEVEL_NON_E2E)));
+        let before = capture(&manifest, TEST_LEVEL_NON_E2E);
         manifest.verify.features_path = "other features".into();
-        assert!(!before.reusable_for(&capture(&manifest, "regular")));
+        assert!(!before.reusable_for(&capture(&manifest, TEST_LEVEL_NON_E2E)));
     }
 
     #[test]
@@ -1813,7 +1879,7 @@ mod tests {
     fn archive_evidence_survives_finalization_and_checks_result_bytes() {
         let root = tempfile::TempDir::new().unwrap();
         Receipt::write_pending(root.path(), "demo", 1).unwrap();
-        let path = result_path(root.path(), "regular");
+        let path = result_path(root.path(), TEST_LEVEL_NON_E2E);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(
             &path,
@@ -1825,35 +1891,35 @@ mod tests {
             features_digest: "f".into(),
             command_digest: "c".into(),
             content_digest: "s".into(),
-            scope: "regular".into(),
+            test_level: TEST_LEVEL_NON_E2E.into(),
         };
-        Receipt::record_scope(
+        Receipt::record_test_level(
             root.path(),
-            "regular",
-            ScopeOutcome::passed(&RunnerResult::read(&path).unwrap(), 1.0),
+            TEST_LEVEL_NON_E2E,
+            TestLevelOutcome::passed(&RunnerResult::read(&path).unwrap(), 1.0),
             inputs.clone(),
             &path,
         )
         .unwrap();
         let receipt = read_receipt(root.path()).unwrap();
-        assert!(receipt.reusable_scope("regular", &inputs, &path));
+        assert!(receipt.reusable_test_level(TEST_LEVEL_NON_E2E, &inputs, &path));
         let mut repaired = inputs.clone();
         repaired.revision = "b".into();
-        assert!(receipt.reusable_scope("regular", &repaired, &path));
+        assert!(receipt.reusable_test_level(TEST_LEVEL_NON_E2E, &repaired, &path));
         repaired.content_digest = "changed".into();
-        assert!(!receipt.reusable_scope("regular", &repaired, &path));
-        Receipt::write_proven(root.path(), "demo", "a", receipt.scopes, None, 1, 2).unwrap();
-        assert!(
-            read_receipt(root.path())
-                .unwrap()
-                .reusable_scope("regular", &inputs, &path)
-        );
+        assert!(!receipt.reusable_test_level(TEST_LEVEL_NON_E2E, &repaired, &path));
+        Receipt::write_proven(root.path(), "demo", "a", receipt.test_levels, None, 1, 2).unwrap();
+        assert!(read_receipt(root.path()).unwrap().reusable_test_level(
+            TEST_LEVEL_NON_E2E,
+            &inputs,
+            &path
+        ));
         std::fs::write(&path, "tampered").unwrap();
-        assert!(
-            !read_receipt(root.path())
-                .unwrap()
-                .reusable_scope("regular", &inputs, &path)
-        );
+        assert!(!read_receipt(root.path()).unwrap().reusable_test_level(
+            TEST_LEVEL_NON_E2E,
+            &inputs,
+            &path
+        ));
     }
 
     fn temp_receipt_dir() -> tempfile::TempDir {
@@ -2079,7 +2145,7 @@ mod tests {
             "e2e-runner",
             "digest",
             ChangeVerification {
-                regular: Some(ChangeScopeResult {
+                non_e2e: Some(ChangeTestLevelResult {
                     result: RunnerResult {
                         total: 1,
                         passed: 1,
@@ -2125,7 +2191,7 @@ mod tests {
             "e2e-runner",
             "digest",
             ChangeVerification {
-                regular: Some(ChangeScopeResult {
+                non_e2e: Some(ChangeTestLevelResult {
                     result: RunnerResult {
                         total: 2,
                         passed: 2,
@@ -2266,7 +2332,7 @@ mod tests {
             &manifest.verify.e2e_command,
             &digest,
             ChangeVerification {
-                regular: Some(ChangeScopeResult {
+                non_e2e: Some(ChangeTestLevelResult {
                     result: RunnerResult {
                         total: 1,
                         passed: 1,
@@ -2359,7 +2425,7 @@ mod tests {
                 &manifest.verify.e2e_command,
                 digest,
                 ChangeVerification {
-                    regular: None,
+                    non_e2e: None,
                     e2e: None,
                     component: Some(ChangeComponentEvidence {
                         features_path: manifest.verify.features_path.clone(),
@@ -2378,7 +2444,7 @@ mod tests {
             ChangeReceipt::read(&change).unwrap()
         };
         let receipt = write(&digest);
-        assert!(receipt.scope_evidence.contains_key("component"));
+        assert!(receipt.test_level_evidence.contains_key("component"));
         assert_eq!(
             receipt
                 .freshness(&manifest, &change, &backend, root)
@@ -2389,7 +2455,7 @@ mod tests {
         let receipt_path = change.join(CHANGE_RECEIPT_FILE);
         let mut value: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(&receipt_path).unwrap()).unwrap();
-        value["scope_evidence"]["component"]["inputs"]["revision"] =
+        value["test_level_evidence"]["component"]["inputs"]["revision"] =
             serde_json::json!(unreachable_commit(root, "unreachable-component"));
         std::fs::write(&receipt_path, serde_json::to_string_pretty(&value).unwrap()).unwrap();
         let status = ChangeReceipt::read(&change)
@@ -2400,7 +2466,7 @@ mod tests {
             matches!(
                 status,
                 ProofStatus::Stale(ref reasons)
-                    if reasons.iter().any(|reason| matches!(reason, StaleReason::EvidenceRevisionMismatch { scope, .. } if scope == "component"))
+                    if reasons.iter().any(|reason| matches!(reason, StaleReason::EvidenceRevisionMismatch { test_level, .. } if test_level == "component"))
             ),
             "a component revision outside the receipt head must be stale, got {status:?}"
         );
@@ -2423,7 +2489,7 @@ mod tests {
                 ProofStatus::Stale(ref reasons)
                     if reasons.iter().any(|reason| matches!(reason, StaleReason::TestedContentChanged { .. }))
             ),
-            "a schema-3 receipt without tested_content_digest must be stale, got {status:?}"
+            "a receipt without tested_content_digest must be stale, got {status:?}"
         );
 
         write(&digest);
@@ -2439,7 +2505,7 @@ mod tests {
                 ProofStatus::Stale(ref reasons)
                     if reasons.iter().any(|reason| matches!(reason, StaleReason::TestedContentChanged { .. }))
             ),
-            "a source commit after the component tier must be stale, got {status:?}"
+            "a source commit after the component test level must be stale, got {status:?}"
         );
     }
 
@@ -2458,7 +2524,7 @@ mod tests {
         let manifest = manifest();
         let head = backend.revision().unwrap();
         let digest = digest_tested_content(root, &backend, "demo", &manifest).unwrap();
-        let passed = || ChangeScopeResult {
+        let passed = || ChangeTestLevelResult {
             result: RunnerResult {
                 total: 2,
                 passed: 2,
@@ -2484,7 +2550,7 @@ mod tests {
         };
 
         let both = write(ChangeVerification {
-            regular: Some(passed()),
+            non_e2e: Some(passed()),
             e2e: Some(passed()),
             component: None,
         });
@@ -2494,7 +2560,7 @@ mod tests {
         );
 
         let regular_only = write(ChangeVerification {
-            regular: Some(passed()),
+            non_e2e: Some(passed()),
             e2e: None,
             component: None,
         });
@@ -2505,14 +2571,14 @@ mod tests {
             matches!(
                 status,
                 ProofStatus::Stale(ref reasons)
-                    if reasons.contains(&StaleReason::ScopeNotGreen { scope: SCOPE_E2E.to_string() })
-                        && reasons.contains(&StaleReason::ScopeEvidenceMissing { scope: SCOPE_E2E.to_string() })
+                    if reasons.contains(&StaleReason::TestLevelNotGreen { test_level: TEST_LEVEL_E2E.to_string() })
+                        && reasons.contains(&StaleReason::TestLevelEvidenceMissing { test_level: TEST_LEVEL_E2E.to_string() })
             ),
-            "expected the missing E2E scope to be refused, got {status:?}"
+            "expected the missing e2e test level to be refused, got {status:?}"
         );
 
         let both = write(ChangeVerification {
-            regular: Some(passed()),
+            non_e2e: Some(passed()),
             e2e: Some(passed()),
             component: None,
         });
@@ -2532,7 +2598,7 @@ mod tests {
     }
 
     #[test]
-    fn freshness_refuses_a_schema_3_receipt_without_content_scope() {
+    fn freshness_refuses_a_test_level_receipt_without_content_scope() {
         let (dir, backend) = git_fixture();
         let root = dir.path();
         let change = root.join("givn/changes/demo");
@@ -2555,7 +2621,7 @@ mod tests {
             &manifest.verify.e2e_command,
             &digest,
             ChangeVerification {
-                regular: Some(ChangeScopeResult {
+                non_e2e: Some(ChangeTestLevelResult {
                     result: RunnerResult {
                         total: 1,
                         passed: 1,
@@ -2591,7 +2657,7 @@ mod tests {
                         scope: "<missing>".to_string()
                     })
             ),
-            "a schema-3 receipt without content_scope must be refused even at HEAD, got {status:?}"
+            "a test-level receipt without content_scope must be refused even at HEAD, got {status:?}"
         );
     }
 
@@ -2620,7 +2686,7 @@ mod tests {
                 &manifest.verify.e2e_command,
                 &digest,
                 ChangeVerification {
-                    regular: None,
+                    non_e2e: None,
                     e2e: None,
                     component: None,
                 },
@@ -2681,7 +2747,7 @@ mod tests {
         let manifest = manifest();
         let head = backend.revision().unwrap();
         let digest = digest_tested_content(root, &backend, "demo", &manifest).unwrap();
-        let passed = || ChangeScopeResult {
+        let passed = || ChangeTestLevelResult {
             result: RunnerResult {
                 total: 2,
                 passed: 2,
@@ -2699,7 +2765,7 @@ mod tests {
             &manifest.verify.e2e_command,
             &digest,
             ChangeVerification {
-                regular: Some(passed()),
+                non_e2e: Some(passed()),
                 e2e: Some(passed()),
                 component: None,
             },
@@ -2713,8 +2779,8 @@ mod tests {
         let mut value: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         value["head"] = serde_json::json!(first);
-        value["scope_evidence"]["regular"]["inputs"]["revision"] = serde_json::json!(first);
-        value["scope_evidence"]["e2e"]["inputs"]["revision"] = serde_json::json!(second);
+        value["test_level_evidence"]["non_e2e"]["inputs"]["revision"] = serde_json::json!(first);
+        value["test_level_evidence"]["e2e"]["inputs"]["revision"] = serde_json::json!(second);
         std::fs::write(&path, serde_json::to_string_pretty(&value).unwrap()).unwrap();
 
         let status = ChangeReceipt::read(&change)
@@ -2734,7 +2800,7 @@ mod tests {
         );
         assert!(
             reasons.contains(&StaleReason::EvidenceRevisionMismatch {
-                scope: SCOPE_E2E.to_string(),
+                test_level: TEST_LEVEL_E2E.to_string(),
                 head: first,
                 evidence: second,
             }),
@@ -2802,6 +2868,76 @@ mod tests {
                 scope: "change-proof/v2".to_string()
             }])
         );
+    }
+
+    #[test]
+    fn a_schema_4_receipt_serializes_test_levels_and_reads_a_legacy_regular_key() {
+        let (dir, backend) = git_fixture();
+        let root = dir.path();
+        let change = root.join("givn/changes/demo");
+        let specs = change.join("specs");
+        std::fs::create_dir_all(&specs).unwrap();
+        std::fs::write(
+            specs.join("demo.feature"),
+            "Feature: Demo\n\n  Scenario: Regular\n    Given a step\n",
+        )
+        .unwrap();
+        let manifest = manifest();
+        let head = backend.revision().unwrap();
+        let digest = digest_tested_content(root, &backend, "demo", &manifest).unwrap();
+        write_change_receipt(
+            root,
+            &change,
+            "demo",
+            &head,
+            &manifest.verify.command,
+            &manifest.verify.e2e_command,
+            &digest,
+            ChangeVerification {
+                non_e2e: Some(ChangeTestLevelResult {
+                    result: RunnerResult {
+                        total: 1,
+                        passed: 1,
+                        failed: 0,
+                        skipped: 0,
+                    },
+                    seconds: 0.0,
+                }),
+                e2e: None,
+                component: None,
+            },
+            1,
+        )
+        .unwrap();
+
+        let receipt_path = change.join(CHANGE_RECEIPT_FILE);
+        let mut value: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&receipt_path).unwrap()).unwrap();
+        assert_eq!(value["schema"], 4);
+        assert!(value["test_levels"]["non_e2e"].is_object());
+        assert!(value["test_levels"].get("regular").is_none());
+        assert!(value["test_level_evidence"]["non_e2e"].is_object());
+        assert!(value.get("scopes").is_none());
+        assert!(value.get("scope_evidence").is_none());
+
+        let mut levels = value["test_levels"].as_object().unwrap().clone();
+        let non_e2e = levels.remove("non_e2e").unwrap();
+        levels.insert("regular".to_string(), non_e2e);
+        let mut evidence = value["test_level_evidence"].as_object().unwrap().clone();
+        let non_e2e_evidence = evidence.remove("non_e2e").unwrap();
+        evidence.insert("regular".to_string(), non_e2e_evidence);
+        value["schema"] = serde_json::json!(3);
+        value["scopes"] = serde_json::Value::Object(levels);
+        value["scope_evidence"] = serde_json::Value::Object(evidence);
+        value.as_object_mut().unwrap().remove("test_levels");
+        value.as_object_mut().unwrap().remove("test_level_evidence");
+        std::fs::write(&receipt_path, serde_json::to_string_pretty(&value).unwrap()).unwrap();
+
+        let receipt = ChangeReceipt::read(&change).unwrap();
+        assert_eq!(receipt.schema, 3);
+        assert!(receipt.test_levels.contains_key(TEST_LEVEL_NON_E2E));
+        assert!(receipt.test_level_evidence.contains_key(TEST_LEVEL_NON_E2E));
+        assert!(!receipt.test_levels.contains_key(TEST_LEVEL_NON_E2E_LEGACY));
     }
 
     #[test]
@@ -2949,13 +3085,13 @@ mod tests {
         let change = root.join("givn/changes/rebuild");
         assert!(change_verification_required(root, &change).unwrap());
         assert_eq!(
-            crate::ise::adopt::adopted_component_test_tier(root, &change).unwrap(),
+            crate::ise::adopt::adopted_component_test_level(root, &change).unwrap(),
             Some(2)
         );
     }
 
     #[test]
-    fn a_change_without_an_adopt_outcome_needs_no_component_test_tier() {
+    fn a_change_without_an_adopt_outcome_needs_no_component_test_level() {
         let dir = rebuild_project(
             "**Decides D1: a formatting fix.**\n",
             Some("Feature: Demo\n\n  Scenario: One\n    Given a step\n"),
@@ -2964,7 +3100,7 @@ mod tests {
         let change = root.join("givn/changes/rebuild");
         assert!(!change_verification_required(root, &change).unwrap());
         assert_eq!(
-            crate::ise::adopt::adopted_component_test_tier(root, &change).unwrap(),
+            crate::ise::adopt::adopted_component_test_level(root, &change).unwrap(),
             None
         );
     }
@@ -2977,7 +3113,7 @@ mod tests {
         );
         let root = dir.path();
         let change = root.join("givn/changes/rebuild");
-        let error = crate::ise::adopt::adopted_component_test_tier(root, &change)
+        let error = crate::ise::adopt::adopted_component_test_level(root, &change)
             .expect_err("an invalid outcome is refused");
         let message = format!("{error:#}");
         assert!(message.contains("Rebuild outcome:"), "{message}");
@@ -2985,7 +3121,7 @@ mod tests {
     }
 
     #[test]
-    fn a_discard_outcome_needs_no_component_test_tier() {
+    fn a_discard_outcome_needs_no_component_test_level() {
         let dir = rebuild_project(
             "Rebuild scope: component\nRebuild access: clean-room\nRebuild outcome: discard\n",
             Some("Feature: Demo\n\n  Scenario: One\n    Given a step\n"),
@@ -2994,13 +3130,13 @@ mod tests {
         let change = root.join("givn/changes/rebuild");
         assert!(!change_verification_required(root, &change).unwrap());
         assert_eq!(
-            crate::ise::adopt::adopted_component_test_tier(root, &change).unwrap(),
+            crate::ise::adopt::adopted_component_test_level(root, &change).unwrap(),
             None
         );
     }
 
     #[test]
-    fn an_adopt_outcome_with_no_component_units_needs_no_component_test_tier() {
+    fn an_adopt_outcome_with_no_component_units_needs_no_component_test_level() {
         let dir = rebuild_project(
             "Rebuild scope: system\nRebuild access: working-tree\nRebuild outcome: adopt\n",
             None,
@@ -3009,7 +3145,7 @@ mod tests {
         let change = root.join("givn/changes/rebuild");
         assert!(!change_verification_required(root, &change).unwrap());
         assert_eq!(
-            crate::ise::adopt::adopted_component_test_tier(root, &change).unwrap(),
+            crate::ise::adopt::adopted_component_test_level(root, &change).unwrap(),
             None
         );
     }
@@ -3049,8 +3185,8 @@ mod tests {
                 failed: 0,
                 skipped: 0,
             },
-            scopes: BTreeMap::new(),
-            scope_evidence: BTreeMap::new(),
+            test_levels: BTreeMap::new(),
+            test_level_evidence: BTreeMap::new(),
             component: Some(ChangeComponentEvidence {
                 features_path: manifest.verify.features_path.clone(),
                 features_digest: digest,
@@ -3070,12 +3206,12 @@ mod tests {
         assert_eq!(
             reasons,
             vec![
-                StaleReason::ComponentTierCountMismatch {
+                StaleReason::ComponentEvidenceCountMismatch {
                     executed: 1,
                     declared: 2,
                 },
-                StaleReason::ScopeEvidenceMissing {
-                    scope: "component".to_string(),
+                StaleReason::TestLevelEvidenceMissing {
+                    test_level: "component".to_string(),
                 },
             ]
         );

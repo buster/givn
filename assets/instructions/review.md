@@ -23,7 +23,7 @@ human reviewer. One context covers both the design-review and final-review
 obligations for the change. The reviewer must not be the author, must not
 receive the author's conversation history, and must review only.
 
-Do not start planning, design, plan updates, coverage, implementation, or
+Do not start planning, design, design updates, coverage, implementation, or
 additional review subagents. Never start more than one review context.
 
 A change is major when any of these is true, and the change records the reason:
@@ -82,11 +82,11 @@ Do not start the review on a tree that still fails a mechanical check.
 The review is for semantic findings, not for discovering work the implementer
 can verify deterministically.
 
-A declared test tier with no executed result is a critical finding, not
+A declared test level with no executed result is a critical finding, not
 a non-critical follow-up and not an acceptable known limit. This covers the
-`@e2e` test tier when its scenarios exist and, for an adopted rebuild, the retained
+`@e2e` test level when its scenarios exist and, for an adopted rebuild, the retained
 component corpus when a rebuilt source root owns its step definitions or
-fakes. `REVIEW: PASS` is invalid while such a test tier is missing.
+fakes. `REVIEW: PASS` is invalid while such a test level is missing.
 
 After review, fix every finding and verify each one. One targeted closure checks
 the recorded findings and material regressions introduced by their fixes; it is
@@ -109,7 +109,7 @@ empty/no-op stubs. Mechanical check, before trusting any other artifact:
    `givn/changes/<change-id>/specs/`. If any scenario's tags were changed
    from including `@e2e` to excluding it, record this as a
    implementation-evidence finding: `@e2e` coverage was planned and then removed
-   to bypass the E2E tier. The fix is to restore the `@e2e` tag and configure
+   to bypass the `e2e` test level. The fix is to restore the `@e2e` tag and configure
    `verify.e2e_command`. Tag removal is independently detected by
    `givn check review` and `givn lint` through tasks.md cross-reference.
 
@@ -137,8 +137,8 @@ Examples:
   commit: only `# Scenario: ...` in production               -> not evidence
   commit: only `@wip` removed                                -> not evidence
   shared batch: two scenarios, same hash, `Batch: issuance`  -> valid
-  shared hash without `Batch:`                                -> invalid
-  normal change marked CHARACTERIZATION                       -> invalid
+  shared hash without `Batch:`                                -> ignored
+  normal change marked CHARACTERIZATION                       -> ignored
 3. Cross-check every component design.md promised (class/service/
    controller/module) exists in the tree. List anything missing —
    incomplete implementation, not a "hard to test" gap.
@@ -173,16 +173,16 @@ Examples:
    tree (committed or not) is itself a implementation-evidence finding — the
    review must use and credit the strongest one, not whichever one
    `verify.e2e_command` happens to point at if that is the wrong one.
-8. **Check E2E scope using the canonical specs instruction.** Confirm that
+8. **Check the `e2e` test level using the canonical specs instruction.** Confirm that
    inventory entries are normalized distinct user actions and that each has one
    E2E scenario. Variants, error cases, and output-affecting flag combinations
    of the same action are regular scenarios. Excess E2E scenarios are a
    implementation-evidence finding.
-9. **Confirm the two verification tiers and receipt reading.** `verify.command`
-   must run the regular tier and exclude `@e2e`; `verify.e2e_command` must run
+9. **Confirm the two test levels and receipt reading.** `verify.command`
+   must run the `non_e2e` test level and exclude `@e2e`; `verify.e2e_command` must run
    only `@e2e`; both receive the same `GIVN_FEATURES` path. Equal test counts or
    identical command strings do not by themselves invalidate honestly isolated
-   tiers. Read the change verification receipt's per-tier evidence
+   test levels. Read the change verification receipt's per-test-level evidence
    (`givn/changes/<change-id>/verification/tasks-verification.json`); required
    executions and zero failed or skipped tests remain required, without an
    extra isolation run. Do not re-run the suite in review; the receipt is the
@@ -250,7 +250,7 @@ difference.
   instruction not to consult accessible history. A green verification proves
   tested behaviour, not that the Specification alone was sufficient; a review
   that claims otherwise is a finding.
-- **Both test tiers are executed for an adopted rebuild.** Review the
+- **Both test levels are executed for an adopted rebuild.** Review the
   component result and the End-to-end result. A review that accepts a
   frozen-only run, or that records the component corpus as a known limit, is a
   finding.
@@ -270,7 +270,8 @@ difference.
   scope` line and its paths from `givn ise check --since <base-revision>`.
   Keep or E2E drift blocks; outside-scope paths are advisory, so assess
   whether the rebuild needed a Specification entry. A file the rebuild read
-  but the Specification did not declare is a `spec gap`. This is one review
+  but the Specification did not declare is a candidate for a `spec gap`
+  `Rebuild finding`. This is one review
   question, never a gate; the optional manual clean-room audit stays outside
   Givn's commands and writes no record.
 
@@ -479,7 +480,7 @@ Run this block when the change's design declares a visual interface (a
   outcome.
 - Every finding names a contract rule or a failed Persona goal: no pixel-level
   or coordinate findings are accepted. A finding that only says "2px off" is
-  invalid.
+  ignored.
 - A style improvement that stays within the contract updates the contract in
   the same change; it is not a review failure, and the code is never rolled
   back to match a stale reference.
@@ -543,8 +544,8 @@ blocks the archive gate regardless of this line.
 - The exact file(s) `verify.e2e_command` invokes were identified and read;
   the tree (including untracked files) was searched for a second `@e2e` file
   implementation before accepting a weaker one.
-- Both verification tiers are recorded (`regular` and `e2e` scopes in the
-  change verification receipt, including `not_applicable`); equal counts or
+- Both test levels are recorded (`non_e2e` and `e2e` in the
+  change verification receipt's `test_levels` and `test_level_evidence`, including `not_applicable`); equal counts or
   command strings are acceptable only with that honest isolation, and required
   executions report zero failures and skips.
 - Design match: implementation (commands, file layout, framework/driver)
@@ -579,7 +580,7 @@ reported result:
    did not mention. A report that never names the exact invoked file(s) or
    never mentions the parallel-implementation check is incomplete — reject it.
 6. Read both `verify.command` and `verify.e2e_command` from
-   `givn/commands.yaml` yourself and confirm the regular command excludes
+   `givn/commands.yaml` yourself and confirm the `non_e2e` command excludes
    `@e2e` while the E2E command selects only `@e2e`; both receive the same
    `GIVN_FEATURES` path. Equal counts or identical command strings are
    acceptable only with that honest isolation, and a report without the

@@ -56,17 +56,22 @@ fn render_clean(report: &CleanReport) -> String {
     )
 }
 
-/// The two compared set lines, the outside-scope line, and their path
-/// lines.
+/// The combined Specification summary, both test-level set lines, the
+/// outside-scope line, and their path lines.
 fn render_check(report: &CheckReport) -> String {
-    let mut text = String::new();
+    let combined: Vec<&Drift> = report
+        .specification
+        .iter()
+        .chain(report.end_to_end.iter())
+        .collect();
+    let mut text = format!("Specification: {}\n", counts_refs(&combined));
     for (label, drifts) in [
-        ("Specification files", &report.specification),
-        ("End-to-end tests", &report.end_to_end),
+        ("Retained files (keep)", &report.specification),
+        ("End-to-end tests (e2e)", &report.end_to_end),
     ] {
-        text.push_str(&format!("{label}: {}\n", counts(drifts)));
+        text.push_str(&format!("  {label}: {}\n", counts(drifts)));
         for drift in drifts {
-            text.push_str(&format!("{} {}\n", marker(drift), drift.path));
+            text.push_str(&format!("  {} {}\n", marker(drift), drift.path));
         }
     }
     text.push_str(&format!(
@@ -89,6 +94,16 @@ fn marker(drift: &Drift) -> char {
 
 /// The set's count summary, or `match` when it holds no drift.
 fn counts(drifts: &[Drift]) -> String {
+    counts_by_kind(drifts.iter())
+}
+
+/// The combined count summary over both Specification sets.
+fn counts_refs(drifts: &[&Drift]) -> String {
+    counts_by_kind(drifts.iter().copied())
+}
+
+fn counts_by_kind<'a>(drifts: impl Iterator<Item = &'a Drift>) -> String {
+    let drifts: Vec<&Drift> = drifts.collect();
     let parts: Vec<String> = [
         (DriftKind::Changed, "changed"),
         (DriftKind::Missing, "missing"),
@@ -104,5 +119,39 @@ fn counts(drifts: &[Drift]) -> String {
         "match".to_string()
     } else {
         parts.join(", ")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn drift(path: &str, kind: DriftKind) -> Drift {
+        Drift {
+            path: path.to_string(),
+            kind,
+        }
+    }
+
+    #[test]
+    fn a_clean_check_prints_both_test_levels_as_match() {
+        let report = CheckReport::default();
+        assert_eq!(
+            render_check(&report),
+            "Specification: match\n  Retained files (keep): match\n  End-to-end tests (e2e): match\nChanged outside scope: 0\n"
+        );
+    }
+
+    #[test]
+    fn a_drifted_specification_prints_combined_and_per_level_counts() {
+        let report = CheckReport {
+            specification: vec![drift("docs/glossary.md", DriftKind::Changed)],
+            end_to_end: vec![drift("tests/e2e/run.py", DriftKind::Missing)],
+            outside_scope: vec![drift("README.md", DriftKind::Added)],
+        };
+        assert_eq!(
+            render_check(&report),
+            "Specification: 1 changed, 1 missing\n  Retained files (keep): 1 changed\n  - docs/glossary.md\n  End-to-end tests (e2e): 1 missing\n  - tests/e2e/run.py\nChanged outside scope: 1\n+ README.md\n"
+        );
     }
 }

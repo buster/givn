@@ -4,7 +4,7 @@ Review kind: self-review
 Author: <author id>
 Reviewer context: <reviewer id>
 
-## Plan review log
+## Design review log
 
 The table is the scannable index; the full record for each question is
 written in a per-question block below it. The `Question` cell holds the short
@@ -96,9 +96,9 @@ carries an explicit Yes/No and a reason, then open only the chapters marked
 - [ ] The first change that introduces arc42 established all twelve chapters;
       this change checks only its affected chapters.
 
-## Plan updates
+## Design updates
 
-Edits applied to existing artifacts as a result of plan review.
+Edits applied to existing artifacts as a result of design review.
 
 | Artifact | Change summary |
 |---|---|
@@ -119,7 +119,7 @@ boundary, test framework or strategy) requires design-review again.
 - [ ] Every branch of the design tree has been walked.
 - [ ] Every proposal question ID (`D<n>`) resolves in the design's `## Decisions` ledger or is carried with a named owner.
 - [ ] All questions are resolved.
-- [ ] `design.md` reflects any decisions reached during plan review.
+- [ ] `design.md` reflects any decisions reached during design review.
 - [ ] `specs/**/*.feature` updated if any missing scenarios were identified.
 - [ ] `givn lint --change {{CHANGE_ID}}` exits 0 or 2 (no parse errors).
 - [ ] Architecture documentation (arc42) check completed above (or marked

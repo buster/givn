@@ -19,17 +19,19 @@ keep: + e2e: + givn/ise.yaml   retained, read only
 source:                         deleted by givn ise clean and rebuilt
 ```
 
+The Specification is exactly `keep:` + `e2e:` + `givn/ise.yaml`. The `keep:` key stays the declaration for retained files; it is not renamed.
+
 | Key | Holds |
 |---|---|
-| `keep` | The retained Specification entries: behavior specifications including the `@e2e` scenarios, served instruction text, vocabulary and structural model, templates and static assets, build manifests and contracts, and technical limits |
+| `keep` | The retained files: behavior specifications including the `@e2e` scenarios, served instruction text, vocabulary and structural model, templates and static assets, build manifests and contracts, and technical limits |
 | `e2e` | The End-to-end (E2E) package: runner and every `@e2e` step definition |
 | `source` | The replaceable roots |
 
-`givn/ise.yaml` itself is an implicit Specification entry, so a clean never removes it. At least one `keep:` or `e2e:` entry must be declared before a clean, and the `e2e:` entries stay disjoint from `source:`. A file the rebuild needs that the configuration leaves undeclared is a `spec gap`. A declared entry must survive `givn archive`: name the archived path or another durable path.
+`givn/ise.yaml` itself is an implicit Specification entry, so a clean never removes it. At least one `keep:` or `e2e:` entry must be declared before a clean, and the `e2e:` entries stay disjoint from `source:`. A file the rebuild needs that the configuration leaves undeclared is a `missing ise.yaml entry`, not a `spec gap`; `spec gap` is only a `Rebuild finding` outcome. A declared entry must survive `givn archive`: name the archived path or another durable path.
 
 ## Rebuild and confirm
 
-1. Commit the Specification or delta and use that revision as `<base-revision>`.
+1. Commit the Specification or delta, including `givn/ise.yaml`, and use that revision as `<base-revision>`. `givn ise clean` reads the current revision's `givn/ise.yaml` and refuses when the working copy is absent from or differs from that revision.
 2. Run `givn ise clean [<path>...]` to remove the replaceable source.
 3. Rebuild from the Specification without reading branch, tag, stash, reflog, or remote history.
 4. Run `verify.command` and `verify.e2e_command`, then run `givn ise check --since <base-revision> [<path>...]`.
@@ -61,7 +63,7 @@ givn ise clean src/parser tests/parser
 givn ise check --since <base-revision> src/parser tests/parser
 ```
 
-The runner writes the four counts to `GIVN_RESULT_FILE` for the feature path in `GIVN_FEATURES`; see [Runner contract](reference.md#runner-contract).
+The runner writes the four counts to `GIVN_RESULT_FILE` for the feature path in `GIVN_FEATURES`; see [Testrunner protocol](reference.md#testrunner-protocol).
 
 ## Declare the Specification: Java with Maven
 
@@ -114,7 +116,7 @@ verify:
     exit $status
 ```
 
-Add `target/` to `.gitignore`, so build output never enters the content-path view. `verify.e2e_command` builds the product before the End-to-end module runs, so the suite tests a fresh JAR rather than a stale one. Both commands read `GIVN_FEATURES`, select their tier with the tag filter, and reconcile the Cucumber JSON report into `GIVN_RESULT_FILE` through `givn test-result --cucumber-json`. The component command and the `@e2e` step definitions follow the [Runner contract](reference.md#runner-contract); the regular and `@e2e` tiers stay separate. The full Maven setup is in the [Java/Maven quick start](java-quickstart.md).
+Add `target/` to `.gitignore`, so build output never enters the content-path view. `verify.e2e_command` builds the product before the End-to-end module runs, so the suite tests a fresh JAR rather than a stale one. Both commands read `GIVN_FEATURES`, select their test level with the tag filter, and reconcile the Cucumber JSON report into `GIVN_RESULT_FILE` through `givn test-result --cucumber-json`. The component command and the `@e2e` step definitions follow the [Testrunner protocol](reference.md#testrunner-protocol); the `non_e2e` and `e2e` test levels stay separate. The full Maven setup is in the [Java/Maven quick start](java-quickstart.md).
 
 Remove one Component, rebuild it, then confirm the freeze:
 
@@ -131,7 +133,7 @@ The component command executes the retained Gherkin corpus. A green End-to-end s
 
 ## Clean-room audit
 
-A clean-room rebuild removes the previous implementation from the rebuild environment. Export a revision into a fresh temporary directory, delete the declared source roots there, and rebuild by hand. The export has no `.git` or `.fslckout`, so Givn's commands cannot run inside it.
+A clean-room rebuild removes the previous implementation from the rebuild environment. Export a revision into a fresh temporary directory, delete the declared source roots there, and rebuild by hand. The export has no `.git` or `.fslckout`, so Givn's commands cannot run inside it. A design that records `Rebuild access: clean-room` gets a stderr warning: Givn does not automate or verify clean-room isolation yet.
 
 ```sh
 workdir="$(mktemp -d)"

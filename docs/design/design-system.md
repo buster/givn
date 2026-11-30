@@ -97,7 +97,7 @@ internal identifier or state name appears in visible text.
 - Language: the document declares the configured language; all visible copy is
   English in this project.
 - Verification: the change that owns a screen asserts these in its browser
-  tier — control labels, heading, landmark presence, focus order, the
+  test level — control labels, heading, landmark presence, focus order, the
   reduced-motion behaviour, and the mobile one-column layout without page-level
   horizontal overflow — rather than leaving them to review prose.
 

@@ -27,13 +27,13 @@ Feature: Require Merged Step Definitions
     Given  an unproven archive candidate "pending-steps" whose full suite failed
     And  the candidate's spec tree binds "an imported catalog" in "steps/catalog_steps.py"
     And  no permanent step-definition file binds "an imported catalog"
-    And  the runner records every invocation with its scope and features path
+    And  the runner records every invocation with its test level and features path
     When  the user runs `givn archive --change pending-steps`
     Then  the command exits non-zero
     And  stderr names "an imported catalog"
     And  stderr names "specs/steps/catalog_steps.py"
     And  the candidate is still unproven
-    And  no regular scope result exists for the candidate
+    And  no non_e2e test level result exists for the candidate
 
   @e2e
   Scenario: Consumer archives a change whose delta step definitions are already in the permanent test tree

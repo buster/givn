@@ -12,10 +12,10 @@ embedded in the binary and needs no network access.
 | `GIVN_FEATURES` | Absolute path to the selected feature corpus. `givn check tasks` passes the change delta; `givn archive` passes the merged permanent corpus. |
 | `GIVN_RESULT_FILE` | Absolute path the runner must create or overwrite on every invocation. Givn removes the previous file before launch. |
 
-`verify.command` runs the regular tier: scenarios not tagged `@e2e`.
+`verify.command` runs the `non_e2e` test level: scenarios not tagged `@e2e`.
 `verify.e2e_command` runs only `@e2e` scenarios. Both receive the same
-`GIVN_FEATURES` path, so each command selects its tier with its own tag filter.
-Givn does not infer the tier from a command's name. Keep both commands in
+`GIVN_FEATURES` path, so each command selects its test level with its own tag filter.
+Givn does not infer the test level from a command's name. Keep both commands in
 `givn/commands.yaml`.
 
 ## Result file
@@ -55,10 +55,10 @@ commands:
 
 | Variable | Meaning |
 |---|---|
-| `GIVN_COVERAGE_NON_E2E_PATH` | Path for the regular-tier Cobertura report. |
-| `GIVN_COVERAGE_E2E_PATH` | Path for the E2E-tier Cobertura report. |
+| `GIVN_COVERAGE_NON_E2E_PATH` | Path for the `non_e2e` test-level Cobertura report. |
+| `GIVN_COVERAGE_E2E_PATH` | Path for the `e2e` test-level Cobertura report. |
 | `GIVN_COVERAGE_OUTPUT_PATH` | Path for the merged Cobertura report. |
 
-The measure command writes distinct regular and E2E reports. The merge command
+The measure command writes distinct `non_e2e` and `e2e` reports. The merge command
 writes the output report. Copying one report to another path does not satisfy
 the gate.

@@ -153,7 +153,7 @@ pub(crate) fn run_verify_command(command: &str, features_path: &str, label: &str
     Ok(())
 }
 
-/// Refuse an applicable `@e2e` tier whose runner is unconfigured.
+/// Refuse an applicable `@e2e` test level whose runner is unconfigured.
 pub(crate) fn ensure_e2e_configured(
     manifest: &Manifest,
     has_e2e: bool,
@@ -237,7 +237,7 @@ mod tests {
         let result = ensure_e2e_configured(&manifest, true, dir.path());
         assert!(
             result.is_err(),
-            "an applicable tier without a runner must fail"
+            "an applicable test level without a runner must fail"
         );
     }
 

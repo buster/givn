@@ -85,7 +85,7 @@ fn set_verify_true(world: &GivnWorld) {
         .expect("a project root is required first");
     crate::harness::remove_addon_locks(env);
     crate::steps::archive_proof_support::write_result_runner(env, "pass");
-    set_verify_command_in_config(world, "./emit-result.sh regular");
+    set_verify_command_in_config(world, "./emit-result.sh non_e2e");
     let commands_path = project_root(world).join("givn/commands.yaml");
     if commands_path.exists() {
         let content = std::fs::read_to_string(&commands_path).unwrap();
@@ -191,7 +191,7 @@ fn write_fixture_change_receipt(world: &GivnWorld, id: &str) {
         &change,
         id,
         &head,
-        "./emit-result.sh regular",
+        "./emit-result.sh non_e2e",
         "./emit-result.sh e2e",
     );
 }
@@ -247,7 +247,7 @@ fn givn_project(world: &mut GivnWorld) {
 /// Write a permanent regular scenario with its owning use-case narrative.
 ///
 /// The e2e review fixtures use an `@e2e`-only delta; a permanent regular
-/// scenario keeps the merged-candidate regular scope applicable.
+/// scenario keeps the merged-candidate non_e2e test level applicable.
 pub(crate) fn write_permanent_regular_corpus(world: &GivnWorld, capability: &str) {
     let root = project_root(world);
     let dir = root.join("givn/specs").join(capability);

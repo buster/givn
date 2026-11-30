@@ -1126,7 +1126,7 @@ active ideation topic, or the project. Resolution is change, then topic, then
 project, and each scope is claimed only when it is unambiguous: exactly one
 active change (the rule `givn instructions` already applies), then exactly one
 unfinished ideation topic (a topic whose `session.md` carries no handoff
-completion section); several candidates at one level fall through to the next,
+completion section); several candidates at one scope fall through to the next,
 because a recorder never guesses between two. Work outside a change or an
 ideation is recorded rather than discarded, because "where did the time go" does
 not stop at the workflow boundary, and the project window renders it in the
@@ -1168,7 +1168,7 @@ cap), because a question is the human-workflow event the report exists to
 explain. Provider wire payloads and headers, MCP protocol frames and params,
 harness system prompts, credentials and environment secrets as dedicated
 fields, UI dialog internals, and control-surface results are never captured at
-any test tier. Full content is not a secret filter: a credential that appears inside
+any test level. Full content is not a secret filter: a credential that appears inside
 a captured command, file, prompt, or tool output travels with that work, which
 is why the default `on` mode stores no LLM-facing content and `full` is the
 project's explicit decision (R-92). The label bound lives in `bound_label`; the
@@ -1214,7 +1214,7 @@ script parses) plus the text-only initial view the file carries, and nothing is
 fetched. The document renders from the embedded timestamps, its embedded
 change-state snapshot, and its embedded linked-ideation link alone, so a given
 record, change state, and link always produce the same pixels and the browser
-test tier can assert rendered values
+test level can assert rendered values
 deterministically; a later state or proposal edit requires a re-render (R-96). The lane log
 renders the captured facts (session and title, status, stop reason, model, cost,
 context size/window, tool call id, output bytes, bounded error, parent/agent,
@@ -1249,8 +1249,8 @@ recorder's own command entries (the intake's flush and the process-per-hook
 mapper's invocation), which are dropped before any derivation so no surface or
 total counts them; the store keeps them and the read views still show them.
 
-**Browser test tier.** The report is a Web UI, so its acceptance is browser-driven:
-the repository's e2e test tier installs Node.js (current LTS) and Playwright's
+**Browser test level.** The report is a Web UI, so its acceptance is browser-driven:
+the repository's e2e test level installs Node.js (current LTS) and Playwright's
 Chromium through `./setup-e2e-browser.sh`, and a JSON-line driver holds one
 browser context per scenario so page state, zoom level, and open panels persist
 across steps. The artifacts under test are the real generated report and the
@@ -1387,7 +1387,7 @@ not an independent review and is never labeled as one. A major change, or a
 user request recorded at proposal time, may use exactly one fresh review
 context: one review subagent, one separate reviewer session, or one human
 reviewer. That one context covers both the design-review and final-review
-obligations. No planning, design, plan updates, coverage, implementation, or
+obligations. No planning, design, design updates, coverage, implementation, or
 additional review context is started.
 
 The proposal records the requested kind. `design-review.md` and `review.md`
@@ -1561,14 +1561,14 @@ fixtures those steps need, and the browser driver assets. Feature files stay in
 | `GIVN_RESULT_FILE` | Where the runner writes `{"total", "passed", "failed", "skipped"}`. |
 
 `verify.features_path` selects the retained corpus; the default is
-`givn/specs/`. The change check, the component tier, the receipt digest, and
+`givn/specs/`. The change check, the component test level, the receipt digest, and
 the documentation boundary read that configured value.
 
 `./run-tests.sh --e2e` canonicalizes the feature and result paths,
 builds the binary and the ready fixture unless an instrumented `GIVN_BIN` is
 supplied, exports both paths, and runs the package in one process. `givn check
 tasks` and `givn archive` run the same command with their own feature path and
-result file; the command names the E2E tier, and Givn does not inspect its
+result file; the command names the `e2e` test level, and Givn does not inspect its
 shape. The runner first refuses a `Cargo.lock`
 naming a product crate, then filters `@e2e`, excludes `@givn.removed`, fails on
 a skipped step, and exits nonzero on a failed, skipped, or zero count. The

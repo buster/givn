@@ -377,7 +377,7 @@ Feature: initialize-a-project
     Given  a project root without a givn/ directory or test scripts
     When  the user runs `givn init --agents opencode`
     Then  the command exits 0
-    And  both verification scopes declare an explicit unconfigured runner sentinel
+    And  both test levels declare an explicit unconfigured runner sentinel
     And  verification configuration does not assume `./run-tests.sh` or `./run-tests.sh --e2e` exists
 
   @initialize-a-project

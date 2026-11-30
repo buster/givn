@@ -46,7 +46,7 @@ Current architecture facts that recur in the chapters:
   backends. Git additionally stamps raw commits through the optional
   `commit-msg` hook; Fossil raw check-ins carry no attribution.
 - Review and archive reuse a fresh change verification receipt while its tested
-  content is unchanged; archive runs its merged scopes against the published
+  content is unchanged; archive runs its merged test levels against the published
   candidate.
 - `givn ise clean` removes the replaceable source from the working tree, and
   `givn ise check --since <revision>` names every changed, missing, or added

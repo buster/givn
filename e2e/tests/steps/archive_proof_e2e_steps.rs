@@ -19,7 +19,7 @@ fn committed_backend_ready_change(world: &mut GivnWorld, backend: String, id: St
 }
 use crate::harness as common;
 
-#[given("the project reports scenario counts for every verification scope")]
+#[given("the project reports scenario counts for every test level")]
 fn project_reports_counts(world: &mut GivnWorld) {
     support::ensure_env(world);
     let env = support::env(world);
@@ -126,7 +126,7 @@ fn commit_archive_documentation_edits(world: &mut GivnWorld) {
     world.verification_log_before = Some(invocation_log(world));
 }
 
-#[then("the merged regular scope ran once with features path \"givn/specs\"")]
+#[then("the merged non_e2e test level ran once with features path \"givn/specs\"")]
 fn merged_regular_scope_ran_once(world: &mut GivnWorld) {
     let before = world
         .verification_log_before
@@ -135,13 +135,13 @@ fn merged_regular_scope_ran_once(world: &mut GivnWorld) {
     let after = invocation_log(world);
     let count = |text: &str| {
         text.lines()
-            .filter(|line| line.starts_with("regular ") && line.ends_with("/givn/specs"))
+            .filter(|line| line.starts_with("non_e2e ") && line.ends_with("/givn/specs"))
             .count()
     };
     assert_eq!(
         count(&after) - count(&before),
         1,
-        "merged regular scope did not run exactly once: before={before} after={after}"
+        "merged non_e2e test level did not run exactly once: before={before} after={after}"
     );
 }
 

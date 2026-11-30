@@ -117,19 +117,19 @@ fn run_mandatory_checks(
                     .to_string_lossy()
                     .into_owned();
                 let features_dir = std::path::Path::new(&features_abs);
-                let regular = crate::gherkin::parse::has_regular_scenarios(features_dir);
+                let non_e2e = crate::gherkin::parse::has_regular_scenarios(features_dir);
                 let e2e = crate::gherkin::parse::has_e2e_scenarios(features_dir);
-                if !regular && !e2e {
+                if !non_e2e && !e2e {
                     anyhow::bail!(
                         "the corpus at {} contains no executable scenarios",
                         features_dir.display()
                     );
                 }
-                if regular {
+                if non_e2e {
                     crate::hooks::run_verify_command(
                         &manifest.verify.command,
                         &features_abs,
-                        crate::proof::SCOPE_REGULAR,
+                        crate::proof::TEST_LEVEL_NON_E2E,
                     )?;
                 }
                 if e2e {
@@ -137,7 +137,7 @@ fn run_mandatory_checks(
                     crate::hooks::run_verify_command(
                         &manifest.verify.e2e_command,
                         &features_abs,
-                        crate::proof::SCOPE_E2E,
+                        crate::proof::TEST_LEVEL_E2E,
                     )?;
                 }
             }
@@ -478,10 +478,10 @@ fn run_change_verification(
     preflight_readme_impact(&change_dir);
     preflight_ise_config(project_root, &change_dir)?;
     let not_applicable = crate::proof::change_verification_not_applicable(&change_dir)?;
-    let component_test_tier =
-        crate::ise::adopt::adopted_component_test_tier(project_root, &change_dir)?;
+    let component_test_level =
+        crate::ise::adopt::adopted_component_test_level(project_root, &change_dir)?;
     let backend = crate::scm::select(project_root)?;
-    if not_applicable && component_test_tier.is_none() {
+    if not_applicable && component_test_level.is_none() {
         println!(
             "  changed-scenario verification: not applicable (Behavior change: none; specs explicitly skipped)"
         );
@@ -508,10 +508,10 @@ fn run_change_verification(
 
     let delta_dir = change_dir.join("specs");
     let corpus_dir = project_root.join(&manifest.verify.features_path);
-    let regular = crate::gherkin::parse::has_regular_scenarios(&delta_dir);
+    let non_e2e = crate::gherkin::parse::has_regular_scenarios(&delta_dir);
     let e2e = crate::gherkin::parse::has_e2e_scenarios(&delta_dir);
     let retirement_only = crate::gherkin::parse::has_only_retired_or_removed_deltas(&delta_dir);
-    if !not_applicable && !regular && !e2e && !retirement_only {
+    if !not_applicable && !non_e2e && !e2e && !retirement_only {
         anyhow::bail!(
             "the delta at {} contains no executable scenarios; add a scenario or declare \
              `Behavior change: none` with an explicit specs skip",
@@ -522,7 +522,7 @@ fn run_change_verification(
         crate::hooks::ensure_e2e_configured(manifest, true, &delta_dir)?;
     }
 
-    let before_regular = regular
+    let before_non_e2e = non_e2e
         .then(|| {
             crate::proof::VerificationInputs::capture(
                 project_root,
@@ -531,7 +531,7 @@ fn run_change_verification(
                 manifest,
                 &delta_dir,
                 &manifest.verify.command,
-                crate::proof::SCOPE_REGULAR,
+                crate::proof::TEST_LEVEL_NON_E2E,
             )
         })
         .transpose()?;
@@ -544,11 +544,11 @@ fn run_change_verification(
                 manifest,
                 &delta_dir,
                 &manifest.verify.e2e_command,
-                crate::proof::SCOPE_E2E,
+                crate::proof::TEST_LEVEL_E2E,
             )
         })
         .transpose()?;
-    let before_component = if component_test_tier.is_some() {
+    let before_component = if component_test_level.is_some() {
         Some(crate::proof::VerificationInputs::capture(
             project_root,
             &backend,
@@ -562,32 +562,32 @@ fn run_change_verification(
         None
     };
 
-    let regular_run = if regular {
-        Some(run_change_scope(
+    let non_e2e_run = if non_e2e {
+        Some(run_change_test_level(
             project_root,
             &change_dir,
             &delta_dir,
-            crate::proof::SCOPE_REGULAR,
+            crate::proof::TEST_LEVEL_NON_E2E,
             &manifest.verify.command,
-            crate::proof::CHANGE_REGULAR_RESULT_FILE,
+            crate::proof::CHANGE_NON_E2E_RESULT_FILE,
         )?)
     } else {
         None
     };
     let e2e_run = if e2e {
-        Some(run_change_scope(
+        Some(run_change_test_level(
             project_root,
             &change_dir,
             &delta_dir,
-            crate::proof::SCOPE_E2E,
+            crate::proof::TEST_LEVEL_E2E,
             &manifest.verify.e2e_command,
             crate::proof::CHANGE_E2E_RESULT_FILE,
         )?)
     } else {
         None
     };
-    let component = if let Some(declared) = component_test_tier {
-        let evidence = run_component_test_tier(manifest, project_root, &change_dir, declared)?;
+    let component = if let Some(declared) = component_test_level {
+        let evidence = run_component_test_level(manifest, project_root, &change_dir, declared)?;
         println!(
             "  ✓ component corpus: component_executed={}/{}",
             evidence.result.total, declared
@@ -598,7 +598,7 @@ fn run_change_verification(
     };
 
     let current_manifest = load_effective()?;
-    if let Some(before) = &before_regular {
+    if let Some(before) = &before_non_e2e {
         let after = crate::proof::VerificationInputs::capture(
             project_root,
             &backend,
@@ -606,7 +606,7 @@ fn run_change_verification(
             &current_manifest,
             &delta_dir,
             &current_manifest.verify.command,
-            crate::proof::SCOPE_REGULAR,
+            crate::proof::TEST_LEVEL_NON_E2E,
         )?;
         before.ensure_unchanged(&after)?;
     }
@@ -618,7 +618,7 @@ fn run_change_verification(
             &current_manifest,
             &delta_dir,
             &current_manifest.verify.e2e_command,
-            crate::proof::SCOPE_E2E,
+            crate::proof::TEST_LEVEL_E2E,
         )?;
         before.ensure_unchanged(&after)?;
     }
@@ -635,13 +635,13 @@ fn run_change_verification(
         before.ensure_unchanged(&after)?;
     }
 
-    let head = before_regular
+    let head = before_non_e2e
         .as_ref()
         .or(before_e2e.as_ref())
         .or(before_component.as_ref())
         .map(|inputs| inputs.revision.clone())
         .unwrap_or(backend.revision()?);
-    let tested_content_digest = before_regular
+    let tested_content_digest = before_non_e2e
         .as_ref()
         .or(before_e2e.as_ref())
         .or(before_component.as_ref())
@@ -652,7 +652,7 @@ fn run_change_verification(
             change_id,
             manifest,
         )?);
-    let mut total = regular_run.as_ref().map_or(0, |run| run.result.total)
+    let mut total = non_e2e_run.as_ref().map_or(0, |run| run.result.total)
         + e2e_run.as_ref().map_or(0, |run| run.result.total);
     if total == 0 {
         total = component
@@ -668,7 +668,7 @@ fn run_change_verification(
         &manifest.verify.e2e_command,
         &tested_content_digest,
         crate::proof::ChangeVerification {
-            regular: regular_run,
+            non_e2e: non_e2e_run,
             e2e: e2e_run,
             component,
         },
@@ -678,15 +678,15 @@ fn run_change_verification(
     Ok(())
 }
 
-/// Run one change delta tier and read its fresh runner result.
-fn run_change_scope(
+/// Run one change delta test level and read its fresh runner result.
+fn run_change_test_level(
     project_root: &std::path::Path,
     change_dir: &std::path::Path,
     features_dir: &std::path::Path,
-    scope: &str,
+    test_level: &str,
     command: &str,
     result_relative: &str,
-) -> anyhow::Result<crate::proof::ChangeScopeResult> {
+) -> anyhow::Result<crate::proof::ChangeTestLevelResult> {
     let result_file = change_dir.join(result_relative);
     if let Some(parent) = result_file.parent() {
         std::fs::create_dir_all(parent)?;
@@ -694,7 +694,7 @@ fn run_change_scope(
     crate::proof::remove_previous_output(&result_file)?;
     let features = features_dir.to_string_lossy().into_owned();
     let result_path = result_file.to_string_lossy().into_owned();
-    println!("  Running {scope} change verification: {command}");
+    println!("  Running {test_level} test level: {command}");
     let started = std::time::Instant::now();
     let status = crate::subprocess::sh_streamed(
         command,
@@ -703,12 +703,12 @@ fn run_change_scope(
             ("GIVN_RESULT_FILE", &result_path),
         ],
         Some(project_root),
-        &format!("{scope} change verification"),
+        &format!("{test_level} change verification"),
     )?;
     let seconds = started.elapsed().as_secs_f64();
     if !status.success() {
         anyhow::bail!(
-            "{scope} change verification failed (exit code {}); repair the change and rerun \
+            "{test_level} test level failed (exit code {}); repair the change and rerun \
              `givn check tasks --change {}`",
             status.code().unwrap_or(-1),
             change_dir
@@ -719,9 +719,9 @@ fn run_change_scope(
     }
     let result = crate::proof::RunnerResult::read_counts(
         &result_file,
-        &format!("the {scope} change verification"),
+        &format!("the {test_level} test level"),
     )?;
-    Ok(crate::proof::ChangeScopeResult { result, seconds })
+    Ok(crate::proof::ChangeTestLevelResult { result, seconds })
 }
 
 /// Refuse a component result whose executed count differs from the declared
@@ -745,14 +745,14 @@ fn require_component_count(
 /// Run the retained corpus at `verify.features_path` into its own result and
 /// return the evidence the receipt binds. A missing result refuses as
 /// `component_executed=0/<declared>`; a non-zero exit refuses by exit code.
-fn run_component_test_tier(
+fn run_component_test_level(
     manifest: &crate::config::manifest::Manifest,
     project_root: &std::path::Path,
     change_dir: &std::path::Path,
     declared: usize,
 ) -> anyhow::Result<crate::proof::ChangeComponentEvidence> {
     let corpus = project_root.join(&manifest.verify.features_path);
-    let run = run_change_scope(
+    let run = run_change_test_level(
         project_root,
         change_dir,
         &corpus,
@@ -803,7 +803,7 @@ fn check_change_receipt(
     let change_dir = crate::state::resolve_change_dir(project_root, change_id)?;
     if !crate::proof::change_verification_required(project_root, &change_dir)? {
         // No receipt exists for a change that declares no behavior change and
-        // has no required component tier; the boundary preflight already ran
+        // has no required component test level; the boundary preflight already ran
         // on the review path.
         println!(
             "  changed-scenario verification: not applicable (Behavior change: none; specs explicitly skipped)"

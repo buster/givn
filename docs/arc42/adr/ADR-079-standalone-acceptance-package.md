@@ -16,7 +16,7 @@ informed:
 Givn's `@e2e` scenarios ran in the same Cargo target as the product: step
 definitions imported `givn::` APIs, the runner called
 `givn::gherkin::delta::is_removed_placeholder`, and `verify.e2e_command`
-executed the same `features_runner` binary as the component test tier. The Ise rule
+executed the same `features_runner` binary as the component test level. The Ise rule
 Givn enforces on other projects says the declared End-to-end (E2E) test package
 holds the runner and every `@e2e` step definition, links no production source,
 and is the target of `verify.e2e_command`. A suite that lives beside the
@@ -43,7 +43,7 @@ use it as independent acceptance evidence.
 - **A consumer artifact that compiles against a published `givn` API**: the
   package drives the binary but keeps an import edge into the product.
 - **Retag every `@e2e` scenario as `@component`**: no second package exists and
-  the component test tier absorbs the suite.
+  the component test level absorbs the suite.
 
 ## Decision Outcome
 

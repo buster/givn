@@ -29,9 +29,9 @@ Operating a project additionally requires the executable of its selected SCM
 backend on `PATH`: `git` for a Git worktree, `fossil` for a Fossil checkout. A
 project whose marker is present but whose executable is missing is refused by
 name before any mutation. The repository acceptance suite needs both `git` and
-`fossil` installed. Its browser test tier additionally needs Node.js (the current
+`fossil` installed. Its browser test level additionally needs Node.js (the current
 LTS) and the Chromium build bundled with the resolved Playwright version, both
-installed by the one-time `./setup-e2e-browser.sh`. The Maki test tier needs the
+installed by the one-time `./setup-e2e-browser.sh`. The Maki test level needs the
 pinned Maki 0.7.0 binary, installed by the one-time
 `./setup-e2e-harness.sh`; it is a local test tool, never a project dependency.
 Together those setup scripts are the network-touching steps, and no scenario
@@ -97,7 +97,7 @@ directory: with `record.mode: full`, content lands inline in
 `givn/history/events.jsonl` under the 64 KiB-per-field / 256 KiB-per-entry caps,
 so the whole footprint (record, content, reports, and pending state) stays under
 the ignored `givn/history/` root. The `agents` target is a skills mirror that no
-harness runs, so it receives no reporter. The browser test tier's Node project under
+harness runs, so it receives no reporter. The browser test level's Node project under
 `e2e/browser/` is repository content and is not installed into a consumer
 project. The `e2e/` package itself is a standalone workspace excluded from the
 published crate, so it is also absent from an installed product.

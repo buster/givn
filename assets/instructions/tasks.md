@@ -151,11 +151,11 @@ Before the first `@e2e` scenario:
   in its "E2E Test Infrastructure" section: the stack instruction's runner
   command plus the e2e tag filter or env var (`--tags @e2e`,
   `GIVN_CUCUMBER_TAGS`, etc., from `design.md`/arc42 ch.4).
-- **Rule: the two verification tiers are separate commands.** `verify.command`
-  runs the regular tier and must exclude `@e2e`; `verify.e2e_command` runs only
+- **Rule: the two test levels are separate commands.** `verify.command`
+  runs the `non_e2e` test level and must exclude `@e2e`; `verify.e2e_command` runs only
   `@e2e`; both receive the same `GIVN_FEATURES` path. Equal test counts or
   identical command strings do not by themselves invalidate honestly isolated
-  tiers. Both required executions must still exit zero with no failed or
+  test levels. Both required executions must still exit zero with no failed or
   skipped tests; record their evidence without adding an extra isolation run.
 - Confirm the e2e runner can reach the running local environment (health
   check, or a trivial smoke request) before writing any scenario steps.
@@ -236,8 +236,8 @@ stated commands/files/approach specifically to catch that.
   prohibited.
 - Done when: all boxes checked, every scenario records its batch commit, both
   `verify.command` and `verify.e2e_command` exit 0 on the full suite, and the
-  e2e setup task's tier proof is pasted: the regular command reports the
-  non-`@e2e` units and the E2E command reports the `@e2e` units against the
+  e2e setup task's test-level proof is pasted: the `non_e2e` command reports the
+  non-`@e2e` units and the `e2e` command reports the `@e2e` units against the
   same `GIVN_FEATURES` path, or an explicit "all scenarios are @e2e" statement.
 
 ## Step orchestration (implement)

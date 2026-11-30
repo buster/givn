@@ -97,9 +97,9 @@ enum Commands {
         #[arg(long)]
         json: bool,
     },
-    /// Read the development record (ADR-073): one scope's recorded entries —
-    /// or, with the `ingest` subcommand, the agent intake that appends one
-    /// reported payload's events.
+    /// Read the development record (ADR-073): one change's or topic's recorded
+    /// entries — or, with the `ingest` subcommand, the agent intake that
+    /// appends one reported payload's events.
     ///
     /// Reading never records: the read view and the `settings` mode query run
     /// without a recorder, so the store keeps exactly the lines it had. The
@@ -130,7 +130,7 @@ enum Commands {
         /// Ideation topic identifier — report that topic.
         #[arg(long)]
         topic: Option<String>,
-        /// Write the report here (default: `givn/history/reports/<scope>.html`).
+        /// Write the report here (default: `givn/history/reports/<change-or-topic-or-project>.html`).
         #[arg(long)]
         out: Option<PathBuf>,
     },

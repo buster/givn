@@ -65,7 +65,7 @@ it.
 ## Rule: `@e2e` tags are immutable — never remove them
 
 Once a scenario is tagged `@e2e` in a delta `.feature` file, the tag MUST
-NOT be removed. If the E2E tier fails because no e2e runner is
+NOT be removed. If the `e2e` test level fails because no e2e runner is
 configured, fix the configuration — never delete the `@e2e` tag. Removing
 `@e2e` tags to bypass the gate is a procedure violation and is independently
 detected at review time (`givn check review`) and lint time (`givn lint

@@ -43,7 +43,7 @@ record burden without adding evidence.
 - Good, because the two commands operate on project-relative paths and the SCM
   seam, so no language, package manifest, or product binding participates.
 - Good, because the addon no longer writes a lockfile, a verification plan, or a
-  verification result, and `givn/commands.yaml` keeps only the runner contract.
+  verification result, and `givn/commands.yaml` keeps only the testrunner protocol.
 - Bad, because a working-tree rebuild leaves the previous implementation in
   accessible history, so a green result proves tested behaviour rather than that
   the Specification alone was sufficient. A clean-room audit stays a manual

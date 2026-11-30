@@ -248,7 +248,7 @@ fn collect_wip(feature: &Feature) -> Vec<LintError> {
 
 /// Check whether any `.feature` file under `dir` contains a scenario that is
 /// not tagged `@e2e` and is not a `@givn.removed` merge record. This decides
-/// whether the regular verification tier applies to the selected corpus.
+/// whether the non_e2e test level applies to the selected corpus.
 pub fn has_regular_scenarios(dir: &Path) -> bool {
     for path in collect_feature_files(dir) {
         if let Ok(feature) = Feature::parse_path(&path, GherkinEnv::default()) {
@@ -275,7 +275,7 @@ pub fn has_regular_scenarios(dir: &Path) -> bool {
 /// only walks `feature.scenarios` directly — scenarios nested under
 /// `Rule:` blocks are not inspected (pre-existing scope limitation shared
 /// with the @wip lint check). A `@givn.removed` merge record does not select
-/// the E2E tier.
+/// the e2e test level.
 pub fn has_e2e_scenarios(dir: &Path) -> bool {
     for path in collect_feature_files(dir) {
         if let Ok(feature) = Feature::parse_path(&path, GherkinEnv::default()) {
@@ -301,7 +301,7 @@ pub fn has_e2e_scenarios(dir: &Path) -> bool {
 
 /// Check whether every `.feature` file under `dir` is either a
 /// `@givn.retired` capability marker or contains only `@givn.removed` merge
-/// records. Such a delta has no executable tier, so `givn check tasks` records
+/// records. Such a delta has no executable test level, so `givn check tasks` records
 /// both scopes as `not_applicable`.
 pub fn has_only_retired_or_removed_deltas(dir: &Path) -> bool {
     let files = collect_feature_files(dir);

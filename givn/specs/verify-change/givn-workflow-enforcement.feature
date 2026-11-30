@@ -150,7 +150,7 @@ Feature: givn Workflow Enforcement
     And  the project declares a complete run declaration
     When  the user runs `givn archive --change integrity-hook-and-archive-gate`
     Then  the command exits non-zero
-    And  stderr contains "regular verification failed"
+    And  stderr contains "non_e2e test level failed"
     And  stderr contains "unproven"
     And  the change directory has been moved to givn/archive/
     And  the archive at givn/archive/integrity-hook-and-archive-gate/ is unproven
@@ -711,21 +711,21 @@ Feature: givn Workflow Enforcement
     And  stderr names the changed boundary
 
   @givn-workflow-enforcement
-  Scenario: A delta with regular and @e2e scenarios runs both verification tiers
+  Scenario: A delta with non_e2e and @e2e scenarios runs both test levels
     Given  a committed change whose delta contains one regular scenario and one @e2e scenario
-    And  the regular and E2E runners record their tier and write green results
+    And  the regular and E2E runners record their test level and write green results
     When  the developer runs `givn check tasks --change verify-demo`
     Then  the regular command runs once against the delta
     And  the E2E command runs once against the delta
-    And  the change verification receipt records passed regular and e2e scopes
+    And  the change verification receipt records passed non_e2e and e2e test levels
 
   @givn-workflow-enforcement
-  Scenario: A delta with only @e2e scenarios records the regular tier as not applicable
+  Scenario: A delta with only @e2e scenarios records the non_e2e test level as not applicable
     Given  a committed change whose delta contains only one @e2e scenario
-    And  the regular and E2E runners record their tier and write green results
+    And  the regular and E2E runners record their test level and write green results
     When  the developer runs `givn check tasks --change verify-demo`
     Then  only the E2E command runs against the delta
-    And  the change verification receipt records the regular scope as not applicable
+    And  the change verification receipt records the non_e2e test level as not applicable
 
   @givn-workflow-enforcement
   Scenario: A whole-system adopted rebuild that executes fewer component scenarios is refused
@@ -746,14 +746,14 @@ Feature: givn Workflow Enforcement
     Given  an ise-effective Python change ready for change-scoped verification with no package manifest
     When  the developer runs `givn check tasks --change ise-boundary`
     Then  the command exits 0
-    And  the change verification receipt records the regular tier and the not applicable e2e tier
+    And  the change verification receipt records the non_e2e test level and the not applicable e2e test level
 
   @givn-workflow-enforcement
   Scenario: An ise-effective change whose declared e2e paths match nothing passes the tasks check
     Given  an ise-effective change ready for change-scoped verification whose declared e2e paths match nothing
     When  the developer runs `givn check tasks --change ise-boundary`
     Then  the command exits 0
-    And  the change verification receipt records the regular tier and the not applicable e2e tier
+    And  the change verification receipt records the non_e2e test level and the not applicable e2e test level
 
   @givn-workflow-enforcement
   Scenario: An ise-effective change whose Ise configuration cannot be read fails the tasks check

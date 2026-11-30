@@ -53,7 +53,7 @@ Compatibility breaks and required actions:
 
 The v1.0 baseline is the 1.0.0 release. `0.9.15` adds Java and TypeScript
 outline analysis, and `0.9.20` rewrites the communication policy. `1.0.0`
-ships the two-tier runner contract, outline JSON schema v5, the opt-in `ise`
+ships the two-test-level testrunner protocol, outline JSON schema v5, the opt-in `ise`
 addon, and the removal of the `verify`/`verify-e2e` hook names.
 
 | Break | Action |

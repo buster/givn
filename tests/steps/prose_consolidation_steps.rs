@@ -540,7 +540,7 @@ fn author_reads_canonical_verification_guidance(world: &mut GivnWorld) {
     );
 }
 
-#[then("separate verify.command and verify.e2e_command executions distinguish the tiers")]
+#[then("separate verify.command and verify.e2e_command executions distinguish the test levels")]
 fn separate_commands_distinguish_the_tiers(world: &mut GivnWorld) {
     let content = loaded_guidance(world);
     assert!(
@@ -549,7 +549,7 @@ fn separate_commands_distinguish_the_tiers(world: &mut GivnWorld) {
     );
 }
 
-#[then("equal test counts or command strings do not invalidate honestly isolated scopes")]
+#[then("equal test counts or command strings do not invalidate honestly isolated test levels")]
 fn equal_counts_do_not_invalidate_scopes(world: &mut GivnWorld) {
     let content = loaded_guidance(world);
     assert!(
@@ -1103,13 +1103,13 @@ fn guidance_requires_component_feature_execution(world: &mut GivnWorld) {
     );
 }
 
-#[then("the guidance requires per-test-tier coverage and an uninstrumented End-to-end report")]
+#[then("the guidance requires per-test-level coverage and an uninstrumented End-to-end report")]
 fn guidance_requires_per_test_tier_coverage(world: &mut GivnWorld) {
     let content = loaded_guidance(world);
     assert!(
-        content.contains("Record each test tier's line and branch coverage")
+        content.contains("Record each test level's line and branch coverage")
             && content.contains("subprocess End-to-end report is declared uninstrumented"),
-        "the served ise guidance does not require per-test-tier coverage and an uninstrumented End-to-end report: {content}"
+        "the served ise guidance does not require per-test-level coverage and an uninstrumented End-to-end report: {content}"
     );
 }
 

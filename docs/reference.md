@@ -15,7 +15,7 @@ obligations are owned by the served instructions (`givn instructions <id>`).
 | `givn instructions [<id>] [--change <id>] [--json]` | No id: project state and request routing; no-active text recommends `givn-start` and names `givn new` as the direct alternative, and JSON carries `next_command`, `next_skill`, and `overview`. With an artifact id: its rendered instruction. With a policy or step id (`start`, `dialog`, `dialog-examples`, `challenge`, `dev-principles`, `domain-modeling`, `architecture-principles`, `ise`, `review-reverse`, `specs-reverse`, `tasks-reverse`, or a stack instruction id `steps-rust`, `steps-python`, `steps-node`, `steps-java`, `steps-go`, `steps-ruby`): the same cascade without a lifecycle stage, so a stack instruction resolves with no change context and a project may override it per id. Artifact JSON carries `id`, `generates`, `requires`, `instruction`, and, while domain modeling applies, `skill_to_load`. `explore` is retired and refused. |
 | `givn lint [--change <id>] [paths...] [--json]` | Static feature and use-case analysis, including the projected interaction inventory for `--change`; runs no project tests. It reports missing or unlisted E2E interactions, undeclared capabilities, and unplaceable delta capabilities. Exit codes: `0` clean, `1` parse error, invalid use-case document, interaction mismatch, undeclared capability, unplaceable delta capability, or malformed or absent Ise configuration (`ise_config`), `2` `@wip`/`PENDING`, `3` duplicate title or empty feature. Precedence is `1 > 3 > 2 > 0`. |
 | `givn check` | Prints guidance and executes nothing. |
-| `givn check <artifact> [--change <id>]` | Runs the artifact's mandatory checks and then its configured `post` hooks. `tasks` runs WIP protection and change verification; `review` runs integrity, the run declaration, change-scoped lint (including the projected interaction inventory), overlap, retirement, routing, receipt, and scenario-commit checks. `givn check rules` reports generated agent-file cleanliness (the command name is retained). |
+| `givn check <artifact> [--change <id>]` | Runs the artifact's mandatory checks and then its configured `post` hooks. `tasks` runs WIP protection and change verification; `review` runs integrity, the run declaration, change-scoped lint (including the projected interaction inventory), overlap, retirement, routing, receipt, and scenario-commit checks. `givn check rules` reports generated agent-file cleanliness (the command name is retained; the `rules:` configuration key controls generated agent files and never this command). |
 | `givn status [--change <id>] [--json]` | Filesystem-derived state: `SCM: git` / `fossil` / `none`, stage, artifact checklist, task progress, pending task lines, next required/optional steps, and unproven archive candidates. Computes no tests. |
 | `givn readme check` | Report open `givn:todo` placeholders, legacy scaffold remnants, damaged or ambiguous development/run managed markers, unmanaged README, or a missing README. Exits non-zero while findings remain; never rewrites the README. |
 | `givn spec duplicates [--format text\|json]` | Advisory duplicate audit over permanent specs only. |
@@ -26,10 +26,10 @@ obligations are owned by the served instructions (`givn instructions <id>`).
 | `givn history ingest [--with-full-content]` | The one agent intake: one reported JSON payload on stdin, per-event validation. Exit `0` when the payload was read; `2` when stdin is not readable JSON. `--with-full-content` raises this payload's mode unless `record.mode` is `off`. |
 | `givn history harness-hook --harness claude` | Map one process-per-hook Claude payload into record entries. |
 | `givn history settings [--json]` | Report `record.mode` and its source (`config` or `default`) without recording. |
-| `givn timeline [--change <id> \| --topic <id>] [--out <path>]` | Render one change, topic, or the project into one self-contained HTML file; default `givn/history/reports/<scope>.html`. Opens nothing and records nothing. |
+| `givn timeline [--change <id> \| --topic <id>] [--out <path>]` | Render one change, topic, or the project into one self-contained HTML file; default `givn/history/reports/<change-or-topic-or-project>.html`. Opens nothing and records nothing. |
 | `givn archive --change <id> [--verbose]` | Publish and verify a completed change forward-only on Git or Fossil. `--verbose` streams gate output with timestamps. Add-on drift from the change lock blocks archive. |
 | `givn ise clean [<path>...] [--dry-run]` | Remove the replaceable source from the working tree: every tracked file under `source:` that no `keep:` or `e2e:` entry covers. Named files or directories remove one Component. `--dry-run` reports the count and deletes nothing. Requires `ise`; exits `0` on success, `1` on refusal, `2` on usage. |
-| `givn ise check --since <revision> [<path>...]` | Read-only frozen-Specification check: compare every Specification file and End-to-end test from `<revision>` with the working tree and report paths changed outside the rebuild scope. Without paths the scope is `source:`; with paths it is those component paths. Exits `0` only when both frozen sets match; outside-scope changes alone are advisory. |
+| `givn ise check --since <revision> [<path>...]` | Read-only frozen-Specification check: compare the Specification (`keep:` + `e2e:` + `givn/ise.yaml`) from `<revision>` with the working tree and report paths changed outside the rebuild scope. Without paths the scope is `source:`; with paths it is those component paths. Exits `0` only when both frozen sets match; outside-scope changes alone are advisory. |
 | `givn eject <target> [--force]` | Materialize an embedded facet for editing, for example `design:template`, `review:instruction`, `skill:givn-propose`, `manifest`, `readme:template`. |
 | `givn addons list` / `enable <name>` / `disable <name>` | Show effective state and toggle one addon. `enable` scaffolds addon-owned files and resyncs; `disable` removes the workflow effect and leaves existing project files. While a locked change is active, mutation is refused; the operator path is `--operator --reason "<reason>"` on an interactive terminal, recorded in the change lock. |
 | `givn skills sync` | Regenerate skills, reporters, managed `AGENTS.md` blocks, and ignore state for the persisted target selection. Recognizable old generated command files are removed; custom files are preserved with a manual notice. |
@@ -85,7 +85,7 @@ Choose the entry point:
 | `givn-propose` | Create the change and write the proposal: WHAT and WHY, release note, capability routing, open questions; the served propose step continues through specs and design. |
 | `givn-spec` | Write Gherkin delta features with observable behavior and no implementation detail. |
 | `givn-design` | Write the technical design: technology, step locations, decisions, interaction matrix, visual contract, local runnability. |
-| `givn-design-review` | Stress-test the plan through plan review, apply plan updates, and sign off. |
+| `givn-design-review` | Stress-test the plan through design review, apply design updates, and sign off. |
 | `givn-tasks` | Break implementation into behavior batches with scenario status and commit fields; RED/GREEN/REFACTOR mechanics are served by the `steps` instruction. |
 | `givn-implement` | Execute the batch loop; the served `tasks`/`steps` instructions own the mechanics. |
 | `givn-steps` | Shared step-writing mechanics: bindings, reuse, empty-step ban, RED/GREEN/REFACTOR. |
@@ -191,7 +191,7 @@ No key is specific to the `ise` addon.
 
 ## Verification and recovery
 
-### Runner contract
+### Testrunner protocol
 
 A minimal `givn/commands.yaml`:
 
@@ -227,36 +227,36 @@ the package's parent directory as the project root for the read-only repository
 files a scenario asserts; `GIVN_ROOT` overrides it when the package is not
 inside the project it tests.
 
-### Two verification tiers
+### Two test levels
 
-`verify.command` always runs the regular tier and must exclude `@e2e`
+`verify.command` always runs the `non_e2e` test level and must exclude `@e2e`
 scenarios. `verify.e2e_command` always runs only `@e2e` scenarios. Both receive
 the same `GIVN_FEATURES` path; the tag filter belongs to each command.
 
 `givn check tasks --change <id>` reads the delta statically:
 
-| Delta contains | Command | Result file | Missing tier |
+| Delta contains | Command | Result file | Missing test level |
 |---|---|---|---|
-| regular scenarios | `verify.command` | `givn/changes/<id>/verification/regular-result.json` | none |
+| non-`@e2e` scenarios | `verify.command` | `givn/changes/<id>/verification/regular-result.json` | none |
 | `@e2e` scenarios | `verify.e2e_command` | `givn/changes/<id>/verification/e2e-result.json` | none |
-| no regular scenarios | not run | none | receipt scope `regular: not_applicable` |
-| no `@e2e` scenarios | not run | none | receipt scope `e2e: not_applicable` |
+| no non-`@e2e` scenarios | not run | none | receipt test level `non_e2e: not_applicable` |
+| no `@e2e` scenarios | not run | none | receipt test level `e2e: not_applicable` |
 
-`givn archive --change <id>` applies the same two tiers against the merged
-permanent corpus. It runs `verify.command` for the regular tier only when the
-merged corpus has a regular scenario, and `verify.e2e_command` only when it has
-an `@e2e` scenario. The archive receipt records `regular` and `e2e` under
-`scopes` and `scope_evidence`; a tier absent from the merged corpus is
-`not_applicable`.
+`givn archive --change <id>` applies the same two test levels against the merged
+permanent corpus. It runs `verify.command` for the `non_e2e` test level only when
+the merged corpus has a non-`@e2e` scenario, and `verify.e2e_command` only when
+it has an `@e2e` scenario. The archive receipt records `non_e2e` and `e2e` under
+`test_levels` and `test_level_evidence`; a test level absent from the merged
+corpus is `not_applicable`.
 
-A command that exits 0 without a valid result is not a passing tier. An `@e2e`
-scenario in scope with `verify.e2e_command` still at
+A command that exits 0 without a valid result is not a passing test level. An
+`@e2e` scenario in scope with `verify.e2e_command` still at
 `givn missing-e2e-runner` is a configuration gap, not an optional skip. The
-component corpus tier described below belongs only to an adopted rebuild.
+component corpus test level described below belongs only to an adopted rebuild.
 
 ### Repository acceptance package
 
-Givn's own `@e2e` test tier is the standalone `e2e` package. `e2e/Cargo.toml`
+Givn's own `@e2e` test level is the standalone `e2e` package. `e2e/Cargo.toml`
 declares its own `[workspace]`, `publish = false`, and no dependency on the
 `givn` crate; the root package `exclude` list holds `e2e/**`. The package holds
 the runner, every `@e2e` step definition, the fixtures, and the browser driver
@@ -267,8 +267,8 @@ assets under `e2e/browser/`. Feature files stay in `givn/specs/`.
 and `ready_fixture` unless `GIVN_BIN` already names an executable, exports both
 paths, and runs `cargo test --locked --manifest-path e2e/Cargo.toml --test
 e2e_runner` in one process with `e2e/` as the working directory. The command
-names the E2E tier for this repository's script; Givn does not inspect its
-shape. The package runner first reads `e2e/Cargo.lock`
+names the `e2e` test level for this repository's script; Givn does not inspect
+its shape. The package runner first reads `e2e/Cargo.lock`
 and exits 2 when a `[[package]]` named `givn`, `givn-config`, or `givn-core`
 appears, then filters `@e2e`, excludes `@givn.removed`, fails on a skipped step,
 and writes the four-count result. A missing or non-executable `GIVN_BIN` exits
@@ -290,7 +290,7 @@ During the first useful product change, adapt or create the project's
 Gherkin/Cucumber runner rather than copying a generic command line. It must:
 
 1. Execute exactly the selected feature path from `GIVN_FEATURES`.
-2. Keep two commands: `verify.command` runs regular scenarios only (exclude
+2. Keep two commands: `verify.command` runs non-`@e2e` scenarios only (exclude
    `@e2e`); `verify.e2e_command` runs only `@e2e`. Both receive the same path.
 3. Remove and write `GIVN_RESULT_FILE` on every invocation with actual scenario
    totals and outcomes. Write four counts; a `scope` field is unnecessary.
@@ -304,31 +304,33 @@ Use the project runner's own framework and scripts. Givn's own
 contract, not a generic script to copy into another project. `givn test-result`
 can write the required four-count result from explicit counts or a Cucumber JSON
 report, but does not execute features or prove the counts. Coverage is
-separate: when enabled, its commands must produce distinct regular and E2E
+separate: when enabled, its commands must produce distinct non_e2e and e2e
 Cobertura reports. Meaningful E2E
 tests exercise the product's public boundary: a CLI process, service protocol,
-or library public API, as appropriate. The archive E2E tier remains mechanically
-not applicable when the merged corpus has no `@e2e` scenario; bootstrap and
-review guidance, not a new archive gate, establish the method's E2E expectation.
+or library public API, as appropriate. The archive `e2e` test level remains
+mechanically not applicable when the merged corpus has no `@e2e` scenario;
+bootstrap and review guidance, not a new archive gate, establish the method's
+E2E expectation.
 
 ### Change verification
 
-`givn check tasks --change <id>` detects the delta's tiers and runs each
+`givn check tasks --change <id>` detects the delta's test levels and runs each
 applicable command against the delta. It writes
-`givn/changes/<id>/verification/tasks-verification.json` (schema 3). The
+`givn/changes/<id>/verification/tasks-verification.json` (schema 4). The
 receipt carries:
 - top-level summary fields (`features_path`, `features_digest`, `command`,
   `result`, `tested_content_digest`, `content_scope: "change-proof/v1"`);
-- `scopes` with `regular` and `e2e` outcomes (`passed` or `not_applicable`);
-- `scope_evidence` with the captured `VerificationInputs` and result digest for
-  each executed tier;
+- `test_levels` with `non_e2e` and `e2e` outcomes (`passed` or
+  `not_applicable`);
+- `test_level_evidence` with the captured `VerificationInputs` and result
+  digest for each executed test level;
 - a `component` record only when an adopted rebuild requires the retained
   corpus.
 
-Before launch the check captures the tested-content digest and each tier's
-revision, feature digest, command digest, and scope. After all runs it recaptures
-them and requires equality; then it writes the receipt. Any launch, result, or
-stability failure leaves no green receipt.
+Before launch the check captures the tested-content digest and each test
+level's revision, feature digest, command digest, and name. After all runs it
+recaptures them and requires equality; then it writes the receipt. Any launch,
+result, or stability failure leaves no green receipt.
 
 A design that names any of `Rebuild scope:`, `Rebuild access:`, or
 `Rebuild outcome:` must name all three with a valid value; a typo or a missing
@@ -342,12 +344,13 @@ corpus into `verification/component-result.json`. The component result must
 execute exactly the declared units (plain scenarios plus Scenario Outline
 example rows, excluding `@e2e`) with zero failed and zero skipped; a missing or
 short result refuses as `component_executed=<executed>/<declared>`. A change
-with no delta records both delta tiers as `not_applicable` and only the
-component record is green. `component` is never a substitute for a delta tier.
+with no delta records both delta test levels as `not_applicable` and only the
+component record is green. `component` is never a substitute for a delta test
+level.
 
 When the change lock has `ise` effective, the check first verifies that
 `givn/ise.yaml` loads and that `e2e:` is disjoint from `source:`. It runs no
-separate Ise execution; the `@e2e` delta tier is the configured
+separate Ise execution; the `@e2e` delta test level is the configured
 `verify.e2e_command`.
 
 A change declaring `Behavior change: none` with the specs artifact skipped and
@@ -355,26 +358,28 @@ no delta feature files reports changed-scenario verification as not applicable,
 unless it is an adopted rebuild with a declared component corpus: then the
 retained corpus is required and a green component record is required. The check
 still verifies identity and scenario commits, and it stores applicability
-without a fabricated runner result only when no component test tier is required.
-Contradictory declarations and a missing skip refuse.
+without a fabricated runner result only when no component test level is
+required. Contradictory declarations and a missing skip refuse.
 
-`givn check review` runs no tests. It validates every applicable scope in the
-receipt:
-- `regular` when the delta has a non-`@e2e` scenario;
+`givn check review` runs no tests. It validates every applicable test level in
+the receipt:
+- `non_e2e` when the delta has a scenario not tagged `@e2e`;
 - `e2e` when the delta has an `@e2e` scenario;
-- each applicable scope must be `passed`, green, and bound to a current
-  `scope_evidence` entry whose revision, feature digest, command digest,
+- each applicable test level must be `passed`, green, and bound to a current
+  `test_level_evidence` entry whose revision, feature digest, command digest,
   content digest, and result-file digest match the current tree;
-- `not_applicable` is accepted only when the tier has no scenario;
+- `not_applicable` is accepted only when the test level has no scenario;
 - when the design records `Rebuild outcome: adopt` and a component unit is
   declared, the component corpus result is present, green, counts the declared
   units, and binds the current `verify.features_path` digest. `givn archive`
   applies the same receipt rule before any mutation.
 
 A documentation/evidence-only revision with equal tested content reuses the
-proof. Schema 1 and 2 receipts keep their strict legacy rule; a schema-3 receipt
-without a known content scope or an unknown schema is refused. A failure reports
-every independent stale reason and routes to `givn check tasks`.
+proof. Schema 1 and 2 receipts keep their strict legacy rule. A schema-3 receipt
+is read through its `scopes`, `scope_evidence`, and `regular` aliases and keeps
+its test-level rule. A receipt without a known content scope or with an unknown
+schema is refused. A failure reports every independent stale reason and routes
+to `givn check tasks`.
 
 ### v1.0 migration notes for test runners
 
@@ -383,16 +388,16 @@ Projects that contributed runners to the 0.x contract, including `givn`,
 
 1. Remove the `GIVN_RESULT_SCOPE` branch, including the `change` case, from the
    test runner script. Givn no longer sets that variable.
-2. Make `verify.command` always run the regular tier (`not @e2e` against
-   `GIVN_FEATURES`). Make `verify.e2e_command` always run only `@e2e` against
-   the same path.
+2. Make `verify.command` always run the `non_e2e` test level (`not @e2e`
+   against `GIVN_FEATURES`). Make `verify.e2e_command` always run only `@e2e`
+   against the same path.
 3. Remove `scope` from the result JSON. Write only `total`, `passed`, `failed`,
    and `skipped`; unknown fields are tolerated but no longer carry meaning.
 4. Rerun `givn check tasks --change <id>` once per active change. It rewrites
-   the receipt as schema 3 with `regular` and `e2e` scopes, replacing the old
-   single-run `change` scope.
-5. Keep archive unchanged at the runner boundary: the regular and E2E tiers now
-   use the same two commands against the merged permanent corpus.
+   the receipt as schema 4 with `non_e2e` and `e2e` test levels, replacing the
+   old single-run `change` scope.
+5. Keep archive unchanged at the runner boundary: the `non_e2e` and `e2e` test
+   levels use the same two commands against the merged permanent corpus.
 
 ### Ise rebuild commands
 
@@ -405,13 +410,15 @@ both commands.
 | Command | Effect | Exit codes |
 |---|---|---|
 | `givn ise clean [<path>...] [--dry-run]` | Remove the replaceable source from the working tree. Without a path, remove every tracked file under a `source:` root that no `keep:` or `e2e:` entry covers. With paths, remove only the named files and the tracked files beneath named directories. | `0` success, `1` refusal, `2` usage |
-| `givn ise check --since <revision> [<path>...]` | Compare every Specification file and End-to-end test from `<revision>` with the working tree, then report changes outside the rebuild scope. Without paths, the scope is the declared `source:`; with paths, the scope is those component paths. Read-only; runs no test command and writes no file. | `0` both frozen sets match, `1` frozen-set drift or refusal, `2` usage |
+| `givn ise check --since <revision> [<path>...]` | Compare the Specification (`keep:` + `e2e:` + `givn/ise.yaml`) from `<revision>` with the working tree, then report changes outside the rebuild scope. Without paths, the rebuild scope is the declared `source:`; with paths, it is those component paths. Read-only; runs no test command and writes no file. | `0` both frozen sets match, `1` frozen-set drift or refusal, `2` usage |
 
 **`givn ise clean`.** The command requires a clean working tree and names every
-dirty path when it is not. It loads the working-tree `givn/ise.yaml`; a missing
-or malformed file refuses by path and loader reason, and a configuration with no
-`keep:` or `e2e:` entry refuses before any deletion. It reads the tracked paths
-at the current revision and refuses a configuration whose `e2e:` entries overlap a
+dirty path when it is not. It reads `givn/ise.yaml` at the current revision and
+refuses when the working copy is absent from that revision or differs from it;
+commit the Ise configuration before cleaning. A missing or malformed working
+copy refuses by path and loader reason, and a configuration with no `keep:` or
+`e2e:` entry refuses before any deletion. It reads the tracked paths at the
+current revision and refuses a configuration whose `e2e:` entries overlap a
 `source:` entry in either direction.
 
 Without a path, the removal set is every tracked file under a `source:` entry
@@ -440,9 +447,11 @@ and `givn/ise.yaml`. `--dry-run` prints `Would remove: <n>` instead of
 tree unchanged.
 
 **`givn ise check --since <revision> [<path>...]`.** The command requires the base revision
-to exist and loads its `givn/ise.yaml` and tracked paths. The base Specification
-files are the `keep:` entries plus `givn/ise.yaml`; the `e2e:` entries form the
-separate `End-to-end tests` set, and a path matched by both belongs to `e2e`.
+to exist and loads its `givn/ise.yaml` and tracked paths. The Specification is
+`keep:` + `e2e:` + `givn/ise.yaml`, and `keep:` stays the declaration for
+retained files. The retained set is the `keep:` entries plus `givn/ise.yaml`;
+the `e2e:` entries form the separate End-to-end set, and a path matched by both
+belongs to `e2e`. The `Specification:` line combines both sets.
 
 Each base path is compared with disk. Presence is proven with
 `std::fs::symlink_metadata`, so a file deleted only on disk is `missing` even
@@ -454,43 +463,47 @@ line: without paths that scope is every `source:` path; with paths it is each
 named path and its descendants.
 
 ```text
-Specification files: match
-End-to-end tests: match
+Specification: match
+  Retained files (keep): match
+  End-to-end tests (e2e): match
 Changed outside scope: 0
 ```
 
 A drift names its counts in the order `changed`, `missing`, `added`, with one
 `- <path>` line per changed or missing path and one `+ <path>` line per added
-path:
+path. Drift path lines are indented under their test level:
 
 ```text
-Specification files: 1 changed
-- givn/specs/demo.feature
-End-to-end tests: match
+Specification: 1 changed
+  Retained files (keep): 1 changed
+  - givn/specs/demo.feature
+  End-to-end tests (e2e): match
 Changed outside scope: 1
 - README.md
 ```
 
-The third line reports changed, missing, and added paths outside the rebuild
-scope, with one `- <path>` or `+ <path>` line per path. It is advisory: exit `0`
-still means both frozen sets match even when `Changed outside scope` is
-non-zero. Exit `1` means frozen-set drift, a refusal, or a read failure; `2` is
-a clap usage error. The command writes no record.
+The `Specification:` line combines the counts of both sets. The last line
+reports changed, missing, and added paths outside the rebuild scope, with one
+`- <path>` or `+ <path>` line per path. It is advisory: exit `0` still means
+both frozen sets match even when `Changed outside scope` is non-zero. Exit `1`
+means frozen-set drift, a refusal, or a read failure; `2` is a clap usage
+error. The command writes no record.
 
 The rebuild sequence, the discard duty, and the whole-checkout data-loss warning live in `givn instructions ise`. `<revision>` is the committed base the rebuild starts from.
 
 ### Archive verification and recovery
 
-Archive publishes the merged candidate, then runs the regular scope and the E2E
-scope (when the merged corpus has `@e2e`) once against that candidate. Each
-successful scope is persisted immediately with its inputs, command digest,
-result-file digest/status, and tested revision. On resume:
+Archive publishes the merged candidate, then runs the non_e2e test level and the
+e2e test level (when the merged corpus has `@e2e`) once against that candidate.
+Each successful test level is persisted immediately with its inputs, command
+digest, result-file digest/status, and tested revision. On resume:
 
-- A scope whose relevant inputs and result are unchanged is reused.
+- A test level whose relevant inputs and result are unchanged is reused.
 - Any source, spec, helper, coverage, or runtime-settings change invalidates
-  both scopes.
-- A change confined to `verify.e2e_command` invalidates E2E only; a change
-  confined to `verify.command` invalidates regular only.
+  both test levels.
+- A change confined to `verify.e2e_command` invalidates only the `e2e` test
+  level; a change confined to `verify.command` invalidates only the `non_e2e`
+  test level.
 - Formatting-only settings changes preserve canonical equality.
 
 With `ise` effective, the fresh move also refuses before any mutation when a
@@ -505,7 +518,7 @@ a wildcard entry with the same pattern under `givn/archive`. An entry such as
 
 A failed or incomplete candidate remains in `givn/archive/<id>/` with a pending
 receipt. Repair the committed state and rerun archive; the merge is idempotent
-and finalized scopes are not re-run. There is no rollback or history rewrite.
+and finalized test levels are not re-run. There is no rollback or history rewrite.
 Finalization writes the proven receipt only when `HEAD` is the tested revision
 and every dirty path is a declared evidence path, then publishes the
 evidence-only finalization revision. An already proven archive is refused.
@@ -608,8 +621,8 @@ documents captured data, sensitivity, and retention limits.
 cargo check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all -- --check
-./run-tests.sh --non-e2e     # this repository's verify.command scope
-./run-tests.sh --e2e         # this repository's verify.e2e_command scope
+./run-tests.sh --non-e2e     # this repository's verify.command test level
+./run-tests.sh --e2e         # this repository's verify.e2e_command test level
 ./measure-coverage.sh        # non-E2E and E2E Cobertura reports
 ./merge-coverages.sh         # merged report used by README badges/blocks
 ```

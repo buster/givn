@@ -42,7 +42,7 @@ review (and reassess the arc42 chapters the change affects).
 
 **Two phases, both required:**
 
-### 1. Plan review — relentless interrogation of the plan
+### 1. Design review — relentless interrogation of the plan
 
 A reviewer reads the full plan and produces a ranked list of questions with
 recommended answers. The author then presents the questions to the user one at
@@ -61,7 +61,7 @@ Required branches — cover every one (or explicitly record "no issue found"):
   Does the design name a concrete strict-mode mechanism, a not-implemented stub
   pattern, and a single-scenario run command? Missing or vague on any of the
   three is a finding — it is the root cause of fabricated changes.
-- **Two-test-tier runner coverage** — read the design's runner command and confirm
+- **Two-test-level runner coverage** — read the design's runner command and confirm
   it executes the retained `givn/specs/**` component corpus, not only unit
   tests or the frozen `@e2e` package. When a `source:` root is replaced, its
   coupled step definitions, fakes, and fixture builders are rebuild work. A
@@ -186,7 +186,7 @@ Required branches — cover every one (or explicitly record "no issue found"):
 If a question can be answered by exploring the existing codebase, explore it
 and record the finding — do not burden the user with it.
 
-### 2. Plan updates — fix what plan review found
+### 2. Design updates — fix what design review found
 
 After all questions are answered, the author applies the decisions:
 
@@ -199,16 +199,16 @@ After all questions are answered, the author applies the decisions:
   `@e2e` scenario with an unconfigured runner is an unenforced gap; tag
   removal only hides it.
 - Do not write `tasks.md` — that is the next artifact.
-- Do not change the proposal unless plan review revealed a fundamental scope
+- Do not change the proposal unless design review revealed a fundamental scope
   mismatch and the user decided to fix it — flag that as a blocker instead.
 
 **Rules:**
 - Do not rubber-stamp. If the plan looks clean on first read, look harder.
-- Plan review is complete only when every branch has been walked and every
+- Design review is complete only when every branch has been walked and every
   question answered or flagged as a blocker.
 - Sign off by writing `DESIGN-REVIEW: PASS` at the end of `design-review.md`
   only when every plan-review question is resolved, the review context is
-  recorded, and all plan updates are applied.
+  recorded, and all design updates are applied.
   Also require every carried decision to record its default, trigger, switch
   cost, and owner, and every declared Component interface to pass the
   Component checks. Write `DESIGN-REVIEW: FAIL` if any plan-review question

@@ -115,7 +115,7 @@ givn_config_version: "{{GIVN_VERSION}}"
 #   `givn check tasks`  -> WIP protection and the test runner (verify)
 #   `givn check review` -> integrity, the run-declaration check, and (for a
 #                          named change) the overlap classification check
-#   `givn archive`      -> both verification scopes (regular and e2e) and the
+#   `givn archive`      -> both test levels (`non_e2e` and `e2e`) and the
 #                          coverage gate when enabled
 #
 # Additive examples:
@@ -179,7 +179,8 @@ givn_config_version: "{{GIVN_VERSION}}"
 # --- Tool-integration policy --------------------------------------------------
 # Whether Givn's generated agent files and tool integrations (skills, plugins,
 # hooks, and the attribution plumbing) are repository content or stay on this
-# machine. The YAML key remains `rules:` for compatibility.
+# machine. The YAML key remains `rules:` for compatibility, and it controls only
+# these generated agent files; it does not gate the `givn check rules` command.
 #   local-only  (default) - the files are written locally and kept out of the
 #                           repository; a tracked file is removed from the
 #                           current revision without deleting it.

@@ -94,7 +94,7 @@ fn proof_reuse_fixture(world: &mut GivnWorld) {
     super::workflow_enforcement_steps::write_product_receipt(world, "review-proof-demo");
 }
 
-#[given("the verify command records every invocation with its scope and features path")]
+#[given("the verify command records every invocation with its test level and features path")]
 fn verify_command_records_invocations(world: &mut GivnWorld) {
     world.verification_invocations_before =
         Some(super::workflow_enforcement_steps::change_suite_invocation_count(world));
@@ -197,7 +197,7 @@ fn failed_finalization_candidate(
 }
 
 #[given(
-    "a committed givn project with an unproven candidate whose scopes passed but finalization publication failed"
+    "a committed givn project with an unproven candidate whose test levels passed but finalization publication failed"
 )]
 fn committed_unproven_finalization_failure(world: &mut GivnWorld) {
     failed_finalization_candidate(world, "proof-repair", false, false);
@@ -211,13 +211,13 @@ fn publication_blocker_repaired(world: &mut GivnWorld) {
     accepting_finalization(env);
 }
 
-#[then("the archive carries a proven receipt reusing its passed scope evidence")]
+#[then("the archive carries a proven receipt reusing its passed test-level evidence")]
 fn proven_receipt_reuses_evidence(world: &mut GivnWorld) {
     let id = world.last_change_id.clone().expect("change id");
     let receipt = support::receipt(world, &id);
     assert_eq!(receipt["status"], "proven");
-    assert!(receipt["scope_evidence"]["regular"].is_object());
-    let evidence_revision = receipt["scope_evidence"]["regular"]["inputs"]["revision"]
+    assert!(receipt["test_level_evidence"]["non_e2e"].is_object());
+    let evidence_revision = receipt["test_level_evidence"]["non_e2e"]["inputs"]["revision"]
         .as_str()
         .unwrap_or_default();
     assert!(!evidence_revision.is_empty());

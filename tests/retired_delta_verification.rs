@@ -1,5 +1,5 @@
 //! Black-box coverage for a retirement-only delta: `givn check tasks` must
-//! record both verification scopes as `not_applicable` instead of failing
+//! record both test levels as `not_applicable` instead of failing
 //! because the delta executes no scenario.
 
 #[allow(dead_code)]
@@ -9,7 +9,7 @@ use serde_json::Value;
 use std::fs;
 
 #[test]
-fn check_tasks_records_both_scopes_not_applicable_for_a_retirement_only_delta() {
+fn check_tasks_records_both_test_levels_not_applicable_for_a_retirement_only_delta() {
     let env = common::make_init_root();
 
     let out = common::run_givn(&env, &["new", "retire-demo"]);
@@ -40,10 +40,13 @@ fn check_tasks_records_both_scopes_not_applicable_for_a_retirement_only_delta() 
     let receipt: Value =
         serde_json::from_str(&fs::read_to_string(&receipt_path).expect("read the receipt"))
             .expect("the receipt is valid JSON");
-    assert_eq!(receipt["schema"], 3);
+    assert_eq!(receipt["schema"], 4);
     assert_eq!(receipt["status"], "passed");
-    assert_eq!(receipt["scopes"]["regular"]["status"], "not_applicable");
-    assert_eq!(receipt["scopes"]["e2e"]["status"], "not_applicable");
+    assert_eq!(
+        receipt["test_levels"]["non_e2e"]["status"],
+        "not_applicable"
+    );
+    assert_eq!(receipt["test_levels"]["e2e"]["status"], "not_applicable");
     assert!(
         receipt["tested_content_digest"]
             .as_str()
@@ -97,7 +100,7 @@ fn bare_check_tasks_runs_only_the_applicable_e2e_tier() {
     );
     assert!(
         !env.path("regular-ran.txt").exists(),
-        "the regular tier must not run for an e2e-only corpus"
+        "the non_e2e test level must not run for an e2e-only corpus"
     );
     let features = fs::read_to_string(env.path("e2e-features.txt"))
         .expect("the e2e runner recorded GIVN_FEATURES");

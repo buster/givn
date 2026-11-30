@@ -1,10 +1,10 @@
 # Java/Maven quick start
 
 This guide wires a Java project to Givn with Maven, Cucumber-JVM, and the JUnit
-Platform Suite. It covers the runner, the two verification tiers, the four-count
+Platform Suite. It covers the runner, the two test levels, the four-count
 result contract, and the JaCoCo coverage recipe.
 
-The runner contract is in [Reference](reference.md#runner-contract) and in
+The testrunner protocol is in [Reference](reference.md#testrunner-protocol) and in
 `givn instructions testrunner`. Givn calls the commands in
 `givn/commands.yaml`; it does not read the Cucumber JSON itself.
 
@@ -174,7 +174,7 @@ public class PriceSteps {
 
 ## 4. Configure `givn/commands.yaml`
 
-Each command runs the selected corpus, selects one tier with a tag filter, writes
+Each command runs the selected corpus, selects one test level with a tag filter, writes
 a Cucumber JSON report, and then writes `GIVN_RESULT_FILE` through
 `givn test-result --cucumber-json`. The status capture keeps the result file
 written when Maven fails a scenario.
@@ -209,7 +209,7 @@ and can execute the selected corpus twice. `cucumber.glue` replaces the Suite
 annotation because `cucumber.features` ignores all discovery selectors,
 including the Suite's `@ConfigurationParameter`.
 
-Run the regular tier by hand:
+Run the `non_e2e` test level by hand:
 
 ```sh
 export GIVN_FEATURES="$PWD/givn/specs"
@@ -370,7 +370,7 @@ coverage:
 
 `measure-coverage.sh` assumes the corpus has `@e2e` scenarios. The archive
 coverage gate requires two distinct reports and a merged report; it blocks when
-either tier produces no measured lines.
+either test level produces no measured lines.
 
 Add build output and coverage data to `.gitignore`:
 

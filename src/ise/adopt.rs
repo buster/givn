@@ -1,11 +1,11 @@
-//! The Ise rebuild decision and the component test tier an adopted rebuild
+//! The Ise rebuild decision and the component test level an adopted rebuild
 //! requires.
 //!
 //! A rebuilding change records one `Ise rebuild decision` with three axes:
 //! `Rebuild scope:`, `Rebuild access:`, and `Rebuild outcome:`. A design with
-//! none of the three lines records no rebuild and needs no component tier. A
-//! design with any of them must carry all three with valid values; a typo or a
-//! missing axis is refused instead of being read as "no rebuild". When the
+//! none of the three lines records no rebuild and needs no component test level.
+//! A design with any of them must carry all three with valid values; a typo or
+//! a missing axis is refused instead of being read as "no rebuild". When the
 //! outcome is `adopt`, the replacement enters the change, so the retained
 //! component corpus must still execute. `discard` leaves the result outside the
 //! project and is covered by the change verification gate.
@@ -20,6 +20,14 @@ const OUTCOME_PREFIX: &str = "Rebuild outcome:";
 const SCOPE_AXIS: &str = "Rebuild scope";
 const ACCESS_AXIS: &str = "Rebuild access";
 const OUTCOME_AXIS: &str = "Rebuild outcome";
+
+/// The hint printed whenever a design records `Rebuild access: clean-room`.
+pub(crate) const CLEAN_ROOM_HINT: &str = "warning: Rebuild access: clean-room is recorded. Givn does not automate or verify clean-room isolation yet. For a manual audit, export the base revision with `git archive <revision> | tar -x -C <dir>` or `fossil tarball <revision> <file>` and rebuild there without `.git` or `.fslckout`.";
+
+/// The warning for a clean-room rebuild, if one is recorded.
+pub(crate) fn clean_room_hint(access: &str) -> Option<&'static str> {
+    (access == "clean-room").then_some(CLEAN_ROOM_HINT)
+}
 
 /// What happens to the rebuilt Source code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,7 +44,7 @@ pub(crate) enum RebuildOutcome {
 /// The change lock is the authority for `ise` effectiveness. A design that
 /// records no rebuild, a `discard` outcome, a change with `ise` off, and a
 /// corpus with no component scenario all return `None`.
-pub(crate) fn adopted_component_test_tier(
+pub(crate) fn adopted_component_test_level(
     project_root: &Path,
     change_dir: &Path,
 ) -> Result<Option<usize>> {
@@ -101,7 +109,10 @@ fn parse_rebuild_decision(design: &str) -> Result<Option<RebuildOutcome>> {
     }
 
     require_axis(SCOPE_PREFIX, scope, &["component", "system"])?;
-    require_axis(ACCESS_PREFIX, access, &["working-tree", "clean-room"])?;
+    let access = require_axis(ACCESS_PREFIX, access, &["working-tree", "clean-room"])?;
+    if let Some(hint) = clean_room_hint(access) {
+        eprintln!("{hint}");
+    }
     let outcome = require_axis(OUTCOME_PREFIX, outcome, &["adopt", "discard"])?;
     Ok(Some(match outcome {
         "adopt" => RebuildOutcome::Adopt,
@@ -191,7 +202,7 @@ mod tests {
 
     #[test]
     fn a_design_that_quotes_the_rule_does_not_declare_a_decision() {
-        let design = "# Design\n\nThe component test tier applies to every `Rebuild outcome: adopt` change.\n\n## Decisions\n\n- **Decides D7**: no rebuild.\n";
+        let design = "# Design\n\nThe component test level applies to every `Rebuild outcome: adopt` change.\n\n## Decisions\n\n- **Decides D7**: no rebuild.\n";
         assert_eq!(parse_rebuild_decision(design).unwrap(), None);
     }
 
@@ -273,5 +284,20 @@ mod tests {
         )
         .expect_err("a repeated axis is refused");
         assert!(error.to_string().contains("more than once"), "{error}");
+    }
+
+    #[test]
+    fn a_clean_room_decision_emits_the_manual_audit_hint() {
+        let hint = clean_room_hint("clean-room").expect("a clean-room hint");
+        for expected in [
+            "does not automate or verify clean-room isolation",
+            "git archive",
+            "fossil tarball",
+            ".git",
+            ".fslckout",
+        ] {
+            assert!(hint.contains(expected), "{hint}");
+        }
+        assert!(clean_room_hint("working-tree").is_none());
     }
 }

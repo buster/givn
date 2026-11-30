@@ -58,7 +58,7 @@ pub(crate) fn ensure_env_on(world: &mut GivnWorld, backend: common::BackendKind)
 }
 
 /// Write the executable result runner. `kind` selects the trustworthiness of
-/// the emitted scope result (see the shell script below).
+/// the emitted test-level result (see the shell script below).
 pub(crate) fn write_result_runner(env: &common::TestEnv, kind: &str) {
     let script = format!(
         r#"#!/bin/sh
@@ -98,7 +98,7 @@ pub(crate) fn configure_commands(env: &common::TestEnv) {
     common::write_commands_yaml(
         &env.path("givn/commands.yaml"),
         &format!(
-            "verify:\n  command: \"{RESULT_RUNNER} regular\"\n  e2e_command: \"{RESULT_RUNNER} e2e\"\n"
+            "verify:\n  command: \"{RESULT_RUNNER} non_e2e\"\n  e2e_command: \"{RESULT_RUNNER} e2e\"\n"
         ),
     );
 }
@@ -273,7 +273,7 @@ pub(crate) fn write_pending_receipt(
         .map(|(key, value)| (key.to_string(), serde_json::json!(value)))
         .collect();
     let receipt = serde_json::json!({
-        "schema": 1,
+        "schema": 4,
         "change": id,
         "status": "pending",
         "merge_completed": merge_completed,
@@ -283,7 +283,7 @@ pub(crate) fn write_pending_receipt(
         "merge_targets": targets,
         "candidate_revision": null,
         "tested_revision": null,
-        "scopes": {},
+        "test_levels": {},
         "coverage": null,
         "started_at_unix": 1,
         "finished_at_unix": null,
@@ -452,7 +452,7 @@ pub(crate) fn refresh_change_receipt(world: &GivnWorld, id: &str) {
         .ok()
         .and_then(|backend| givn::proof::digest_tested_content(&root, &backend, id, &manifest).ok())
         .unwrap_or_else(|| "fixture-backend-unavailable".to_string());
-    let passed = || givn::proof::ChangeScopeResult {
+    let passed = || givn::proof::ChangeTestLevelResult {
         result: givn::proof::RunnerResult {
             total: 2,
             passed: 2,
@@ -470,7 +470,7 @@ pub(crate) fn refresh_change_receipt(world: &GivnWorld, id: &str) {
         &e2e_command,
         &tested_content_digest,
         givn::proof::ChangeVerification {
-            regular: regular.then(passed),
+            non_e2e: regular.then(passed),
             e2e: e2e.then(passed),
             component: None,
         },

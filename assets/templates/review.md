@@ -47,7 +47,7 @@ in-page `fetch()`:
 |---|---|---|---|
 | | | | |
 
-**E2E scope check** — two related checks. First, each capability has one
+**E2E test-level check** — two related checks. First, each capability has one
 `@e2e` scenario per distinct happy-path action, not one per variant/error case:
 
 | Capability | @e2e scenario count | Distinct actions? | Over-produced? |
@@ -55,13 +55,13 @@ in-page `fetch()`:
 | | | | |
 
 Second, `verify.command` and `verify.e2e_command` read literally from
-`givn/commands.yaml`; the regular command must exclude `@e2e` and the E2E
+`givn/commands.yaml`; the `non_e2e` command must exclude `@e2e` and the E2E
 command must select only `@e2e`; both receive the same `GIVN_FEATURES` path.
-Equal counts or command strings do not invalidate honestly isolated tiers.
+Equal counts or command strings do not invalidate honestly isolated test levels.
 Record the evidence from the change verification receipt
 (`givn/changes/<change-id>/verification/tasks-verification.json`):
 
-| `verify.command` value | `verify.e2e_command` value | Regular scope evidence | E2e scope evidence | Zero failed or skipped? |
+| `verify.command` value | `verify.e2e_command` value | `non_e2e` test-level evidence | `e2e` test-level evidence | Zero failed or skipped? |
 |---|---|---|---|---|
 | | | | | |
 
@@ -254,7 +254,7 @@ Review does not re-run the suite. Record the change verification receipt for
 this change:
 
 ```
-<!-- paste the per-tier status and counts from
+<!-- paste the per-test-level status and counts from
      givn/changes/<change-id>/verification/tasks-verification.json, or state
      "missing receipt". Never paste a fresh manual full-suite run here:
      `givn check tasks` is the change-scoped execution authority. -->
@@ -284,7 +284,7 @@ For every scenario longer than the lint threshold, one row: `split` or `keep`.
 - [ ] Implementation evidence check: CLEAN (0 empty step bodies, all commits verified,
       all promised components exist, no downgraded e2e scenarios, no e2e
       scenario driven via HTTP/fetch() in place of real browser interaction,
-      no over-produced e2e scope).
+      no over-produced e2e coverage).
 - [ ] Scenario execution evidence recorded per scope in the change
       verification receipt (review does not run the suite).
 - [ ] Every coverage gap is classified and resolved (or justified) from the
@@ -296,7 +296,7 @@ For every scenario longer than the lint threshold, one row: `split` or `keep`.
 - [ ] The exact file(s) `verify.e2e_command` invokes were identified, and
       the tree (including untracked files) was searched for a parallel e2e
       implementation before accepting a weaker one.
-- [ ] The regular command excludes `@e2e` and the E2E command selects only
+- [ ] The `non_e2e` command excludes `@e2e` and the `e2e` command selects only
       `@e2e`; both receive the same `GIVN_FEATURES` path. Equal counts or
       command strings are acceptable with that honest isolation, and both
       executions report zero failures and skips.

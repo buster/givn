@@ -88,7 +88,7 @@ pub struct ReportModel {
     pub aggregates: Vec<Aggregate>,
     /// The stage each entry worked in: the report's one phase derivation, read
     /// by the band rows' phase names, by every span's `data-stage`, and by the
-    /// browser tier's phase placement assertion. A scope whose record carries
+    /// browser test level's phase placement assertion. A scope whose record carries
     /// no artifact transition has no name here — never an invented phase name.
     pub stages: Vec<StageAssignment>,
     /// The workflow stack: the change workflow's nine phases in order, each
@@ -1628,7 +1628,7 @@ pub struct StageAssignment {
 
 impl ReportModel {
     /// The stage one entry worked in, as the model's one derivation placed it:
-    /// the single accessor the CLI's rendering and the browser tier's phase
+    /// the single accessor the CLI's rendering and the browser test level's phase
     /// placement both read, so a second derivation can never disagree with the
     /// assignment the model carries.
     fn stage_of(&self, entry: u64) -> Option<&str> {

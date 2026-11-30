@@ -176,11 +176,11 @@ rendered page. An HTTP request to a backend route, or `fetch()`/
 is not a valid browser E2E substitute. For an API-only capability, a real HTTP
 client is the correct interface.
 
-**Verification tiers are separate commands, not inferred from command shape.**
-`verify.command` runs the regular tier and `verify.e2e_command` runs only
+**Test levels are separate commands, not inferred from command shape.**
+`verify.command` runs the `non_e2e` test level and `verify.e2e_command` runs only
 `@e2e`; both receive the same `GIVN_FEATURES` path and write their own result.
 Equal test counts or identical command strings do not invalidate honestly
-isolated tiers, and no extra isolation run is required; both required
+isolated test levels, and no extra isolation run is required; both required
 executions still must report zero failed or skipped tests.
 {{#if addons.ise}}
 The E2E execution runs the declared `e2e` package, which links no production

@@ -295,9 +295,9 @@ Feature: The served instruction carries the built-in guidance and the project's 
     And  the served design instruction contains "leaves the retained component corpus without a runner is incomplete"
 
   @serve-extended-rules
-  Scenario: The design-review guidance reviews the two-test-tier runner
+  Scenario: The design-review guidance reviews the two-test-level runner
     Given  a Givn project with ise effective
-    Then  the served design-review instruction contains "Two-test-tier runner coverage"
+    Then  the served design-review instruction contains "Two-test-level runner coverage"
 
   @serve-extended-rules
   Scenario: The tasks guidance keeps the retained corpus when the delta is skipped
@@ -315,9 +315,9 @@ Feature: The served instruction carries the built-in guidance and the project's 
     And  the served review instruction contains "small technical adjustment"
 
   @serve-extended-rules
-  Scenario: The review guidance treats a missing declared test tier as critical
+  Scenario: The review guidance treats a missing declared test level as critical
     Given  a Givn project with ise effective
-    Then  the served review instruction contains "A declared test tier with no executed result is a critical finding"
+    Then  the served review instruction contains "A declared test level with no executed result is a critical finding"
 
   @serve-extended-rules
   Scenario: Served ise guidance names the two worktree rebuild commands
@@ -328,7 +328,7 @@ Feature: The served instruction carries the built-in guidance and the project's 
     And  the guidance carries no rebuild-directory command
 
   @serve-extended-rules
-  Scenario: Served ise guidance requires both test tiers after a rebuild
+  Scenario: Served ise guidance requires both test levels after a rebuild
     Given  a Givn project with ise effective
     When  the author reads the served ise guidance
     Then  the guidance requires the component command "verify.command" and the End-to-end command "verify.e2e_command"

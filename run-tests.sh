@@ -5,7 +5,7 @@
 #   ./run-tests.sh --non-e2e    regular suite only
 #   ./run-tests.sh --e2e        the @e2e package only
 #
-# The regular suite is the product's in-process component tier
+# The non_e2e suite is the product's in-process component test level
 # (`tests/features_runner.rs`). The E2E scope is the standalone `e2e/` package,
 # which links no product crate and drives the built binary through `GIVN_BIN`.
 #

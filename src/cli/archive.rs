@@ -1,6 +1,6 @@
 use crate::config::overlay::load_effective;
 use crate::gherkin::parse::{collect_feature_files, has_e2e_scenarios};
-use crate::proof::{ArchiveProof, SCOPE_E2E, SCOPE_REGULAR};
+use crate::proof::{ArchiveProof, TEST_LEVEL_E2E, TEST_LEVEL_NON_E2E};
 #[cfg(test)]
 use crate::spec::merge_plan::resolve_permanent_dir;
 use crate::spec::merge_plan::{
@@ -26,10 +26,10 @@ enum Witness {
     Tested,
 }
 
-/// Whether an archive candidate keeps an executable scope. A retirement or
+/// Whether an archive candidate keeps executable test levels. A retirement or
 /// removed-only delta is valid input even when it removes the last permanent
 /// scenario, so archive does not refuse the capability withdrawal.
-fn has_executable_archive_scope(delta: &Path, corpus: &Path) -> bool {
+fn has_executable_test_levels(delta: &Path, corpus: &Path) -> bool {
     crate::gherkin::parse::has_regular_scenarios(delta)
         || crate::gherkin::parse::has_regular_scenarios(corpus)
         || has_e2e_scenarios(delta)
@@ -47,7 +47,7 @@ fn has_executable_archive_scope(delta: &Path, corpus: &Path) -> bool {
 /// 3. Merge the archived delta into the permanent corpus, recording per-file
 ///    progress in the receipt.
 /// 4. Publish the candidate revision.
-/// 5. Run each verification scope once against the committed candidate.
+/// 5. Run each applicable test level once against the committed candidate.
 /// 6. Run the optional coverage gate.
 /// 7. Guard the tested commit, write the proven receipt, and publish the
 ///    evidence-only finalization.
@@ -214,7 +214,7 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
         //    verification result: block before any mutation.
         let merged_has_e2e = has_e2e_scenarios(&source_specs)
             || crate::gherkin::parse::has_e2e_scenarios(&specs_dir);
-        if !has_executable_archive_scope(&source_specs, &specs_dir)
+        if !has_executable_test_levels(&source_specs, &specs_dir)
             && !crate::proof::change_verification_not_applicable(&change_dir)?
         {
             bail!(
@@ -292,12 +292,12 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
         ensure_step_definitions_merged(&project_root, &archive_target, StepGatePhase::Resume)?;
         validate_delta_publication(&archive_target.join("specs"))?;
 
-        // Re-check the executable scope against the archived delta and the
+        // Re-check the executable test levels against the archived delta and the
         // permanent corpus before re-running.
         let merged_has_e2e =
             crate::gherkin::parse::has_e2e_scenarios(&archive_target.join("specs"))
                 || crate::gherkin::parse::has_e2e_scenarios(&specs_dir);
-        if !has_executable_archive_scope(&archive_target.join("specs"), &specs_dir)
+        if !has_executable_test_levels(&archive_target.join("specs"), &specs_dir)
             && !crate::proof::change_verification_not_applicable(&archive_target)?
         {
             bail!(
@@ -350,49 +350,49 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
     }
 
     // 7b. The merged permanent corpus must satisfy the same interaction gate
-    //     before any verification scope runs.
+    //     before any test level runs.
     ensure_interaction_inventory(permanent_interaction_findings(&project_root)?)?;
 
-    // 8. Verification scopes run once against the committed candidate.
+    // 8. Test levels run once against the committed candidate.
     let tested_revision = backend.revision()?;
     let started_at_unix = crate::proof::unix_now();
-    let mut scopes = std::collections::BTreeMap::new();
+    let mut test_levels = std::collections::BTreeMap::new();
 
     println!(
         "Archive proof excludes the entire archive directory; executable changes inside exempt paths may escape cheap input checks."
     );
-    let merged_has_regular = crate::gherkin::parse::has_regular_scenarios(&specs_dir);
-    let regular = if merged_has_regular {
-        verify_archive_scope(
+    let merged_has_non_e2e = crate::gherkin::parse::has_regular_scenarios(&specs_dir);
+    let non_e2e = if merged_has_non_e2e {
+        verify_archive_test_level(
             &project_root,
             &backend,
             &manifest,
             change,
             &archive_target,
-            SCOPE_REGULAR,
+            TEST_LEVEL_NON_E2E,
             &manifest.verify.command,
         )?
     } else {
-        crate::proof::ScopeOutcome::not_applicable()
+        crate::proof::TestLevelOutcome::not_applicable()
     };
-    scopes.insert(SCOPE_REGULAR.to_string(), regular);
+    test_levels.insert(TEST_LEVEL_NON_E2E.to_string(), non_e2e);
 
     let merged_has_e2e = crate::gherkin::parse::has_e2e_scenarios(&specs_dir);
     if merged_has_e2e {
-        let e2e = verify_archive_scope(
+        let e2e = verify_archive_test_level(
             &project_root,
             &backend,
             &manifest,
             change,
             &archive_target,
-            SCOPE_E2E,
+            TEST_LEVEL_E2E,
             &manifest.verify.e2e_command,
         )?;
-        scopes.insert(SCOPE_E2E.to_string(), e2e);
+        test_levels.insert(TEST_LEVEL_E2E.to_string(), e2e);
     } else {
-        scopes.insert(
-            SCOPE_E2E.to_string(),
-            crate::proof::ScopeOutcome::not_applicable(),
+        test_levels.insert(
+            TEST_LEVEL_E2E.to_string(),
+            crate::proof::TestLevelOutcome::not_applicable(),
         );
     }
 
@@ -428,7 +428,7 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
         &archive_target,
         change,
         &tested_revision,
-        scopes,
+        test_levels,
         coverage,
         started_at_unix,
         crate::proof::unix_now(),
@@ -965,7 +965,7 @@ fn plan_from_receipt(
 }
 
 /// Apply the archived delta to the permanent corpus. The change-scoped suite
-/// already ran under `givn check tasks`; only the merged regular/e2e scopes
+/// already ran under `givn check tasks`; only the merged non-e2e and e2e test levels
 /// run after the candidate is published.
 fn apply_merge_plan(
     project_root: &Path,
@@ -1100,7 +1100,7 @@ fn ensure_artifact_gates(
 }
 
 /// Re-run the static review gates at archive time. No test suite runs here:
-/// scenario execution is proven by the change receipt and the archive scopes.
+/// scenario execution is proven by the change receipt and the archive test levels.
 fn run_static_review_gates(
     project_root: &Path,
     change: &str,
@@ -1679,39 +1679,39 @@ fn ensure_clean(
     }
 }
 
-/// Run one verification scope and validate its fail-closed result. Returns
-/// the parsed result and the wall-clock seconds the scope took.
+/// Run one test level and validate its fail-closed result. Returns the parsed
+/// result and the wall-clock seconds the test level took.
 #[allow(clippy::too_many_arguments)]
-fn verify_archive_scope(
+fn verify_archive_test_level(
     project_root: &Path,
     backend: &crate::scm::Backend,
     manifest: &crate::config::manifest::Manifest,
     change: &str,
     archive: &Path,
-    scope: &str,
+    test_level: &str,
     command: &str,
-) -> Result<crate::proof::ScopeOutcome> {
+) -> Result<crate::proof::TestLevelOutcome> {
     let before = crate::proof::VerificationInputs::capture_archive(
         project_root,
         backend,
         change,
         manifest,
         command,
-        scope,
+        test_level,
     )?;
-    let path = crate::proof::result_path(archive, scope);
+    let path = crate::proof::result_path(archive, test_level);
     let receipt = crate::proof::read_receipt(archive).context("archive receipt missing")?;
-    if receipt.reusable_scope(scope, &before, &path) {
+    if receipt.reusable_test_level(test_level, &before, &path) {
         println!(
-            "  reusing passed {scope} verification (tested at {})",
-            receipt.scope_evidence[scope].inputs.revision
+            "  reusing passed {test_level} test level (tested at {})",
+            receipt.test_level_evidence[test_level].inputs.revision
         );
-        return Ok(receipt.scopes[scope].clone());
+        return Ok(receipt.test_levels[test_level].clone());
     }
     let corpus = project_root.join(&manifest.verify.features_path);
-    let (result, seconds) = run_scope(project_root, command, scope, &path, &corpus)?;
+    let (result, seconds) = run_test_level(project_root, command, test_level, &path, &corpus)?;
     let current = load_effective()?;
-    let current_command = if scope == SCOPE_REGULAR {
+    let current_command = if test_level == TEST_LEVEL_NON_E2E {
         &current.verify.command
     } else {
         &current.verify.e2e_command
@@ -1722,11 +1722,11 @@ fn verify_archive_scope(
         change,
         &current,
         current_command,
-        scope,
+        test_level,
     )?;
     before.ensure_unchanged(&after)?;
-    let outcome = crate::proof::ScopeOutcome::passed(&result, seconds);
-    crate::proof::Receipt::record_scope(archive, scope, outcome.clone(), before, &path)?;
+    let outcome = crate::proof::TestLevelOutcome::passed(&result, seconds);
+    crate::proof::Receipt::record_test_level(archive, test_level, outcome.clone(), before, &path)?;
     Ok(outcome)
 }
 
@@ -1772,10 +1772,10 @@ fn verify_archive_coverage(
     Ok(outcome)
 }
 
-fn run_scope(
+fn run_test_level(
     project_root: &Path,
     command: &str,
-    scope: &str,
+    test_level: &str,
     result_path: &Path,
     features_dir: &Path,
 ) -> Result<(crate::proof::RunnerResult, f64)> {
@@ -1792,7 +1792,7 @@ fn run_scope(
     let features_path = features_dir.to_string_lossy().into_owned();
 
     println!(
-        "[{}] Running {scope} verification: {command}",
+        "[{}] Running {test_level} test level: {command}",
         crate::subprocess::local_timestamp()
     );
     let started = std::time::Instant::now();
@@ -1803,13 +1803,13 @@ fn run_scope(
             ("GIVN_RESULT_FILE", &result_file),
         ],
         Some(project_root),
-        &format!("{scope} verification"),
+        &format!("{test_level} verification"),
     )?;
     let seconds = started.elapsed().as_secs_f64();
 
     if !status.success() {
         bail!(
-            "archive blocked: the {scope} verification failed (exit code {}). The archive \
+            "archive blocked: the {test_level} test level failed (exit code {}). The archive \
              candidate is unproven; repair the committed state and rerun the archive.",
             status.code().unwrap_or(-1)
         );
@@ -2229,11 +2229,18 @@ mod tests {
     }
 
     #[test]
-    fn scope_runner_receives_its_declared_environment() {
+    fn test_level_runner_receives_its_declared_environment() {
         let root = tempfile::TempDir::new().unwrap();
         let result = root.path().join("result.json");
         let command = "printf '{\"total\":1,\"passed\":1,\"failed\":0,\"skipped\":0}' > \"$GIVN_RESULT_FILE\"; printf '%s' \"$GIVN_FEATURES\" > features.txt";
-        run_scope(root.path(), command, "regular", &result, Path::new("spec")).unwrap();
+        run_test_level(
+            root.path(),
+            command,
+            TEST_LEVEL_NON_E2E,
+            &result,
+            Path::new("spec"),
+        )
+        .unwrap();
         assert_eq!(
             std::fs::read_to_string(root.path().join("features.txt")).unwrap(),
             "spec"
@@ -2276,7 +2283,7 @@ Feature: Dead capability
     }
 
     #[test]
-    fn a_retirement_only_delta_keeps_the_archive_scope_executable() {
+    fn a_retirement_only_delta_keeps_the_archive_test_levels_executable() {
         let (root, project, _backup) = temp_project();
         let delta = root.path().join("delta");
         std::fs::create_dir_all(&delta).unwrap();
@@ -2286,16 +2293,16 @@ Feature: Dead capability
         )
         .unwrap();
         let corpus = project.join("givn/specs");
-        assert!(has_executable_archive_scope(&delta, &corpus));
+        assert!(has_executable_test_levels(&delta, &corpus));
         std::fs::remove_dir_all(&corpus).unwrap();
         assert!(
-            has_executable_archive_scope(&delta, &corpus),
+            has_executable_test_levels(&delta, &corpus),
             "withdrawing the last capability must not block an archive resume"
         );
     }
 
     #[test]
-    fn a_removed_only_delta_keeps_the_archive_scope_executable() {
+    fn a_removed_only_delta_keeps_the_archive_test_levels_executable() {
         let (root, project, _backup) = temp_project();
         let delta = root.path().join("delta");
         std::fs::create_dir_all(&delta).unwrap();
@@ -2307,7 +2314,7 @@ Feature: Dead capability
         let corpus = project.join("givn/specs");
         std::fs::remove_dir_all(&corpus).unwrap();
         assert!(
-            has_executable_archive_scope(&delta, &corpus),
+            has_executable_test_levels(&delta, &corpus),
             "a removed-only delta must not block an archive resume"
         );
     }

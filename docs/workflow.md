@@ -129,7 +129,7 @@ guidance or advisory reporting.
 |---|---|---|
 | Change verification | `givn check tasks --change <id>` | non-removed `@wip`, missing or unreachable scenario commits, a dirty tree, a failing delta suite; writes the change verification receipt |
 | Review | `givn check review --change <id>` | integrity failures, an unconfigured run declaration, change-scoped lint failures, undisclosed retirement, invalid capability placement, unresolved overlap classifications, a missing or stale receipt, missing scenario commits |
-| Archive | `givn archive --change <id>` | incomplete tasks/review/arc42-docs, an unsigned design-review, unbound delta step definitions, failed archive hooks, an unconfigured run declaration, incomplete README, invalid use-case or delta documents, a projected or merged interaction-inventory mismatch, a missing E2E runner when `@e2e` is in scope, merge conflicts and stale narrative bases, red regular or E2E scopes, a failing coverage gate, a tested tree that moved |
+| Archive | `givn archive --change <id>` | incomplete tasks/review/arc42-docs, an unsigned design-review, unbound delta step definitions, failed archive hooks, an unconfigured run declaration, incomplete README, invalid use-case or delta documents, a projected or merged interaction-inventory mismatch, a missing E2E runner when `@e2e` is in scope, merge conflicts and stale narrative bases, red non_e2e or e2e test levels, a failing coverage gate, a tested tree that moved |
 | Lint | `givn lint` | parse errors, duplicate titles, empty features, invalid use-case documents, interaction mismatches, undeclared capabilities, unplaceable delta capabilities; review runs the change-scoped form |
 | Commit path | `givn commit` | an empty path selection or a path outside the checkout |
 
@@ -141,25 +141,27 @@ a mandatory one, and built-in hook names cannot be marked `allow_failure`.
 
 ## Verification
 
-- `givn check tasks --change <id>` detects the delta's regular and `@e2e`
-  tiers. It runs `verify.command` for regular scenarios and
+- `givn check tasks --change <id>` detects the delta's `non_e2e` and `@e2e`
+  test levels. It runs `verify.command` for non-`@e2e` scenarios and
   `verify.e2e_command` for `@e2e` scenarios against the same delta path. Each
   runner receives `GIVN_FEATURES` and `GIVN_RESULT_FILE` and must write a fresh,
-  reconciling four-count result. The receipt records each executed tier under
-  `scopes`/`scope_evidence`; a missing tier is `not_applicable`. The tested
-  revision, features, commands, and tested content are bound into the receipt.
+  reconciling four-count result. The receipt records each executed test level
+  under `test_levels`/`test_level_evidence`; a missing test level is
+  `not_applicable`. The tested revision, features, commands, and tested content
+  are bound into the receipt.
 - A change that declares `Behavior change: none` with skipped specs and no
   delta features reports changed-scenario verification as not applicable. It
   stores an applicability result, not a fabricated green receipt.
 - `givn check review` runs no tests. It validates the receipt. A later revision
   whose tested content is unchanged may reuse the proof; any tested-content
   change makes it stale and routes back to `givn check tasks`.
-- `givn archive` publishes the merged candidate and runs the applicable tiers
-  once against it. The regular scope is not applicable only when the merged
-  corpus has no regular scenario; the E2E scope is not applicable only when it
-  has no `@e2e` scenario. Successful scope evidence is persisted, so a
-  later failure does not erase it; a retry reuses evidence only when its inputs
-  match, and changed inputs conservatively invalidate both scopes.
+- `givn archive` publishes the merged candidate and runs the applicable test
+  levels once against it. The `non_e2e` test level is not applicable only when
+  the merged corpus has no non-`@e2e` scenario; the `e2e` test level is not
+  applicable only when it has no `@e2e` scenario. Successful test-level
+  evidence is persisted, so a later failure does not erase it; a retry reuses
+  evidence only when its inputs match, and changed inputs conservatively
+  invalidate both test levels.
 - A missing, malformed, zero, failed, skipped, or non-reconciling result is a
   failure. A runner that ignores `GIVN_FEATURES` remains a project-runner
   limitation; the receipt records the feature path but cannot prove what the
@@ -180,7 +182,7 @@ The sequence is:
    E2E-runner configuration when `@e2e` is in scope. No suite runs here.
 2. Publish the merged change as the archive candidate and write the pending
    receipt. The change directory moves to `givn/archive/<id>/` in one rename.
-3. Run each verification scope once against the candidate; run the coverage
+3. Run each applicable test level once against the candidate; run the coverage
    gate when enabled.
 4. Guard that `HEAD` is still the tested revision and that only declared
    evidence paths are dirty, write the proven receipt, and publish the
@@ -188,7 +190,7 @@ The sequence is:
 
 A failure after the candidate publication leaves an unproven candidate in
 place. Repair the committed state and rerun `givn archive --change <id>`; the
-merge is idempotent, completed scopes may be reused, and the archive reports
+merge is idempotent, completed test levels may be reused, and the archive reports
 honestly. Givn never rolls back the permanent corpus or rewrites history.
 
 ## Reverse engineering

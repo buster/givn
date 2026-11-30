@@ -566,14 +566,14 @@ fn permissions_for(path: &std::path::Path) -> std::fs::Permissions {
     std::fs::metadata(path).expect("stat path").permissions()
 }
 
-#[then("both verification scopes declare an explicit unconfigured runner sentinel")]
+#[then("both test levels declare an explicit unconfigured runner sentinel")]
 fn verification_scopes_are_unconfigured_sentinels(world: &mut GivnWorld) {
     let env = fixture(world);
     let commands = std::fs::read_to_string(env.path("givn/commands.yaml")).expect("read commands");
     assert!(
         commands.contains("command: \"givn missing-testrunner\"")
             && commands.contains("e2e_command: \"givn missing-e2e-runner\""),
-        "verification scopes do not declare unconfigured sentinels: {commands}"
+        "test levels do not declare unconfigured sentinels: {commands}"
     );
 }
 
@@ -919,7 +919,7 @@ fn template_requires_features_and_tiers(_world: &mut GivnWorld) {
         .expect("read commands template");
     for required in [
         "execute GIVN_FEATURES",
-        "verify.command runs the regular tier",
+        "verify.command runs the `non_e2e` test level",
         "verify.e2e_command runs only @e2e scenarios",
         "same GIVN_FEATURES path",
         "own tag filter",
@@ -974,7 +974,7 @@ fn sentinel_names_choices_and_contract(world: &mut GivnWorld) {
         "pytest-bdd",
         "GIVN_FEATURES",
         "GIVN_RESULT_FILE",
-        "runs the regular tier",
+        "runs the `non_e2e` test level",
         "only `@e2e` scenarios",
         "same GIVN_FEATURES path",
         "own tag filter",

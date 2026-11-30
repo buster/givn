@@ -240,7 +240,7 @@ fn write_fixture_change_receipt(world: &GivnWorld, id: &str) {
         .expect("digest tested content");
     let regular = givn::gherkin::parse::has_regular_scenarios(&change.join("specs"));
     let e2e = givn::gherkin::parse::has_e2e_scenarios(&change.join("specs"));
-    let passed = || givn::proof::ChangeScopeResult {
+    let passed = || givn::proof::ChangeTestLevelResult {
         result: givn::proof::RunnerResult {
             total: 2,
             passed: 2,
@@ -258,7 +258,7 @@ fn write_fixture_change_receipt(world: &GivnWorld, id: &str) {
         "./emit-result.sh e2e",
         &tested_content_digest,
         givn::proof::ChangeVerification {
-            regular: regular.then(passed),
+            non_e2e: regular.then(passed),
             e2e: e2e.then(passed),
             component: None,
         },
@@ -2452,7 +2452,7 @@ fn runner_changes_input(world: &mut GivnWorld, input: String) {
         "selected delta feature" => format!(
             "printf '\\n  @givn.added\\n  Scenario: Runner changed delta\\n    Given x\\n    Then y\\n' >> givn/changes/{id}/specs/demo-cap/demo-cap.feature"
         ),
-        "runner command" => "sed -i 's|command: \"./emit-result.sh regular\"|command: \"./emit-result.sh regular \"|' givn/commands.yaml".to_string(),
+        "runner command" => "sed -i 's|command: \"./emit-result.sh non_e2e\"|command: \"./emit-result.sh non_e2e \"|' givn/commands.yaml".to_string(),
         "relevant source file" => "printf '\\n// runner mutation\\n' >> tests/steps/demo_steps.rs".to_string(),
         other => panic!("unknown mutated input {other}"),
     };
@@ -2873,7 +2873,7 @@ fn revision_names_batch(world: &mut GivnWorld) {
 
 #[given("applicable change verification passes")]
 fn applicable_verification_passes(world: &mut GivnWorld) {
-    // The fixture runner emits a passing change-scope result.
+    // The fixture runner emits a passing change test-level result.
     assert!(workflow_env(world).path("emit-result.sh").exists());
 }
 
@@ -3340,18 +3340,20 @@ fn change_without_ise(world: &mut GivnWorld) {
     ise_boundary_support::change_ready_for_verification_without_ise(world);
 }
 
-#[then("the change verification receipt records the regular tier and the not applicable e2e tier")]
-fn receipt_records_two_tiers(world: &mut GivnWorld) {
+#[then(
+    "the change verification receipt records the non_e2e test level and the not applicable e2e test level"
+)]
+fn receipt_records_two_test_levels(world: &mut GivnWorld) {
     let receipt = change_receipt_json(world);
-    assert_eq!(receipt["scopes"]["regular"]["status"], "passed");
-    assert_eq!(receipt["scopes"]["e2e"]["status"], "not_applicable");
+    assert_eq!(receipt["test_levels"]["non_e2e"]["status"], "passed");
+    assert_eq!(receipt["test_levels"]["e2e"]["status"], "not_applicable");
     assert!(
-        receipt["scope_evidence"]["regular"]["result_digest"].is_string(),
-        "the regular tier has no result evidence: {receipt}"
+        receipt["test_level_evidence"]["non_e2e"]["result_digest"].is_string(),
+        "the non_e2e test level has no result evidence: {receipt}"
     );
     assert!(
-        receipt["scope_evidence"].get("e2e").is_none(),
-        "a not-applicable tier records result evidence: {receipt}"
+        receipt["test_level_evidence"].get("e2e").is_none(),
+        "a not-applicable test level records result evidence: {receipt}"
     );
     let recorded = receipt
         .as_object()
@@ -3374,20 +3376,21 @@ fn receipt_records_two_tiers(world: &mut GivnWorld) {
         "result",
         "runner_exit",
         "schema",
-        "scope_evidence",
-        "scopes",
         "status",
+        "test_level_evidence",
+        "test_levels",
         "tested_content_digest",
     ];
     assert_eq!(
         keys, expected,
-        "the receipt shape changed beyond the schema-3 keys: {receipt}"
+        "the receipt shape changed beyond the schema-4 keys: {receipt}"
     );
+    assert_eq!(receipt["schema"], 4, "{receipt}");
 }
 
-// --- delta verification tiers ---------------------------------------------
+// --- delta test levels -----------------------------------------------------
 
-fn delta_with_tiers(world: &mut GivnWorld, e2e_only: bool) {
+fn delta_with_test_levels(world: &mut GivnWorld, e2e_only: bool) {
     verification_ready_change(world, "verify-demo");
     let change = change_dir_for(world, "verify-demo");
     let feature = change.join("specs/demo-cap/demo-cap.feature");
@@ -3396,7 +3399,7 @@ fn delta_with_tiers(world: &mut GivnWorld, e2e_only: bool) {
     } else {
         "@givn.delta @demo-cap\nFeature: Demo Capability\n\n  @givn.added\n  Scenario: Regular behavior\n    Given a thing\n    Then it works\n\n  @givn.added @e2e\n  Scenario: Browser interaction\n    Given a browser\n    Then it works\n"
     };
-    std::fs::write(&feature, text).expect("write tiered delta feature");
+    std::fs::write(&feature, text).expect("write test-level delta feature");
     let env = workflow_env(world);
     crate::steps::archive_proof_support::write_result_runner(env, "record");
     crate::steps::archive_proof_support::configure_commands(env);
@@ -3412,30 +3415,30 @@ fn delta_with_tiers(world: &mut GivnWorld, e2e_only: bool) {
 
 #[given("a committed change whose delta contains one regular scenario and one @e2e scenario")]
 fn delta_with_regular_and_e2e(world: &mut GivnWorld) {
-    delta_with_tiers(world, false);
+    delta_with_test_levels(world, false);
 }
 
 #[given("a committed change whose delta contains only one @e2e scenario")]
 fn delta_with_only_e2e(world: &mut GivnWorld) {
-    delta_with_tiers(world, true);
+    delta_with_test_levels(world, true);
 }
 
-#[given("the regular and E2E runners record their tier and write green results")]
-fn runners_record_their_tier(_world: &mut GivnWorld) {
+#[given("the regular and E2E runners record their test level and write green results")]
+fn runners_record_their_test_level(_world: &mut GivnWorld) {
     // The fixture runner logs its first argument and writes green counts.
 }
 
-fn delta_invocation_count(world: &GivnWorld, tier: &str) -> usize {
+fn delta_invocation_count(world: &GivnWorld, test_level: &str) -> usize {
     let change = change_dir_for(world, &current_change_id(world));
     let log = change.join("verification/invocations.log");
     let content = std::fs::read_to_string(&log).unwrap_or_default();
-    let expected = format!("{tier} {}", change.join("specs").display());
+    let expected = format!("{test_level} {}", change.join("specs").display());
     content.lines().filter(|line| *line == expected).count()
 }
 
 #[then("the regular command runs once against the delta")]
 fn regular_runs_once(world: &mut GivnWorld) {
-    assert_eq!(delta_invocation_count(world, "regular"), 1);
+    assert_eq!(delta_invocation_count(world, "non_e2e"), 1);
     assert_eq!(delta_invocation_count(world, "e2e"), 1);
 }
 
@@ -3446,18 +3449,21 @@ fn e2e_runs_once(world: &mut GivnWorld) {
 
 #[then("only the E2E command runs against the delta")]
 fn only_e2e_runs(world: &mut GivnWorld) {
-    assert_eq!(delta_invocation_count(world, "regular"), 0);
+    assert_eq!(delta_invocation_count(world, "non_e2e"), 0);
     assert_eq!(delta_invocation_count(world, "e2e"), 1);
 }
 
-#[then("the change verification receipt records passed regular and e2e scopes")]
+#[then("the change verification receipt records passed non_e2e and e2e test levels")]
 fn receipt_records_passed_scopes(world: &mut GivnWorld) {
     let receipt = change_receipt_json(world);
-    for scope in ["regular", "e2e"] {
-        assert_eq!(receipt["scopes"][scope]["status"], "passed", "{receipt}");
+    for test_level in ["non_e2e", "e2e"] {
+        assert_eq!(
+            receipt["test_levels"][test_level]["status"], "passed",
+            "{receipt}"
+        );
         assert!(
-            receipt["scope_evidence"][scope]["result_digest"].is_string(),
-            "{scope} tier has no evidence: {receipt}"
+            receipt["test_level_evidence"][test_level]["result_digest"].is_string(),
+            "{test_level} test level has no evidence: {receipt}"
         );
     }
     let change = change_dir_for(world, &current_change_id(world));
@@ -3465,12 +3471,15 @@ fn receipt_records_passed_scopes(world: &mut GivnWorld) {
     assert!(change.join("verification/e2e-result.json").is_file());
 }
 
-#[then("the change verification receipt records the regular scope as not applicable")]
+#[then("the change verification receipt records the non_e2e test level as not applicable")]
 fn receipt_records_regular_not_applicable(world: &mut GivnWorld) {
     let receipt = change_receipt_json(world);
-    assert_eq!(receipt["scopes"]["regular"]["status"], "not_applicable");
-    assert_eq!(receipt["scopes"]["e2e"]["status"], "passed");
-    assert!(receipt["scope_evidence"].get("regular").is_none());
+    assert_eq!(
+        receipt["test_levels"]["non_e2e"]["status"],
+        "not_applicable"
+    );
+    assert_eq!(receipt["test_levels"]["e2e"]["status"], "passed");
+    assert!(receipt["test_level_evidence"].get("non_e2e").is_none());
     let change = change_dir_for(world, &current_change_id(world));
     assert!(!change.join("verification/regular-result.json").exists());
 }
@@ -3518,8 +3527,11 @@ fn receipt_records_the_retained_component_corpus(world: &mut GivnWorld, features
     assert_eq!(receipt["component"]["features_path"], features_path);
     assert_eq!(receipt["component"]["result"]["total"], 2);
     assert_eq!(receipt["component"]["result"]["passed"], 2);
-    assert_eq!(receipt["scopes"]["regular"]["status"], "not_applicable");
-    assert_eq!(receipt["scopes"]["e2e"]["status"], "not_applicable");
+    assert_eq!(
+        receipt["test_levels"]["non_e2e"]["status"],
+        "not_applicable"
+    );
+    assert_eq!(receipt["test_levels"]["e2e"]["status"], "not_applicable");
 }
 
 #[then("the change verification receipt records a delta result of one scenario")]

@@ -86,8 +86,8 @@ The developer requests verification of a change, or the project-health check.
 - A malformed Ise configuration is an error of the Ise configuration's own contract: the check names the offending key or path and exits nonzero. It is not one of the three advisory findings.
 - An empty entry list retains nothing and produces no finding. A project or change with `ise` off never reads the Ise configuration, even when a file is present.
 - An `ise`-effective project whose Ise configuration is absent or unreadable receives a blocking Ise-configuration error naming the path; the Ise configuration checks are reported as not performed and no advisory finding is computed from a partial entry set. The load runs before the empty-feature early return, so a project with no `.feature` file still reports it.
-- A change whose locked add-on set has `ise` off writes the same receipt fields as an `ise`-effective change, including both delta tier outcomes. No E2E identity field exists; legacy receipts that carry one remain readable because unknown fields are ignored.
-- The change receipt binds the regular and E2E delta tiers, their command digests, and their result evidence. A tier without a delta scenario is recorded as not applicable. Archive applies the same two tiers to the merged corpus.
+- A change whose locked add-on set has `ise` off writes the same receipt fields as an `ise`-effective change, including both delta test-level outcomes. No E2E identity field exists; legacy receipts that carry one remain readable because unknown fields are ignored.
+- The change receipt binds the `non_e2e` and `e2e` delta test levels, their command digests, and their `test_level_evidence`. A test level without a delta scenario is recorded as not applicable. Archive applies the same two test levels to the merged corpus.
 - The declared `e2e` paths are the project's acceptance authority. The paths are project-relative and may name a directory, a file, or a glob; no manifest, package name, or language-specific convention is required.
 
 ## Examples
@@ -101,7 +101,7 @@ The developer requests verification of a change, or the project-health check.
 - The same project runs `givn check review --change <id>`: no Ise-configuration finding becomes a blocking review finding unless the change's locked add-on set has `ise` effective.
 - An `ise`-effective change declares `e2e: ["tests/e2e"]` and `source: ["tests/**"]`: `givn check tasks` refuses, names `tests/e2e` and `tests/**`, and writes no receipt.
 - An `ise`-effective change declares `e2e: ["."]` and `source: ["src/**"]`: `givn check tasks` refuses because the source root sits under the declared e2e path.
-- A TypeScript project declares `e2e: ["tests/e2e"]`, has no package manifest, and configures `verify.e2e_command`; a delta without `@e2e` scenarios records the E2E tier as not applicable and still passes.
+- A TypeScript project declares `e2e: ["tests/e2e"]`, has no package manifest, and configures `verify.e2e_command`; a delta without `@e2e` scenarios records the `e2e` test level as not applicable and still passes.
 - The declared `e2e:` entry matches no project path; `givn lint` reports the missing path as advisory, and `givn check tasks` does not refuse.
 - A legacy archived receipt still carries `e2e_identity` and `e2e_scope`; the current reader ignores both unknown fields without a parse error.
 - Two checked scenarios share one reachable revision containing their regression tests; no separate production edit or phase commit is demanded.

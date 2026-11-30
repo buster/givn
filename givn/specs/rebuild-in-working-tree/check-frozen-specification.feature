@@ -8,8 +8,9 @@ Feature: Check frozen specification
     And  the developer rebuilds the replaceable source in the working tree
     When  the developer checks the Specification since the base revision
     Then  the command succeeds
-    And  stdout contains "Specification files: match"
-    And  stdout contains "End-to-end tests: match"
+    And  stdout contains "Specification: match"
+    And  stdout contains "Retained files (keep): match"
+    And  stdout contains "End-to-end tests (e2e): match"
 
   @e2e @check-frozen-specification
   Scenario: A component check reports a sibling source change as outside scope
@@ -19,8 +20,9 @@ Feature: Check frozen specification
     And  the developer edits "src/tui.py" in the working tree
     When  the developer checks the Specification since the base revision for "src/keys"
     Then  the command succeeds
-    And  stdout contains "Specification files: match"
-    And  stdout contains "End-to-end tests: match"
+    And  stdout contains "Specification: match"
+    And  stdout contains "Retained files (keep): match"
+    And  stdout contains "End-to-end tests (e2e): match"
     And  stdout contains "Changed outside scope: 1"
     And  stdout contains "- src/tui.py"
 
@@ -33,8 +35,9 @@ Feature: Check frozen specification
     And  the developer commits the working tree
     When  the developer checks the Specification since the base revision for "src/keys"
     Then  the command succeeds
-    And  stdout contains "Specification files: match"
-    And  stdout contains "End-to-end tests: match"
+    And  stdout contains "Specification: match"
+    And  stdout contains "Retained files (keep): match"
+    And  stdout contains "End-to-end tests (e2e): match"
     And  stdout contains "Changed outside scope: 1"
     And  stdout contains "- src/tui.py"
 
@@ -45,8 +48,9 @@ Feature: Check frozen specification
     And  the developer edits "README.md" in the working tree
     When  the developer checks the Specification since the base revision
     Then  the command succeeds
-    And  stdout contains "Specification files: match"
-    And  stdout contains "End-to-end tests: match"
+    And  stdout contains "Specification: match"
+    And  stdout contains "Retained files (keep): match"
+    And  stdout contains "End-to-end tests (e2e): match"
     And  stdout contains "Changed outside scope: 1"
     And  stdout contains "- README.md"
 
@@ -58,7 +62,8 @@ Feature: Check frozen specification
     And  the developer edits "README.md" in the working tree
     When  the developer checks the Specification since the base revision
     Then  the command exits 1
-    And  stdout contains "Specification files: 1 changed"
+    And  stdout contains "Specification: 1 changed"
+    And  stdout contains "Retained files (keep): 1 changed"
     And  stdout contains "Changed outside scope: 1"
 
   @check-frozen-specification
@@ -68,8 +73,9 @@ Feature: Check frozen specification
     And  the developer edits "service/app/model.py" in the working tree
     When  the developer checks the Specification since the base revision for "service/api"
     Then  the command succeeds
-    And  stdout contains "Specification files: match"
-    And  stdout contains "End-to-end tests: match"
+    And  stdout contains "Specification: match"
+    And  stdout contains "Retained files (keep): match"
+    And  stdout contains "End-to-end tests (e2e): match"
     And  stdout contains "Changed outside scope: 1"
     And  stdout contains "- service/app/model.py"
 
@@ -81,8 +87,9 @@ Feature: Check frozen specification
     And  the developer commits the working tree
     When  the developer checks the Specification since the base revision for "service/api"
     Then  the command succeeds
-    And  stdout contains "Specification files: match"
-    And  stdout contains "End-to-end tests: match"
+    And  stdout contains "Specification: match"
+    And  stdout contains "Retained files (keep): match"
+    And  stdout contains "End-to-end tests (e2e): match"
     And  stdout contains "Changed outside scope: 1"
     And  stdout contains "- service/app/model.py"
 
@@ -93,9 +100,10 @@ Feature: Check frozen specification
     And  the developer edits "docs/glossary.md" in the working tree
     When  the developer checks the Specification since the base revision
     Then  the command exits 1
-    And  stdout contains "Specification files: 1 changed"
+    And  stdout contains "Specification: 1 changed"
+    And  stdout contains "Retained files (keep): 1 changed"
     And  stdout contains "- docs/glossary.md"
-    And  stdout contains "End-to-end tests: match"
+    And  stdout contains "End-to-end tests (e2e): match"
 
   @check-frozen-specification
   Scenario: Check reports a Specification file deleted from the working tree
@@ -104,7 +112,8 @@ Feature: Check frozen specification
     And  the developer deletes "docs/glossary.md" from the working tree
     When  the developer checks the Specification since the base revision
     Then  the command exits 1
-    And  stdout contains "Specification files: 1 missing"
+    And  stdout contains "Specification: 1 missing"
+    And  stdout contains "Retained files (keep): 1 missing"
     And  stdout contains "- docs/glossary.md"
 
   @check-frozen-specification
@@ -114,9 +123,10 @@ Feature: Check frozen specification
     And  the developer adds "givn/specs/extra.feature" in the working tree
     When  the developer checks the Specification since the base revision
     Then  the command exits 1
-    And  stdout contains "Specification files: 1 added"
+    And  stdout contains "Specification: 1 added"
+    And  stdout contains "Retained files (keep): 1 added"
     And  stdout contains "+ givn/specs/extra.feature"
-    And  stdout contains "End-to-end tests: match"
+    And  stdout contains "End-to-end tests (e2e): match"
 
   @check-frozen-specification
   Scenario: Check reports a changed End-to-end test
@@ -125,8 +135,9 @@ Feature: Check frozen specification
     And  the developer edits "tests/e2e/run.py" in the working tree
     When  the developer checks the Specification since the base revision
     Then  the command exits 1
-    And  stdout contains "Specification files: match"
-    And  stdout contains "End-to-end tests: 1 changed"
+    And  stdout contains "Specification: 1 changed"
+    And  stdout contains "Retained files (keep): match"
+    And  stdout contains "End-to-end tests (e2e): 1 changed"
     And  stdout contains "- tests/e2e/run.py"
 
   @check-frozen-specification
@@ -145,8 +156,9 @@ Feature: Check frozen specification
     And  the developer rebuilds the replaceable source in the working tree
     When  the developer checks the Specification since the base revision
     Then  the command succeeds
-    And  stdout contains "Specification files: match"
-    And  stdout contains "End-to-end tests: match"
+    And  stdout contains "Specification: match"
+    And  stdout contains "Retained files (keep): match"
+    And  stdout contains "End-to-end tests (e2e): match"
 
   @check-frozen-specification
   Scenario: Fossil check accepts HEAD as the base revision
@@ -154,8 +166,9 @@ Feature: Check frozen specification
     And  the committed revision holds "givn/specs/demo.feature", "tests/e2e/run.py", and "service/api/handler.py"
     When  the developer checks the Specification since revision "HEAD"
     Then  the command succeeds
-    And  stdout contains "Specification files: match"
-    And  stdout contains "End-to-end tests: match"
+    And  stdout contains "Specification: match"
+    And  stdout contains "Retained files (keep): match"
+    And  stdout contains "End-to-end tests (e2e): match"
 
   @check-frozen-specification
   Scenario: Check refuses while the ise addon is off
@@ -172,5 +185,5 @@ Feature: Check frozen specification
     And  the developer edits "docs/glossary.md" in the working tree
     When  the developer checks the Specification since the base revision
     Then  the command exits 1
-    And  stdout contains "End-to-end tests: 1 changed"
+    And  stdout contains "End-to-end tests (e2e): 1 changed"
     And  stdout contains "- docs/glossary.md"

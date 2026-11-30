@@ -323,7 +323,7 @@ pub fn state_evidence_file(scenario: &str, viewport: &str, state: &str) -> PathB
 }
 
 /// The change's directory: the active change while it exists, otherwise the
-/// archived copy. The archive gate runs the e2e scopes after it has moved the
+/// archived copy. The archive gate runs the e2e test levels after it has moved the
 /// change, so captures must follow the change instead of recreating the old
 /// `givn/changes/<id>` path (which would dirty the tested tree outside the
 /// declared evidence and block the archive).

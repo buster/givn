@@ -15,7 +15,7 @@ one HTML file with no server, no network access, and no third-party JavaScript.
 
 ## Screens
 
-The report of a change reads top to bottom: the scope and current state, six
+The report of a change reads top to bottom: the change or topic and current state, six
 KPI tiles, the workflow phase stack, then the statistics. Opening a phase
 reveals its vertical time axis, one lane per recorded session side by side, and
 the selected lane's log. Every phase has a Fit / 1 h / 15 m zoom. The linked
@@ -42,7 +42,7 @@ givn timeline                          # project report
 givn timeline --change <id> --out path/to/report.html
 ```
 
-The command writes `givn/history/reports/<scope>.html` by default, prints the
+The command writes `givn/history/reports/<change-or-topic-or-project>.html` by default, prints the
 path, opens nothing, and records nothing. The file is self-contained: open it
 directly in a browser; there is no port and no network request. A report of an
 archived change renders without a live state; a linked topic with no recorded
@@ -100,7 +100,7 @@ The query is a read view: it appends no record entry. Reporters ask the same
 question once per session and treat a failed query as `on`.
 
 The report command's own settings are its flags: `--change`, `--topic`, and
-`--out` (default `givn/history/reports/<scope>.html`). Reading the report and
+`--out` (default `givn/history/reports/<change-or-topic-or-project>.html`). Reading the report and
 the record (`givn history`, `givn history --json`) never records.
 
 The record contains, per line: `schema`, `id`, `at` (UTC), `scope`

@@ -128,11 +128,11 @@ Feature: prose-consolidation
     And  the policy does not require artificial services containers or browser infrastructure
 
   @prose-consolidation
-  Scenario: Canonical policy partitions E2E by command tier rather than command shape
+  Scenario: Canonical policy partitions E2E by test level rather than command shape
     Given  regular and E2E verification share one runner command
     When  the author reads the canonical verification guidance
-    Then  separate verify.command and verify.e2e_command executions distinguish the tiers
-    And  equal test counts or command strings do not invalidate honestly isolated scopes
+    Then  separate verify.command and verify.e2e_command executions distinguish the test levels
+    And  equal test counts or command strings do not invalidate honestly isolated test levels
     And  the E2E execution runs the declared e2e package which links no production source
     And  required executions and zero failed or skipped tests remain required without an extra isolation run
 

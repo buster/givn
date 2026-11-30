@@ -952,8 +952,8 @@ fn check_served_instruction(world: &mut GivnWorld, id: &str) {
     record_reference_check(world, sources, artifacts, change);
 }
 
-/// The test tier's own fixture for "an active change exists": the @e2e copy lives
-/// in the package, and this test tier keeps its own.
+/// The test level's own fixture for "an active change exists": the @e2e copy lives
+/// in the package, and this test level keeps its own.
 fn setup_active_change_project(world: &mut GivnWorld) {
     world.env = Some(crate::common::make_init_root());
     let env = world.env.as_ref().expect("fixture project");
@@ -3219,11 +3219,11 @@ fn bootstrap_requires_selected_features(_world: &mut GivnWorld) {
 fn bootstrap_requires_two_tiers(_world: &mut GivnWorld) {
     let template = commands_template();
     assert!(
-        template.contains("verify.command runs the regular tier")
+        template.contains("verify.command runs the `non_e2e` test level")
             && template.contains("verify.e2e_command runs only @e2e scenarios")
             && template.contains("same GIVN_FEATURES path")
             && template.contains("own tag filter"),
-        "the template does not define the two verification tiers"
+        "the template does not define the two test levels"
     );
 }
 
@@ -3986,7 +3986,7 @@ fn served_instruction_teaches_working_tree_sequence(world: &mut GivnWorld) {
         "Commit the base",
         "Remove the replaceable source",
         "Rebuild from the Specification",
-        "Run both test tiers",
+        "Run both test levels",
         "Confirm the Specification stayed frozen",
         "Adopt or discard",
     ];

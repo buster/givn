@@ -4,19 +4,19 @@ The `ise` addon applies [The Ise Principle](https://iseprinciple.org) to a Givn 
 
 **Opt-in.** This instruction applies while `addons.ise` is enabled in `givn/config.yaml`. It depends on no other addon. The architecture-principles guidance and the challenge instruction are built-in core behavior, not prerequisites.
 
-**Terms.** A **Component** is the replaceable unit behind one Component interface: one named responsibility whose Source code can be replaced without changing its consumers. A **Component interface** is the narrow callable surface through which a consumer uses a Component. **Source code** is the application code and internal structure behind a System's external interfaces (private modules, internal patterns, directory layout), the side of the Ise opposition a rebuild deletes and generates again. A **contract** is an external interface agreement such as an OpenAPI document, schema, or protocol.
+**Terms.** A **Component** is the replaceable unit behind one Component interface: one named responsibility whose Source code can be replaced without changing its consumers. A **Component interface** is the narrow callable surface through which a consumer uses a Component. **Source code** is the application code and internal structure behind a System's external interfaces (private modules, internal patterns, directory layout), the side of the Ise opposition a rebuild deletes and generates again. An **external contract** is an external interface agreement such as an OpenAPI document, schema, or protocol.
 
 ## The Ise configuration
 
-`givn/ise.yaml` declares the retained Specification in three top-level keys: `keep:`, `e2e:`, and `source:`. Every entry is a project-relative path or glob.
+`givn/ise.yaml` declares the retained Specification with `keep:` and `e2e:`, and the replaceable roots with `source:`. The Specification is exactly `keep:` + `e2e:` + `givn/ise.yaml`. The `keep:` key stays the declaration for retained files; it is not renamed. Every entry is a project-relative path or glob.
 
 | Key | Holds |
 |---|---|
-| `keep` | The retained Specification entries: behaviour specifications including the `@e2e` scenarios, served instruction text, vocabulary and structural model, templates and static assets, build manifests and contracts, and technical limits |
+| `keep` | The retained files: behaviour specifications including the `@e2e` scenarios, served instruction text, vocabulary and structural model, templates and static assets, build manifests and contracts, and technical limits |
 | `e2e` | The End-to-end (E2E) package: runner and every `@e2e` step definition |
 | `source` | The replaceable roots |
 
-`source:` names the replaceable roots. `givn/ise.yaml` itself is an implicit Specification entry; `givn ise clean` never removes it. At least one `keep:` or `e2e:` entry must be declared before a clean. A file the rebuild needs that the Ise configuration leaves undeclared is a `spec gap`. A declared `keep:` or `e2e:` entry must survive `givn archive`: a change's artifacts move from `givn/changes/<id>/` to `givn/archive/<id>/`, so name the archived path or another durable path. `givn archive` refuses such an entry before moving the change.
+`source:` names the replaceable roots. `givn/ise.yaml` itself is an implicit Specification entry; `givn ise clean` never removes it. At least one `keep:` or `e2e:` entry must be declared before a clean. A file the rebuild needs that the Ise configuration leaves undeclared is a `missing ise.yaml entry`, not a `spec gap`; `spec gap` is only a `Rebuild finding` outcome. A declared `keep:` or `e2e:` entry must survive `givn archive`: a change's artifacts move from `givn/changes/<id>/` to `givn/archive/<id>/`, so name the archived path or another durable path. `givn archive` refuses such an entry before moving the change.
 
 **Two-layer test boundary.** The `@e2e` scenarios stay in the Specification under `keep:` with their exact titles and run from the declared `e2e` package, which holds the runner and every `@e2e` step definition. Component scenarios stay in the Specification unchanged; only their step definitions and fakes are implementation. The `e2e:` entries stay disjoint from `source:`.
 
@@ -53,7 +53,7 @@ A rebuild with `Rebuild access: working-tree` runs in the current project workin
 1. **Commit the base.** Finalize and commit the Specification or delta. The resulting revision is the `<base-revision>`.
 2. **Remove the replaceable source.** Run `givn ise clean` for a whole-system rebuild, or `givn ise clean <path>...` for one Component. Several paths may be named, including coupled unit tests, for example `givn ise clean src/parser tests/parser`. The command requires a clean working tree, a valid `givn/ise.yaml` that declares at least one `keep:` or `e2e:` entry, and an `e2e:`/`source:` disjointness check. It refuses a submodule before deleting anything. `--dry-run` reports the count and deletes nothing.
 3. **Rebuild from the Specification.** Rebuild without consulting version-control history. Read no previous implementation from a branch, tag, stash, reflog, or remote.
-4. **Run both test tiers.** Run the component command (`verify.command`) and the End-to-end command (`verify.e2e_command`). A green End-to-end suite or a coverage number never substitutes for the component corpus. A component result that executes fewer than the declared units refuses as `component_executed=<executed>/<declared>`.
+4. **Run both test levels.** Run the component command (`verify.command`) and the End-to-end command (`verify.e2e_command`). A green End-to-end suite or a coverage number never substitutes for the component corpus. A component result that executes fewer than the declared units refuses as `component_executed=<executed>/<declared>`.
 5. **Confirm the Specification stayed frozen.** Run `givn ise check --since <base-revision>`. It is read-only and names every changed, missing, or added Specification file and End-to-end test. Any drift is a rebuild defect, not a Specification edit. The same report adds `Changed outside scope` with one path line per change outside the declared rebuild scope; that line is advisory and never changes the exit code. The active delta and its evidence use the normal change checks: `givn check tasks --change <id>` executes the delta and the required component corpus, and `givn check review --change <id>` checks the receipt and static gates without rerunning a suite.
 6. **Adopt or discard.** For `Rebuild outcome: adopt`, commit the replacement and archive normally. For `Rebuild outcome: discard`, first read the warning, then run the matching restore and clean commands.
 
@@ -75,7 +75,7 @@ Givn runs no scheduler: the rebuild cadence belongs to the team or CI calendar. 
 
 ## Reports and refusals
 
-`givn ise clean` prints `Backend`, `Base revision`, `Removed` or `Would remove`, `Kept specification`, and `Next`. `givn ise check --since <revision> [<path>...]` prints `Specification files` and `End-to-end tests`, each `match` or its changed, missing, and added counts with one `-` or `+` path line per drift, then `Changed outside scope` with its count and the same path markers. A refusal exits non-zero and leaves the working tree unchanged. Specification or End-to-end drift and a refusal exit non-zero; outside-scope changes alone exit 0.
+`givn ise clean` prints `Backend`, `Base revision`, `Removed` or `Would remove`, `Kept specification`, and `Next`. `givn ise check --since <revision> [<path>...]` prints `Specification`, `Retained files (keep)`, and `End-to-end tests (e2e)`, each `match` or its changed, missing, and added counts with one `-` or `+` path line per drift, then `Changed outside scope` with its count and the same path markers. A refusal exits non-zero and leaves the working tree unchanged. Specification or End-to-end drift and a refusal exit non-zero; outside-scope changes alone exit 0.
 
 ## Obligations
 
@@ -96,7 +96,9 @@ the checked cases must be proved, export the base revision with
 `fossil tarball <base-revision> <file>`, delete the exported `source:` paths,
 and rebuild there by hand without `.git` or `.fslckout`; this optional manual
 audit outside Givn's commands proves the checked cases only, and Givn writes no
-record and enforces nothing.
+record and enforces nothing. A design that records `Rebuild access: clean-room`
+gets a stderr warning saying that Givn does not automate or verify clean-room
+isolation yet.
 
 ## The two records
 

@@ -2,7 +2,7 @@
 //!
 //! A scenario that needs a *passed* change verification receipt before the
 //! product writes one itself writes the receipt here, in the product's
-//! schema-3 shape with one outcome per delta tier. This is the record's file
+//! schema-4 shape with one outcome per test level. This is the record's file
 //! format, not its rule: every digest below is computed exactly as the product
 //! computes it (`sha2` over the same byte streams), and the product still
 //! validates the receipt it reads.
@@ -14,7 +14,7 @@ use sha2::{Digest as _, Sha256};
 
 use crate::harness::{BackendKind, TestEnv};
 
-/// The tested-content digest scope recorded by a schema-3 receipt.
+/// The tested-content digest scope recorded by a schema-4 receipt.
 const CONTENT_SCOPE: &str = "change-proof/v1";
 /// The permanent feature corpus the embedded manifest reads.
 const FEATURES_PATH: &str = "givn/specs";
@@ -30,7 +30,7 @@ pub fn write_change_receipt(
 ) {
     let root = env.root();
     let delta = change_dir.join("specs");
-    let (has_regular, has_e2e) = feature_tiers(&delta);
+    let (has_regular, has_e2e) = feature_test_levels(&delta);
     let features_digest = digest_features(&delta);
     let tested_content_digest = tested_content_digest(env, change);
     let result = serde_json::json!({
@@ -44,18 +44,23 @@ pub fn write_change_receipt(
     let dir = change_dir.join("verification");
     std::fs::create_dir_all(&dir).expect("create the verification directory");
 
-    let mut scopes = serde_json::Map::new();
+    let mut test_levels = serde_json::Map::new();
     let mut evidence = serde_json::Map::new();
-    for (scope, applicable, command) in [
-        ("regular", has_regular, verify_command),
-        ("e2e", has_e2e, e2e_command),
+    for (test_level, result_file, applicable, command) in [
+        (
+            "non_e2e",
+            "regular-result.json",
+            has_regular,
+            verify_command,
+        ),
+        ("e2e", "e2e-result.json", has_e2e, e2e_command),
     ] {
         if applicable {
-            let result_path = dir.join(format!("{scope}-result.json"));
+            let result_path = dir.join(result_file);
             std::fs::write(&result_path, &result_text)
                 .unwrap_or_else(|error| panic!("write {}: {error}", result_path.display()));
-            scopes.insert(
-                scope.to_string(),
+            test_levels.insert(
+                test_level.to_string(),
                 serde_json::json!({
                     "status": "passed",
                     "total": 2,
@@ -66,21 +71,21 @@ pub fn write_change_receipt(
                 }),
             );
             evidence.insert(
-                scope.to_string(),
+                test_level.to_string(),
                 serde_json::json!({
                     "inputs": {
                         "revision": head,
                         "features_digest": features_digest,
                         "command_digest": digest_text(command),
                         "content_digest": tested_content_digest,
-                        "scope": scope,
+                        "test_level": test_level,
                     },
                     "result_digest": result_digest,
                 }),
             );
         } else {
-            scopes.insert(
-                scope.to_string(),
+            test_levels.insert(
+                test_level.to_string(),
                 serde_json::json!({
                     "status": "not_applicable",
                     "total": 0,
@@ -104,7 +109,7 @@ pub fn write_change_receipt(
         e2e_command
     };
     let receipt = serde_json::json!({
-        "schema": 3,
+        "schema": 4,
         "change": change,
         "status": "passed",
         "head": head,
@@ -116,8 +121,8 @@ pub fn write_change_receipt(
         "content_scope": CONTENT_SCOPE,
         "runner_exit": 0,
         "result": result,
-        "scopes": scopes,
-        "scope_evidence": evidence,
+        "test_levels": test_levels,
+        "test_level_evidence": evidence,
         "finished_at_unix": 1,
     });
     let path = dir.join("tasks-verification.json");
@@ -296,8 +301,8 @@ fn hash_entry(hasher: &mut Sha256, root: &Path, relative: &str) {
     hasher.update(b"\0");
 }
 
-/// Whether the delta selects the regular and `@e2e` tiers.
-fn feature_tiers(dir: &Path) -> (bool, bool) {
+/// Whether the delta selects the `non_e2e` and `@e2e` test levels.
+fn feature_test_levels(dir: &Path) -> (bool, bool) {
     let mut regular = false;
     let mut e2e = false;
     let mut files = Vec::new();

@@ -62,7 +62,7 @@ coverage:
         "true",
         &tested_content_digest,
         givn::proof::ChangeVerification {
-            regular: Some(givn::proof::ChangeScopeResult {
+            non_e2e: Some(givn::proof::ChangeTestLevelResult {
                 result: givn::proof::RunnerResult {
                     total: 2,
                     passed: 2,

@@ -181,7 +181,7 @@ fn write_archive_receipt(world: &GivnWorld, id: &str, status: &str, matching: bo
         "status": status,
         "candidate_revision": candidate,
         "tested_revision": tested,
-        "scopes": {"regular": {"status": "passed", "total": 2, "passed": 2, "failed": 0, "skipped": 0, "seconds": 0.0}},
+        "test_levels": {"non_e2e": {"status": "passed", "total": 2, "passed": 2, "failed": 0, "skipped": 0, "seconds": 0.0}},
         "merge_completed": true,
     });
     std::fs::write(archive.join("verification.json"), format!("{receipt}\n"))

@@ -66,7 +66,7 @@ rather than an amendment.
 
 ## Context and Problem Statement
 
-Givn can time a verification scope and record two timestamps in an archive
+Givn can time a test level and record two timestamps in an archive
 receipt, but it keeps no chronological record of the development process: not
 of the commands it runs, not of the phases inside them, and not of what a coding
 agent does while it works. State is recomputed from the filesystem on every
