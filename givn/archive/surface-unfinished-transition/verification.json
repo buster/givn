@@ -1,0 +1,24 @@
+{
+  "schema": 4,
+  "change": "surface-unfinished-transition",
+  "status": "pending",
+  "candidate_revision": null,
+  "tested_revision": null,
+  "test_levels": {},
+  "coverage": null,
+  "test_level_evidence": {},
+  "coverage_inputs": null,
+  "merge_completed": true,
+  "merged_deltas": [
+    "upgrade-a-project/apply-a-managed-upgrade.feature"
+  ],
+  "merge_in_progress": null,
+  "merge_plan": [
+    "upgrade-a-project/apply-a-managed-upgrade.feature"
+  ],
+  "merge_targets": {
+    "upgrade-a-project/apply-a-managed-upgrade.feature": "givn/specs/upgrade-a-project/apply-a-managed-upgrade.feature"
+  },
+  "started_at_unix": 1796073700,
+  "finished_at_unix": null
+}
