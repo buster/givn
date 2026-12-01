@@ -34,7 +34,7 @@ obligations are owned by the served instructions (`givn instructions <id>`).
 | `givn addons list` / `enable <name>` / `disable <name>` | Show effective state and toggle one addon. `enable` scaffolds addon-owned files and resyncs; `disable` removes the workflow effect and leaves existing project files. While a locked change is active, mutation is refused; the operator path is `--operator --reason "<reason>"` on an interactive terminal, recorded in the change lock. |
 | `givn skills sync` | Regenerate skills, reporters, managed `AGENTS.md` blocks, and ignore state for the persisted target selection. Recognizable old generated command files are removed; custom files are preserved with a manual notice. |
 | `givn skills targets add <agent[,agent...]>` | Add targets to `skills.targets`, touching only that line, then sync. |
-| `givn upgrade` | Refresh the managed config scaffold and generated guidance in a clean project working tree, preserving user-owned values. Refuses retired keys and executable settings misplaced in `config.yaml`. When the refreshed configuration still declares a built-in-core addon key, the report names each key as removable and names the two-level runner contract as unverifiable manual work. While `ise` is effective, an existing `givn/ise.yaml` without a top-level `guidance:` key receives the default block and comments once; a file that declares the key stays project-owned. |
+| `givn upgrade` | Refresh the managed config scaffold and generated guidance in a clean project working tree, preserving user-owned values. Refuses retired keys and executable settings misplaced in `config.yaml`. When the refreshed configuration still declares a built-in-core addon key, the report names each key as removable and names the two-level runner contract as unverifiable manual work. While `ise` is effective, an existing `givn/ise.yaml` without a top-level `guidance:` key receives the default block and comments once, and a block-style `guidance:` block without `default_rebuild` receives the missing line once; a flow-style, unparsable, or already-complete file stays project-owned. |
 | `givn outline report [--json] [--out <path>] [--path <dir>...]` | Advisory structure report for Rust, Python, Java, TypeScript, and JavaScript. Defaults to `src/`; explicit `--path` roots are required when `src/` is absent. Schema version 5; metrics never change the exit code. |
 | `givn run [--port <n>] [--print]` | Start the declared product. `--print` emits one sh-eval-able start line. Exit codes: `0` clean/library, `1` preflight finding, `2` readiness timeout, `130` SIGINT, `143` SIGTERM, otherwise the child's exit code. |
 | `givn commit -m <message> <path...>` | Create one attributed revision through the selected backend. Explicit paths are required; unsafe, absolute, or escaping selections are refused. |
@@ -124,7 +124,7 @@ their challenge behavior is built-in core. No alias is accepted.
 | `keep` | list of project-relative path globs | Retained Specification entries |
 | `e2e` | list of project-relative path globs | End-to-end package: runner and every `@e2e` step definition; disjoint from `source` |
 | `source` | list of project-relative path globs | Replaceable roots |
-| `guidance` | optional mapping of four advisory values | Rebuild guidance served with `givn instructions design`, `givn instructions ise`, and `givn instructions steps`; no gate reads it |
+| `guidance` | optional mapping of advisory values | Rebuild guidance served with `givn instructions design`, `givn instructions ise`, and `givn instructions steps`; no gate reads it |
 
 The `guidance` keys and their defaults:
 
@@ -134,12 +134,13 @@ The `guidance` keys and their defaults:
 | `access` | `working-tree` | `working-tree` |
 | `outcome` | `adopt` | `adopt` |
 | `fresh_subagent` | `false` | `true`, `false` |
+| `default_rebuild` | `false` | `true`, `false` |
 
 | Rule | Effect |
 |---|---|
 | Loader | Refuses an unknown, repeated, or omitted key, a non-list value, an unreadable file, or a path that leaves the project; an empty list is valid. `givn/ise.yaml` is an implicit `keep` entry. |
-| Guidance resolution | An absent `guidance:` section, an absent key, and a `null` section resolve to the defaults. `design` and `ise` list the three axis values; `steps` carries the fresh-subagent instruction only when `fresh_subagent` is `true`. |
-| Guidance refusal | Refuses `clean-room`, `discard`, an unknown `scope` value, an unknown nested key, and a non-boolean `fresh_subagent` by naming the field and the supported values. The file bytes stay unchanged and `givn lint` reports the refusal as `ise_config`. |
+| Guidance resolution | An absent `guidance:` section, an absent key, and a `null` section resolve to the defaults. `design` and `ise` list the three axis values and the `Default rebuild` line; `steps` carries the fresh-subagent instruction only when `fresh_subagent` is `true` and carries no `Default rebuild` line. `default_rebuild: false` states that a new change rebuilds only when it explicitly records a rebuild decision; `true` states that a new change is expected to rebuild by default. |
+| Guidance refusal | Refuses `clean-room`, `discard`, an unknown `scope` value, an unknown nested key, a non-boolean `fresh_subagent`, and a non-boolean `default_rebuild` by naming the field and the supported values. The file bytes stay unchanged and `givn lint` reports the refusal as `ise_config`. |
 | Guidance serving | Appends `## Configured Ise guidance` only while `ise` is effective. A malformed file warns on stderr, and `givn instructions` appends the section with the defaults, exits 0, and writes nothing. |
 | Clean precondition | `givn ise clean` refuses a configuration with no `keep:` or `e2e:` entry. A project with `ise` off never reads the file. |
 | Lint | Reports three advisory findings: a declared entry missing from the tree, a `.feature` file outside the `keep:` globs, and an `e2e:` entry overlapping `source:`. A malformed or absent file is the blocking `ise_config` error instead. |
@@ -497,16 +498,22 @@ actually published, best-effort restoration, remaining partial state, and
 pending work. Givn performs no reset, clean, or history rewrite and promises no
 complete rollback; restore from the checkpoint manually or fix forward.
 
-While `ise` is effective and an existing `givn/ise.yaml` has no top-level
-`guidance:` key, the upgrade appends the default `guidance:` block and its
-comments once, leaves the existing entries and comments byte-for-byte, stages
-the file, and reports `givn/ise.yaml (updated with default guidance)`.
-A file that already declares `guidance:`, a document whose first meaningful line
-starts a top-level flow mapping, and a document the strict scan refuses stay
-byte-for-byte, are reported as project-owned, and are not staged. With `ise`
-disabled the file is not read or written. The backfill is not gated on a version
-bump: an up-to-date project performs it on its next upgrade, and a second
-upgrade stages nothing.
+While `ise` is effective, the upgrade rewrites an existing `givn/ise.yaml` once
+in two shapes. A file without a top-level `guidance:` key receives the default
+`guidance:` block and its comments: the existing entries and comments stay
+byte-for-byte, the block follows one blank line, the file is staged, and the
+report reads `givn/ise.yaml (updated with default guidance)`. A block-style
+`guidance:` block without `default_rebuild` receives the comment and
+`  default_rebuild: false` immediately after the last declared `scope`,
+`access`, `outcome`, or `fresh_subagent` line; every other byte stays, the file
+is staged, and the report names the file as updated with default guidance. A
+`guidance:` block that already declares `default_rebuild`, a flow-style
+`guidance:` block, a document whose first meaningful line starts a top-level
+flow mapping, an unparsable document, and a block without a locatable guidance
+key stay byte-for-byte, are reported as project-owned, and are not staged.
+With `ise` disabled the file is not read or written. The backfill is not gated
+on a version bump: an up-to-date project performs it on its next upgrade, and a
+second upgrade stages nothing.
 
 At the 1.0 migration baseline the shipped migration catalog is empty. A pre-1.0
 project gets the managed refresh only when its configuration is current-format;

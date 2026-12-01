@@ -32,10 +32,10 @@ are in [the reference](reference.md#givniseyaml).
 ## Configured rebuild guidance
 
 `givn/ise.yaml` accepts an optional `guidance:` mapping. The values are advisory
-input to the `Ise rebuild decision` a change records: `givn instructions design`,
-`givn instructions ise`, and `givn instructions steps` append them under
-`## Configured Ise guidance`, and no gate enforces them. The term is defined in
-[the glossary](glossary.md).
+input to the `Ise rebuild decision` a change records: `givn instructions design`
+and `givn instructions ise` append them under `## Configured Ise guidance`,
+`givn instructions steps` appends the fresh-subagent instruction only, and no
+gate enforces them. The term is defined in [the glossary](glossary.md).
 
 | Key | Default | Supported values |
 | --- | --- | --- |
@@ -43,12 +43,17 @@ input to the `Ise rebuild decision` a change records: `givn instructions design`
 | `access` | `working-tree` | `working-tree` |
 | `outcome` | `adopt` | `adopt` |
 | `fresh_subagent` | `false` | `true`, `false` |
+| `default_rebuild` | `false` | `true`, `false` |
 
 An absent section, an absent key, and a `null` section resolve to the defaults.
-`design` and `ise` list the three axis values; `steps` carries only the
-fresh-subagent instruction, and only when the value is `true`. A `true` value
-also tells the rebuild to run in a fresh subagent with no prior implementation
-context, so the rebuild relies on the frozen Specification and tests.
+`design` and `ise` list the three axis values and the `Default rebuild` line;
+`steps` carries only the fresh-subagent instruction, and only when the value is
+`true`. A `true` `fresh_subagent` value also tells the rebuild to run in a fresh
+subagent with no prior implementation context, so the rebuild relies on the
+frozen Specification and tests. `default_rebuild: false` states that a new
+change rebuilds only when it explicitly records a rebuild decision;
+`default_rebuild: true` states that a new change is expected to rebuild by
+default.
 
 The loader refuses an unsupported value by naming the field and the supported
 values, and leaves the file bytes unchanged:
@@ -57,19 +62,24 @@ values, and leaves the file bytes unchanged:
 - An unknown `scope` value such as `module` is unsupported.
 - An unknown nested key such as `mode` is refused by the strict schema.
 - A non-boolean `fresh_subagent` such as `"yes"` is unsupported.
+- A non-boolean `default_rebuild` such as `"yes"` is unsupported.
 
 `clean-room` is a valid design value that receives a warning, not a valid
 guidance value; see [Clean-room audit](#clean-room-audit).
 
 `givn addons enable ise` writes `givn/ise.yaml` from the scaffold, including
 this block, when the file is absent, and an existing file is preserved.
-While `ise` is effective, `givn upgrade` backfills the same block once into an
-existing `givn/ise.yaml` that has no top-level `guidance:` key: it leaves the
-existing `keep:`, `e2e:`, and `source:` entries and comments byte-for-byte,
-appends the block after one blank line, and stages the file in the managed
-revision. A file that already declares `guidance:` stays byte-for-byte and is
-reported project-owned, as do a flow-style top-level mapping and a document the
-loader refuses. With `ise` disabled, `givn upgrade` reads and writes nothing.
+While `ise` is effective, `givn upgrade` backfills the setting once in two
+shapes. A file without a top-level `guidance:` key receives the whole block:
+the existing `keep:`, `e2e:`, and `source:` entries and comments stay
+byte-for-byte, the block follows one blank line, and the file joins the managed
+revision. A block-style `guidance:` block without `default_rebuild` receives
+the comment and the `default_rebuild: false` line inside the block, after the
+last declared guidance key, with every other byte preserved. A `guidance:`
+block that already declares `default_rebuild`, a flow-style `guidance:` block,
+a flow-style top-level mapping, and an unparsable document stay byte-for-byte,
+are reported project-owned, and are not staged. With `ise` disabled,
+`givn upgrade` reads and writes nothing.
 
 ## Rebuild and confirm
 
