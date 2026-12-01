@@ -277,6 +277,8 @@ Some(format!(
 
 Only the final newline run is normalized. Every byte of the existing entries, comments, and trailing spaces is preserved, and the appended block carries its own comments. A second call sees `guidance` in the scanned keys and returns `None`.
 
+Implementation note (small technical adjustment, 2026-12-01): the committed code uses `trim_end_matches(['\n', '\r'])` instead of the closure form above. The behavior is identical, and clippy rejects the closure form.
+
 In `src/cli/migration.rs`, `prepare_managed_upgrade` adds the existing Ise configuration to `snapshot_paths` whenever `ise` is effective and `ise_config_path.is_file()`, before `apply_managed_upgrade` runs. The absent scaffold case already pushes the path when it does not exist. A later failure therefore restores the previous bytes through `FileSnapshot`.
 
 `apply_managed_upgrade` keeps its existing branches and adds the backfill between the absent scaffold and the project-owned report:
