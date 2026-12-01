@@ -267,6 +267,7 @@ fn assert_scaffolded_ise_config(world: &GivnWorld) {
         ("access", "working-tree"),
         ("outcome", "adopt"),
         ("fresh_subagent", "false"),
+        ("default_rebuild", "false"),
     ]
     .iter()
     .map(|(key, value)| (key.to_string(), value.to_string()))
@@ -285,4 +286,16 @@ fn ise_config_names_three_keys(world: &mut GivnWorld) {
 #[then("the Ise configuration names keep, e2e, source, and default guidance")]
 fn ise_config_names_default_guidance(world: &mut GivnWorld) {
     assert_scaffolded_ise_config(world);
+}
+
+#[then("the Ise configuration names the default rebuild setting with false")]
+fn ise_config_names_default_rebuild_false(world: &mut GivnWorld) {
+    let content = std::fs::read_to_string(env(world).path(ISE_CONFIG_PATH))
+        .expect("read the scaffolded Ise configuration");
+    assert!(
+        content
+            .lines()
+            .any(|line| line == "  default_rebuild: false"),
+        "the Ise configuration does not name default_rebuild false:\n{content}"
+    );
 }

@@ -38,8 +38,12 @@ source: []
 # outcome: "adopt" is the only supported outcome for feature-change guidance.
 # fresh_subagent: `true` asks the rebuild to run in a fresh subagent with no
 # prior implementation context; `false` omits that instruction.
+# default_rebuild: `false` states that a new change rebuilds only when it
+# explicitly records a rebuild decision; `true` states that a new change is
+# expected to rebuild by default.
 guidance:
   scope: component
   access: working-tree
   outcome: adopt
   fresh_subagent: false
+  default_rebuild: false

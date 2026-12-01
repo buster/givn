@@ -52,11 +52,15 @@ pub const GUIDANCE_SCAFFOLD: &str = "\
 # outcome: \"adopt\" is the only supported outcome for feature-change guidance.
 # fresh_subagent: `true` asks the rebuild to run in a fresh subagent with no
 # prior implementation context; `false` omits that instruction.
+# default_rebuild: `false` states that a new change rebuilds only when it
+# explicitly records a rebuild decision; `true` states that a new change is
+# expected to rebuild by default.
 guidance:
   scope: component
   access: working-tree
   outcome: adopt
   fresh_subagent: false
+  default_rebuild: false
 ";
 
 /// A project's Ise configuration: what stays, what may be replaced, and the
@@ -246,14 +250,16 @@ pub fn backfill_guidance(existing: &str) -> Option<String> {
 }
 
 /// The advisory rebuild guidance: the recommended scope and access mode, the
-/// outcome a feature change adopts, and whether a rebuild runs in a fresh
-/// subagent. Every field defaults; the section is optional.
+/// outcome a feature change adopts, whether a rebuild runs in a fresh
+/// subagent, and whether a new change rebuilds by default. Every field
+/// defaults; the section is optional.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct IseGuidance {
     scope: IseGuidanceScope,
     access: IseGuidanceAccess,
     outcome: IseGuidanceOutcome,
     fresh_subagent: bool,
+    default_rebuild: bool,
 }
 
 impl Default for IseGuidance {
@@ -263,6 +269,7 @@ impl Default for IseGuidance {
             access: IseGuidanceAccess::WorkingTree,
             outcome: IseGuidanceOutcome::Adopt,
             fresh_subagent: false,
+            default_rebuild: false,
         }
     }
 }
@@ -286,6 +293,11 @@ impl IseGuidance {
     /// Whether the rebuild should run in a fresh subagent.
     pub fn fresh_subagent(self) -> bool {
         self.fresh_subagent
+    }
+
+    /// Whether a new change is expected to rebuild by default.
+    pub fn default_rebuild(self) -> bool {
+        self.default_rebuild
     }
 }
 
@@ -365,6 +377,8 @@ struct IseGuidanceDocument {
     outcome: Option<serde_yaml_ng::Value>,
     #[serde(default)]
     fresh_subagent: Option<serde_yaml_ng::Value>,
+    #[serde(default)]
+    default_rebuild: Option<serde_yaml_ng::Value>,
 }
 
 impl IseGuidanceDocument {
@@ -413,6 +427,17 @@ impl IseGuidanceDocument {
                 Some(value) => {
                     return Err(invalid_guidance(
                         "guidance.fresh_subagent",
+                        &value,
+                        "true, false",
+                    ));
+                }
+            },
+            default_rebuild: match self.default_rebuild {
+                None => defaults.default_rebuild,
+                Some(serde_yaml_ng::Value::Bool(value)) => value,
+                Some(value) => {
+                    return Err(invalid_guidance(
+                        "guidance.default_rebuild",
                         &value,
                         "true, false",
                     ));
@@ -950,6 +975,12 @@ mod tests {
             template.ends_with(GUIDANCE_SCAFFOLD),
             "assets/ise.yaml.tmpl does not end with GUIDANCE_SCAFFOLD"
         );
+        assert!(
+            GUIDANCE_SCAFFOLD
+                .lines()
+                .any(|line| line == "  default_rebuild: false"),
+            "GUIDANCE_SCAFFOLD does not name the default rebuild setting"
+        );
     }
 
     #[test]
@@ -960,18 +991,52 @@ mod tests {
         assert_eq!(config.guidance().access().as_str(), "working-tree");
         assert_eq!(config.guidance().outcome().as_str(), "adopt");
         assert!(!config.guidance().fresh_subagent());
+        assert!(!config.guidance().default_rebuild());
     }
 
     #[test]
     fn a_guidance_section_resolves_every_configured_value() {
         let config = IseConfig::from_content(&guidance_config(
-            "  scope: system\n  access: working-tree\n  outcome: adopt\n  fresh_subagent: true",
+            "  scope: system\n  access: working-tree\n  outcome: adopt\n  fresh_subagent: true\n  default_rebuild: true",
         ))
         .expect("the configuration loads");
         assert_eq!(config.guidance().scope(), IseGuidanceScope::System);
         assert_eq!(config.guidance().access(), IseGuidanceAccess::WorkingTree);
         assert_eq!(config.guidance().outcome(), IseGuidanceOutcome::Adopt);
         assert!(config.guidance().fresh_subagent());
+        assert!(config.guidance().default_rebuild());
+    }
+
+    #[test]
+    fn an_absent_default_rebuild_resolves_to_false() {
+        let config = IseConfig::from_content(&guidance_config("  scope: system"))
+            .expect("the configuration loads");
+        assert!(!config.guidance().default_rebuild());
+    }
+
+    #[test]
+    fn a_true_default_rebuild_resolves_to_true() {
+        let config = IseConfig::from_content(&guidance_config("  default_rebuild: true"))
+            .expect("the configuration loads");
+        assert!(config.guidance().default_rebuild());
+    }
+
+    #[test]
+    fn a_non_boolean_default_rebuild_is_refused_by_name() {
+        let error = IseConfig::from_content(&guidance_config(r#"  default_rebuild: "yes""#))
+            .expect_err("a non-boolean default rebuild is refused");
+        assert_eq!(
+            error,
+            IseConfigError::InvalidGuidance {
+                field: "guidance.default_rebuild",
+                value: "yes".to_string(),
+                supported: "true, false".to_string(),
+            }
+        );
+        assert_eq!(
+            error.detail(),
+            "'guidance.default_rebuild' value 'yes' is not supported; supported values: true, false"
+        );
     }
 
     #[test]

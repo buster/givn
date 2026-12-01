@@ -36,18 +36,31 @@ const GUIDANCE_CONFIG_ENTRIES: [(&str, &str); 3] =
     [("keep", "[]"), ("e2e", "[]"), ("source", r#"["src/**"]"#)];
 
 /// The guidance defaults a fixture starts from, in configuration order.
-const GUIDANCE_DEFAULTS: [(&str, &str); 4] = [
+const GUIDANCE_DEFAULTS: [(&str, &str); 5] = [
     ("scope", "component"),
     ("access", "working-tree"),
     ("outcome", "adopt"),
     ("fresh_subagent", "false"),
+    ("default_rebuild", "false"),
 ];
 
 /// A `guidance:` block with `overrides` applied to the defaults, plus one
 /// unknown key when the mutation names it.
 fn guidance_block(overrides: &[(&str, &str)], unknown: Option<(&str, &str)>) -> String {
+    guidance_block_omitting(overrides, &[], unknown)
+}
+
+/// A `guidance:` block that leaves out every key in `omitted`.
+fn guidance_block_omitting(
+    overrides: &[(&str, &str)],
+    omitted: &[&str],
+    unknown: Option<(&str, &str)>,
+) -> String {
     let mut lines = vec!["guidance:".to_string()];
     for (key, default) in GUIDANCE_DEFAULTS {
+        if omitted.contains(&key) {
+            continue;
+        }
         let value = overrides
             .iter()
             .find(|(candidate, _)| *candidate == key)
@@ -160,6 +173,9 @@ fn ise_config_for(mutation: &str) -> String {
         r#"sets guidance fresh_subagent to "yes""# => {
             guidance = Some(guidance_block(&[("fresh_subagent", r#""yes""#)], None));
         }
+        r#"sets guidance default_rebuild to "yes""# => {
+            guidance = Some(guidance_block(&[("default_rebuild", r#""yes""#)], None));
+        }
         other => panic!("unhandled Ise configuration mutation '{other}'"),
     }
     config_text(&entries, guidance)
@@ -169,6 +185,24 @@ fn ise_config_for(mutation: &str) -> String {
 /// resolves to the defaults.
 fn ise_config_without_guidance() -> String {
     config_text(&GUIDANCE_CONFIG_ENTRIES, None)
+}
+
+/// The guidance fixture that omits the default rebuild setting, so the
+/// loader's default value applies.
+fn ise_config_omitting_default_rebuild() -> String {
+    config_text(
+        &GUIDANCE_CONFIG_ENTRIES,
+        Some(guidance_block_omitting(&[], &["default_rebuild"], None)),
+    )
+}
+
+/// The guidance fixture that enables default rebuild explicitly, so the
+/// accepted value differs from the default.
+fn ise_config_with_default_rebuild() -> String {
+    config_text(
+        &GUIDANCE_CONFIG_ENTRIES,
+        Some(guidance_block(&[("default_rebuild", "true")], None)),
+    )
 }
 
 /// The guidance fixture with a `guidance:` section that declares every axis
@@ -206,6 +240,22 @@ fn ise_project_with_recorded_config(world: &mut GivnWorld, mutation: String) {
 fn ise_project_without_guidance(world: &mut GivnWorld) {
     ise_enabled_project(world);
     write_ise_config(world, &ise_config_without_guidance());
+}
+
+#[given(
+    "an ise-enabled project selecting opencode whose Ise configuration omits the default rebuild setting"
+)]
+fn ise_project_without_default_rebuild(world: &mut GivnWorld) {
+    ise_enabled_project(world);
+    write_ise_config(world, &ise_config_omitting_default_rebuild());
+}
+
+#[given(
+    "an ise-enabled project selecting opencode whose Ise configuration sets guidance default_rebuild to true"
+)]
+fn ise_project_with_default_rebuild_enabled(world: &mut GivnWorld) {
+    ise_enabled_project(world);
+    write_ise_config(world, &ise_config_with_default_rebuild());
 }
 
 #[given(
