@@ -6,7 +6,7 @@ All scenarios in this change are non-`@e2e`. No `@e2e` scenario is added, and ev
 
 ## Setup
 
-- [ ] **Batch: runner-and-strict-mode** (`givn/specs/obtain-effective-guidance/usecase.md`)
+- [x] **Batch: runner-and-strict-mode** (`givn/specs/obtain-effective-guidance/usecase.md`)
 
   **Design constraints**
   - Runner: `./run-tests.sh --non-e2e` (default `nextest`, fallback `cargo` through `GIVN_TEST_RUNNER`), tagged `not @e2e and not @givn.removed`.
@@ -17,6 +17,14 @@ All scenarios in this change are non-`@e2e`. No `@e2e` scenario is added, and ev
   - `verify.command` stays `./run-tests.sh --non-e2e`; `verify.e2e_command` stays `./run-tests.sh --e2e`.
 
   Work: confirm the runner and strict mode by pasting the command and a non-zero-exit proof for one undefined delta step, then restore the passing baseline with the delta scenarios still `@wip`. Record the proof in this task.
+
+  **Proof (2026-12-01)**
+  - Probe: `/tmp/opencode/ise-probe/probe.feature` with `Given this phrase has no step definition anywhere`.
+  - Command: `GIVN_FEATURES=/tmp/opencode/ise-probe cargo nextest run --locked --test features_runner -- 'probe.feature'`
+  - Result: `1 test run: 0 passed, 1 failed, 0 skipped`; `panic: 1 step failed`; exit 100.
+  - Baseline restored: the probe lives outside the repository; `./run-tests.sh --non-e2e` exits 0 with `1069 passed, 116 skipped`.
+
+- [x] COMMIT: 3ef7873 -- Batch: runner-and-strict-mode
 
 ## Batch: ise-guidance-schema
 
@@ -136,7 +144,7 @@ Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   **Design constraints**
   - The written scaffold is `assets/ise.yaml.tmpl`, which now includes `guidance:`; assert the four keys and the default values, not only the three key names.
   - Step file: `tests/steps/run_upgrade_steps.rs`.
-  - [x] COMMIT: <hash> -- Batch: upgrade-guidance-backfill
+  - [x] COMMIT: 6baf576 -- Batch: upgrade-guidance-backfill
 
 - [x] **Scenario: An upgrade backfills default guidance into an existing Ise configuration without guidance** (`givn/specs/upgrade-a-project/usecase.md`)
 
@@ -144,7 +152,7 @@ Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   - Fixture: `EDITED_ISE_CONFIG` bytes (keep, e2e, source, no guidance), committed.
   - Assert staged `givn/ise.yaml`, preserved `keep`/`e2e`/`source` bytes, appended `guidance:` with comments, and the `updated with default guidance` report.
   - Step file: `tests/steps/run_upgrade_steps.rs`.
-  - [x] COMMIT: <hash> -- Batch: upgrade-guidance-backfill
+  - [x] COMMIT: 6baf576 -- Batch: upgrade-guidance-backfill
 
 - [x] **Scenario: Repeating an upgrade after the Ise configuration scaffold creates no second revision** (`givn/specs/upgrade-a-project/usecase.md`)
 
@@ -152,7 +160,7 @@ Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   - Fixture: an upgrade-written Ise configuration that already carries `guidance:`.
   - Assert `already up to date`, no second managed revision, unchanged bytes.
   - Step file: `tests/steps/run_upgrade_steps.rs`.
-  - [x] COMMIT: <hash> -- Batch: upgrade-guidance-backfill
+  - [x] COMMIT: 6baf576 -- Batch: upgrade-guidance-backfill
 
 - [x] **Scenario: An upgrade preserves an edited Ise configuration** (`givn/specs/upgrade-a-project/usecase.md`)
 
@@ -160,9 +168,9 @@ Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   - Fixture: a project-edited Ise configuration that already declares `guidance:` so preservation is distinguishable from backfill.
   - Assert no diff for `givn/ise.yaml`, byte equality, and the `project-owned` report.
   - Step file: `tests/steps/run_upgrade_steps.rs`; add a `given` binding for the guidance-declaring edited configuration.
-  - [x] COMMIT: <hash> -- Batch: upgrade-guidance-backfill
+  - [x] COMMIT: 6baf576 -- Batch: upgrade-guidance-backfill
 
-  Batch commit: `COMMIT: <hash> -- Batch: upgrade-guidance-backfill`
+  Batch commit: `COMMIT: 6baf576 -- Batch: upgrade-guidance-backfill`
 
 ## Batch: documentation
 
@@ -173,8 +181,8 @@ Owning use cases: `givn/specs/configure-ise/usecase.md`, `givn/specs/upgrade-a-p
 - `assets/config.yaml.tmpl` keeps `addons:` a flat boolean map; no new addon key.
 - The arc42 chapters and `docs/glossary.md` already carry the change from the arc42-docs artifact; only user-facing docs remain.
 
-- [ ] **Task: document the guidance section and the backfill**
+- [x] **Task: document the guidance section and the backfill**
 
   Add the `guidance:` schema, defaults, refusals, advisory role, and the one-time `givn upgrade` backfill to `docs/ise.md` and `docs/reference.md`. Keep `docs/glossary.md` as the single vocabulary authority.
 
-  Batch commit: `COMMIT: <hash> -- Batch: documentation`
+  Batch commit: `COMMIT: a5319f9 -- Batch: documentation`
