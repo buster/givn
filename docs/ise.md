@@ -29,6 +29,48 @@ undeclared is a `missing ise.yaml entry`, not a `spec gap`; `spec gap` is only a
 name the archived path or another durable path. The key shapes and loader rules
 are in [the reference](reference.md#givniseyaml).
 
+## Configured rebuild guidance
+
+`givn/ise.yaml` accepts an optional `guidance:` mapping. The values are advisory
+input to the `Ise rebuild decision` a change records: `givn instructions design`,
+`givn instructions ise`, and `givn instructions steps` append them under
+`## Configured Ise guidance`, and no gate enforces them. The term is defined in
+[the glossary](glossary.md).
+
+| Key | Default | Supported values |
+|---|---|---|
+| `scope` | `component` | `component`, `system` |
+| `access` | `working-tree` | `working-tree` |
+| `outcome` | `adopt` | `adopt` |
+| `fresh_subagent` | `false` | `true`, `false` |
+
+An absent section, an absent key, and a `null` section resolve to the defaults.
+`design` and `ise` list the three axis values; `steps` carries only the
+fresh-subagent instruction, and only when the value is `true`. A `true` value
+also tells the rebuild to run in a fresh subagent with no prior implementation
+context, so the rebuild relies on the frozen Specification and tests.
+
+The loader refuses an unsupported value by naming the field and the supported
+values, and leaves the file bytes unchanged:
+
+- `access: clean-room` and `outcome: discard` are unsupported.
+- An unknown `scope` value such as `module` is unsupported.
+- An unknown nested key such as `mode` is refused by the strict schema.
+- A non-boolean `fresh_subagent` such as `"yes"` is unsupported.
+
+`clean-room` is a valid design value that receives a warning, not a valid
+guidance value; see [Clean-room audit](#clean-room-audit).
+
+`givn addons enable ise` writes `givn/ise.yaml` from the scaffold, including
+this block, when the file is absent, and an existing file is preserved.
+While `ise` is effective, `givn upgrade` backfills the same block once into an
+existing `givn/ise.yaml` that has no top-level `guidance:` key: it leaves the
+existing `keep:`, `e2e:`, and `source:` entries and comments byte-for-byte,
+appends the block after one blank line, and stages the file in the managed
+revision. A file that already declares `guidance:` stays byte-for-byte and is
+reported project-owned, as do a flow-style top-level mapping and a document the
+loader refuses. With `ise` disabled, `givn upgrade` reads and writes nothing.
+
 ## Rebuild and confirm
 
 1. Commit the Specification or delta, including `givn/ise.yaml`, and use that revision as `<base-revision>`. `givn ise clean` reads the current revision's `givn/ise.yaml` and refuses when the working copy is absent from or differs from that revision.
