@@ -1,3 +1,4 @@
+use crate::config::ise::{IseConfig, IseGuidance};
 use crate::config::overlay::load_effective;
 use crate::state::{ChangeState, list_archived, list_changes};
 use anyhow::{Result, bail};
@@ -102,6 +103,8 @@ fn run_artifact(
         })?;
         let content = crate::skills::render::render_conditionals(&content, &addons)?;
         let content = crate::config::extensions::append(&content, &extension_rules);
+        let content =
+            with_configured_guidance(content, artifact, manifest.addons.ise, project_root);
         let skill_to_load = domain_skill_to_load(manifest.addons.domain_modeling);
         if json {
             let mut out = serde_json::json!({
@@ -142,6 +145,7 @@ fn run_artifact(
     let content = crate::config::cascade::resolve_instruction(artifact)?;
     let content = crate::skills::render::render_conditionals(&content, &addons)?;
     let content = crate::config::extensions::append(&content, &extension_rules);
+    let content = with_configured_guidance(content, artifact, manifest.addons.ise, project_root);
     let skill_to_load = domain_skill_to_load(manifest.addons.domain_modeling);
 
     if json {
@@ -173,6 +177,88 @@ fn extension_rules(project_root: &std::path::Path, artifact: &str) -> Vec<String
         .find(|(id, _)| id == artifact)
         .map(|(_, rules)| rules)
         .unwrap_or_default()
+}
+
+/// Instruction ids whose served content carries the project's configured Ise
+/// rebuild guidance.
+const GUIDANCE_INSTRUCTION_IDS: &[&str] = &["design", "ise", "steps"];
+
+/// The heading of the appended configured-guidance section.
+const CONFIGURED_GUIDANCE_HEADING: &str = "## Configured Ise guidance";
+
+/// The sentence that marks the configured axes as advisory input.
+const CONFIGURED_GUIDANCE_ADVISORY: &str = "This is the project's advisory guidance for the \
+     `Ise rebuild decision` of a new change. It is not a runtime guarantee: `givn check` and \
+     `givn archive` do not enforce it.";
+
+/// The fresh-subagent instruction.
+const FRESH_SUBAGENT_GUIDANCE: &str = "Run the rebuild in a fresh subagent with no prior \
+     implementation context, so the rebuild relies on the frozen Specification and tests.";
+
+/// Append the project's configured Ise rebuild guidance to a served
+/// instruction. Only `design`, `ise`, and `steps` carry it, and only while the
+/// `ise` addon is effective; every other request is served unchanged.
+fn with_configured_guidance(
+    content: String,
+    artifact: &str,
+    ise_effective: bool,
+    project_root: &Path,
+) -> String {
+    if !ise_effective || !GUIDANCE_INSTRUCTION_IDS.contains(&artifact) {
+        return content;
+    }
+    let guidance = effective_guidance(project_root);
+    let Some(section) = configured_guidance_section(artifact, guidance) else {
+        return content;
+    };
+    format!("{}\n\n{}", content.trim_end(), section)
+}
+
+/// The project's advisory guidance. An absent file resolves to the defaults
+/// silently; a malformed file warns and falls back to the same defaults, so a
+/// request never fails on configuration the serving path does not enforce.
+fn effective_guidance(project_root: &Path) -> IseGuidance {
+    match IseConfig::load(project_root) {
+        Ok(Some(config)) => config.guidance(),
+        Ok(None) => IseGuidance::default(),
+        Err(error) => {
+            eprintln!("warning: {error}; serving the built-in Ise guidance with defaults");
+            IseGuidance::default()
+        }
+    }
+}
+
+/// The configured-guidance section for `artifact`, or `None` when that id
+/// carries no configured guidance. `design` and `ise` state the three rebuild
+/// axes; `steps` carries the fresh-subagent instruction alone.
+fn configured_guidance_section(artifact: &str, guidance: IseGuidance) -> Option<String> {
+    let fresh_subagent = guidance.fresh_subagent();
+    match artifact {
+        "design" | "ise" => {
+            let mut section = format!(
+                "{CONFIGURED_GUIDANCE_HEADING}\n\n- Rebuild scope: `{}`\n- Rebuild access: \
+                 `{}`\n- Rebuild outcome: `{}`",
+                guidance.scope().as_str(),
+                guidance.access().as_str(),
+                guidance.outcome().as_str(),
+            );
+            if fresh_subagent {
+                section.push_str("\n- Fresh subagent rebuild guidance: `true`");
+            }
+            section.push_str("\n\n");
+            section.push_str(CONFIGURED_GUIDANCE_ADVISORY);
+            if fresh_subagent {
+                section.push_str("\n\n");
+                section.push_str(FRESH_SUBAGENT_GUIDANCE);
+            }
+            Some(section)
+        }
+        "steps" if fresh_subagent => Some(format!(
+            "{CONFIGURED_GUIDANCE_HEADING}\n\n- Fresh subagent rebuild guidance: `true`\n\n\
+             {FRESH_SUBAGENT_GUIDANCE}"
+        )),
+        _ => None,
+    }
 }
 
 /// The addon-name/enabled map the instruction renderer resolves conditional

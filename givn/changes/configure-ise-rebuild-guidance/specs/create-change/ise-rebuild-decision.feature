@@ -2,7 +2,7 @@
 
 Feature: ise-rebuild-decision
 
-  @givn.added @wip
+  @givn.added
   Scenario: The design guidance reflects the configured Ise rebuild guidance
     Given a Givn project with the ise addon enabled and the skills synchronized
     And the Ise configuration sets guidance scope "system", access "working-tree", outcome "adopt", and fresh_subagent true

@@ -4,7 +4,7 @@
 //! `ise`-enabled project and asserts the Ise rebuild decision block; it never
 //! reads the asset.
 
-use cucumber::{then, when};
+use cucumber::{given, then, when};
 
 use crate::steps::GivnWorld;
 use crate::steps::serve_extended_rules_steps as serving;
@@ -14,6 +14,23 @@ fn served_guidance(world: &GivnWorld) -> String {
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ")
+}
+
+#[given(
+    regex = r#"^the Ise configuration sets guidance scope "([^"]+)", access "([^"]+)", outcome "([^"]+)", and fresh_subagent (true|false)$"#
+)]
+fn ise_configuration_sets_guidance(
+    world: &mut GivnWorld,
+    scope: String,
+    access: String,
+    outcome: String,
+    fresh_subagent: String,
+) {
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    serving::write_guidance_config(env, &scope, &access, &outcome, fresh_subagent == "true");
 }
 
 #[when("the consumer requests the design-review guidance")]
@@ -148,4 +165,32 @@ fn unresolved_rebuild_decision_is_a_finding(world: &mut GivnWorld) {
         content.contains("is a finding"),
         "the served design-review guidance does not classify the unresolved decision: {content}"
     );
+}
+
+#[then(
+    regex = r#"^the served design guidance states the configured rebuild guidance with scope "([^"]+)", access "([^"]+)", and outcome "([^"]+)"$"#
+)]
+fn served_design_states_configured_rebuild_guidance(
+    world: &mut GivnWorld,
+    scope: String,
+    access: String,
+    outcome: String,
+) {
+    serving::assert_configured_rebuild_guidance(&served_guidance(world), &scope, &access, &outcome);
+}
+
+#[then(
+    "the served design guidance clarifies that the configured rebuild settings are guidance and not a runtime guarantee"
+)]
+fn served_design_clarifies_configured_guidance(world: &mut GivnWorld) {
+    let content = served_guidance(world);
+    assert!(
+        content.contains(serving::CONFIGURED_GUIDANCE_ADVISORY),
+        "the served design guidance does not clarify that the configured settings are advisory: {content}"
+    );
+}
+
+#[then("the served design guidance includes fresh subagent rebuild guidance")]
+fn served_design_includes_fresh_subagent_guidance(world: &mut GivnWorld) {
+    serving::assert_fresh_subagent_guidance(&served_guidance(world));
 }

@@ -79,39 +79,44 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`, `givn/specs
 - The same `content` reaches the text path and the JSON `instruction` field; `id`, `generates`, `requires`, and `skill_to_load` are unchanged.
 - Appending never edits the built-in text, so the six rebuild obligations and the existing vocabulary stay intact.
 
-- [ ] **Scenario: The ise instruction reflects configured rebuild guidance and fresh subagent setting** (`givn/specs/obtain-effective-guidance/usecase.md`)
+- [x] **Scenario: The ise instruction reflects configured rebuild guidance and fresh subagent setting** (`givn/specs/obtain-effective-guidance/usecase.md`)
 
   **Design constraints**
   - Fixture writes `guidance: {scope: system, access: working-tree, outcome: adopt, fresh_subagent: true}`.
   - Assert the three axis bullets with the configured values, the advisory paragraph, and the fresh-subagent paragraph.
   - Step file: `tests/steps/serve_extended_rules_steps.rs`.
+  - [x] COMMIT: <hash> -- Batch: instruction-guidance-rendering
 
-- [ ] **Scenario: The ise instruction omits fresh subagent guidance when fresh_subagent is false** (`givn/specs/obtain-effective-guidance/usecase.md`)
+- [x] **Scenario: The ise instruction omits fresh subagent guidance when fresh_subagent is false** (`givn/specs/obtain-effective-guidance/usecase.md`)
 
   **Design constraints**
   - Fixture writes `fresh_subagent: false` with `scope: component`.
   - Assert the three axis bullets and the absence of the fresh-subagent bullet and paragraph.
   - Step file: `tests/steps/serve_extended_rules_steps.rs`.
+  - [x] COMMIT: <hash> -- Batch: instruction-guidance-rendering
 
-- [ ] **Scenario: The steps instruction includes fresh subagent rebuild guidance when fresh_subagent is true** (`givn/specs/obtain-effective-guidance/usecase.md`)
+- [x] **Scenario: The steps instruction includes fresh subagent rebuild guidance when fresh_subagent is true** (`givn/specs/obtain-effective-guidance/usecase.md`)
 
   **Design constraints**
   - `givn instructions steps` appends only the fresh-subagent bullet and paragraph; no axis bullets.
   - Step file: `tests/steps/serve_extended_rules_steps.rs`; the existing `the author requests the steps instructions through the Givn CLI` phrase is reused.
+  - [x] COMMIT: <hash> -- Batch: instruction-guidance-rendering
 
-- [ ] **Scenario: A malformed Ise configuration warns on stderr and falls back to default guidance when serving instructions** (`givn/specs/obtain-effective-guidance/usecase.md`)
+- [x] **Scenario: A malformed Ise configuration warns on stderr and falls back to default guidance when serving instructions** (`givn/specs/obtain-effective-guidance/usecase.md`)
 
   **Design constraints**
   - The command exits 0; stderr carries the warning naming `givn/ise.yaml`; stdout carries the default `component`/`working-tree`/`adopt` guidance.
   - No file is written; `givn lint` remains the strict reader.
   - Step file: `tests/steps/serve_extended_rules_steps.rs`.
+  - [x] COMMIT: <hash> -- Batch: instruction-guidance-rendering
 
-- [ ] **Scenario: The design guidance reflects the configured Ise rebuild guidance** (`givn/specs/create-change/usecase.md`)
+- [x] **Scenario: The design guidance reflects the configured Ise rebuild guidance** (`givn/specs/create-change/usecase.md`)
 
   **Design constraints**
   - `givn instructions design --change <id>` appends the same configured section as `ise`.
   - Assert the configured axis values, the advisory-not-guarantee sentence, and the fresh-subagent paragraph.
   - Step file: `tests/steps/change_strategy_steps.rs`, reusing `request_change_guidance(env, "design")`.
+  - [x] COMMIT: <hash> -- Batch: instruction-guidance-rendering
 
   Batch commit: `COMMIT: <hash> -- Batch: instruction-guidance-rendering`
 

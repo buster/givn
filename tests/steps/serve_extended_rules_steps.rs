@@ -1859,6 +1859,207 @@ fn machine_readable_instruction_equals_served_text(world: &mut GivnWorld) {
     );
 }
 
+// --- configured Ise rebuild guidance ---------------------------------------
+
+/// The heading the configured guidance section carries.
+pub(crate) const CONFIGURED_GUIDANCE_HEADING: &str = "## Configured Ise guidance";
+
+/// The advisory sentence that marks the configured axes as guidance rather than
+/// an enforced gate.
+pub(crate) const CONFIGURED_GUIDANCE_ADVISORY: &str = "This is the project's advisory guidance for the `Ise rebuild decision` of a new change. It is not a runtime guarantee: `givn check` and `givn archive` do not enforce it.";
+
+/// The fresh-subagent instruction.
+pub(crate) const FRESH_SUBAGENT_GUIDANCE: &str = "Run the rebuild in a fresh subagent with no prior implementation context, so the rebuild relies on the frozen Specification and tests.";
+
+/// The fresh-subagent bullet.
+pub(crate) const FRESH_SUBAGENT_BULLET: &str = "- Fresh subagent rebuild guidance: `true`";
+
+/// Write an Ise configuration with a complete `guidance:` section. The three
+/// required keys carry no retained entries, so the served guidance section is
+/// the only content these scenarios read.
+pub(crate) fn write_guidance_config(
+    env: &common::TestEnv,
+    scope: &str,
+    access: &str,
+    outcome: &str,
+    fresh_subagent: bool,
+) {
+    let config = format!(
+        "keep: []\ne2e: []\nsource: [\"src/**\"]\n\nguidance:\n  scope: {scope}\n  access: {access}\n  outcome: {outcome}\n  fresh_subagent: {fresh_subagent}\n"
+    );
+    fs::write(env.path("givn/ise.yaml"), config)
+        .expect("write the Ise configuration guidance fixture");
+}
+
+/// Assert the configured rebuild-axis bullets of a whitespace-normalized
+/// served text.
+pub(crate) fn assert_configured_rebuild_guidance(
+    content: &str,
+    scope: &str,
+    access: &str,
+    outcome: &str,
+) {
+    assert!(
+        content.contains(CONFIGURED_GUIDANCE_HEADING),
+        "the served content carries no configured guidance section: {content}"
+    );
+    for (label, value) in [
+        ("Rebuild scope", scope),
+        ("Rebuild access", access),
+        ("Rebuild outcome", outcome),
+    ] {
+        let bullet = format!("- {label}: `{value}`");
+        assert!(
+            content.contains(&bullet),
+            "the served content does not state {bullet:?}: {content}"
+        );
+    }
+}
+
+/// Assert the fresh-subagent bullet and paragraph of a whitespace-normalized
+/// served text.
+pub(crate) fn assert_fresh_subagent_guidance(content: &str) {
+    assert!(
+        content.contains(FRESH_SUBAGENT_BULLET),
+        "the served content is missing the fresh-subagent bullet: {content}"
+    );
+    assert!(
+        content.contains(FRESH_SUBAGENT_GUIDANCE),
+        "the served content is missing the fresh-subagent paragraph: {content}"
+    );
+}
+
+#[given(
+    regex = r#"^an ise-enabled project whose Ise configuration sets guidance scope "([^"]+)", access "([^"]+)", outcome "([^"]+)", and fresh_subagent (true|false)$"#
+)]
+fn ise_enabled_project_with_configured_guidance(
+    world: &mut GivnWorld,
+    scope: String,
+    access: String,
+    outcome: String,
+    fresh_subagent: String,
+) {
+    ise_enabled_project(world);
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    write_guidance_config(env, &scope, &access, &outcome, fresh_subagent == "true");
+}
+
+#[given(
+    "an ise-enabled project with an active change whose Ise configuration sets fresh_subagent true"
+)]
+fn ise_enabled_project_with_active_change_and_fresh_subagent(world: &mut GivnWorld) {
+    ise_enabled_project(world);
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    write_guidance_config(env, "component", "working-tree", "adopt", true);
+    let output = common::run_givn(env, &["new", "guidance-rendering"]);
+    assert!(
+        output.status.success(),
+        "givn new guidance-rendering failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[given("an ise-enabled project with a malformed Ise configuration")]
+fn ise_enabled_project_with_malformed_configuration(world: &mut GivnWorld) {
+    ise_enabled_project(world);
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    let config = "keep: []\ne2e: []\nsource: [\"src/**\"]\n\nguidance:\n  access: clean-room\n";
+    fs::write(env.path("givn/ise.yaml"), config)
+        .expect("write the malformed Ise configuration fixture");
+}
+
+#[then(
+    regex = r#"^the served instruction states the configured rebuild guidance with scope "([^"]+)", access "([^"]+)", and outcome "([^"]+)"$"#
+)]
+fn served_instruction_states_configured_rebuild_guidance(
+    world: &mut GivnWorld,
+    scope: String,
+    access: String,
+    outcome: String,
+) {
+    assert_configured_rebuild_guidance(&served_ise_text(world), &scope, &access, &outcome);
+}
+
+#[then(
+    "the served instruction clarifies that the configured rebuild settings are guidance and not a runtime guarantee"
+)]
+fn served_instruction_clarifies_configured_guidance(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    assert!(
+        content.contains(CONFIGURED_GUIDANCE_ADVISORY),
+        "the served content does not clarify that the configured settings are advisory: {content}"
+    );
+}
+
+#[then("the served instruction includes fresh subagent rebuild guidance")]
+fn served_instruction_includes_fresh_subagent_guidance(world: &mut GivnWorld) {
+    assert_fresh_subagent_guidance(&served_ise_text(world));
+}
+
+#[then("the served instruction does not include fresh subagent rebuild guidance")]
+fn served_instruction_omits_fresh_subagent_guidance(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    assert!(
+        !content.contains(FRESH_SUBAGENT_BULLET),
+        "the served content carries the fresh-subagent bullet: {content}"
+    );
+    assert!(
+        !content.contains("Run the rebuild in a fresh subagent"),
+        "the served content carries the fresh-subagent paragraph: {content}"
+    );
+}
+
+#[then("the served text includes fresh subagent rebuild guidance")]
+fn served_steps_text_includes_fresh_subagent_guidance(world: &mut GivnWorld) {
+    let content = served_text(world);
+    let normalized = content.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert_fresh_subagent_guidance(&normalized);
+    let section = normalized
+        .split(CONFIGURED_GUIDANCE_HEADING)
+        .nth(1)
+        .unwrap_or_else(|| {
+            panic!("the served steps text carries no configured guidance section: {content}")
+        });
+    for axis in [
+        "- Rebuild scope:",
+        "- Rebuild access:",
+        "- Rebuild outcome:",
+    ] {
+        assert!(
+            !section.contains(axis),
+            "the served steps section carries the design-only axis {axis:?}: {content}"
+        );
+    }
+}
+
+#[then("stderr warns about the malformed Ise configuration")]
+fn stderr_warns_about_malformed_ise_configuration(world: &mut GivnWorld) {
+    let output = world
+        .last_output
+        .as_ref()
+        .expect("the ise instruction was not requested");
+    let warning = String::from_utf8_lossy(&output.stderr);
+    for needle in [
+        "warning: givn/ise.yaml:",
+        "'guidance.access' value 'clean-room' is not supported",
+        "serving the built-in Ise guidance with defaults",
+    ] {
+        assert!(
+            warning.contains(needle),
+            "the stderr warning does not name {needle:?}: {warning}"
+        );
+    }
+}
+
 // --- start entry point ------------------------------------------------------
 
 #[given("a Givn project with a project-owned explore instruction override")]
