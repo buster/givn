@@ -218,7 +218,7 @@ Feature: Managed upgrade and legacy project migration
 
   @apply-a-managed-upgrade
   Scenario: An upgrade preserves an edited Ise configuration
-    Given  a clean Git project with a committed checkpoint and ise effective and a project-edited Ise configuration declaring guidance whose bytes are recorded
+    Given  a clean Git project with a committed checkpoint and ise effective and a project-edited Ise configuration declaring guidance and default rebuild whose bytes are recorded
     When  the consumer runs `givn upgrade`
     Then  the command exits successfully and reports the managed upgrade revision
     And  the revision carries no diff for the path "givn/ise.yaml"
@@ -309,4 +309,13 @@ Feature: Managed upgrade and legacy project migration
     Then  the command exits successfully and reports the managed upgrade revision
     And  the revision contains the path "givn/ise.yaml"
     And  the Ise configuration preserves the edited keep, e2e, and source entries and adds default guidance with comments
+    And  the report names the Ise configuration as updated with default guidance
+
+  @apply-a-managed-upgrade
+  Scenario: An upgrade backfills the default rebuild setting into an existing guidance block
+    Given  a clean Git project with a committed checkpoint and ise effective and a project-edited Ise configuration declaring guidance without default rebuild
+    When  the consumer runs `givn upgrade`
+    Then  the command exits successfully and reports the managed upgrade revision
+    And  the revision contains the path "givn/ise.yaml"
+    And  the Ise configuration preserves the declared guidance values and adds the default rebuild setting with false
     And  the report names the Ise configuration as updated with default guidance

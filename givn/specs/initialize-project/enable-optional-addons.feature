@@ -352,6 +352,7 @@ Feature: enable-optional-addons
     And  the active addon settings keep "ise" enabled
     And  the file "givn/ise.yaml" exists
     And  the Ise configuration names keep, e2e, source, and default guidance
+    And  the Ise configuration names the default rebuild setting with false
 
   @enable-optional-addons
   Scenario: Enabling ise does not require another addon

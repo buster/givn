@@ -1,0 +1,36 @@
+{
+  "schema": 4,
+  "change": "add-default-rebuild-setting",
+  "status": "pending",
+  "candidate_revision": null,
+  "tested_revision": null,
+  "test_levels": {},
+  "coverage": null,
+  "test_level_evidence": {},
+  "coverage_inputs": null,
+  "merge_completed": true,
+  "merged_deltas": [
+    "configure-ise/ise-config.feature",
+    "create-change/ise-rebuild-decision.feature",
+    "initialize-project/enable-optional-addons.feature",
+    "obtain-effective-guidance/serve-extended-rules.feature",
+    "upgrade-a-project/apply-a-managed-upgrade.feature"
+  ],
+  "merge_in_progress": null,
+  "merge_plan": [
+    "configure-ise/ise-config.feature",
+    "create-change/ise-rebuild-decision.feature",
+    "initialize-project/enable-optional-addons.feature",
+    "obtain-effective-guidance/serve-extended-rules.feature",
+    "upgrade-a-project/apply-a-managed-upgrade.feature"
+  ],
+  "merge_targets": {
+    "configure-ise/ise-config.feature": "givn/specs/configure-ise/ise-config.feature",
+    "create-change/ise-rebuild-decision.feature": "givn/specs/create-change/ise-rebuild-decision.feature",
+    "initialize-project/enable-optional-addons.feature": "givn/specs/initialize-project/enable-optional-addons.feature",
+    "obtain-effective-guidance/serve-extended-rules.feature": "givn/specs/obtain-effective-guidance/serve-extended-rules.feature",
+    "upgrade-a-project/apply-a-managed-upgrade.feature": "givn/specs/upgrade-a-project/apply-a-managed-upgrade.feature"
+  },
+  "started_at_unix": 1796125069,
+  "finished_at_unix": null
+}

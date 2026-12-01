@@ -44,3 +44,11 @@ Feature: ise-rebuild-decision
     And  the served design guidance states the configured rebuild guidance with scope "system", access "working-tree", and outcome "adopt"
     And  the served design guidance clarifies that the configured rebuild settings are guidance and not a runtime guarantee
     And  the served design guidance includes fresh subagent rebuild guidance
+
+  @ise-rebuild-decision
+  Scenario: The design guidance states that a new change rebuilds only when it explicitly triggers one
+    Given  a Givn project with the ise addon enabled and the skills synchronized
+    And  the Ise configuration leaves the default rebuild setting at false
+    When  the consumer requests the design guidance for an active change
+    Then  the command exits 0
+    And  the served design guidance states that a new change rebuilds only when it explicitly records a rebuild decision
