@@ -20,7 +20,7 @@
 
 ## What Givn does
 
-You discuss and describe the behavior you want. Givn turns those requirements into executable scenarios that fail first, then guides the agent until the code passes. Hard checks at each step make sure that 
+You discuss and describe the behavior you want. Givn turns those requirements into executable scenarios that fail first, then guides the agent until the code passes. Hard checks at each step make sure that the agent follows the workflow.
 
 ```gherkin
 Scenario: Reject a row with a missing amount
