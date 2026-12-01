@@ -47,7 +47,7 @@ sync; the current optional presentation and documentation block is
 |---|---|---|
 | CLI arguments | in | `clap` subcommands, options, and exit status. |
 | `givn/config.yaml` | in/out | Policy and structure: version marker, artifact/apply graph, addon flags, skill targets, tool-integration policy (`rules:` key), record mode, instruction extensions. |
-| `givn/ise.yaml` | in/out | The declared Specification: `keep:` and `e2e:` entries, one `source:` list of replaceable roots, and an optional `guidance:` mapping of advisory rebuild defaults. Strict and read-only for every reader; a project declares it, Givn scaffolds it once when absent, and `givn upgrade` appends the default `guidance:` block once when the key is missing. Every other existing byte stays project-owned and unstaged. |
+| `givn/ise.yaml` | in/out | The declared Specification: `keep:` and `e2e:` entries, one `source:` list of replaceable roots, and an optional `guidance:` mapping of advisory rebuild defaults. Strict and read-only for every reader; a project declares it, Givn scaffolds it once when absent, and `givn upgrade` performs the default-guidance backfill: it appends the whole `guidance:` block when the key is missing, and inserts the missing `default_rebuild` line inside an existing block-style `guidance:` block. Every other existing byte stays unchanged; a document the backfill leaves untouched stays project-owned and unstaged. |
 | `givn/commands.yaml` | in/out | Executable settings only: `verify`, `coverage`, and `run`. Parsed with a dedicated schema; policy keys are refused. |
 | `givn/**` artifacts | in/out | Markdown and `.feature` lifecycle files. |
 | `GIVN_FEATURES` | in | Feature path exported to project command processes. |

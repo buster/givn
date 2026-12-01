@@ -166,10 +166,13 @@ enabled; arc42 is not a prerequisite. The served instruction owns
 
 While `ise` is effective, a request for `design`, `ise`, or `steps` also
 appends the configured guidance from `givn/ise.yaml`. `design` and `ise` state
-the three rebuild-axis values; all three ids add the fresh-subagent
-instruction when `fresh_subagent` is `true` and omit it when it is `false`. An
-absent file and an absent key resolve to the defaults (`component`,
-`working-tree`, `adopt`, `false`) with no warning. A malformed file prints
+the three rebuild-axis values and the resolved `default_rebuild`; for `false`
+the section adds that a new change rebuilds only when it explicitly records a
+rebuild decision, and for `true` it states that a rebuild is expected by
+default. All three ids add the fresh-subagent instruction when
+`fresh_subagent` is `true` and omit it when it is `false`. An absent file and
+an absent key resolve to the defaults (`component`, `working-tree`, `adopt`,
+`false`, `false`) with no warning. A malformed file prints
 `warning: <error>; serving the built-in Ise guidance with defaults` on stderr,
 serves the same defaults on both the text and `--json` paths, exits 0, and
 writes nothing, while `givn lint`, `givn check`, `givn ise`, and `givn archive`
@@ -650,13 +653,18 @@ configuration scaffold, which carries the default `guidance:` block and its
 comments, and stages it in the same allowlist revision. When `ise` is effective
 and the file exists without a top-level `guidance:` key, it appends that block
 once, preserves every existing `keep:`, `e2e:`, and `source:` byte, reports the
-file as updated with default guidance, and stages it. A file that already
-declares `guidance:`, a document whose first meaningful line starts a top-level
-flow mapping, and a document the strict scan refuses stay byte-for-byte, are
-reported as project-owned, and are staged by neither path. Neither backfill is
-gated on a version change, so an already-current project performs the guidance
-backfill on its next upgrade and a repeated upgrade produces no second diff and
-no second revision. It stages an explicit allowlist, including
+file as updated with default guidance, and stages it. When the file declares a
+block-style `guidance:` block without `default_rebuild`, it inserts the comment
+line and `  default_rebuild: false` after the last recognized indented guidance
+key, preserves every other byte, reports the file as updated with default
+guidance, and stages it. A file whose `guidance:` block already declares
+`default_rebuild`, a block without a locatable indented guidance key, a document
+whose first meaningful line starts a top-level flow mapping, a flow-style
+block, and a document the strict scan refuses stay byte-for-byte, are reported
+as project-owned, and are staged by neither path. Neither backfill is gated on
+a version change, so an already-current project performs the guidance backfill
+on its next upgrade and a repeated upgrade produces no second diff and no
+second revision. It stages an explicit allowlist, including
 `givn/commands.yaml` for the `run:` backfill and a written or backfilled
 `givn/ise.yaml`, never a complete directory or worktree, and creates one
 managed commit when files changed.

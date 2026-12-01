@@ -131,7 +131,7 @@ Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   - Assert staged path, preserved declared guidance values, the added `default_rebuild: false`, and the updated report.
   - Step file `tests/steps/run_upgrade_steps.rs`.
 
-  - [x] COMMIT: `<hash>` -- Batch: upgrade-nested-backfill
+  - [x] COMMIT: `bd8ac7ad` -- Batch: upgrade-nested-backfill
 
 - [x] **Scenario: An upgrade preserves an edited Ise configuration** (`givn/specs/upgrade-a-project/usecase.md`)
 
@@ -140,9 +140,9 @@ Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   - Assert no diff, byte equality, and the `project-owned` report.
   - Step file `tests/steps/run_upgrade_steps.rs`; add the `given` binding for the guidance-and-default-rebuild fixture.
 
-  - [x] COMMIT: `<hash>` -- Batch: upgrade-nested-backfill
+  - [x] COMMIT: `bd8ac7ad` -- Batch: upgrade-nested-backfill
 
-  Batch commit: `COMMIT: <hash> -- Batch: upgrade-nested-backfill`
+  Batch commit: `COMMIT: bd8ac7ad -- Batch: upgrade-nested-backfill`
 
 ## Batch: documentation
 
@@ -153,8 +153,8 @@ Owning use cases: `givn/specs/configure-ise/usecase.md`, `givn/specs/upgrade-a-p
 - `docs/reference.md` gains the same facts in its reference voice.
 - `README.md` keeps its current opt-in addon shape; add `default_rebuild` only where it already lists the guidance keys.
 
-- [ ] **Task: document the default rebuild setting**
+- [x] **Task: document the default rebuild setting**
 
   Update `docs/ise.md` and `docs/reference.md`, and `README.md` only where it already names the guidance keys.
 
-  Batch commit: `COMMIT: <hash> -- Batch: documentation`
+  Batch commit: `COMMIT: fc43f44b -- Batch: documentation`

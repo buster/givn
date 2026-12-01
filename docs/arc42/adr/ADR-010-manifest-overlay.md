@@ -110,16 +110,35 @@ authorities and turns the flat boolean `addons:` map into mixed types) and
 never touching an existing file (rejected: existing projects would never see
 the documented defaults or their comments).
 
+**Current amendment (add-default-rebuild-setting).** The `guidance:` mapping
+gains a fifth key: `default_rebuild` is a boolean, `false` by default, where
+`false` states that a new change rebuilds only when it explicitly records a
+rebuild decision and `true` states that a new change is expected to rebuild.
+The strict loader refuses a non-boolean value by name with the supported
+values, and the value stays advisory: no gate reads it. The backfill gains one
+nested shape beside the whole-block append: when a block-style `guidance:` block
+lacks `default_rebuild`, `givn upgrade` inserts the comment line and
+`  default_rebuild: false` after the last recognized indented guidance key,
+preserves every other byte, and stages the path. A block-style block that
+already declares the key or has no locatable indented key line, a flow-style
+block, and an unparsable document stay byte-for-byte and are reported
+project-owned. Alternatives were
+`trigger: explicit | always` or `rebuild: explicit | always` (rejected: a fourth
+noun that overlaps the three axes or collides with the axis names) and leaving
+an existing block untouched until the project edits it (rejected: the project
+would never see the key in its file even though the effective value is already
+`false`).
+
 ### Consequences
 
 - The effective graph is the embedded manifest plus `givn/config.yaml`; `givn/commands.yaml` supplies only the executable `verify`, `coverage`, and `run` values through its dedicated schema.
 - Graph validation rejects dangling dependencies and cycles.
 - A project can intentionally change lifecycle order and archive requirements, so the effective manifest must be inspected when debugging state.
-- An existing Ise configuration is now touched exactly once, when its top-level `guidance:` key is missing; every other byte of that project-owned file stays unchanged and unstaged.
+- An existing Ise configuration is written only by the two backfill shapes: the whole default block when its top-level `guidance:` key is missing, and the `default_rebuild` line when a block-style `guidance:` block lacks it; every other byte of that project-owned file stays unchanged and unstaged.
 
 ### Confirmation
 
-Overlay tests cover add, deep merge, remove, optional artifacts, cycle rejection, dangling references, and addon expansion. The Ise-configuration and managed-upgrade scenarios cover default resolution, each refusal message, the append path, the byte-for-byte path, and the repeated-upgrade path.
+Overlay tests cover add, deep merge, remove, optional artifacts, cycle rejection, dangling references, and addon expansion. The Ise-configuration and managed-upgrade scenarios cover default resolution, each refusal message, the append path, the nested-insertion path, the byte-for-byte path, and the repeated-upgrade path.
 
 ## Pros and Cons of the Options
 

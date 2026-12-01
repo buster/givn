@@ -52,31 +52,38 @@ The addon expansion is idempotent. The artifact's generated lifecycle marker is
 `givn/ise.yaml` is a third configuration authority, but it is not an overlay:
 it is parsed once by one strict read-only loader, it refuses any unknown or
 missing key, and the loader itself never writes. The only managed writes are
-the one-time scaffold and the append-only backfill described below. The
+the one-time scaffold and the default-guidance backfill described below. The
 scaffold runs when `ise` becomes effective and the file is absent, and the
 managed upgrade writes and stages it when `ise` is already effective and the
 file is absent.
 
 Beside the three required path keys, the loader accepts one optional top-level
-`guidance:` mapping with four keys: `scope` (`component` by default, or
+`guidance:` mapping with five keys: `scope` (`component` by default, or
 `system`), `access` (`working-tree` by default), `outcome` (`adopt` by
-default), and `fresh_subagent` (`false` by default). An absent section, an
-absent key, and a `null` section all resolve to those defaults. The same
-strict refusal reaches the mapping: `clean-room`, `discard`, an unknown
-`scope` value, an unknown nested key, and a non-boolean `fresh_subagent` are
-refused by name with the supported values, and the file bytes stay unchanged.
-The resolved values are advisory input to the `Ise rebuild decision`; no gate
-reads them, and `givn check` and `givn archive` do not enforce them.
+default), `fresh_subagent` (`false` by default), and `default_rebuild` (`false`
+by default, meaning a new change rebuilds only when it explicitly records a
+rebuild decision; `true` means a new change is expected to rebuild). An absent
+section, an absent key, and a `null` section all resolve to those defaults. The
+same strict refusal reaches the mapping: `clean-room`, `discard`, an unknown
+`scope` value, an unknown nested key, and a non-boolean `fresh_subagent` or
+`default_rebuild` are refused by name with the supported values, and the file
+bytes stay unchanged. The resolved values are advisory input to the `Ise
+rebuild decision` and the rebuild trigger; no gate reads them, and `givn check`
+and `givn archive` do not enforce them.
 
-An existing Ise configuration is never rewritten except the append-only
-default-guidance backfill that `givn upgrade` performs once while `ise` is
-effective and the file has no top-level `guidance:` key. That write appends the
-default block and its comments and preserves every existing `keep:`, `e2e:`,
-and `source:` byte. A file that already declares `guidance:`, a document whose
-first meaningful line starts a top-level flow mapping, and a document the
-strict scan refuses stay byte-for-byte, are reported as project-owned, and are
-staged by neither path. The file is read only while `ise` is effective, so a
-project without the addon never reads a file that happens to be present.
+An existing Ise configuration is never rewritten except the one-time
+default-guidance backfill that `givn upgrade` performs while `ise` is effective.
+When the file has no top-level `guidance:` key, that write appends the default
+block and its comments and preserves every existing `keep:`, `e2e:`, and
+`source:` byte. When the file has a block-style `guidance:` block without
+`default_rebuild`, it inserts the comment line and the `default_rebuild` line
+after the last recognized indented guidance key and preserves every other byte.
+A block-style block that already declares the key or has no locatable
+indented key line, a flow-style block, a document whose first meaningful line
+starts a top-level flow mapping, and a document the strict scan refuses stay
+byte-for-byte, are reported as project-owned, and are staged by neither path. The file is read only while
+`ise` is effective, so a project without the addon never reads a file that
+happens to be present.
 
 One command reads the Ise configuration for a different reason: `givn archive`. On
 its fresh move, and only while `ise` is effective, it refuses a missing or
@@ -609,7 +616,7 @@ The registry holds seven addons: six default-on (`arc42`,
 one opt-in (`ise`). `ise` declares a false default, a fresh init omits its key,
 and it requires no other addon. The architecture-principles, dev-principles, and
 challenge instructions are built-in core behavior with no addon switch.
-The first effective enable scaffolds `givn/ise.yaml` from its documented shape when the file is absent, and `givn upgrade` performs the one append-only default-guidance backfill described in 8.2; every other existing byte stays project-owned. A project that never enables `ise` receives no
+The first effective enable scaffolds `givn/ise.yaml` from its documented shape when the file is absent, and `givn upgrade` performs the one default-guidance backfill described in 8.2; every other existing byte stays project-owned. A project that never enables `ise` receives no
 new key, no new file, no new finding, and no new gate. An `ise`-effective project
 also receives `givn ise clean` and `givn ise check --since <revision>`; both
 refuse by name with the addon off and read no Ise configuration.
