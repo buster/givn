@@ -16,11 +16,11 @@
   from Given to done.
 ```
 
-**Givn** is a Rust CLI that enforces Gherkin-based TDD for AI coding agents.
+**Givn** is an spec driven workflow tool that ensures your specs are actually implemented by making them executable Gherkin-based scenarios.
 
 ## What Givn does
 
-You describe the behavior you want with concrete examples. Givn turns those examples into executable scenarios that fail first, then guides the agent until the code passes. Hard checks at each step keep unfinished or unverified work from being merged.
+You discuss and describe the behavior you want. Givn turns those requirements into executable scenarios that fail first, then guides the agent until the code passes. Hard checks at each step make sure that 
 
 ```gherkin
 Scenario: Reject a row with a missing amount
@@ -111,7 +111,7 @@ You don't need to write tests for every legacy feature up front. Run an initial 
 
 ### Opt-in addon
 
-The `ise` addon is opt-in: it declares a Specification in `givn/ise.yaml` and adds the `givn ise clean` and `givn ise check` commands; see the [Ise addon guide](docs/ise.md). A new change records the effective add-ons in `givn/changes/<id>/config-lock.yaml`; review and archive fail on drift, and the [reference](docs/reference.md) covers operator overrides.
+The `ise` addon is opt-in: it declares a Specification in `givn/ise.yaml` and adds the `givn ise clean` and `givn ise check` commands; see the [Ise addon guide](docs/ise.md). An optional `guidance:` section states the rebuild values new changes should prefer and whether a rebuild should run in a fresh subagent; `givn instructions` serves it, no gate enforces it, and `givn upgrade` backfills it once into an existing `givn/ise.yaml` that lacks it. A new change records the effective add-ons in `givn/changes/<id>/config-lock.yaml`; review and archive fail on drift, and the [reference](docs/reference.md) covers operator overrides.
 
 ## Documentation
 
