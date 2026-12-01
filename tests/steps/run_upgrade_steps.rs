@@ -1688,17 +1688,34 @@ e2e: []\n\
 source: [\"src/**\"]\n";
 
 /// Project-owned Ise configuration bytes that already declare non-default
-/// guidance; a rewrite or backfill would be visible because the bytes differ
-/// from the scaffold.
-const EDITED_ISE_CONFIG_DECLARING_GUIDANCE: &str = "# Project-owned Ise configuration fixture declaring guidance.\n\
-keep: [\"givn/specs/**\", \"docs/reference.md\"]\n\
-e2e: [\"tests/e2e\"]\n\
-source: [\"src/**\"]\n\
-guidance:\n\
-  scope: system\n\
-  access: working-tree\n\
-  outcome: adopt\n\
-  fresh_subagent: true\n";
+/// guidance and the default rebuild setting; a rewrite or backfill would be
+/// visible because the bytes differ from the scaffold.
+const EDITED_ISE_CONFIG_DECLARING_GUIDANCE: &str = concat!(
+    "# Project-owned Ise configuration fixture declaring guidance.\n",
+    "keep: [\"givn/specs/**\", \"docs/reference.md\"]\n",
+    "e2e: [\"tests/e2e\"]\n",
+    "source: [\"src/**\"]\n",
+    "guidance:\n",
+    "  scope: system\n",
+    "  access: working-tree\n",
+    "  outcome: adopt\n",
+    "  fresh_subagent: true\n",
+    "  default_rebuild: true\n",
+);
+
+/// Project-owned Ise configuration bytes whose guidance block omits the
+/// default rebuild setting; the upgrade inserts the setting once.
+const EDITED_ISE_CONFIG_DECLARING_GUIDANCE_WITHOUT_DEFAULT_REBUILD: &str = concat!(
+    "# Project-owned Ise configuration fixture declaring guidance without the default rebuild setting.\n",
+    "keep: [\"givn/specs/**\", \"docs/reference.md\"]\n",
+    "e2e: [\"tests/e2e\"]\n",
+    "source: [\"src/**\"]\n",
+    "guidance:\n",
+    "  scope: system\n",
+    "  access: working-tree\n",
+    "  outcome: adopt\n",
+    "  fresh_subagent: true\n",
+);
 
 fn ise_config_env(world: &GivnWorld) -> &common::TestEnv {
     world.env.as_ref().expect("upgrade fixture")
@@ -1774,6 +1791,43 @@ fn given_ise_effective_with_edited_guidance_config(world: &mut GivnWorld) {
     write_ise_config(&env, EDITED_ISE_CONFIG_DECLARING_GUIDANCE);
     commit_checkpoint(&env);
     world.ise_config.recorded = Some(EDITED_ISE_CONFIG_DECLARING_GUIDANCE.to_string());
+    record_checkpoint(world, env);
+}
+
+#[given(
+    "a clean Git project with a committed checkpoint and ise effective and a project-edited Ise configuration declaring guidance and default rebuild whose bytes are recorded"
+)]
+fn given_ise_effective_with_guidance_and_default_rebuild(world: &mut GivnWorld) {
+    let env = common::make_init_root();
+    set_addon_flag(&env, "ise", true);
+    write_ise_config(&env, EDITED_ISE_CONFIG_DECLARING_GUIDANCE);
+    assert!(
+        EDITED_ISE_CONFIG_DECLARING_GUIDANCE.contains("guidance:")
+            && EDITED_ISE_CONFIG_DECLARING_GUIDANCE.contains("  default_rebuild: true"),
+        "the fixture must declare guidance and the default rebuild setting"
+    );
+    commit_checkpoint(&env);
+    world.ise_config.recorded = Some(EDITED_ISE_CONFIG_DECLARING_GUIDANCE.to_string());
+    record_checkpoint(world, env);
+}
+
+#[given(
+    "a clean Git project with a committed checkpoint and ise effective and a project-edited Ise configuration declaring guidance without default rebuild"
+)]
+fn given_ise_effective_with_guidance_without_default_rebuild(world: &mut GivnWorld) {
+    let env = common::make_init_root();
+    set_addon_flag(&env, "ise", true);
+    write_ise_config(
+        &env,
+        EDITED_ISE_CONFIG_DECLARING_GUIDANCE_WITHOUT_DEFAULT_REBUILD,
+    );
+    assert!(
+        EDITED_ISE_CONFIG_DECLARING_GUIDANCE_WITHOUT_DEFAULT_REBUILD.contains("guidance:")
+            && !EDITED_ISE_CONFIG_DECLARING_GUIDANCE_WITHOUT_DEFAULT_REBUILD
+                .contains("default_rebuild:"),
+        "the fixture must declare guidance without the default rebuild setting"
+    );
+    commit_checkpoint(&env);
     record_checkpoint(world, env);
 }
 
@@ -1940,6 +1994,44 @@ fn then_ise_config_preserves_entries_and_backfills_guidance(world: &mut GivnWorl
     assert!(
         content.contains("# guidance: advisory rebuild guidance served with"),
         "the appended guidance block carries no explanatory comments:\n{content}"
+    );
+}
+
+#[then(
+    "the Ise configuration preserves the declared guidance values and adds the default rebuild setting with false"
+)]
+fn then_ise_config_preserves_guidance_and_adds_default_rebuild(world: &mut GivnWorld) {
+    let content = std::fs::read_to_string(ise_config_env(world).path(ISE_CONFIG_PATH))
+        .expect("read the backfilled Ise configuration");
+    let preserved = EDITED_ISE_CONFIG_DECLARING_GUIDANCE_WITHOUT_DEFAULT_REBUILD;
+    assert!(
+        content.starts_with(preserved),
+        "the backfill did not preserve the declared guidance values:\n{content}"
+    );
+    let inserted = &content[preserved.len()..];
+    assert!(
+        inserted
+            .contains("# default_rebuild: `false` states that a new change rebuilds only when it"),
+        "the inserted comment does not state the false direction:\n{inserted}"
+    );
+    assert!(
+        inserted.contains(
+            "# explicitly records a rebuild decision; `true` states that a new change is"
+        ),
+        "the inserted comment does not state the true direction:\n{inserted}"
+    );
+    assert!(
+        inserted.contains("# expected to rebuild by default."),
+        "the inserted comment does not name the rebuild-by-default direction:\n{inserted}"
+    );
+    assert_eq!(
+        inserted.matches("  default_rebuild: false").count(),
+        1,
+        "the inserted block does not add exactly one default rebuild setting:\n{inserted}"
+    );
+    assert!(
+        inserted.trim_end().ends_with("  default_rebuild: false"),
+        "the default rebuild setting is not the last inserted line:\n{inserted}"
     );
 }
 

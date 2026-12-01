@@ -94,11 +94,15 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`, `givn/specs
   - Fixture sets `default_rebuild: false`; assert the explicit-decision sentence and the absence of the rebuild-by-default sentence.
   - Step file `tests/steps/serve_extended_rules_steps.rs`.
 
+  - [x] COMMIT: `49fd305` -- Batch: served-rebuild-trigger
+
 - [x] **Scenario: The ise instruction states that new changes rebuild by default when default rebuild is true** (`givn/specs/obtain-effective-guidance/usecase.md`)
 
   **Design constraints**
   - Fixture sets `default_rebuild: true`; assert the rebuild-by-default sentence.
   - Step file `tests/steps/serve_extended_rules_steps.rs`.
+
+  - [x] COMMIT: `49fd305` -- Batch: served-rebuild-trigger
 
 - [x] **Scenario: The design guidance states that a new change rebuilds only when it explicitly triggers one** (`givn/specs/create-change/usecase.md`)
 
@@ -106,7 +110,9 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`, `givn/specs
   - `givn instructions design --change <id>` carries the explicit-decision sentence with the default value.
   - Step file `tests/steps/change_strategy_steps.rs`, reusing `request_change_guidance(env, "design")`.
 
-  Batch commit: `COMMIT: <hash> -- Batch: served-rebuild-trigger`
+  - [x] COMMIT: `49fd305` -- Batch: served-rebuild-trigger
+
+  Batch commit: `COMMIT: 49fd305 -- Batch: served-rebuild-trigger`
 
 ## Batch: upgrade-nested-backfill
 
@@ -118,19 +124,23 @@ Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
 - `src/cli/migration.rs` keeps its reporting split: `Some` writes, pushes `givn/ise.yaml (updated with default guidance)`, prints the updated line, and sets `ise_config_written`; `None` prints `project-owned; not staged`.
 - Rewrite the existing `backfill_guidance` unit tests that assert `None` when `guidance:` is present: that case now returns `Some` with the inserted line, and a second call returns `None`.
 
-- [ ] **Scenario: An upgrade backfills the default rebuild setting into an existing guidance block** (`givn/specs/upgrade-a-project/usecase.md`)
+- [x] **Scenario: An upgrade backfills the default rebuild setting into an existing guidance block** (`givn/specs/upgrade-a-project/usecase.md`)
 
   **Design constraints**
   - Fixture: project-edited `givn/ise.yaml` with `keep`, `e2e`, `source`, and a block `guidance:` naming `scope`, `access`, `outcome`, `fresh_subagent`, without `default_rebuild`.
   - Assert staged path, preserved declared guidance values, the added `default_rebuild: false`, and the updated report.
   - Step file `tests/steps/run_upgrade_steps.rs`.
 
-- [ ] **Scenario: An upgrade preserves an edited Ise configuration** (`givn/specs/upgrade-a-project/usecase.md`)
+  - [x] COMMIT: `<hash>` -- Batch: upgrade-nested-backfill
+
+- [x] **Scenario: An upgrade preserves an edited Ise configuration** (`givn/specs/upgrade-a-project/usecase.md`)
 
   **Design constraints**
   - Fixture: project-edited configuration that declares guidance and `default_rebuild`, so preservation is distinguishable from insertion.
   - Assert no diff, byte equality, and the `project-owned` report.
   - Step file `tests/steps/run_upgrade_steps.rs`; add the `given` binding for the guidance-and-default-rebuild fixture.
+
+  - [x] COMMIT: `<hash>` -- Batch: upgrade-nested-backfill
 
   Batch commit: `COMMIT: <hash> -- Batch: upgrade-nested-backfill`
 

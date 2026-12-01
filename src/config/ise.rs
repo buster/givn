@@ -218,13 +218,32 @@ impl IseConfig {
     }
 }
 
-/// Append the default guidance block to an existing Ise configuration.
+/// The comment and setting the nested backfill inserts into an existing
+/// block-style guidance section. The comment names both directions and repeats
+/// the wording in `GUIDANCE_SCAFFOLD`.
+const DEFAULT_REBUILD_INSERTION: &str = concat!(
+    "  # default_rebuild: `false` states that a new change rebuilds only when it\n",
+    "  # explicitly records a rebuild decision; `true` states that a new change is\n",
+    "  # expected to rebuild by default.\n",
+    "  default_rebuild: false",
+);
+
+/// Append the default guidance block to an existing Ise configuration, or
+/// insert the missing default rebuild setting into its block-style guidance
+/// section.
 ///
-/// Returns `None` when the document cannot take a block append: a top-level
-/// flow mapping, a document the key scan refuses, a missing required key, or an
-/// existing `guidance:` key. Otherwise the final newline run is normalized and
-/// the block is appended after one blank line; every other byte, including
-/// comments and entry order, is preserved.
+/// The absent-`guidance:` path returns `None` when the document cannot take a
+/// block append: a top-level flow mapping, a document the key scan refuses, or
+/// a missing required key. Otherwise the final newline run is normalized and
+/// the block is appended after one blank line.
+///
+/// A present `guidance:` section is touched only when the document parses, the
+/// key line is a block-style `guidance:` with an empty value, and the block
+/// omits `default_rebuild`. The comment and `  default_rebuild: false` are
+/// inserted after the last recognized guidance key, and every other byte is
+/// preserved. A flow-style section, a `null` or empty value, an unparsable
+/// document, an already-declared setting, or a block without a locatable key
+/// returns `None`.
 pub fn backfill_guidance(existing: &str) -> Option<String> {
     let first_meaningful = existing
         .lines()
@@ -240,13 +259,72 @@ pub fn backfill_guidance(existing: &str) -> Option<String> {
     {
         return None;
     }
-    if declared.iter().any(|key| key == "guidance") {
+    if !declared.iter().any(|key| key == "guidance") {
+        return Some(format!(
+            "{}\n\n{GUIDANCE_SCAFFOLD}",
+            existing.trim_end_matches(['\n', '\r'])
+        ));
+    }
+
+    IseConfig::from_content(existing).ok()?;
+    if existing.lines().any(|line| {
+        line.starts_with(char::is_whitespace) && line.trim_start().starts_with("default_rebuild:")
+    }) {
         return None;
     }
+    let (offset, line) = locate_guidance_insertion(existing)?;
+    let ending = if line.ends_with("\r\n") {
+        "\r\n"
+    } else if line.ends_with('\n') {
+        "\n"
+    } else {
+        ""
+    };
+    let separator = if ending.is_empty() { "\n" } else { ending };
+    let mut insertion = String::new();
+    if ending.is_empty() {
+        insertion.push('\n');
+    }
+    insertion.push_str(&DEFAULT_REBUILD_INSERTION.replace('\n', separator));
+    if !ending.is_empty() {
+        insertion.push_str(ending);
+    }
     Some(format!(
-        "{}\n\n{GUIDANCE_SCAFFOLD}",
-        existing.trim_end_matches(['\n', '\r'])
+        "{}{insertion}{}",
+        &existing[..offset],
+        &existing[offset..]
     ))
+}
+
+/// The byte offset after the last recognized guidance key line and that line.
+/// The guidance key must sit at column zero with an empty value; scanning stops
+/// at the next column-zero line.
+fn locate_guidance_insertion(content: &str) -> Option<(usize, &str)> {
+    let mut offset = 0usize;
+    let mut in_guidance = false;
+    let mut insertion = None;
+    for line in content.split_inclusive('\n') {
+        let trimmed = line.trim_start();
+        if !in_guidance {
+            if let Some(value) = line.strip_prefix("guidance:") {
+                if !value.trim().is_empty() {
+                    return None;
+                }
+                in_guidance = true;
+            }
+        } else if line.starts_with(char::is_whitespace) {
+            if ["scope:", "access:", "outcome:", "fresh_subagent:"]
+                .iter()
+                .any(|key| trimmed.starts_with(key))
+            {
+                insertion = Some((offset + line.len(), line));
+            }
+        } else if !trimmed.is_empty() {
+            break;
+        }
+        offset += line.len();
+    }
+    insertion
 }
 
 /// The advisory rebuild guidance: the recommended scope and access mode, the
@@ -1130,8 +1208,92 @@ mod tests {
     }
 
     #[test]
-    fn a_document_that_already_declares_guidance_is_not_backfilled() {
-        assert_eq!(backfill_guidance(&guidance_config("  scope: system")), None);
+    fn a_guidance_block_without_default_rebuild_is_backfilled() {
+        let existing = guidance_config(
+            "  scope: system\n  access: working-tree\n  outcome: adopt\n  fresh_subagent: true",
+        );
+        let backfilled = backfill_guidance(&existing).expect("the nested setting is inserted");
+        let expected = existing.replace(
+            "  fresh_subagent: true\n",
+            &format!("  fresh_subagent: true\n{DEFAULT_REBUILD_INSERTION}\n"),
+        );
+        assert_eq!(
+            backfilled, expected,
+            "the nested insertion did not preserve the surrounding bytes"
+        );
+    }
+
+    #[test]
+    fn the_nested_backfill_inserts_after_the_last_recognized_guidance_key() {
+        let existing = "# project comment\nkeep: []\ne2e: []\nsource: []\nguidance:\n  access: working-tree\n\n  # scope: system is only a comment\n  scope: component\n  outcome: adopt\n  fresh_subagent: false\n";
+        let backfilled = backfill_guidance(existing).expect("the nested setting is inserted");
+        assert!(
+            backfilled.contains("  fresh_subagent: false\n  # default_rebuild: `false` states"),
+            "the insertion did not follow the last recognized guidance key:\n{backfilled}"
+        );
+        assert!(
+            !backfilled.contains("  scope: component\n  # default_rebuild:"),
+            "the insertion followed an earlier guidance key:\n{backfilled}"
+        );
+    }
+
+    #[test]
+    fn the_nested_backfill_preserves_every_other_byte() {
+        let existing = "# header\nkeep: [\"docs/**\"]\ne2e: []\nsource: [\"src/**\"]\n# guidance follows\nguidance:\n  scope: component\n\n  # the access mode stays\n  access: working-tree\n# footer comment\n";
+        let expected = existing.replace(
+            "  access: working-tree\n",
+            &format!("  access: working-tree\n{DEFAULT_REBUILD_INSERTION}\n"),
+        );
+        assert_eq!(
+            backfill_guidance(existing).expect("the nested setting is inserted"),
+            expected,
+            "the nested insertion changed bytes outside the inserted block"
+        );
+    }
+
+    #[test]
+    fn a_second_nested_backfill_is_none() {
+        let existing = guidance_config("  scope: system");
+        let backfilled = backfill_guidance(&existing).expect("the nested setting is inserted once");
+        assert_eq!(backfill_guidance(&backfilled), None);
+    }
+
+    #[test]
+    fn a_flow_style_guidance_section_is_not_backfilled() {
+        let existing = format!("{}\nguidance: {{scope: system}}\n", valid_config());
+        assert_eq!(backfill_guidance(&existing), None);
+    }
+
+    #[test]
+    fn a_null_guidance_section_is_not_backfilled() {
+        let existing = format!("{}\nguidance: null\n", valid_config());
+        assert_eq!(backfill_guidance(&existing), None);
+    }
+
+    #[test]
+    fn an_empty_guidance_section_is_not_backfilled() {
+        for suffix in ["guidance:\n", "guidance:\n  # no keys yet\n"] {
+            let existing = format!("{}\n{suffix}", valid_config());
+            assert_eq!(backfill_guidance(&existing), None, "{suffix}");
+        }
+    }
+
+    #[test]
+    fn an_unparsable_guidance_section_is_not_backfilled() {
+        assert_eq!(backfill_guidance(&guidance_config("  scope: module")), None);
+    }
+
+    #[test]
+    fn the_nested_backfill_comment_matches_the_scaffold() {
+        for line in DEFAULT_REBUILD_INSERTION
+            .lines()
+            .filter(|line| line.trim_start().starts_with('#'))
+        {
+            assert!(
+                GUIDANCE_SCAFFOLD.contains(line.trim_start()),
+                "the nested insertion comment drifted from GUIDANCE_SCAFFOLD: {line}"
+            );
+        }
     }
 
     #[test]
