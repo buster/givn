@@ -33,6 +33,15 @@ fn ise_configuration_sets_guidance(
     serving::write_guidance_config(env, &scope, &access, &outcome, fresh_subagent == "true");
 }
 
+#[given("the Ise configuration leaves the default rebuild setting at false")]
+fn ise_configuration_leaves_default_rebuild_false(world: &mut GivnWorld) {
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    serving::write_guidance_config(env, "component", "working-tree", "adopt", false);
+}
+
 #[when("the consumer requests the design-review guidance")]
 fn consumer_requests_design_review_guidance(world: &mut GivnWorld) {
     let env = world
@@ -187,6 +196,17 @@ fn served_design_clarifies_configured_guidance(world: &mut GivnWorld) {
     assert!(
         content.contains(serving::CONFIGURED_GUIDANCE_ADVISORY),
         "the served design guidance does not clarify that the configured settings are advisory: {content}"
+    );
+}
+
+#[then(
+    "the served design guidance states that a new change rebuilds only when it explicitly records a rebuild decision"
+)]
+fn served_design_states_the_explicit_rebuild_decision(world: &mut GivnWorld) {
+    let content = served_guidance(world);
+    assert!(
+        content.contains(serving::DEFAULT_REBUILD_FALSE_GUIDANCE),
+        "the served design guidance does not state that a new change rebuilds only when it explicitly records a rebuild decision: {content}"
     );
 }
 

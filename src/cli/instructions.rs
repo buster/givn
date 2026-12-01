@@ -195,6 +195,15 @@ const CONFIGURED_GUIDANCE_ADVISORY: &str = "This is the project's advisory guida
 const FRESH_SUBAGENT_GUIDANCE: &str = "Run the rebuild in a fresh subagent with no prior \
      implementation context, so the rebuild relies on the frozen Specification and tests.";
 
+/// The default-rebuild sentence served while a new change records its own
+/// rebuild decision.
+const DEFAULT_REBUILD_FALSE_GUIDANCE: &str =
+    "A new change rebuilds only when it explicitly records a rebuild decision.";
+
+/// The default-rebuild sentence served while a new change is expected to
+/// rebuild.
+const DEFAULT_REBUILD_TRUE_GUIDANCE: &str = "A new change is expected to rebuild by default.";
+
 /// Append the project's configured Ise rebuild guidance to a served
 /// instruction. Only `design`, `ise`, and `steps` carry it, and only while the
 /// `ise` addon is effective; every other request is served unchanged.
@@ -230,14 +239,16 @@ fn effective_guidance(project_root: &Path) -> IseGuidance {
 
 /// The configured-guidance section for `artifact`, or `None` when that id
 /// carries no configured guidance. `design` and `ise` state the three rebuild
-/// axes; `steps` carries the fresh-subagent instruction alone.
+/// axes, the default rebuild stance, and the fresh-subagent instruction;
+/// `steps` carries the fresh-subagent instruction alone.
 fn configured_guidance_section(artifact: &str, guidance: IseGuidance) -> Option<String> {
     let fresh_subagent = guidance.fresh_subagent();
     match artifact {
         "design" | "ise" => {
+            let default_rebuild = guidance.default_rebuild();
             let mut section = format!(
                 "{CONFIGURED_GUIDANCE_HEADING}\n\n- Rebuild scope: `{}`\n- Rebuild access: \
-                 `{}`\n- Rebuild outcome: `{}`",
+                 `{}`\n- Rebuild outcome: `{}`\n- Default rebuild: `{default_rebuild}`",
                 guidance.scope().as_str(),
                 guidance.access().as_str(),
                 guidance.outcome().as_str(),
@@ -247,6 +258,12 @@ fn configured_guidance_section(artifact: &str, guidance: IseGuidance) -> Option<
             }
             section.push_str("\n\n");
             section.push_str(CONFIGURED_GUIDANCE_ADVISORY);
+            section.push_str("\n\n");
+            section.push_str(if default_rebuild {
+                DEFAULT_REBUILD_TRUE_GUIDANCE
+            } else {
+                DEFAULT_REBUILD_FALSE_GUIDANCE
+            });
             if fresh_subagent {
                 section.push_str("\n\n");
                 section.push_str(FRESH_SUBAGENT_GUIDANCE);

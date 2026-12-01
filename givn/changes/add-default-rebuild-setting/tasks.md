@@ -34,7 +34,7 @@ All scenarios in this change are non-`@e2e`. No `@e2e` scenario is added and eve
   EXIT=0
   ```
 
-- [ ] COMMIT: `<hash>` -- Batch: runner-and-strict-mode
+- [x] COMMIT: `391064c` -- Batch: runner-and-strict-mode
 
 ## Batch: ise-guidance-key
 
@@ -51,11 +51,15 @@ Owning use cases: `givn/specs/configure-ise/usecase.md`, `givn/specs/initialize-
   - Absent key resolves to `false`; `givn lint` exits 0 with no Ise-configuration error.
   - Step file `tests/steps/ise_config_steps.rs`; new Given phrase `an ise-enabled project selecting opencode whose Ise configuration omits the default rebuild setting`.
 
+  - [x] COMMIT: `391064c` -- Batch: ise-guidance-key
+
 - [x] **Scenario: An Ise configuration with default rebuild enabled is accepted** (`givn/specs/configure-ise/usecase.md`)
 
   **Design constraints**
   - `guidance: {default_rebuild: true}` parses and `givn lint` exits 0; the value differs from the default so a hard-coded default cannot satisfy it.
   - Step file `tests/steps/ise_config_steps.rs`.
+
+  - [x] COMMIT: `391064c` -- Batch: ise-guidance-key
 
 - [x] **Scenario: A non-boolean default rebuild setting is refused by name and left unchanged** (`givn/specs/configure-ise/usecase.md`)
 
@@ -63,13 +67,17 @@ Owning use cases: `givn/specs/configure-ise/usecase.md`, `givn/specs/initialize-
   - Mutation `sets guidance default_rebuild to "yes"`; stderr names `default_rebuild`; recorded bytes unchanged.
   - Step file `tests/steps/ise_config_steps.rs`, reusing the `whose Ise configuration <mutation> and whose bytes are recorded` phrase.
 
+  - [x] COMMIT: `391064c` -- Batch: ise-guidance-key
+
 - [x] **Scenario: Enabling ise writes the setting and scaffolds the Ise configuration** (`givn/specs/initialize-project/usecase.md`)
 
   **Design constraints**
   - The scaffold carries `default_rebuild: false`; assert the key and the value in addition to the four existing keys.
   - Step file `tests/steps/enable_optional_addons_ise_steps.rs`; add the assertion to the existing `the Ise configuration names keep, e2e, source, and default guidance` step.
 
-  Batch commit: `COMMIT: <hash> -- Batch: ise-guidance-key`
+  - [x] COMMIT: `391064c` -- Batch: ise-guidance-key
+
+  Batch commit: `COMMIT: 391064c -- Batch: ise-guidance-key`
 
 ## Batch: served-rebuild-trigger
 
@@ -80,19 +88,19 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`, `givn/specs
 - With `false` it appends `A new change rebuilds only when it explicitly records a rebuild decision.`; with `true` it appends `A new change is expected to rebuild by default.`
 - `steps` gains nothing; the fresh-subagent lines keep their condition and position; text and `--json` carry the same content.
 
-- [ ] **Scenario: The ise instruction tells a change without an explicit trigger not to rebuild by default** (`givn/specs/obtain-effective-guidance/usecase.md`)
+- [x] **Scenario: The ise instruction tells a change without an explicit trigger not to rebuild by default** (`givn/specs/obtain-effective-guidance/usecase.md`)
 
   **Design constraints**
   - Fixture sets `default_rebuild: false`; assert the explicit-decision sentence and the absence of the rebuild-by-default sentence.
   - Step file `tests/steps/serve_extended_rules_steps.rs`.
 
-- [ ] **Scenario: The ise instruction states that new changes rebuild by default when default rebuild is true** (`givn/specs/obtain-effective-guidance/usecase.md`)
+- [x] **Scenario: The ise instruction states that new changes rebuild by default when default rebuild is true** (`givn/specs/obtain-effective-guidance/usecase.md`)
 
   **Design constraints**
   - Fixture sets `default_rebuild: true`; assert the rebuild-by-default sentence.
   - Step file `tests/steps/serve_extended_rules_steps.rs`.
 
-- [ ] **Scenario: The design guidance states that a new change rebuilds only when it explicitly triggers one** (`givn/specs/create-change/usecase.md`)
+- [x] **Scenario: The design guidance states that a new change rebuilds only when it explicitly triggers one** (`givn/specs/create-change/usecase.md`)
 
   **Design constraints**
   - `givn instructions design --change <id>` carries the explicit-decision sentence with the default value.

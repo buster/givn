@@ -1891,6 +1891,25 @@ pub(crate) fn write_guidance_config(
         .expect("write the Ise configuration guidance fixture");
 }
 
+/// Write an Ise configuration whose `guidance:` section states the default
+/// rebuild setting, so a configured `true` is distinguishable from the default
+/// `false`.
+pub(crate) fn write_default_rebuild_config(env: &common::TestEnv, default_rebuild: bool) {
+    let config = format!(
+        "keep: []\ne2e: []\nsource: [\"src/**\"]\n\nguidance:\n  scope: component\n  access: working-tree\n  outcome: adopt\n  fresh_subagent: false\n  default_rebuild: {default_rebuild}\n"
+    );
+    fs::write(env.path("givn/ise.yaml"), config)
+        .expect("write the Ise configuration default-rebuild fixture");
+}
+
+/// The sentence served when `default_rebuild` is false.
+pub(crate) const DEFAULT_REBUILD_FALSE_GUIDANCE: &str =
+    "A new change rebuilds only when it explicitly records a rebuild decision.";
+
+/// The sentence served when `default_rebuild` is true.
+pub(crate) const DEFAULT_REBUILD_TRUE_GUIDANCE: &str =
+    "A new change is expected to rebuild by default.";
+
 /// Assert the configured rebuild-axis bullets of a whitespace-normalized
 /// served text.
 pub(crate) fn assert_configured_rebuild_guidance(
@@ -1945,6 +1964,18 @@ fn ise_enabled_project_with_configured_guidance(
         .as_ref()
         .expect("a project root is required first");
     write_guidance_config(env, &scope, &access, &outcome, fresh_subagent == "true");
+}
+
+#[given(
+    regex = r"^an ise-enabled project whose Ise configuration sets guidance default_rebuild (true|false)$"
+)]
+fn ise_enabled_project_with_default_rebuild(world: &mut GivnWorld, default_rebuild: String) {
+    ise_enabled_project(world);
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    write_default_rebuild_config(env, default_rebuild == "true");
 }
 
 #[given(
@@ -2003,6 +2034,35 @@ fn served_instruction_clarifies_configured_guidance(world: &mut GivnWorld) {
 #[then("the served instruction includes fresh subagent rebuild guidance")]
 fn served_instruction_includes_fresh_subagent_guidance(world: &mut GivnWorld) {
     assert_fresh_subagent_guidance(&served_ise_text(world));
+}
+
+#[then(
+    "the served instruction states that a new change rebuilds only when it explicitly records a rebuild decision"
+)]
+fn served_instruction_states_the_explicit_rebuild_decision(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    assert!(
+        content.contains(DEFAULT_REBUILD_FALSE_GUIDANCE),
+        "the served instruction does not state that a new change rebuilds only when it explicitly records a rebuild decision: {content}"
+    );
+}
+
+#[then("the served instruction does not state that new changes rebuild by default")]
+fn served_instruction_omits_the_default_rebuild_statement(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    assert!(
+        !content.contains(DEFAULT_REBUILD_TRUE_GUIDANCE),
+        "the served instruction states that new changes rebuild by default: {content}"
+    );
+}
+
+#[then("the served instruction states that a new change is expected to rebuild by default")]
+fn served_instruction_states_the_default_rebuild(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    assert!(
+        content.contains(DEFAULT_REBUILD_TRUE_GUIDANCE),
+        "the served instruction does not state that a new change is expected to rebuild by default: {content}"
+    );
 }
 
 #[then("the served instruction does not include fresh subagent rebuild guidance")]
