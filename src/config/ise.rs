@@ -214,6 +214,37 @@ impl IseConfig {
     }
 }
 
+/// Append the default guidance block to an existing Ise configuration.
+///
+/// Returns `None` when the document cannot take a block append: a top-level
+/// flow mapping, a document the key scan refuses, a missing required key, or an
+/// existing `guidance:` key. Otherwise the final newline run is normalized and
+/// the block is appended after one blank line; every other byte, including
+/// comments and entry order, is preserved.
+pub fn backfill_guidance(existing: &str) -> Option<String> {
+    let first_meaningful = existing
+        .lines()
+        .map(str::trim_start)
+        .find(|line| !line.is_empty() && !line.starts_with('#'))?;
+    if first_meaningful.starts_with('{') {
+        return None;
+    }
+    let declared = scan_top_level_keys(existing).ok()?;
+    if REQUIRED_KEYS
+        .iter()
+        .any(|key| !declared.iter().any(|declared_key| declared_key == key))
+    {
+        return None;
+    }
+    if declared.iter().any(|key| key == "guidance") {
+        return None;
+    }
+    Some(format!(
+        "{}\n\n{GUIDANCE_SCAFFOLD}",
+        existing.trim_end_matches(['\n', '\r'])
+    ))
+}
+
 /// The advisory rebuild guidance: the recommended scope and access mode, the
 /// outcome a feature change adopts, and whether a rebuild runs in a fresh
 /// subagent. Every field defaults; the section is optional.
@@ -999,6 +1030,55 @@ mod tests {
         assert_eq!(
             error.detail(),
             "'guidance.outcome' value '<mapping>' is not supported; supported values: adopt"
+        );
+    }
+
+    #[test]
+    fn a_second_backfill_is_none() {
+        let backfilled =
+            backfill_guidance(&valid_config()).expect("the default block is appended once");
+        assert!(backfilled.ends_with(GUIDANCE_SCAFFOLD));
+        assert_eq!(backfill_guidance(&backfilled), None);
+    }
+
+    #[test]
+    fn the_backfill_preserves_every_other_byte() {
+        let existing = "# project comment\nkeep: [\"docs/**\"]\ne2e: []\nsource: [\"src/**\"]\n\n";
+        let backfilled = backfill_guidance(existing).expect("the default block is appended");
+        assert_eq!(
+            backfilled,
+            format!(
+                "# project comment\nkeep: [\"docs/**\"]\ne2e: []\nsource: [\"src/**\"]\n\n{GUIDANCE_SCAFFOLD}"
+            )
+        );
+    }
+
+    #[test]
+    fn a_flow_mapping_is_not_backfilled() {
+        for content in [
+            "{keep: [], e2e: [], source: []}",
+            "# project comment\n{keep: [], e2e: [], source: []}",
+            "  {keep: [], e2e: [], source: []}",
+        ] {
+            assert_eq!(backfill_guidance(content), None, "{content}");
+        }
+    }
+
+    #[test]
+    fn a_document_that_already_declares_guidance_is_not_backfilled() {
+        assert_eq!(backfill_guidance(&guidance_config("  scope: system")), None);
+    }
+
+    #[test]
+    fn a_document_missing_a_required_key_is_not_backfilled() {
+        assert_eq!(backfill_guidance("keep: []\ne2e: []\n"), None);
+    }
+
+    #[test]
+    fn a_document_the_key_scan_refuses_is_not_backfilled() {
+        assert_eq!(
+            backfill_guidance("keep: []\ne2e: []\nsource: []\nbehavior: []\n"),
+            None
         );
     }
 

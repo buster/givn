@@ -1680,12 +1680,25 @@ fn then_custom_commands_preserved(world: &mut GivnWorld) {
 
 const ISE_CONFIG_PATH: &str = "givn/ise.yaml";
 
-/// Project-owned Ise configuration bytes valid under the strict schema; a rewrite
-/// would be visible because they differ from the scaffold.
-const EDITED_ISE_CONFIG: &str = "# Project-owned Ise configuration fixture.\n\
+/// Project-owned Ise configuration bytes without a guidance section, as an
+/// older project wrote them; the upgrade backfills the default block once.
+const EDITED_ISE_CONFIG_WITHOUT_GUIDANCE: &str = "# Project-owned Ise configuration fixture.\n\
 keep: [\"givn/specs/**\", \"docs/reference.md\"]\n\
 e2e: []\n\
 source: [\"src/**\"]\n";
+
+/// Project-owned Ise configuration bytes that already declare non-default
+/// guidance; a rewrite or backfill would be visible because the bytes differ
+/// from the scaffold.
+const EDITED_ISE_CONFIG_DECLARING_GUIDANCE: &str = "# Project-owned Ise configuration fixture declaring guidance.\n\
+keep: [\"givn/specs/**\", \"docs/reference.md\"]\n\
+e2e: [\"tests/e2e\"]\n\
+source: [\"src/**\"]\n\
+guidance:\n\
+  scope: system\n\
+  access: working-tree\n\
+  outcome: adopt\n\
+  fresh_subagent: true\n";
 
 fn ise_config_env(world: &GivnWorld) -> &common::TestEnv {
     world.env.as_ref().expect("upgrade fixture")
@@ -1746,9 +1759,32 @@ fn given_ise_effective_without_config(world: &mut GivnWorld) {
 fn given_ise_effective_with_edited_config(world: &mut GivnWorld) {
     let env = common::make_init_root();
     set_addon_flag(&env, "ise", true);
-    write_ise_config(&env, EDITED_ISE_CONFIG);
+    write_ise_config(&env, EDITED_ISE_CONFIG_DECLARING_GUIDANCE);
     commit_checkpoint(&env);
-    world.ise_config.recorded = Some(EDITED_ISE_CONFIG.to_string());
+    world.ise_config.recorded = Some(EDITED_ISE_CONFIG_DECLARING_GUIDANCE.to_string());
+    record_checkpoint(world, env);
+}
+
+#[given(
+    "a clean Git project with a committed checkpoint and ise effective and a project-edited Ise configuration declaring guidance whose bytes are recorded"
+)]
+fn given_ise_effective_with_edited_guidance_config(world: &mut GivnWorld) {
+    let env = common::make_init_root();
+    set_addon_flag(&env, "ise", true);
+    write_ise_config(&env, EDITED_ISE_CONFIG_DECLARING_GUIDANCE);
+    commit_checkpoint(&env);
+    world.ise_config.recorded = Some(EDITED_ISE_CONFIG_DECLARING_GUIDANCE.to_string());
+    record_checkpoint(world, env);
+}
+
+#[given(
+    "a clean Git project with a committed checkpoint and ise effective and a project-edited Ise configuration without guidance"
+)]
+fn given_ise_effective_with_edited_config_without_guidance(world: &mut GivnWorld) {
+    let env = common::make_init_root();
+    set_addon_flag(&env, "ise", true);
+    write_ise_config(&env, EDITED_ISE_CONFIG_WITHOUT_GUIDANCE);
+    commit_checkpoint(&env);
     record_checkpoint(world, env);
 }
 
@@ -1757,16 +1793,16 @@ fn given_ise_effective_with_edited_config(world: &mut GivnWorld) {
 )]
 fn given_ise_disabled_with_leftover_config(world: &mut GivnWorld) {
     let env = common::make_init_root();
-    write_ise_config(&env, EDITED_ISE_CONFIG);
+    write_ise_config(&env, EDITED_ISE_CONFIG_WITHOUT_GUIDANCE);
     commit_checkpoint(&env);
-    world.ise_config.recorded = Some(EDITED_ISE_CONFIG.to_string());
+    world.ise_config.recorded = Some(EDITED_ISE_CONFIG_WITHOUT_GUIDANCE.to_string());
     record_checkpoint(world, env);
 }
 
-#[given(
-    "a clean Git project with a committed checkpoint and ise effective and an upgrade-written Ise configuration"
-)]
-fn given_ise_effective_with_upgrade_written_config(world: &mut GivnWorld) {
+/// Seed a project whose present state is the one the first upgrade wrote, so a
+/// repeated upgrade can assert it changes nothing. Returns the bytes the first
+/// upgrade wrote.
+fn seed_upgrade_written_ise_config(world: &mut GivnWorld) -> String {
     let env = common::make_init_root();
     set_addon_flag(&env, "ise", true);
     commit_checkpoint(&env);
@@ -1778,7 +1814,7 @@ fn given_ise_effective_with_upgrade_written_config(world: &mut GivnWorld) {
     );
     let written = std::fs::read_to_string(env.path(ISE_CONFIG_PATH))
         .expect("the first upgrade writes the Ise configuration");
-    world.ise_config.recorded = Some(written);
+    world.ise_config.recorded = Some(written.clone());
     let state = UpgradeState {
         head_before: Some(head_revision(&env)),
         commits_before: Some(revision_count(&env)),
@@ -1786,6 +1822,25 @@ fn given_ise_effective_with_upgrade_written_config(world: &mut GivnWorld) {
     };
     store_upgrade_state(world, &state);
     world.env = Some(env);
+    written
+}
+
+#[given(
+    "a clean Git project with a committed checkpoint and ise effective and an upgrade-written Ise configuration"
+)]
+fn given_ise_effective_with_upgrade_written_config(world: &mut GivnWorld) {
+    seed_upgrade_written_ise_config(world);
+}
+
+#[given(
+    "a clean Git project with a committed checkpoint and ise effective and an upgrade-written Ise configuration with default guidance"
+)]
+fn given_ise_effective_with_upgrade_written_config_with_guidance(world: &mut GivnWorld) {
+    let written = seed_upgrade_written_ise_config(world);
+    assert!(
+        written.contains("guidance:"),
+        "the upgrade-written Ise configuration does not declare guidance:\n{written}"
+    );
 }
 
 #[given(
@@ -1842,6 +1897,49 @@ fn then_report_names_ise_config_written(world: &mut GivnWorld) {
     assert!(
         observed.contains("Ise configuration"),
         "the report does not name the Ise configuration as written:\n{observed}"
+    );
+}
+
+#[then("the report names the Ise configuration as updated with default guidance")]
+fn then_report_names_ise_config_updated(world: &mut GivnWorld) {
+    let observed = crate::steps::stdout(world);
+    assert!(
+        observed.contains(ISE_CONFIG_PATH),
+        "the report does not name {ISE_CONFIG_PATH}:\n{observed}"
+    );
+    assert!(
+        observed.contains("updated"),
+        "the report does not name the Ise configuration as updated:\n{observed}"
+    );
+    assert!(
+        observed.contains("default guidance"),
+        "the report does not name the default guidance backfill:\n{observed}"
+    );
+    assert!(
+        !observed.contains("project-owned"),
+        "the report still classifies the backfilled Ise configuration as project-owned:\n{observed}"
+    );
+}
+
+#[then(
+    "the Ise configuration preserves the edited keep, e2e, and source entries and adds default guidance with comments"
+)]
+fn then_ise_config_preserves_entries_and_backfills_guidance(world: &mut GivnWorld) {
+    let content = std::fs::read_to_string(ise_config_env(world).path(ISE_CONFIG_PATH))
+        .expect("read the backfilled Ise configuration");
+    let preserved = EDITED_ISE_CONFIG_WITHOUT_GUIDANCE.trim_end_matches('\n');
+    assert!(
+        content.starts_with(preserved),
+        "the backfill did not preserve the edited keep, e2e, and source bytes:\n{content}"
+    );
+    let expected = format!("{preserved}\n\n{}", givn::config::ise::GUIDANCE_SCAFFOLD);
+    assert_eq!(
+        content, expected,
+        "the backfill did not append exactly the default guidance block"
+    );
+    assert!(
+        content.contains("# guidance: advisory rebuild guidance served with"),
+        "the appended guidance block carries no explanatory comments:\n{content}"
     );
 }
 

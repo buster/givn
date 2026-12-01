@@ -85,7 +85,7 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`, `givn/specs
   - Fixture writes `guidance: {scope: system, access: working-tree, outcome: adopt, fresh_subagent: true}`.
   - Assert the three axis bullets with the configured values, the advisory paragraph, and the fresh-subagent paragraph.
   - Step file: `tests/steps/serve_extended_rules_steps.rs`.
-  - [x] COMMIT: <hash> -- Batch: instruction-guidance-rendering
+  - [x] COMMIT: ba07e4f -- Batch: instruction-guidance-rendering
 
 - [x] **Scenario: The ise instruction omits fresh subagent guidance when fresh_subagent is false** (`givn/specs/obtain-effective-guidance/usecase.md`)
 
@@ -93,14 +93,14 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`, `givn/specs
   - Fixture writes `fresh_subagent: false` with `scope: component`.
   - Assert the three axis bullets and the absence of the fresh-subagent bullet and paragraph.
   - Step file: `tests/steps/serve_extended_rules_steps.rs`.
-  - [x] COMMIT: <hash> -- Batch: instruction-guidance-rendering
+  - [x] COMMIT: ba07e4f -- Batch: instruction-guidance-rendering
 
 - [x] **Scenario: The steps instruction includes fresh subagent rebuild guidance when fresh_subagent is true** (`givn/specs/obtain-effective-guidance/usecase.md`)
 
   **Design constraints**
   - `givn instructions steps` appends only the fresh-subagent bullet and paragraph; no axis bullets.
   - Step file: `tests/steps/serve_extended_rules_steps.rs`; the existing `the author requests the steps instructions through the Givn CLI` phrase is reused.
-  - [x] COMMIT: <hash> -- Batch: instruction-guidance-rendering
+  - [x] COMMIT: ba07e4f -- Batch: instruction-guidance-rendering
 
 - [x] **Scenario: A malformed Ise configuration warns on stderr and falls back to default guidance when serving instructions** (`givn/specs/obtain-effective-guidance/usecase.md`)
 
@@ -108,7 +108,7 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`, `givn/specs
   - The command exits 0; stderr carries the warning naming `givn/ise.yaml`; stdout carries the default `component`/`working-tree`/`adopt` guidance.
   - No file is written; `givn lint` remains the strict reader.
   - Step file: `tests/steps/serve_extended_rules_steps.rs`.
-  - [x] COMMIT: <hash> -- Batch: instruction-guidance-rendering
+  - [x] COMMIT: ba07e4f -- Batch: instruction-guidance-rendering
 
 - [x] **Scenario: The design guidance reflects the configured Ise rebuild guidance** (`givn/specs/create-change/usecase.md`)
 
@@ -116,9 +116,9 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`, `givn/specs
   - `givn instructions design --change <id>` appends the same configured section as `ise`.
   - Assert the configured axis values, the advisory-not-guarantee sentence, and the fresh-subagent paragraph.
   - Step file: `tests/steps/change_strategy_steps.rs`, reusing `request_change_guidance(env, "design")`.
-  - [x] COMMIT: <hash> -- Batch: instruction-guidance-rendering
+  - [x] COMMIT: ba07e4f -- Batch: instruction-guidance-rendering
 
-  Batch commit: `COMMIT: <hash> -- Batch: instruction-guidance-rendering`
+  Batch commit: `COMMIT: ba07e4f -- Batch: instruction-guidance-rendering`
 
 ## Batch: upgrade-guidance-backfill
 
@@ -131,32 +131,36 @@ Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
 - The backfill is not gated on a version bump; a second run sees `guidance:` and stages nothing.
 - `ise` off reads and writes nothing.
 
-- [ ] **Scenario: An upgrade writes and stages the Ise configuration when ise is effective and it is absent** (`givn/specs/upgrade-a-project/usecase.md`)
+- [x] **Scenario: An upgrade writes and stages the Ise configuration when ise is effective and it is absent** (`givn/specs/upgrade-a-project/usecase.md`)
 
   **Design constraints**
   - The written scaffold is `assets/ise.yaml.tmpl`, which now includes `guidance:`; assert the four keys and the default values, not only the three key names.
   - Step file: `tests/steps/run_upgrade_steps.rs`.
+  - [x] COMMIT: <hash> -- Batch: upgrade-guidance-backfill
 
-- [ ] **Scenario: An upgrade backfills default guidance into an existing Ise configuration without guidance** (`givn/specs/upgrade-a-project/usecase.md`)
+- [x] **Scenario: An upgrade backfills default guidance into an existing Ise configuration without guidance** (`givn/specs/upgrade-a-project/usecase.md`)
 
   **Design constraints**
   - Fixture: `EDITED_ISE_CONFIG` bytes (keep, e2e, source, no guidance), committed.
   - Assert staged `givn/ise.yaml`, preserved `keep`/`e2e`/`source` bytes, appended `guidance:` with comments, and the `updated with default guidance` report.
   - Step file: `tests/steps/run_upgrade_steps.rs`.
+  - [x] COMMIT: <hash> -- Batch: upgrade-guidance-backfill
 
-- [ ] **Scenario: Repeating an upgrade after the Ise configuration scaffold creates no second revision** (`givn/specs/upgrade-a-project/usecase.md`)
+- [x] **Scenario: Repeating an upgrade after the Ise configuration scaffold creates no second revision** (`givn/specs/upgrade-a-project/usecase.md`)
 
   **Design constraints**
   - Fixture: an upgrade-written Ise configuration that already carries `guidance:`.
   - Assert `already up to date`, no second managed revision, unchanged bytes.
   - Step file: `tests/steps/run_upgrade_steps.rs`.
+  - [x] COMMIT: <hash> -- Batch: upgrade-guidance-backfill
 
-- [ ] **Scenario: An upgrade preserves an edited Ise configuration** (`givn/specs/upgrade-a-project/usecase.md`)
+- [x] **Scenario: An upgrade preserves an edited Ise configuration** (`givn/specs/upgrade-a-project/usecase.md`)
 
   **Design constraints**
   - Fixture: a project-edited Ise configuration that already declares `guidance:` so preservation is distinguishable from backfill.
   - Assert no diff for `givn/ise.yaml`, byte equality, and the `project-owned` report.
   - Step file: `tests/steps/run_upgrade_steps.rs`; add a `given` binding for the guidance-declaring edited configuration.
+  - [x] COMMIT: <hash> -- Batch: upgrade-guidance-backfill
 
   Batch commit: `COMMIT: <hash> -- Batch: upgrade-guidance-backfill`
 

@@ -448,7 +448,7 @@ pub fn prepare_managed_upgrade(
             snapshot_paths.push(path);
         }
     }
-    if ise_config_absent && !ise_config_path.exists() {
+    if ise_effective && (ise_config_path.is_file() || !ise_config_path.exists()) {
         snapshot_paths.push(ise_config_path.clone());
     }
     let snapshot = FileSnapshot::capture(snapshot_paths)?;
@@ -622,7 +622,27 @@ fn apply_managed_upgrade(
             println!("  wrote    givn/ise.yaml (Ise configuration)");
             ise_config_written = true;
         } else if ise_config_path.is_file() {
-            println!("  exists   givn/ise.yaml  (project-owned; not staged)");
+            let existing = std::fs::read_to_string(ise_config_path).with_context(|| {
+                format!(
+                    "read the Ise configuration '{}'",
+                    crate::config::ise::ISE_CONFIG_PATH
+                )
+            })?;
+            if let Some(backfilled) = crate::config::ise::backfill_guidance(&existing) {
+                std::fs::write(ise_config_path, backfilled).with_context(|| {
+                    format!(
+                        "write the Ise configuration '{}'",
+                        crate::config::ise::ISE_CONFIG_PATH
+                    )
+                })?;
+                report
+                    .completed
+                    .push("givn/ise.yaml (updated with default guidance)".to_string());
+                println!("  updated  givn/ise.yaml  (default guidance backfilled)");
+                ise_config_written = true;
+            } else {
+                println!("  exists   givn/ise.yaml  (project-owned; not staged)");
+            }
         }
     }
 
