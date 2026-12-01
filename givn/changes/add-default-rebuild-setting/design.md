@@ -157,6 +157,8 @@ A second call finds the indented `  default_rebuild:` line inside the guidance b
 
 In `src/cli/migration.rs`, the existing-file branch keeps its current reporting split: `Some(backfilled)` writes, pushes `givn/ise.yaml (updated with default guidance)`, prints the updated line, and sets `ise_config_written = true`; `None` prints `  exists   givn/ise.yaml  (project-owned; not staged)` and leaves the flag false. `ise_config_written` continues to feed `commit_managed_upgrade`, so only a written file joins the staging allowlist.
 
+Implementation note (small technical adjustment, 2026-12-01): the upgrade fixtures build their YAML with `concat!` because Rust line continuations strip leading whitespace, which had flattened the guidance keys to column zero. The preservation fixture declares `default_rebuild: true` so preservation is distinguishable from insertion. Neither change alters observable behavior, an external contract, or a Component interface.
+
 ## Use-Case Traceability
 
 | Use case | Rule or guarantee | Confirmed Personas | Technical decision | Capability and E2E evidence |
