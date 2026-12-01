@@ -351,7 +351,7 @@ Feature: enable-optional-addons
     And  stdout names "givn/ise.yaml"
     And  the active addon settings keep "ise" enabled
     And  the file "givn/ise.yaml" exists
-    And  the Ise configuration names exactly keep, e2e, and source
+    And  the Ise configuration names keep, e2e, source, and default guidance
 
   @enable-optional-addons
   Scenario: Enabling ise does not require another addon
