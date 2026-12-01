@@ -164,6 +164,17 @@ When the id resolves to the domain-modeling policy, the response names
 enabled; arc42 is not a prerequisite. The served instruction owns
 `docs/glossary.md` and `docs/domain-model.md`.
 
+While `ise` is effective, a request for `design`, `ise`, or `steps` also
+appends the configured guidance from `givn/ise.yaml`. `design` and `ise` state
+the three rebuild-axis values; all three ids add the fresh-subagent
+instruction when `fresh_subagent` is `true` and omit it when it is `false`. An
+absent file and an absent key resolve to the defaults (`component`,
+`working-tree`, `adopt`, `false`) with no warning. A malformed file prints
+`warning: <error>; serving the built-in Ise guidance with defaults` on stderr,
+serves the same defaults on both the text and `--json` paths, exits 0, and
+writes nothing, while `givn lint`, `givn check`, `givn ise`, and `givn archive`
+keep refusing that file. The appended section is advisory and no gate reads it.
+
 Without an artifact id, the command reports project state and request routing from the project state. It does not create lifecycle artifacts. The no-active text recommends loading `givn-start` to choose among answer-only, direct work, ideation, or a formal change, and names `givn new <change-id>` as the direct alternative. JSON carries `next_skill: "givn-start"` and keeps `next_command: "givn new <change-id>"` as the direct alternative. A reported active-change step applies only when continuing that change and does not authorize unrelated work. When the readme addon is enabled and the README check reports findings, both report paths append one text-only status line naming `givn readme check` and the finding count; the JSON report shape is otherwise unchanged.
 
 The shared generic overview directs each fresh context to load the effective
@@ -635,11 +646,20 @@ backfills the `run:` scaffold into `givn/commands.yaml` when the file exists and
 has no top-level `run:` key (idempotent; a project that already declares `run:`
 produces no diff), and synchronizes generated skills and Givn-owned `AGENTS.md`
 blocks. When `ise` is effective and `givn/ise.yaml` is absent, it also writes the Ise
-configuration scaffold and stages it in the same allowlist revision; an existing
-Ise configuration is left byte-for-byte, reported as project-owned, and
-staged by neither path. It stages an explicit allowlist, including
-`givn/commands.yaml` for the backfill, never a complete directory or worktree,
-and creates one managed commit when files changed.
+configuration scaffold, which carries the default `guidance:` block and its
+comments, and stages it in the same allowlist revision. When `ise` is effective
+and the file exists without a top-level `guidance:` key, it appends that block
+once, preserves every existing `keep:`, `e2e:`, and `source:` byte, reports the
+file as updated with default guidance, and stages it. A file that already
+declares `guidance:`, a document whose first meaningful line starts a top-level
+flow mapping, and a document the strict scan refuses stay byte-for-byte, are
+reported as project-owned, and are staged by neither path. Neither backfill is
+gated on a version change, so an already-current project performs the guidance
+backfill on its next upgrade and a repeated upgrade produces no second diff and
+no second revision. It stages an explicit allowlist, including
+`givn/commands.yaml` for the `run:` backfill and a written or backfilled
+`givn/ise.yaml`, never a complete directory or worktree, and creates one
+managed commit when files changed.
 
 The shipped catalog is `migrations: []` at the 1.0 baseline. No pre-1.0 route is
 resolved, so no aggregate maintenance change is created; a project must have a

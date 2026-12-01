@@ -87,15 +87,39 @@ partition).
 categories, `e2e:` names the separately compared End-to-end package, and
 `source:` names the replaceable roots.
 
+**Current amendment (configure-ise-rebuild-guidance).** The Ise configuration
+takes one optional fourth top-level key: `guidance:` holds `scope` (`component`
+by default, or `system`), `access` (`working-tree` by default), `outcome`
+(`adopt` by default), and `fresh_subagent` (`false` by default). An absent
+section, an absent key, and a `null` section resolve to those defaults. The
+strict loader refuses `clean-room`, `discard`, an unknown `scope` value, an
+unknown nested key, and a non-boolean `fresh_subagent` by name with the
+supported values, and leaves the file bytes unchanged. The values are advisory
+input to the `Ise rebuild decision`: `givn instructions` appends them to the
+served `design`, `ise`, and `steps` instructions, and no gate reads them. The
+no-write rule is narrowed by exactly one managed write: while `ise` is
+effective and the file lacks a top-level `guidance:` key, `givn upgrade`
+appends the default block and its comments once, preserves every existing
+`keep:`, `e2e:`, and `source:` byte, and stages the path in the managed
+revision. A file that already declares `guidance:`, a document whose first
+meaningful line starts a top-level flow mapping, and a document the strict scan
+refuses stay byte-for-byte, are reported as project-owned, and are staged by
+neither path. Alternatives were a nested `addons.ise.guidance` block in
+`givn/config.yaml` (rejected: it splits Ise configuration across two
+authorities and turns the flat boolean `addons:` map into mixed types) and
+never touching an existing file (rejected: existing projects would never see
+the documented defaults or their comments).
+
 ### Consequences
 
 - The effective graph is the embedded manifest plus `givn/config.yaml`; `givn/commands.yaml` supplies only the executable `verify`, `coverage`, and `run` values through its dedicated schema.
 - Graph validation rejects dangling dependencies and cycles.
 - A project can intentionally change lifecycle order and archive requirements, so the effective manifest must be inspected when debugging state.
+- An existing Ise configuration is now touched exactly once, when its top-level `guidance:` key is missing; every other byte of that project-owned file stays unchanged and unstaged.
 
 ### Confirmation
 
-Overlay tests cover add, deep merge, remove, optional artifacts, cycle rejection, dangling references, and addon expansion.
+Overlay tests cover add, deep merge, remove, optional artifacts, cycle rejection, dangling references, and addon expansion. The Ise-configuration and managed-upgrade scenarios cover default resolution, each refusal message, the append path, the byte-for-byte path, and the repeated-upgrade path.
 
 ## Pros and Cons of the Options
 

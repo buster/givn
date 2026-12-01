@@ -18,7 +18,7 @@ rationale and identity. It does not create a parallel decision.
 
 | Record | Current amendment |
 |---|---|
-| [ADR-010](adr/ADR-010-manifest-overlay.md) | Configuration authority is split: `givn/config.yaml` owns policy and graph, `givn/commands.yaml` owns executable `verify`/`coverage`/`run` settings through a dedicated schema, and `givn/ise.yaml` owns the declared Specification through a strict read-only schema that only the one-time `ise` scaffold writes. A policy key in the commands file and an executable key in the policy file are refused. |
+| [ADR-010](adr/ADR-010-manifest-overlay.md) | Configuration authority is split: `givn/config.yaml` owns policy and graph, `givn/commands.yaml` owns executable `verify`/`coverage`/`run` settings through a dedicated schema, and `givn/ise.yaml` owns the declared Specification through a strict read-only schema whose only managed writes are the one-time `ise` scaffold and the one-time append-only default-`guidance:` backfill in `givn upgrade`. A policy key in the commands file and an executable key in the policy file are refused. |
 | [ADR-013](adr/ADR-013-agent-integration.md) | The generated invocation surface is skills-only. `.opencode`, `.agents`, `.claude`, `.omp`, and `.maki` receive `<target>/skills/<name>/SKILL.md`; no target receives generated command files. Maki remains a full skills target and receives the development reporter and commit-attribution integration through merged user-owned configuration. |
 | [ADR-023](adr/ADR-023-versioned-config-upgrade.md) | The managed upgrade runs on Git and Fossil through the SCM seam, captures a checkpoint, stages only the calculated allowlist, and reports actual publication and partial state. The supported migration baseline is 1.0 with an empty shipped catalog; retired 0.x keys require manual repair, not an alias or an embedded route. |
 | [ADR-028](adr/ADR-028-hooks-and-mandatory-checks.md) | Mandatory review checks remain non-deactivatable: integrity, the run declaration, change-scoped lint, overlap/retirement/routing, the verification receipt, and scenario commits. The later conditional readability/outline review member is retired; the outline addon is advisory only and no `OUTLINE`/`READABILITY` verdict or waiver is required. |
@@ -59,5 +59,11 @@ working-tree rebuild and the frozen-Specification check.
 
 The `rewrite-ise-guidance-and-docs` change aligns the served `ise` instruction
 and the live documentation with ADR-081. It adds no architecture decision.
+
+The `configure-ise-rebuild-guidance` change amends
+[ADR-010](adr/ADR-010-manifest-overlay.md) again: `givn/ise.yaml` gains an
+optional `guidance:` mapping with defaults, strict refusals for unsupported
+values, and a one-time append-only backfill in `givn upgrade`. It adds no
+architecture decision, so no new ADR record is created.
 
 *[Architecture documentation index](README.md)*

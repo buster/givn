@@ -32,36 +32,40 @@ Owning use case: `givn/specs/configure-ise/usecase.md`.
 - Unknown nested key surfaces as `Malformed` naming the key.
 - `assets/ise.yaml.tmpl` gains the `guidance:` block with comments and defaults; the block is the `GUIDANCE_SCAFFOLD` constant and a unit test asserts the template ends with it.
 
-- [ ] **Scenario: An Ise configuration omitting guidance uses default guidance values** (`givn/specs/configure-ise/usecase.md`)
+- [x] **Scenario: An Ise configuration omitting guidance uses default guidance values** (`givn/specs/configure-ise/usecase.md`)
 
   **Design constraints**
   - Absent `guidance:` resolves to defaults with no warning and no write; `givn lint` exits 0.
   - Step file: `tests/steps/ise_config_steps.rs`.
   - Bound phrases: `an ise-enabled project selecting opencode whose Ise configuration omits the guidance section`, plus shared `stderr contains no Ise-configuration error`.
+  - [x] COMMIT: 3ef7873 -- Batch: ise-guidance-schema
 
-- [ ] **Scenario: An Ise configuration with valid guidance settings is accepted** (`givn/specs/configure-ise/usecase.md`)
+- [x] **Scenario: An Ise configuration with valid guidance settings is accepted** (`givn/specs/configure-ise/usecase.md`)
 
   **Design constraints**
   - A `guidance:` block with `scope: system`, `access: working-tree`, `outcome: adopt`, `fresh_subagent: true` parses and `givn lint` exits 0.
   - Sensitivity: the accepted value is not the default `component`, so a hard-coded default would not satisfy the scenario.
   - Step file: `tests/steps/ise_config_steps.rs`.
+  - [x] COMMIT: 3ef7873 -- Batch: ise-guidance-schema
 
-- [ ] **Scenario Outline: An invalid or unsupported guidance setting is refused by name and left unchanged** (`givn/specs/configure-ise/usecase.md`)
+- [x] **Scenario Outline: An invalid or unsupported guidance setting is refused by name and left unchanged** (`givn/specs/configure-ise/usecase.md`)
 
   **Design constraints**
   - Each `Examples` row must name the offending value or key on stderr and leave the recorded bytes unchanged.
   - `clean-room` and `discard` are unsupported, not unknown: the message names the field and the supported list.
   - Unknown scope value `module`, unknown nested key `mode`, and non-boolean `fresh_subagent: "yes"` are refused.
   - Step file: `tests/steps/ise_config_steps.rs`; the existing `whose Ise configuration <mutation> and whose bytes are recorded` phrase is reused.
+  - [x] COMMIT: 3ef7873 -- Batch: ise-guidance-schema
 
-- [ ] **Scenario: Enabling ise writes the setting and scaffolds the Ise configuration** (`givn/specs/initialize-project/usecase.md`)
+- [x] **Scenario: Enabling ise writes the setting and scaffolds the Ise configuration** (`givn/specs/initialize-project/usecase.md`)
 
   **Design constraints**
   - `assets/ise.yaml.tmpl` gains `guidance:` with defaults and comments, so the first scaffold carries it.
   - `src/cli/addons.rs::scaffold_ise_config` is unchanged: write when absent, preserve a regular file, refuse a non-regular path.
   - Step file: `tests/steps/enable_optional_addons_ise_steps.rs`; the existing `the Ise configuration names exactly keep, e2e, and source` phrase is extended to assert the four keys and the guidance defaults.
+  - [x] COMMIT: 3ef7873 -- Batch: ise-guidance-schema
 
-  Batch commit: `COMMIT: <hash> -- Batch: ise-guidance-schema`
+  Batch commit: `COMMIT: 3ef7873 -- Batch: ise-guidance-schema`
 
 ## Batch: instruction-guidance-rendering
 

@@ -47,7 +47,7 @@ sync; the current optional presentation and documentation block is
 |---|---|---|
 | CLI arguments | in | `clap` subcommands, options, and exit status. |
 | `givn/config.yaml` | in/out | Policy and structure: version marker, artifact/apply graph, addon flags, skill targets, tool-integration policy (`rules:` key), record mode, instruction extensions. |
-| `givn/ise.yaml` | in | The declared Specification: `keep:` and `e2e:` entries and one `source:` list of replaceable roots. Strict and read-only; a project declares it, Givn scaffolds it once and never rewrites it. |
+| `givn/ise.yaml` | in/out | The declared Specification: `keep:` and `e2e:` entries, one `source:` list of replaceable roots, and an optional `guidance:` mapping of advisory rebuild defaults. Strict and read-only for every reader; a project declares it, Givn scaffolds it once when absent, and `givn upgrade` appends the default `guidance:` block once when the key is missing. Every other existing byte stays project-owned and unstaged. |
 | `givn/commands.yaml` | in/out | Executable settings only: `verify`, `coverage`, and `run`. Parsed with a dedicated schema; policy keys are refused. |
 | `givn/**` artifacts | in/out | Markdown and `.feature` lifecycle files. |
 | `GIVN_FEATURES` | in | Feature path exported to project command processes. |
@@ -110,8 +110,9 @@ sync; the current optional presentation and documentation block is
 - Working-tree rebuild support on Git and Fossil: `givn ise clean` removes the
   replaceable source with the `keep:`, `e2e:`, and `source:` rules, and
   `givn ise check --since <revision>` names changed, missing, and added
-  Specification and End-to-end paths. The model, examples, and command
-  walkthroughs are explained in [ise.md](../ise.md).
+  Specification and End-to-end paths. The optional `guidance:` mapping
+  configures the rebuild values the served instructions recommend. The model,
+  examples, and command walkthroughs are explained in [ise.md](../ise.md).
 - ADR qualification guidance and canonical architecture routing.
 - The development record and report: best-effort capture of Givn commands and
   phases, one intake for harness-reported activity, and `givn timeline`.
