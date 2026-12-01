@@ -387,7 +387,7 @@ coverage/jacoco-merged.xml
 ## Common failures
 
 | Symptom | Cause | Fix |
-|---|---|---|
+| --- | --- | --- |
 | `GIVN_RESULT_FILE is not set` | The command ran outside a Givn hook. | Run through `givn check tasks`, `givn archive`, or a configured hook. |
 | Cucumber runs every feature twice | `cucumber.features` is set while Surefire also evaluates the Suite class. | Keep `-Dsurefire.includeJUnit5Engines=cucumber`. |
 | `No features found` | `GIVN_FEATURES` is empty or the path is relative to another directory. | Pass the absolute path without changing `$GIVN_FEATURES`. |

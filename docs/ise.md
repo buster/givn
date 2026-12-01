@@ -38,7 +38,7 @@ input to the `Ise rebuild decision` a change records: `givn instructions design`
 [the glossary](glossary.md).
 
 | Key | Default | Supported values |
-|---|---|---|
+| --- | --- | --- |
 | `scope` | `component` | `component`, `system` |
 | `access` | `working-tree` | `working-tree` |
 | `outcome` | `adopt` | `adopt` |

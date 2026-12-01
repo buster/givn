@@ -109,9 +109,10 @@ You don't need to write tests for every legacy feature up front. Run an initial 
 | `givn skills sync` | Regenerate agent skill files after changing config. |
 | `givn commit -m "<msg>" <paths...>` | Commit explicit paths for a behavior batch without sweeping in unrelated working-tree edits. |
 
-### Opt-in addon
+### Opt-in addons
 
-The `ise` addon is opt-in: it declares a Specification in `givn/ise.yaml` and adds the `givn ise clean` and `givn ise check` commands; see the [Ise addon guide](docs/ise.md). An optional `guidance:` section states the rebuild values new changes should prefer and whether a rebuild should run in a fresh subagent; `givn instructions` serves it, no gate enforces it, and `givn upgrade` backfills it once into an existing `givn/ise.yaml` that lacks it. A new change records the effective add-ons in `givn/changes/<id>/config-lock.yaml`; review and archive fail on drift, and the [reference](docs/reference.md) covers operator overrides.
+Ise Addon
+: Adds support for guided rebuilding of code to harden the spec, see the [Ise addon guide](docs/ise.md).
 
 ## Documentation
 
@@ -142,7 +143,7 @@ As a special exception under section 7 of the GNU General Public License, versio
 
 Merged report: [coverage/cobertura-coverage.xml](coverage/cobertura-coverage.xml)
 
-Line coverage: 85% (21222/24898)
+Line coverage: 85% (21052/24712)
 Branch coverage: n/a (0/0)
 
 Reproduce the result:
