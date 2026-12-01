@@ -2,7 +2,7 @@
 
 Review kind: self-review
 Author: agent--technical-role
-Reviewer context: self-review in the authoring context
+Reviewer context: agent--technical-role
 
 ## Implementation evidence check
 
