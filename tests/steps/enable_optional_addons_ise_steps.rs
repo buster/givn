@@ -223,29 +223,66 @@ fn stdout_names(world: &mut GivnWorld, needle: String) {
     );
 }
 
-#[then("the Ise configuration names exactly keep, e2e, and source")]
-fn ise_config_names_three_keys(world: &mut GivnWorld) {
+/// The four top-level keys and the guidance defaults of a scaffolded Ise
+/// configuration. The phrase retained below predates the optional fourth key;
+/// the assertion covers the current scaffold.
+fn assert_scaffolded_ise_config(world: &GivnWorld) {
     let content = std::fs::read_to_string(env(world).path(ISE_CONFIG_PATH))
         .expect("read the scaffolded Ise configuration");
     let mut keys = Vec::new();
+    let mut guidance = Vec::new();
     for line in content.lines() {
-        let line = line.trim();
-        if line.is_empty() || line.starts_with('#') {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
             continue;
         }
-        let (key, value) = line
+        let (key, value) = trimmed
             .split_once(':')
-            .unwrap_or_else(|| panic!("the Ise configuration line carries no key: {line}"));
+            .unwrap_or_else(|| panic!("the Ise configuration line carries no key: {trimmed}"));
         let value = value.trim();
-        assert!(
-            value.starts_with('[') && value.ends_with(']'),
-            "the Ise configuration value for '{key}' is not a list: {value}"
-        );
+        if line.starts_with(char::is_whitespace) {
+            guidance.push((key.to_string(), value.to_string()));
+            continue;
+        }
+        if key == "guidance" {
+            assert!(
+                value.is_empty(),
+                "the Ise configuration guidance section is not a mapping: {trimmed}"
+            );
+        } else {
+            assert!(
+                value.starts_with('[') && value.ends_with(']'),
+                "the Ise configuration value for '{key}' is not a list: {value}"
+            );
+        }
         keys.push(key.to_string());
     }
     assert_eq!(
         keys,
-        ["keep", "e2e", "source"],
-        "the Ise configuration does not name keep, e2e, and source"
+        ["keep", "e2e", "source", "guidance"],
+        "the Ise configuration does not name keep, e2e, source, and guidance"
     );
+    let expected: Vec<(String, String)> = [
+        ("scope", "component"),
+        ("access", "working-tree"),
+        ("outcome", "adopt"),
+        ("fresh_subagent", "false"),
+    ]
+    .iter()
+    .map(|(key, value)| (key.to_string(), value.to_string()))
+    .collect();
+    assert_eq!(
+        guidance, expected,
+        "the Ise configuration does not name the default guidance values"
+    );
+}
+
+#[then("the Ise configuration names exactly keep, e2e, and source")]
+fn ise_config_names_three_keys(world: &mut GivnWorld) {
+    assert_scaffolded_ise_config(world);
+}
+
+#[then("the Ise configuration names keep, e2e, source, and default guidance")]
+fn ise_config_names_default_guidance(world: &mut GivnWorld) {
+    assert_scaffolded_ise_config(world);
 }

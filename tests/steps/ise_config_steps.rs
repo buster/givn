@@ -30,6 +30,53 @@ const ISE_CONFIG_ENTRIES: [(&str, &str); 3] = [
     ("source", r#"["src/**"]"#),
 ];
 
+/// The guidance scenarios declare no retained paths, so a schema refusal is
+/// the only Ise finding their lint run can report.
+const GUIDANCE_CONFIG_ENTRIES: [(&str, &str); 3] =
+    [("keep", "[]"), ("e2e", "[]"), ("source", r#"["src/**"]"#)];
+
+/// The guidance defaults a fixture starts from, in configuration order.
+const GUIDANCE_DEFAULTS: [(&str, &str); 4] = [
+    ("scope", "component"),
+    ("access", "working-tree"),
+    ("outcome", "adopt"),
+    ("fresh_subagent", "false"),
+];
+
+/// A `guidance:` block with `overrides` applied to the defaults, plus one
+/// unknown key when the mutation names it.
+fn guidance_block(overrides: &[(&str, &str)], unknown: Option<(&str, &str)>) -> String {
+    let mut lines = vec!["guidance:".to_string()];
+    for (key, default) in GUIDANCE_DEFAULTS {
+        let value = overrides
+            .iter()
+            .find(|(candidate, _)| *candidate == key)
+            .map(|(_, value)| *value)
+            .unwrap_or(default);
+        lines.push(format!("  {key}: {value}"));
+    }
+    if let Some((key, value)) = unknown {
+        lines.push(format!("  {key}: {value}"));
+    }
+    lines.join("\n")
+}
+
+/// The configuration text: the three required keys, with the `guidance:`
+/// section appended after one blank line when a fixture declares it.
+fn config_text(entries: &[(&str, &str)], guidance: Option<String>) -> String {
+    let mut config = entries
+        .iter()
+        .map(|(key, value)| format!("{key}: {value}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    if let Some(guidance) = guidance {
+        config.push_str("\n\n");
+        config.push_str(&guidance);
+    }
+    config.push('\n');
+    config
+}
+
 fn env(world: &GivnWorld) -> &common::TestEnv {
     world
         .env
@@ -69,6 +116,7 @@ fn entry_mut<'a>(
 /// of silently writing a valid file.
 fn ise_config_for(mutation: &str) -> String {
     let mut entries: Vec<(&'static str, &'static str)> = ISE_CONFIG_ENTRIES.to_vec();
+    let mut guidance: Option<String> = None;
     match mutation {
         r#"adds the key "components""# => entries.push(("components", "[]")),
         r#"misspells the key "keep" as "keeep""# => {
@@ -97,15 +145,47 @@ fn ise_config_for(mutation: &str) -> String {
             let (_, value) = entry_mut(&mut entries, "keep");
             *value = r#""givn/specs/**""#;
         }
+        r#"sets guidance access to "clean-room""# => {
+            guidance = Some(guidance_block(&[("access", r#""clean-room""#)], None));
+        }
+        r#"sets guidance outcome to "discard""# => {
+            guidance = Some(guidance_block(&[("outcome", r#""discard""#)], None));
+        }
+        r#"sets guidance scope to "module""# => {
+            guidance = Some(guidance_block(&[("scope", r#""module""#)], None));
+        }
+        r#"adds an unknown guidance key "mode""# => {
+            guidance = Some(guidance_block(&[], Some(("mode", r#""explicit""#))));
+        }
+        r#"sets guidance fresh_subagent to "yes""# => {
+            guidance = Some(guidance_block(&[("fresh_subagent", r#""yes""#)], None));
+        }
         other => panic!("unhandled Ise configuration mutation '{other}'"),
     }
-    let mut config = entries
-        .iter()
-        .map(|(key, value)| format!("{key}: {value}"))
-        .collect::<Vec<_>>()
-        .join("\n");
-    config.push('\n');
-    config
+    config_text(&entries, guidance)
+}
+
+/// The guidance fixture without a `guidance:` section: the absent section
+/// resolves to the defaults.
+fn ise_config_without_guidance() -> String {
+    config_text(&GUIDANCE_CONFIG_ENTRIES, None)
+}
+
+/// The guidance fixture with a `guidance:` section that declares every axis
+/// explicitly, so the accepted value is distinguishable from the default.
+fn ise_config_with_valid_guidance() -> String {
+    config_text(
+        &GUIDANCE_CONFIG_ENTRIES,
+        Some(guidance_block(
+            &[
+                ("scope", "system"),
+                ("access", "working-tree"),
+                ("outcome", "adopt"),
+                ("fresh_subagent", "true"),
+            ],
+            None,
+        )),
+    )
 }
 
 // --- Given -----------------------------------------------------------------
@@ -118,6 +198,22 @@ fn ise_project_with_recorded_config(world: &mut GivnWorld, mutation: String) {
     ise_enabled_project(world);
     write_ise_config(world, &config);
     world.ise_config.recorded = Some(config);
+}
+
+#[given(
+    "an ise-enabled project selecting opencode whose Ise configuration omits the guidance section"
+)]
+fn ise_project_without_guidance(world: &mut GivnWorld) {
+    ise_enabled_project(world);
+    write_ise_config(world, &ise_config_without_guidance());
+}
+
+#[given(
+    "an ise-enabled project selecting opencode whose Ise configuration sets guidance scope \"system\", access \"working-tree\", outcome \"adopt\", and fresh_subagent true"
+)]
+fn ise_project_with_valid_guidance(world: &mut GivnWorld) {
+    ise_enabled_project(world);
+    write_ise_config(world, &ise_config_with_valid_guidance());
 }
 
 #[given(

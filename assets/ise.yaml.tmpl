@@ -1,6 +1,6 @@
-# The project's ise declaration: what a rebuild keeps (`keep:` and `e2e:`)
-# and which `source:` entries may be replaced. Every entry is a
-# project-relative path.
+# The project's ise declaration: what a rebuild keeps (`keep:` and `e2e:`),
+# which `source:` entries may be replaced, and the advisory `guidance:` values
+# served with the Ise instructions. Every entry is a project-relative path.
 #
 # `keep:` holds the retained Specification entries: behaviour specifications,
 # vocabulary, templates, contracts, and technical limits. `e2e:` names the
@@ -26,3 +26,20 @@ e2e: []
 # example:
 #   - "src/**"
 source: []
+
+# guidance: advisory rebuild guidance served with `givn instructions design`,
+# `givn instructions ise`, and `givn instructions steps`. It shapes the
+# instructions Givn serves for a new change; it is not a runtime guarantee and
+# `givn check` and `givn archive` do not enforce it.
+#
+# scope: "component" recommends a single-component rebuild; "system"
+# recommends a whole-system rebuild.
+# access: "working-tree" is the only supported access mode.
+# outcome: "adopt" is the only supported outcome for feature-change guidance.
+# fresh_subagent: `true` asks the rebuild to run in a fresh subagent with no
+# prior implementation context; `false` omits that instruction.
+guidance:
+  scope: component
+  access: working-tree
+  outcome: adopt
+  fresh_subagent: false

@@ -1,16 +1,21 @@
 //! The project's Ise configuration (`givn/ise.yaml`).
 //!
 //! A read-only loader for the `ise` addon's strict schema: the retained
-//! `keep:` entries, the separately compared `e2e:` entries, and the list of
-//! replaceable `source:` roots. Every value is a project-relative path. The
-//! loader never writes; the only managed write is the one-time scaffold in
-//! `cli::addons`.
+//! `keep:` entries, the separately compared `e2e:` entries, the list of
+//! replaceable `source:` roots, and an optional `guidance:` section holding the
+//! advisory rebuild guidance. Every path value is project-relative. The loader
+//! never writes; the two managed writes live elsewhere: the one-time scaffold
+//! in `cli::addons` and the append-only `givn upgrade` backfill in
+//! `cli::migration`, both using `GUIDANCE_SCAFFOLD`.
 //!
 //! Strictness has two layers. Duplicate top-level keys are invisible after
 //! deserialization, so the schema is scanned line by line first: an unknown key
 //! is named before any entry comparison, which keeps a misspelled key from also
 //! being reported as a missing one. The parse then holds the shape
-//! (`deny_unknown_fields`, one string list per key).
+//! (`deny_unknown_fields`, one string list per key, one field per guidance
+//! axis). Nested `guidance` keys are indented in block form and sit at an inner
+//! brace level in flow form, so the top-level scan never treats them as
+//! top-level keys.
 
 use std::path::{Component, Path};
 
@@ -25,25 +30,69 @@ pub const ISE_CONFIG_PATH: &str = "givn/ise.yaml";
 const SOURCE_KEY: &str = "source";
 
 /// The complete top-level schema, in configuration order.
-const KEYS: [&str; 3] = ["keep", "e2e", SOURCE_KEY];
+const KEYS: [&str; 4] = ["keep", "e2e", SOURCE_KEY, "guidance"];
 
-/// A project's Ise configuration: what stays, and what may be replaced.
+/// The keys every configuration must declare. `guidance` is optional.
+const REQUIRED_KEYS: [&str; 3] = ["keep", "e2e", SOURCE_KEY];
+
+/// The guidance block the scaffold writes and the upgrade backfill appends.
+///
+/// The template ends with this text and the backfill appends it verbatim, so
+/// the two managed writes cannot drift. It stands alone: it carries its own
+/// comments and a trailing newline.
+pub const GUIDANCE_SCAFFOLD: &str = "\
+# guidance: advisory rebuild guidance served with `givn instructions design`,
+# `givn instructions ise`, and `givn instructions steps`. It shapes the
+# instructions Givn serves for a new change; it is not a runtime guarantee and
+# `givn check` and `givn archive` do not enforce it.
+#
+# scope: \"component\" recommends a single-component rebuild; \"system\"
+# recommends a whole-system rebuild.
+# access: \"working-tree\" is the only supported access mode.
+# outcome: \"adopt\" is the only supported outcome for feature-change guidance.
+# fresh_subagent: `true` asks the rebuild to run in a fresh subagent with no
+# prior implementation context; `false` omits that instruction.
+guidance:
+  scope: component
+  access: working-tree
+  outcome: adopt
+  fresh_subagent: false
+";
+
+/// A project's Ise configuration: what stays, what may be replaced, and the
+/// advisory rebuild guidance.
 #[derive(Debug, Clone)]
 pub struct IseConfig {
     keep: Vec<String>,
     e2e: Vec<String>,
     source: Vec<String>,
+    guidance: IseGuidance,
 }
 
 /// Why an Ise configuration was refused. Every message names the offending
 /// key, entry, or path, and the file itself.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IseConfigError {
-    UnknownKey { key: String },
-    RepeatedKey { key: String },
-    MissingKey { key: &'static str },
-    OutsideProject { path: String },
-    Malformed { reason: String },
+    UnknownKey {
+        key: String,
+    },
+    RepeatedKey {
+        key: String,
+    },
+    MissingKey {
+        key: &'static str,
+    },
+    OutsideProject {
+        path: String,
+    },
+    InvalidGuidance {
+        field: &'static str,
+        value: String,
+        supported: String,
+    },
+    Malformed {
+        reason: String,
+    },
 }
 
 impl IseConfigError {
@@ -53,7 +102,8 @@ impl IseConfigError {
         match self {
             IseConfigError::UnknownKey { key } => {
                 format!(
-                    "unknown key '{key}': the Ise configuration holds only keep, e2e, and source"
+                    "unknown key '{key}': the Ise configuration holds only keep, e2e, source, and \
+                     guidance"
                 )
             }
             IseConfigError::RepeatedKey { key } => {
@@ -62,6 +112,13 @@ impl IseConfigError {
             IseConfigError::MissingKey { key } => format!("missing key '{key}'"),
             IseConfigError::OutsideProject { path } => {
                 format!("'{path}' is outside the project")
+            }
+            IseConfigError::InvalidGuidance {
+                field,
+                value,
+                supported,
+            } => {
+                format!("'{field}' value '{value}' is not supported; supported values: {supported}")
             }
             IseConfigError::Malformed { reason } => reason.clone(),
         }
@@ -107,6 +164,11 @@ impl IseConfig {
         &self.source
     }
 
+    /// The advisory rebuild guidance, resolved from an optional section.
+    pub fn guidance(&self) -> IseGuidance {
+        self.guidance
+    }
+
     /// Whether the Ise configuration applies to this project. The file is read
     /// only when the `ise` addon is effective.
     pub fn is_effective(manifest: &Manifest) -> bool {
@@ -118,7 +180,7 @@ impl IseConfig {
     /// the key scan, the entry order, the normalizer, and every error variant.
     pub(crate) fn from_content(content: &str) -> Result<Self, IseConfigError> {
         let declared = scan_top_level_keys(content)?;
-        for key in KEYS {
+        for key in REQUIRED_KEYS {
             if !declared.iter().any(|declared_key| declared_key == key) {
                 return Err(IseConfigError::MissingKey { key });
             }
@@ -128,10 +190,15 @@ impl IseConfig {
             serde_yaml_ng::from_str(content).map_err(|error| IseConfigError::Malformed {
                 reason: error.to_string(),
             })?;
+        let guidance = match document.guidance {
+            Some(document) => document.resolve()?,
+            None => IseGuidance::default(),
+        };
         let mut config = IseConfig {
             keep: document.keep,
             e2e: document.e2e,
             source: document.source,
+            guidance,
         };
         config.normalize_paths()?;
         Ok(config)
@@ -147,13 +214,209 @@ impl IseConfig {
     }
 }
 
-/// The deserialization shape: three required string lists, nothing else.
+/// The advisory rebuild guidance: the recommended scope and access mode, the
+/// outcome a feature change adopts, and whether a rebuild runs in a fresh
+/// subagent. Every field defaults; the section is optional.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IseGuidance {
+    scope: IseGuidanceScope,
+    access: IseGuidanceAccess,
+    outcome: IseGuidanceOutcome,
+    fresh_subagent: bool,
+}
+
+impl Default for IseGuidance {
+    fn default() -> Self {
+        Self {
+            scope: IseGuidanceScope::Component,
+            access: IseGuidanceAccess::WorkingTree,
+            outcome: IseGuidanceOutcome::Adopt,
+            fresh_subagent: false,
+        }
+    }
+}
+
+impl IseGuidance {
+    /// The recommended rebuild scope.
+    pub fn scope(self) -> IseGuidanceScope {
+        self.scope
+    }
+
+    /// The supported rebuild access mode.
+    pub fn access(self) -> IseGuidanceAccess {
+        self.access
+    }
+
+    /// The outcome a feature change adopts.
+    pub fn outcome(self) -> IseGuidanceOutcome {
+        self.outcome
+    }
+
+    /// Whether the rebuild should run in a fresh subagent.
+    pub fn fresh_subagent(self) -> bool {
+        self.fresh_subagent
+    }
+}
+
+/// How much of the system a rebuild covers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum IseGuidanceScope {
+    #[default]
+    Component,
+    System,
+}
+
+impl IseGuidanceScope {
+    /// The configured spelling of the scope.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            IseGuidanceScope::Component => "component",
+            IseGuidanceScope::System => "system",
+        }
+    }
+}
+
+/// How a rebuild reads the working tree.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum IseGuidanceAccess {
+    #[default]
+    WorkingTree,
+}
+
+impl IseGuidanceAccess {
+    /// The configured spelling of the access mode.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            IseGuidanceAccess::WorkingTree => "working-tree",
+        }
+    }
+}
+
+/// What a feature change does with the rebuilt component.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum IseGuidanceOutcome {
+    #[default]
+    Adopt,
+}
+
+impl IseGuidanceOutcome {
+    /// The configured spelling of the outcome.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            IseGuidanceOutcome::Adopt => "adopt",
+        }
+    }
+}
+
+/// The deserialization shape: three required string lists, an optional
+/// guidance section, nothing else.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct IseConfigDocument {
     keep: Vec<String>,
     e2e: Vec<String>,
     source: Vec<String>,
+    #[serde(default)]
+    guidance: Option<IseGuidanceDocument>,
+}
+
+/// The guidance section before resolution. Each field is read as a raw value so
+/// the resolver can name the field, the offending value, and the supported
+/// values in one refusal.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct IseGuidanceDocument {
+    #[serde(default)]
+    scope: Option<serde_yaml_ng::Value>,
+    #[serde(default)]
+    access: Option<serde_yaml_ng::Value>,
+    #[serde(default)]
+    outcome: Option<serde_yaml_ng::Value>,
+    #[serde(default)]
+    fresh_subagent: Option<serde_yaml_ng::Value>,
+}
+
+impl IseGuidanceDocument {
+    /// Resolve the section to the guidance value. An absent field keeps the
+    /// default; a value outside the supported set is refused by name.
+    fn resolve(self) -> Result<IseGuidance, IseConfigError> {
+        let defaults = IseGuidance::default();
+        Ok(IseGuidance {
+            scope: match self.scope {
+                None => defaults.scope,
+                Some(serde_yaml_ng::Value::String(value)) if value == "component" => {
+                    IseGuidanceScope::Component
+                }
+                Some(serde_yaml_ng::Value::String(value)) if value == "system" => {
+                    IseGuidanceScope::System
+                }
+                Some(value) => {
+                    return Err(invalid_guidance(
+                        "guidance.scope",
+                        &value,
+                        "component, system",
+                    ));
+                }
+            },
+            access: match self.access {
+                None => defaults.access,
+                Some(serde_yaml_ng::Value::String(value)) if value == "working-tree" => {
+                    IseGuidanceAccess::WorkingTree
+                }
+                Some(value) => {
+                    return Err(invalid_guidance("guidance.access", &value, "working-tree"));
+                }
+            },
+            outcome: match self.outcome {
+                None => defaults.outcome,
+                Some(serde_yaml_ng::Value::String(value)) if value == "adopt" => {
+                    IseGuidanceOutcome::Adopt
+                }
+                Some(value) => {
+                    return Err(invalid_guidance("guidance.outcome", &value, "adopt"));
+                }
+            },
+            fresh_subagent: match self.fresh_subagent {
+                None => defaults.fresh_subagent,
+                Some(serde_yaml_ng::Value::Bool(value)) => value,
+                Some(value) => {
+                    return Err(invalid_guidance(
+                        "guidance.fresh_subagent",
+                        &value,
+                        "true, false",
+                    ));
+                }
+            },
+        })
+    }
+}
+
+/// The refusal for one unsupported guidance value, naming the field path, the
+/// value as a scalar, and the accepted values.
+fn invalid_guidance(
+    field: &'static str,
+    value: &serde_yaml_ng::Value,
+    supported: &str,
+) -> IseConfigError {
+    IseConfigError::InvalidGuidance {
+        field,
+        value: render_guidance_value(value),
+        supported: supported.to_string(),
+    }
+}
+
+/// A scalar rendering of a refused guidance value. Structure has no spelling,
+/// so sequences and mappings are named by their shape.
+fn render_guidance_value(value: &serde_yaml_ng::Value) -> String {
+    match value {
+        serde_yaml_ng::Value::Null => "null".to_string(),
+        serde_yaml_ng::Value::Bool(value) => value.to_string(),
+        serde_yaml_ng::Value::Number(value) => value.to_string(),
+        serde_yaml_ng::Value::String(value) => value.clone(),
+        serde_yaml_ng::Value::Sequence(_) => "<sequence>".to_string(),
+        serde_yaml_ng::Value::Mapping(_) => "<mapping>".to_string(),
+        serde_yaml_ng::Value::Tagged(tagged) => tagged.tag.to_string(),
+    }
 }
 
 /// The top-level keys of the configuration, refusing an unknown or repeated
@@ -642,5 +905,112 @@ mod tests {
             .expect("the configuration loads")
             .expect("the configuration exists");
         assert_eq!(config.keep_entries().len(), 2);
+    }
+
+    fn guidance_config(guidance: &str) -> String {
+        format!("{}\nguidance:\n{guidance}\n", valid_config())
+    }
+
+    #[test]
+    fn the_scaffold_ends_with_the_guidance_block() {
+        let template = crate::config::embedded::Assets::get_str("ise.yaml.tmpl")
+            .expect("the Ise configuration template is embedded");
+        assert!(
+            template.ends_with(GUIDANCE_SCAFFOLD),
+            "assets/ise.yaml.tmpl does not end with GUIDANCE_SCAFFOLD"
+        );
+    }
+
+    #[test]
+    fn an_absent_guidance_section_resolves_to_the_defaults() {
+        let config = IseConfig::from_content(&valid_config()).expect("the configuration loads");
+        assert_eq!(config.guidance(), IseGuidance::default());
+        assert_eq!(config.guidance().scope().as_str(), "component");
+        assert_eq!(config.guidance().access().as_str(), "working-tree");
+        assert_eq!(config.guidance().outcome().as_str(), "adopt");
+        assert!(!config.guidance().fresh_subagent());
+    }
+
+    #[test]
+    fn a_guidance_section_resolves_every_configured_value() {
+        let config = IseConfig::from_content(&guidance_config(
+            "  scope: system\n  access: working-tree\n  outcome: adopt\n  fresh_subagent: true",
+        ))
+        .expect("the configuration loads");
+        assert_eq!(config.guidance().scope(), IseGuidanceScope::System);
+        assert_eq!(config.guidance().access(), IseGuidanceAccess::WorkingTree);
+        assert_eq!(config.guidance().outcome(), IseGuidanceOutcome::Adopt);
+        assert!(config.guidance().fresh_subagent());
+    }
+
+    #[test]
+    fn unsupported_guidance_values_are_refused_by_field_and_value() {
+        for (guidance, field, value, supported) in [
+            (
+                "  scope: module",
+                "guidance.scope",
+                "module",
+                "component, system",
+            ),
+            (
+                "  access: clean-room",
+                "guidance.access",
+                "clean-room",
+                "working-tree",
+            ),
+            ("  outcome: discard", "guidance.outcome", "discard", "adopt"),
+            (
+                "  fresh_subagent: \"yes\"",
+                "guidance.fresh_subagent",
+                "yes",
+                "true, false",
+            ),
+        ] {
+            let error = IseConfig::from_content(&guidance_config(guidance))
+                .expect_err("an unsupported guidance value is refused");
+            assert_eq!(
+                error,
+                IseConfigError::InvalidGuidance {
+                    field,
+                    value: value.to_string(),
+                    supported: supported.to_string(),
+                }
+            );
+            assert_eq!(
+                error.detail(),
+                format!(
+                    "'{field}' value '{value}' is not supported; supported values: {supported}"
+                )
+            );
+        }
+    }
+
+    #[test]
+    fn a_structured_guidance_value_is_refused_by_shape() {
+        let error = IseConfig::from_content(&guidance_config("  access: [clean-room]"))
+            .expect_err("a sequence is refused");
+        assert_eq!(
+            error.detail(),
+            "'guidance.access' value '<sequence>' is not supported; supported values: working-tree"
+        );
+
+        let error = IseConfig::from_content(&guidance_config("  outcome: {mode: discard}"))
+            .expect_err("a mapping is refused");
+        assert_eq!(
+            error.detail(),
+            "'guidance.outcome' value '<mapping>' is not supported; supported values: adopt"
+        );
+    }
+
+    #[test]
+    fn an_unknown_guidance_key_is_refused_by_name() {
+        let error =
+            IseConfig::from_content(&guidance_config("  scope: component\n  mode: explicit"))
+                .expect_err("an unknown guidance key is refused");
+        assert!(
+            matches!(&error, IseConfigError::Malformed { .. }),
+            "{error:?}"
+        );
+        assert!(error.detail().contains("mode"), "{}", error.detail());
     }
 }
