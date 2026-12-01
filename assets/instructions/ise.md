@@ -18,6 +18,8 @@ The `ise` addon applies [The Ise Principle](https://iseprinciple.org) to a Givn 
 
 `source:` names the replaceable roots. `givn/ise.yaml` itself is an implicit Specification entry; `givn ise clean` never removes it. At least one `keep:` or `e2e:` entry must be declared before a clean. A file the rebuild needs that the Ise configuration leaves undeclared is a `missing ise.yaml entry`, not a `spec gap`; `spec gap` is only a `Rebuild finding` outcome. A declared `keep:` or `e2e:` entry must survive `givn archive`: a change's artifacts move from `givn/changes/<id>/` to `givn/archive/<id>/`, so name the archived path or another durable path. `givn archive` refuses such an entry before moving the change.
 
+**Advisory guidance.** `guidance:` is optional and is not part of the Specification set. It states the `Rebuild scope`, `Rebuild access`, and `Rebuild outcome` a new change should prefer, whether the rebuild should run without prior implementation context, and whether a new change rebuilds without an explicit decision (`default_rebuild: false` by default). `givn instructions design` and `givn instructions ise` append the resolved values under `## Configured Ise guidance`; no gate reads them. The strict schema refuses an unsupported value by naming the field, the value, and the supported values.
+
 **Two-layer test boundary.** The `@e2e` scenarios stay in the Specification under `keep:` with their exact titles and run from the declared `e2e` package, which holds the runner and every `@e2e` step definition. Component scenarios stay in the Specification unchanged; only their step definitions and fakes are implementation. The `e2e:` entries stay disjoint from `source:`.
 
 ## The Ise rebuild decision
