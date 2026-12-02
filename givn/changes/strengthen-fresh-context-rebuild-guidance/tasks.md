@@ -17,7 +17,7 @@ All scenarios in this change are non-`@e2e`. No `@e2e` scenario is added or remo
 
   **Strict-mode proof.** `GIVN_FEATURES=/tmp/opencode/strict-mode-probe/strict-mode-probe.feature cargo nextest run --locked --test features_runner -- 'strict-mode-probe.feature::The undefined step fails the run'` exited 100: 1 scenario failed, 1 step failed with `Step doesn't match any function`. The probe feature lives outside the repository; no baseline file changed.
 
-- [x] COMMIT: `<hash>` -- Batch: runner-and-strict-mode
+- [x] COMMIT: `6ccfd38b` -- Batch: runner-and-strict-mode
 
 ## Batch: rebuild-sequence-step
 
@@ -34,20 +34,23 @@ Owning use case: `givn/specs/create-change/usecase.md`.
   **Design constraints**
   - Assert the fresh-context step before the rebuild step, the three received inputs, the three exclusions, and the `same context` fallback.
   - Step file `tests/steps/prose_consolidation_steps.rs`.
+  - [x] COMMIT: `6ccfd38b` -- Batch: rebuild-sequence-step
 
 - [x] **Scenario: The served ise guidance names no subagent for the rebuild** (`givn/specs/create-change/usecase.md`)
 
   **Design constraints**
   - Assert the served `ise` text contains no `subagent` and names the fresh context as the place the rebuild runs.
   - Step file `tests/steps/prose_consolidation_steps.rs`.
+  - [x] COMMIT: `6ccfd38b` -- Batch: rebuild-sequence-step
 
 - [x] **Scenario: The configured guidance names the fresh-context handover and the same-context fallback** (`givn/specs/obtain-effective-guidance/usecase.md`)
 
   **Design constraints**
   - Fixture sets `fresh_subagent: true`; request `givn instructions ise`; assert the received inputs, the exclusions, and the `same context` fallback in the served paragraph.
   - Step file `tests/steps/serve_extended_rules_steps.rs`.
+  - [x] COMMIT: `6ccfd38b` -- Batch: rebuild-sequence-step
 
-  Batch commit: `COMMIT: <hash> -- Batch: rebuild-sequence-step`
+  Batch commit: `COMMIT: 6ccfd38b -- Batch: rebuild-sequence-step`
 
 ## Batch: rebuild-execution-record
 
