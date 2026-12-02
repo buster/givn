@@ -1868,8 +1868,8 @@ pub(crate) const CONFIGURED_GUIDANCE_HEADING: &str = "## Configured Ise guidance
 /// an enforced gate.
 pub(crate) const CONFIGURED_GUIDANCE_ADVISORY: &str = "This is the project's advisory guidance for the `Ise rebuild decision` of a new change. It is not a runtime guarantee: `givn check` and `givn archive` do not enforce it.";
 
-/// The fresh-subagent instruction.
-pub(crate) const FRESH_SUBAGENT_GUIDANCE: &str = "Run the rebuild in a fresh subagent with no prior implementation context, so the rebuild relies on the frozen Specification and tests.";
+/// The fresh-context rebuild instruction.
+pub(crate) const FRESH_SUBAGENT_GUIDANCE: &str = "Run the rebuild in a fresh context that holds no prior implementation detail. Pass only the change id, the Specification paths, the test commands, and the reference to `givn instructions ise`; pass neither the deleted code, nor design notes about the previous implementation, nor the producing conversation. A harness that cannot start a fresh context records `Rebuild execution: same context` with the reason and continues.";
 
 /// The fresh-subagent bullet.
 pub(crate) const FRESH_SUBAGENT_BULLET: &str = "- Fresh subagent rebuild guidance: `true`";
@@ -1996,6 +1996,16 @@ fn ise_enabled_project_with_active_change_and_fresh_subagent(world: &mut GivnWor
     );
 }
 
+#[given("an ise-enabled project whose Ise configuration sets guidance fresh_subagent true")]
+fn ise_enabled_project_with_fresh_subagent(world: &mut GivnWorld) {
+    ise_enabled_project(world);
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    write_guidance_config(env, "component", "working-tree", "adopt", true);
+}
+
 #[given("an ise-enabled project with a malformed Ise configuration")]
 fn ise_enabled_project_with_malformed_configuration(world: &mut GivnWorld) {
     ise_enabled_project(world);
@@ -2037,6 +2047,45 @@ fn served_instruction_includes_fresh_subagent_guidance(world: &mut GivnWorld) {
 }
 
 #[then(
+    "the served instruction states that the fresh context receives the change id, the Specification paths, the test commands, and the instruction reference"
+)]
+fn served_instruction_states_fresh_context_inputs(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    assert!(
+        content.contains(
+            "Pass only the change id, the Specification paths, the test commands, and the reference to `givn instructions ise`"
+        ),
+        "the served instruction does not hand the change id, the Specification paths, the test commands, and the instruction reference to the fresh context: {content}"
+    );
+}
+
+#[then(
+    "the served instruction states that the fresh context receives neither the deleted code, design notes about the previous implementation, nor the producing conversation"
+)]
+fn served_instruction_states_fresh_context_exclusions(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    assert!(
+        content.contains(
+            "pass neither the deleted code, nor design notes about the previous implementation, nor the producing conversation"
+        ),
+        "the served instruction does not exclude the deleted code, previous-implementation design notes, and the producing conversation: {content}"
+    );
+}
+
+#[then(
+    "the served instruction names `same context` with a reason when the harness cannot start a fresh context"
+)]
+fn served_instruction_names_same_context_fallback(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    assert!(
+        content.contains(
+            "cannot start a fresh context records `Rebuild execution: same context` with the reason"
+        ),
+        "the served instruction names no `same context` fallback with a reason: {content}"
+    );
+}
+
+#[then(
     "the served instruction states that a new change rebuilds only when it explicitly records a rebuild decision"
 )]
 fn served_instruction_states_the_explicit_rebuild_decision(world: &mut GivnWorld) {
@@ -2073,8 +2122,8 @@ fn served_instruction_omits_fresh_subagent_guidance(world: &mut GivnWorld) {
         "the served content carries the fresh-subagent bullet: {content}"
     );
     assert!(
-        !content.contains("Run the rebuild in a fresh subagent"),
-        "the served content carries the fresh-subagent paragraph: {content}"
+        !content.contains("Run the rebuild in a fresh context"),
+        "the served content carries the fresh-context paragraph: {content}"
     );
 }
 

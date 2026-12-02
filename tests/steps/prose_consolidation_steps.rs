@@ -1123,3 +1123,96 @@ fn guidance_coverage_never_substitutes(world: &mut GivnWorld) {
         "the served ise guidance lets coverage substitute for scenario execution: {content}"
     );
 }
+
+// --- fresh-context rebuild sequence -----------------------------------------
+
+/// The opening of the fresh-context step in the working-tree sequence.
+pub(crate) const FRESH_CONTEXT_STEP: &str = "**Start the fresh context.**";
+
+/// The opening of the rebuild step that follows the fresh-context step.
+pub(crate) const REBUILD_STEP: &str = "**Rebuild from the Specification.**";
+
+/// The position of `needle` in the normalized guidance, failing with the
+/// served text when the sequence does not name it.
+fn sequence_position(content: &str, needle: &str) -> usize {
+    content
+        .find(needle)
+        .unwrap_or_else(|| panic!("the served ise guidance does not name {needle:?}: {content}"))
+}
+
+#[then("the guidance names a fresh-context step before the rebuild step")]
+fn guidance_names_fresh_context_step_before_rebuild(world: &mut GivnWorld) {
+    let content = loaded_guidance(world);
+    for (needle, title) in [
+        ("3. **Start the fresh context.**", "step 3"),
+        ("4. **Rebuild from the Specification.**", "step 4"),
+    ] {
+        assert!(
+            content.contains(needle),
+            "the served ise guidance does not carry {title}: {content}"
+        );
+    }
+    let fresh = sequence_position(&content, FRESH_CONTEXT_STEP);
+    let rebuild = sequence_position(&content, REBUILD_STEP);
+    assert!(
+        fresh < rebuild,
+        "the served ise guidance places the fresh-context step after the rebuild step: {content}"
+    );
+}
+
+#[then(
+    "the guidance states that the fresh context receives the change id, the Specification paths, and the test commands"
+)]
+fn guidance_states_fresh_context_receives_inputs(world: &mut GivnWorld) {
+    let content = loaded_guidance(world);
+    assert!(
+        content.contains("Pass only the change id, the Specification paths, the test commands"),
+        "the served ise guidance does not hand the change id, the Specification paths, and the test commands to the fresh context: {content}"
+    );
+}
+
+#[then(
+    "the guidance states that the fresh context receives neither the deleted code, design notes about the previous implementation, nor the producing conversation"
+)]
+fn guidance_states_fresh_context_exclusions(world: &mut GivnWorld) {
+    let content = loaded_guidance(world);
+    assert!(
+        content.contains(
+            "pass neither the deleted code, nor design notes about the previous implementation, nor the producing conversation"
+        ),
+        "the served ise guidance does not exclude the deleted code, previous-implementation design notes, and the producing conversation: {content}"
+    );
+}
+
+#[then(
+    "the guidance names `Rebuild execution` value `same context` with a reason when the harness cannot start a fresh context"
+)]
+fn guidance_names_same_context_fallback(world: &mut GivnWorld) {
+    let content = loaded_guidance(world);
+    assert!(
+        content.contains(
+            "cannot start a fresh context records `Rebuild execution: same context` and the reason"
+        ),
+        "the served ise guidance names no `Rebuild execution` value `same context` fallback with a reason: {content}"
+    );
+}
+
+#[then("the guidance names no subagent")]
+fn guidance_names_no_subagent(world: &mut GivnWorld) {
+    let content = loaded_guidance(world);
+    assert!(
+        !content.to_lowercase().contains("subagent"),
+        "the served ise guidance names a subagent: {content}"
+    );
+}
+
+#[then("the guidance names the fresh context as the place the rebuild runs")]
+fn guidance_names_fresh_context_as_rebuild_place(world: &mut GivnWorld) {
+    let content = loaded_guidance(world);
+    let fresh = sequence_position(&content, FRESH_CONTEXT_STEP);
+    let rebuild = sequence_position(&content, REBUILD_STEP);
+    assert!(
+        fresh < rebuild,
+        "the served ise guidance does not run the rebuild in the fresh context: {content}"
+    );
+}

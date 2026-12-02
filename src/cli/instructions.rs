@@ -191,9 +191,13 @@ const CONFIGURED_GUIDANCE_ADVISORY: &str = "This is the project's advisory guida
      `Ise rebuild decision` of a new change. It is not a runtime guarantee: `givn check` and \
      `givn archive` do not enforce it.";
 
-/// The fresh-subagent instruction.
-const FRESH_SUBAGENT_GUIDANCE: &str = "Run the rebuild in a fresh subagent with no prior \
-     implementation context, so the rebuild relies on the frozen Specification and tests.";
+/// The fresh-context rebuild instruction.
+const FRESH_SUBAGENT_GUIDANCE: &str = "Run the rebuild in a fresh context that holds no prior \
+     implementation detail. Pass only the change id, the Specification paths, the test commands, \
+     and the reference to `givn instructions ise`; pass neither the deleted code, nor design \
+     notes about the previous implementation, nor the producing conversation. A harness \
+     that cannot start a fresh context records `Rebuild execution: same context` with the \
+     reason and continues.";
 
 /// The default-rebuild sentence served while a new change records its own
 /// rebuild decision.
