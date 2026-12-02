@@ -505,3 +505,11 @@ Feature: Instruction and skill guidance remains complete and machine-readable
     Then  the command exits 0
     And  the served instruction states that version control protects the previous state
     And  the served instruction states that no external rebuild directory, lockfile, or verification record exists
+
+  @instruction-integrity
+  Scenario: The ise instruction carries the rebuild execution obligation
+    Given  a Givn project with the ise addon enabled and the skills synchronized
+    When  the consumer requests the `ise` instruction
+    Then  the served instruction names the fresh-context rebuild step
+    And  the served instruction names `Rebuild execution` value `same context` as the fallback
+    And  the served instruction still names Specification completeness and the two-layer test boundary
