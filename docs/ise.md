@@ -81,6 +81,31 @@ a flow-style top-level mapping, and an unparsable document stay byte-for-byte,
 are reported project-owned, and are not staged. With `ise` disabled,
 `givn upgrade` reads and writes nothing.
 
+## Rebuild execution
+
+A rebuilding change whose served guidance requires a fresh context
+(`guidance.fresh_subagent: true`) records one `Rebuild execution` value of
+`fresh context`, or `same context` with the reason, inside its
+`Ise rebuild decision` entry and beside the three axis lines:
+
+| Value | Meaning |
+| --- | --- |
+| `fresh context` | The rebuild runs in a context that holds no prior implementation detail. The first task of the rebuild batch starts that context with the handover rule below. |
+| `same context` | The harness cannot start a fresh context. The entry records the reason and the rebuild continues in the authoring context. |
+
+`Rebuild execution` is not a rebuild axis, and no gate reads it. A change that
+does not rebuild records no `Rebuild execution` value.
+
+The fresh context receives only the change id, the Specification paths, the
+test commands, and the reference to `givn instructions ise`. It receives
+neither the deleted code, nor design notes about the previous implementation,
+nor the producing conversation. The sequence in `givn instructions ise` names
+this step before the rebuild step.
+
+Design review reports a missing `Rebuild execution` value as a finding while
+the served guidance requires a fresh context. Review reports a claim of
+`fresh context` without a fresh-context start task as a finding.
+
 ## Rebuild and confirm
 
 1. Commit the Specification or delta, including `givn/ise.yaml`, and use that revision as `<base-revision>`. `givn ise clean` reads the current revision's `givn/ise.yaml` and refuses when the working copy is absent from or differs from that revision.

@@ -115,7 +115,7 @@ their challenge behavior is built-in core. No alias is accepted.
 | `coverage` | Archive-level gate: runs project measurement and merge commands, validates Cobertura output, and updates managed README blocks. |
 | `domain_modeling` | Generates the `givn-domain-modeling` skill and creates missing `docs/glossary.md` and `docs/domain-model.md`; does not require arc42. |
 | `outline` | Enables `givn outline report` and its advisory evidence in steps and review; that guidance renders only when the addon is enabled. No gate, verdict, waiver, or stored baseline. |
-| `ise` | Opt-in and independent of other addons. Serves `givn instructions ise`, adds the `Ise rebuild decision` to design guidance and the `Rebuild finding` to proposal guidance, and scaffolds `givn/ise.yaml` when it becomes effective. The architecture-principles guidance is built-in core behavior. |
+| `ise` | Opt-in and independent of other addons. Serves `givn instructions ise`, adds the `Ise rebuild decision` to design guidance and the `Rebuild finding` to proposal guidance, and scaffolds `givn/ise.yaml` when it becomes effective. A rebuilding change whose served design guidance requires a fresh context records a `Rebuild execution` value of `fresh context`, or `same context` with the reason; the value is not a rebuild axis and no gate reads it. Design review reports a missing value as a finding, and review reports a `fresh context` claim without a start task as a finding. The architecture-principles guidance is built-in core behavior. |
 
 ### `givn/ise.yaml`
 
