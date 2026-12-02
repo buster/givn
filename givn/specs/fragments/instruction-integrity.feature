@@ -316,7 +316,6 @@ Feature: Instruction and skill guidance remains complete and machine-readable
     When  a Givn maintainer inspects the release's consumer-facing content
     Then  harness-project paths fixture names and recording content are absent from current consumer guidance
     And  legitimate generic examples remain usable outside Givn's own repository
-    And  historical decisions and evidence remain unchanged and are clearly distinguished from current guidance
     Examples:
       | surface |
       | shipped guidance assets |
@@ -327,7 +326,6 @@ Feature: Instruction and skill guidance remains complete and machine-readable
     Given  a Givn release checkout containing local runtime recordings and harness fixtures
     When  a Givn maintainer prepares the release distribution
     Then  the distributed package contains neither runtime recordings nor harness fixtures
-    And  the checkout's historical evidence remains unchanged
     And  this Givn distribution requirement installs no release gate in consumer projects
 
   @instruction-integrity

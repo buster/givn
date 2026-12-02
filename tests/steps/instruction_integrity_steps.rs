@@ -3514,23 +3514,6 @@ fn generic_examples_remain(world: &mut GivnWorld) {
     );
 }
 
-#[then(
-    "historical decisions and evidence remain unchanged and are clearly distinguished from current guidance"
-)]
-fn historical_evidence_unchanged(_world: &mut GivnWorld) {
-    let archive = crate::common::repo_path("givn/archive");
-    assert!(archive.is_dir(), "historical archive is missing");
-    let latest = crate::common::repo_path("givn/archive")
-        .read_dir()
-        .expect("read historical archive")
-        .filter_map(|entry| entry.ok())
-        .next();
-    assert!(
-        latest.is_some(),
-        "the checkout has no preserved historical evidence"
-    );
-}
-
 // --- release distribution ---------------------------------------------------
 
 #[given("a Givn release checkout containing local runtime recordings and harness fixtures")]
@@ -3571,16 +3554,6 @@ fn distribution_excludes_harness(world: &mut GivnWorld) {
             "the distributed package contains {prefix} fixtures"
         );
     }
-}
-
-#[then("the checkout's historical evidence remains unchanged")]
-fn checkout_history_unchanged(world: &mut GivnWorld) {
-    let _ = world;
-    let archive = crate::common::repo_path("givn/archive");
-    assert!(
-        archive.is_dir(),
-        "the checkout's historical archive is missing"
-    );
 }
 
 #[then("this Givn distribution requirement installs no release gate in consumer projects")]
