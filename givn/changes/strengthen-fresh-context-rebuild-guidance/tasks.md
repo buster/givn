@@ -63,29 +63,33 @@ Owning use case: `givn/specs/create-change/usecase.md`.
 - `assets/instructions/tasks.md`: a `{{#if addons.ise}}` section states that a `Rebuild execution: fresh context` design starts the rebuild batch with the fresh context and the handover rule from `givn instructions ise`.
 - `givn/specs/fragments/fragment.md`: the obligation list gains the execution obligation; the six existing names keep their wording.
 
-- [ ] **Scenario: The design guidance records the rebuild execution mode when a fresh context is required** (`givn/specs/create-change/usecase.md`)
+- [x] **Scenario: The design guidance records the rebuild execution mode when a fresh context is required** (`givn/specs/create-change/usecase.md`)
 
   **Design constraints**
   - Assert the conditional `Rebuild execution` requirement, both allowed values, the reason requirement for `same context`, and the not-an-axis statement.
   - Step file `tests/steps/change_strategy_steps.rs`, reusing `request_change_guidance(env, "design")`.
+  - [x] COMMIT: `<hash>` -- Batch: rebuild-execution-record
 
-- [ ] **Scenario: The design-review guidance keeps a missing rebuild execution value a finding** (`givn/specs/create-change/usecase.md`)
+- [x] **Scenario: The design-review guidance keeps a missing rebuild execution value a finding** (`givn/specs/create-change/usecase.md`)
 
   **Design constraints**
   - Request `design-review`; assert the finding rule for a missing value while the guidance requires a fresh context.
   - Step file `tests/steps/change_strategy_steps.rs`.
+  - [x] COMMIT: `<hash>` -- Batch: rebuild-execution-record
 
-- [ ] **Scenario: The review guidance keeps a fresh-context claim without a start task a finding** (`givn/specs/create-change/usecase.md`)
+- [x] **Scenario: The review guidance keeps a fresh-context claim without a start task a finding** (`givn/specs/create-change/usecase.md`)
 
   **Design constraints**
   - Request `review`; assert the finding rule for a `fresh context` claim without a start task.
   - Step file `tests/steps/change_strategy_steps.rs`.
+  - [x] COMMIT: `<hash>` -- Batch: rebuild-execution-record
 
-- [ ] **Scenario: The ise instruction carries the rebuild execution obligation** (`givn/specs/fragments/fragment.md`)
+- [x] **Scenario: The ise instruction carries the rebuild execution obligation** (`givn/specs/fragments/fragment.md`)
 
   **Design constraints**
   - Assert the served `ise` names the fresh-context step and the `same context` fallback while still naming Specification completeness and the two-layer test boundary.
   - Step file `tests/steps/instruction_integrity_steps.rs`.
+  - [x] COMMIT: `<hash>` -- Batch: rebuild-execution-record
 
   Batch commit: `COMMIT: <hash> -- Batch: rebuild-execution-record`
 

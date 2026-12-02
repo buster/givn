@@ -44,6 +44,14 @@ document stays the authoritative context: each scenario task names its owning
   so it exits 0 again, back to a passing baseline with the real scenarios
   still `@wip`.
 
+{{#if addons.ise}}
+## Rule: the rebuild batch starts with the fresh context
+
+When the design records `Rebuild execution: fresh context`, the first task of
+the rebuild batch is starting the fresh context with the handover rule from
+`givn instructions ise`.
+{{/if}}
+
 ## Rule: prove strict mode once, with evidence
 
 Empty/undefined steps silently reporting PASS is the failure mode that makes

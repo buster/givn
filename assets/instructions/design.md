@@ -59,6 +59,8 @@ design-review finding.
 
 A change that rebuilds records one `Ise rebuild decision` as a `Decides D<n>` entry. A change that does not rebuild records no Ise rebuild decision and no rebuild axis. The entry names one value on each axis (`Rebuild scope`: `component` or `system`; `Rebuild access`: `working-tree` or `clean-room`; `Rebuild outcome`: `adopt` or `discard`) plus the affected consumers, the persisted state, and the rebuild boundary. Read the axes, the two records, and the discard duty from `givn instructions ise`.
 
+A rebuilding change whose served guidance requires a fresh context also records one `Rebuild execution` value of `fresh context` or `same context`, with the reason when the harness cannot start a fresh context. The value sits beside the three axis lines inside the same entry; it is not a rebuild axis and no gate reads it.
+
 A `single-component rebuild` with `Rebuild access: working-tree` and `Rebuild outcome: adopt` follows the working-tree sequence in `givn instructions ise`. A `whole-system rebuild` with `Rebuild outcome: adopt` names one step-definition file per capability, the fakes and fixture builders for every external dependency, the component runner command, both test-level commands, and each test level's declared execution-unit count; a design that leaves the retained component corpus without a runner is incomplete.
 
 {{/if}}

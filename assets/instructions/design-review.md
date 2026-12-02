@@ -119,7 +119,9 @@ Required branches — cover every one (or explicitly record "no issue found"):
   with one value on each axis: `Rebuild scope`, `Rebuild access`, and
   `Rebuild outcome`. An unresolved or unrecorded decision is a finding. A
   rebuilding change with a missing axis line is a finding, and a change that
-  records a rebuild axis without rebuilding is a finding.
+  records a rebuild axis without rebuilding is a finding. With `ise` effective,
+  while the served guidance requires a fresh context, a rebuilding change
+  without a `Rebuild execution` value is a finding.
 {{/if}}
 - **Visual design contract** — for a change that introduces or visibly changes
   a screen, `design.md` must contain the `## Visual Design Contract` section

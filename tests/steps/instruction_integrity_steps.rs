@@ -3696,6 +3696,42 @@ fn consumer_requests_ise_instruction(world: &mut GivnWorld) {
     world.last_output = Some(crate::common::run_givn(env, &["instructions", "ise"]));
 }
 
+#[then("the served instruction names the fresh-context rebuild step")]
+fn served_instruction_names_fresh_context_step(world: &mut GivnWorld) {
+    assert_served_text_contains(
+        world,
+        &[
+            "3. **Start the fresh context.**",
+            "Start a context that holds no prior implementation detail.",
+        ],
+    );
+}
+
+#[then("the served instruction names `Rebuild execution` value `same context` as the fallback")]
+fn served_instruction_names_same_context_fallback(world: &mut GivnWorld) {
+    assert_served_text_contains(
+        world,
+        &[
+            "`Rebuild execution: same context`",
+            "cannot start a fresh context",
+            "and the reason",
+        ],
+    );
+}
+
+#[then(
+    "the served instruction still names Specification completeness and the two-layer test boundary"
+)]
+fn served_instruction_keeps_existing_obligations(world: &mut GivnWorld) {
+    assert_served_text_contains(
+        world,
+        &[
+            "**Specification completeness.**",
+            "**Two-layer test boundary.**",
+        ],
+    );
+}
+
 #[then(
     "the served instruction names Specification completeness, the two-layer test boundary, persisted-state continuity, the Ise rebuild decision, implementation freedom, and the Rebuild finding classification"
 )]

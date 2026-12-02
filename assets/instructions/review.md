@@ -194,6 +194,8 @@ Read the design ledger and proposal before classifying any difference.
 - **One `Ise rebuild decision` for a rebuilding change.** Record exactly one
   decision with all three axes: `Rebuild scope`, `Rebuild access`, and
   `Rebuild outcome`. A change that does not rebuild records none.
+- **A fresh-context claim needs a start task.** A `Rebuild execution` claim of
+  `fresh context` without a fresh-context start task is a finding.
 - **A working-tree adopt states its limitation.** With
   `Rebuild access: working-tree` and `Rebuild outcome: adopt`, green
   verification proves tested behaviour, not that the Specification alone was
