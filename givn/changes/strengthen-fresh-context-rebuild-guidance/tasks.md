@@ -68,30 +68,30 @@ Owning use case: `givn/specs/create-change/usecase.md`.
   **Design constraints**
   - Assert the conditional `Rebuild execution` requirement, both allowed values, the reason requirement for `same context`, and the not-an-axis statement.
   - Step file `tests/steps/change_strategy_steps.rs`, reusing `request_change_guidance(env, "design")`.
-  - [x] COMMIT: `<hash>` -- Batch: rebuild-execution-record
+  - [x] COMMIT: `e493b292` -- Batch: rebuild-execution-record
 
 - [x] **Scenario: The design-review guidance keeps a missing rebuild execution value a finding** (`givn/specs/create-change/usecase.md`)
 
   **Design constraints**
   - Request `design-review`; assert the finding rule for a missing value while the guidance requires a fresh context.
   - Step file `tests/steps/change_strategy_steps.rs`.
-  - [x] COMMIT: `<hash>` -- Batch: rebuild-execution-record
+  - [x] COMMIT: `e493b292` -- Batch: rebuild-execution-record
 
 - [x] **Scenario: The review guidance keeps a fresh-context claim without a start task a finding** (`givn/specs/create-change/usecase.md`)
 
   **Design constraints**
   - Request `review`; assert the finding rule for a `fresh context` claim without a start task.
   - Step file `tests/steps/change_strategy_steps.rs`.
-  - [x] COMMIT: `<hash>` -- Batch: rebuild-execution-record
+  - [x] COMMIT: `e493b292` -- Batch: rebuild-execution-record
 
 - [x] **Scenario: The ise instruction carries the rebuild execution obligation** (`givn/specs/fragments/fragment.md`)
 
   **Design constraints**
   - Assert the served `ise` names the fresh-context step and the `same context` fallback while still naming Specification completeness and the two-layer test boundary.
   - Step file `tests/steps/instruction_integrity_steps.rs`.
-  - [x] COMMIT: `<hash>` -- Batch: rebuild-execution-record
+  - [x] COMMIT: `e493b292` -- Batch: rebuild-execution-record
 
-  Batch commit: `COMMIT: <hash> -- Batch: rebuild-execution-record`
+  Batch commit: `COMMIT: e493b292 -- Batch: rebuild-execution-record`
 
 ## Batch: documentation
 
