@@ -4,7 +4,7 @@
 
 - Build with `cargo check` (preferred) or `cargo build --release`.
 - Format via `cargo fmt` and lint with `cargo clippy` before committing.
-- Run tests with `cargo nextest run` (the default runner behind `./run-tests.sh`); set `GIVN_TEST_RUNNER=cargo` for the plain `cargo test` fallback.
+- Run tests with `./run-tests.sh`; set `GIVN_TEST_RUNNER=cargo` for the plain `cargo test` fallback.
 
 ## Self-dogfood after each change
 
@@ -59,10 +59,6 @@ binary.
 - Keep pull requests focused and include test evidence for non-trivial changes.
 
 ## Additional guidance
-
-- Preferred orientation doc: `README.md`.
-- Repository docs spotted: README.md.
-
 
 <!-- givn:begin:givn-project -->
 This project uses **givn** for spec-driven development. This block is

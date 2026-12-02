@@ -5,7 +5,7 @@
 
 [![Crates.io Version](https://img.shields.io/crates/v/givn)](https://crates.io/crates/givn)
 
-```
+```text
   ________  .__
  /  _____/  |__|__  __ ____
 /   \  ___  |  \  \/ //    \
