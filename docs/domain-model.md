@@ -2,39 +2,7 @@
 
 ## Scope and modeling status
 
-This model covers the working domain of a Givn project: the durable units a
-change evolves and the external systems the workflow depends on. It is an
-established structural map at the level of the documented use cases. It does
-not model internal Rust components, command parsing, or file formats; those
-belong to the architecture documentation.
-
-## Diagram notation and legend
-
-The legend is notation only, not part of the domain model. Containment shows
-bounded-context membership. Read a labeled arrow from source to target; it is
-not a runtime call. Shape, border, and labels carry meaning independently of
-color.
-
-```mermaid
----
-config:
-  layout: elk
-  elk:
-    mergeEdges: false
----
-flowchart TB
-    subgraph legendContext["Bounded context (BC)"]
-        legendAggregate{{"Aggregate<br/>Collapsed consistency boundary"}}
-    end
-    legendExternal["External system"]
-    legendAggregate -->|domain relationship| legendExternal
-
-    classDef aggregateStyle fill:#dbeafe,stroke:#1e40af,stroke-width:3px,color:#172554;
-    classDef externalStyle fill:#f3f4f6,stroke:#374151,stroke-width:2px,stroke-dasharray:6 4,color:#111827;
-    class legendAggregate aggregateStyle;
-    class legendExternal externalStyle;
-    style legendContext fill:#f0fdf4,stroke:#166534,stroke-width:2px,rx:24,ry:24,color:#14532d
-```
+This model covers the working domain of a Givn project: the durable units a change evolves and the external systems the workflow depends on. It is an established structural map at the level of the documented use cases. It does not model internal Rust components, command parsing, or file formats; those belong to the architecture documentation.
 
 ## Structural overview
 
@@ -81,6 +49,8 @@ flowchart TB
     style project fill:#f0fdf4,stroke:#166534,stroke-width:2px,rx:24,ry:24,color:#14532d
 ```
 
+Green boxes are bounded contexts, blue hexagons are aggregates, and dashed grey boxes are external systems; labeled arrows are domain relationships, not runtime calls.
+
 ## Boundaries and responsibilities
 
 | Bounded context | Responsibility | Explicitly outside its responsibility |
@@ -101,18 +71,13 @@ flowchart TB
 
 | Relationship | Domain meaning | Governing contract or specification |
 |---|---|---|
-| Change → permanent specification corpus | An archived, proven change publishes its accepted deltas into the durable corpus. The corpus is not a copy of the change. | [archive-change](../givn/specs/archive-change/usecase.md) |
-| Change → delta specification | A change owns the executable delta that describes only its behavior changes. | [author-change](../givn/specs/author-change/usecase.md) |
-| Permanent specification corpus → Persona collection | A use case names confirmed Personas as review lenses; the corpus does not own their biographies. | [make-usecases-canonical](../givn/specs/make-usecases-canonical/usecase.md) and [personas](../givn/personas/) |
-| Guidance → project configuration | Effective guidance is the built-in asset plus the project's extension and addon-conditional sections. | [obtain-effective-guidance](../givn/specs/obtain-effective-guidance/usecase.md) |
-| Change → version-control system | Revisions are recorded through the selected SCM; archive history and attribution depend on it. | [archive-change](../givn/specs/archive-change/usecase.md) and [attribute commits](../givn/specs/fragments/fragment.md) |
-| Agent harness → effective guidance | The harness requests instructions, loads generated skills, and invokes the CLI. | [obtain-effective-guidance](../givn/specs/obtain-effective-guidance/usecase.md) |
-| Agent harness → change | The harness authors, implements, reviews, and commits the change under the served rules. | [author-change](../givn/specs/author-change/usecase.md) and [verify-change](../givn/specs/verify-change/usecase.md) |
-| Development record → agent harness | The record observes harness activity; it never invents missing attribution. | [inspect-development-history](../givn/specs/inspect-development-history/usecase.md) |
+| Change -> permanent specification corpus | An archived, proven change publishes its accepted deltas into the durable corpus. The corpus is not a copy of the change. | [archive-change](../givn/specs/archive-change/usecase.md) |
+| Change -> delta specification | A change owns the executable delta that describes only its behavior changes. | [author-change](../givn/specs/author-change/usecase.md) |
+| Permanent specification corpus -> Persona collection | A use case names confirmed Personas as review lenses; the corpus does not own their biographies. | [make-usecases-canonical](../givn/specs/make-usecases-canonical/usecase.md) and [personas](../givn/personas/) |
+| Guidance -> project configuration | Effective guidance is the built-in asset plus the project's extension and addon-conditional sections. | [obtain-effective-guidance](../givn/specs/obtain-effective-guidance/usecase.md) |
+| Change -> version-control system | Revisions are recorded through the selected SCM; archive history and attribution depend on it. | [archive-change](../givn/specs/archive-change/usecase.md) and [attribute commits](../givn/specs/fragments/fragment.md) |
+| Agent harness -> effective guidance | The harness requests instructions, loads generated skills, and invokes the CLI. | [obtain-effective-guidance](../givn/specs/obtain-effective-guidance/usecase.md) |
+| Agent harness -> change | The harness authors, implements, reviews, and commits the change under the served rules. | [author-change](../givn/specs/author-change/usecase.md) and [verify-change](../givn/specs/verify-change/usecase.md) |
+| Development record -> agent harness | The record observes harness activity; it never invents missing attribution. | [inspect-development-history](../givn/specs/inspect-development-history/usecase.md) |
 
-## Open modeling questions
-
-- Is "effective guidance" a true consistency boundary, or a derived view over
-  configuration and embedded assets? The current model keeps it collapsed
-  because a project reasons about the guidance it receives, not about the asset
-  tree. Revisit if guidance composition becomes independently mutable.
+*[Documentation index](INDEX.md)*

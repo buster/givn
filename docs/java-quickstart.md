@@ -1,15 +1,11 @@
 # Java/Maven quick start
 
-This guide wires a Java project to Givn with Maven, Cucumber-JVM, and the JUnit
-Platform Suite. It covers the runner, the two test levels, the four-count
-result contract, and the JaCoCo coverage recipe.
-
-The testrunner protocol is in [Reference](reference.md#testrunner-protocol) and in
-`givn instructions testrunner`. Givn calls the commands in
-`givn/commands.yaml` and reads the four-count result from `GIVN_RESULT_FILE`;
-it does not parse Cucumber JSON during a check. When the runner already writes
-a Cucumber JSON report, `givn test-result --cucumber-json <path>` derives the
-four counts and writes them to `GIVN_RESULT_FILE`.
+This guide wires a Java project to Maven, Cucumber-JVM, and the JUnit Platform
+Suite: the runner, the two test levels, the four-count result, and JaCoCo
+coverage. The runner protocol is in
+[Reference](reference.md#testrunner-protocol) and
+`givn instructions testrunner`; `givn test-result --cucumber-json <path>`
+derives the four counts from an existing Cucumber JSON report.
 
 Run `givn init` first if the repository has no `givn/` directory. The pom targets
 Java 21; change `maven.compiler.release` for another supported JDK.
@@ -22,11 +18,8 @@ price-calculator/
 ├── givn/
 │   ├── commands.yaml
 │   ├── config.yaml
-│   └── specs/
-│       └── pricing/
-│           └── calculate-price.feature
-├── scripts/
-│   └── jacoco2cobertura.py
+│   └── specs/pricing/calculate-price.feature
+├── scripts/jacoco2cobertura.py
 ├── src/
 │   ├── main/java/com/example/pricing/PriceCalculator.java
 │   └── test/java/com/example/pricing/
@@ -98,16 +91,14 @@ the merged corpus through `GIVN_FEATURES`, so the runner must not hardcode
 </project>
 ```
 
-Cucumber 7.34.9 is the last 7.x line. Cucumber 8.x requires an explicit Jackson
-dependency when the JSON plugin is enabled; add
-`com.fasterxml.jackson.core:jackson-databind` and
-`com.fasterxml.jackson.datatype:jackson-datatype-jdk8` with test scope before
-upgrading.
+Cucumber 8.x requires explicit `com.fasterxml.jackson.core:jackson-databind` and
+`com.fasterxml.jackson.datatype:jackson-datatype-jdk8` test dependencies when the
+JSON plugin is enabled.
 
 ## 2. Add the Suite runner
 
 `@SelectDirectories` points at the permanent corpus for IDE runs and plain
-`mvn test`. Givn runs pass `cucumber.features` with the selected absolute path,
+`mvn test`. Givn passes `cucumber.features` with the selected absolute path,
 which overrides the Suite selectors.
 
 ```java
@@ -177,8 +168,8 @@ public class PriceSteps {
 
 ## 4. Configure `givn/commands.yaml`
 
-Each command runs the selected corpus, selects one test level with a tag filter, writes
-a Cucumber JSON report, and then writes `GIVN_RESULT_FILE` through
+Each command runs the selected corpus, selects one test level with a tag filter,
+writes a Cucumber JSON report, and writes `GIVN_RESULT_FILE` through
 `givn test-result --cucumber-json`. The status capture keeps the result file
 written when Maven fails a scenario.
 
@@ -206,32 +197,10 @@ verify:
     exit $status
 ```
 
-`-Dsurefire.includeJUnit5Engines=cucumber` runs the Cucumber engine directly when
-`cucumber.features` is set. Without it, Surefire also evaluates the Suite class
-and can execute the selected corpus twice. `cucumber.glue` replaces the Suite
-annotation because `cucumber.features` ignores all discovery selectors,
-including the Suite's `@ConfigurationParameter`.
-
-Run the `non_e2e` test level by hand:
-
-```sh
-export GIVN_FEATURES="$PWD/givn/specs"
-export GIVN_RESULT_FILE="$PWD/result.json"
-mvn -q test \
-  -Dcucumber.features="$GIVN_FEATURES" \
-  -Dcucumber.glue="com.example.pricing.steps" \
-  -Dcucumber.filter.tags="not @e2e" \
-  -Dcucumber.plugin="json:target/cucumber.json" \
-  -Dsurefire.includeJUnit5Engines=cucumber
-givn test-result --cucumber-json target/cucumber.json
-cat result.json
-```
-
-The file holds four integers:
-
-```json
-{"total": 4, "passed": 3, "failed": 0, "skipped": 1}
-```
+`-Dsurefire.includeJUnit5Engines=cucumber` runs the Cucumber engine directly, so
+Surefire skips the Suite class instead of executing the selected corpus twice.
+`cucumber.glue` replaces the Suite annotation because `cucumber.features`
+ignores discovery selectors, including the Suite's `@ConfigurationParameter`.
 
 ## 5. Measure coverage with JaCoCo
 
@@ -246,9 +215,8 @@ its goals directly, so no execution bindings are needed.
 </plugin>
 ```
 
-Givn reads Cobertura XML. Save this converter as
-`scripts/jacoco2cobertura.py`. It copies the line and branch counters from the
-JaCoCo report and writes the Cobertura fields Givn validates.
+Givn reads Cobertura XML. Save this converter as `scripts/jacoco2cobertura.py`;
+it copies line and branch counters into the fields Givn validates.
 
 ```python
 #!/usr/bin/env python3
@@ -333,8 +301,8 @@ python3 scripts/jacoco2cobertura.py \
   target/site/jacoco/jacoco.xml "$GIVN_COVERAGE_E2E_PATH"
 ```
 
-Write `merge-coverages.sh`. The JaCoCo CLI merges the two execution data files,
-and the converter writes the merged Cobertura report.
+Write `merge-coverages.sh` to merge both execution files and emit the merged
+Cobertura report:
 
 ```sh
 #!/usr/bin/env sh
@@ -373,7 +341,7 @@ coverage:
 
 `measure-coverage.sh` assumes the corpus has `@e2e` scenarios. The archive
 coverage gate requires two distinct reports and a merged report; it blocks when
-either test level produces no measured lines.
+either level produces no measured lines.
 
 Add build output and coverage data to `.gitignore`:
 

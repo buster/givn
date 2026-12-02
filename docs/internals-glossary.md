@@ -1,274 +1,274 @@
 # Internals Glossary
 
-Technical reference for Givn's CLI, configuration, harness, file-format, and report vocabulary. It is not a second authority for domain terms: those live in [the glossary](glossary.md), and behaviour lives in the governing use-case contracts and specifications.
+Technical reference for Givn's CLI, configuration, harness, file-format, and report vocabulary. Domain terms live in [the glossary](glossary.md); behaviour lives in the use-case contracts and specifications.
 
 ## Change, archive, and verification
 
 | Term | Definition |
 |---|---|
-| **Artifact** | A lifecycle document or generated path described by the effective manifest. It may have `requires`, `optional`, and configurable `post` hooks. |
-| **Archive candidate** | A change that has moved to its archive location and is being made ready for proof: its accepted material is merged from that location into the permanent corpus and published as a revision, but it has not yet passed archive verification. The moved directory is an archive candidate from the transition onward, including the interval before its delta merge completes (`merge_completed: false`). Anti-terms: pending change, merged change. |
-| **Interrupted archive transition** | An archive attempt that stopped after the change left its active location but before the archive was proven. It leaves either the active change or a pending archive candidate whose receipt records whether the delta merge completed; both copies exist only while a legacy or externally restored state is being reconciled, and only a candidate whose active artifacts match byte-identically is recoverable. Anti-terms: partial archive, half-archive. |
-| **Proven archive** | An archive candidate whose full suite and coverage passed for its tested revision, recorded by a verification receipt. Only a proven archive is complete and safe to publish. Anti-term: finished archive. |
-| **Legacy archive** | An archive directory produced before the receipt format and therefore without a verification receipt. It is historical and is never re-published. Anti-term: unproven archive. |
-| **Forward repair** | Repairing a failed archive in place and rerunning the archive against the new published state; the failed candidate is kept, never silently discarded. Anti-terms: rollback, restore. |
-| **Merge progress** | The pending receipt's record of merge recovery: `merge_completed` says whether every delta file finished, `merged_deltas` lists the completed relative delta paths, and `merge_in_progress` names the one file that may have been written before its completion was recorded. A resume skips completed files and retries only the in-progress file with the idempotent rule. Anti-terms: merge marker, merge flag. |
-| **Feature subject** | The feature target one `givn check tasks` verification executes: the change's delta features, or the retained corpus under `verify.features_path` (default `givn/specs`) when the delta is absent or is an adopted rebuild with a component corpus. Feature subject, not test level: a feature subject names which features are the subject, whereas a test level names one runner execution's `non_e2e` or `e2e` boundary. Anti-terms: change-scope subject (the retired phrase), test target. |
-| **Input fingerprint** | The captured verification inputs that `givn check tasks` compares before and after a run: the current revision, the selected-feature digest, the command digest, the relevant content digest, and the declared test level. A changed fingerprint leaves no green receipt. Input fingerprint, not witness: a cryptographic witness is a different concept, and `Witness-bounded publication` is the unrelated publication rule. Anti-term: verification witness. |
-| **Documentation-only revision** | A committed revision accepted by the receipt as documentation-only: the tested-content digest is unchanged and the tested revision is available (Git ancestry from `HEAD`; Fossil revision existence). Its changes normally stay inside the documentation/evidence allowlist, but the check proves content equality, not the intervening diff; instruction assets, configuration, features, source, and tests are tested content. Anti-term: docs commit. |
-| **Tested content** | Every tracked or untracked non-ignored path outside the documentation/evidence allowlist, hashed with its executable marker and file bytes into the change verification receipt's tested-content digest; gitlinks use their recorded object id and symlinks their target bytes. A change to any tested content makes the receipt stale. |
-| **Runner result** | The four integer counts a project runner writes to `GIVN_RESULT_FILE`: total, passed, failed, skipped. Unknown fields, including the `scope` an older runner wrote, are ignored; a missing, malformed, non-reconciling, zero, failed, or skipped result blocks proof. Anti-term: test summary. |
-| **Test level** | One runner execution's declared boundary: the `non_e2e` scenarios or the `e2e` scenarios. Each test level reports its own scenario counts. Test level, not Feature subject: a test level names one runner execution's boundary, whereas a feature subject names which features the execution covers. |
-| **Fingerprint** | A deterministic masked assertion sequence plus best-effort facts: exit code, `contains` polarity, table values, `[DONE]`, and TTY mention. |
-| **Checksum** | The lowercase-hex SHA-256 of one path's identity (path, entry kind, executable marker, and content bytes) or of a sorted `path, NUL, checksum, LF` rollup. Checksum, not Digest: a digest in Givn names a change verification receipt's evidence, whereas a checksum names one path's identity or a rollup a second implementation must reproduce byte for byte. Anti-terms: fingerprint (the rejected general coinage); hash (the algorithm, not the value). |
-| **Candidate revision** | The revision that publishes the merged archive before verification; recorded unbound in the pending receipt. |
-| **Tested revision** | The revision against which every test level passed; recorded in the proven receipt. |
+| **Artifact** | A lifecycle document or generated path in the effective manifest; it may declare `requires`, `optional`, and `post` hooks. |
+| **Archive candidate** | A change moved to its archive location and prepared for proof: merged and published, not yet verified. Anti-terms: pending change, merged change. |
+| **Interrupted archive transition** | An archive attempt stopped after the change left its active location but before proof; only a byte-identical candidate is recoverable. Anti-terms: partial archive, half-archive. |
+| **Proven archive** | An archive candidate whose full suite and coverage passed for its tested revision. Anti-term: finished archive. |
+| **Legacy archive** | An archive directory without a verification receipt, produced before the receipt format; never re-published. Anti-term: unproven archive. |
+| **Forward repair** | Repairing a failed archive in place and rerunning it against the new published state; the failed candidate is kept. Anti-terms: rollback, restore. |
+| **Merge progress** | The pending receipt's merge recovery record: `merge_completed`, `merged_deltas`, `merge_in_progress`; a resume skips completed files. Anti-terms: merge marker, merge flag. |
+| **Feature subject** | The feature target one `givn check tasks` run executes: the change delta, or the retained corpus for an adopted rebuild. Anti-terms: change-scope subject, test target. |
+| **Input fingerprint** | The inputs compared before and after a run: revision, feature, command, and content digests, plus test level; a change leaves no green receipt. Anti-term: verification witness. |
+| **Documentation-only revision** | A committed revision with an unchanged tested-content digest and an available tested revision; it proves content equality, not the diff. Anti-term: docs commit. |
+| **Tested content** | Every non-ignored path outside the documentation allowlist, hashed with its executable marker and bytes. |
+| **Runner result** | The total, passed, failed, and skipped counts written to `GIVN_RESULT_FILE`; missing, malformed, non-reconciling, zero, failed, or skipped blocks proof. Anti-term: test summary. |
+| **Test level** | One runner execution's boundary, `non_e2e` or `e2e`, each reporting its own counts. Anti-term: feature subject. |
+| **Fingerprint** | A deterministic masked assertion sequence plus exit code, `contains` polarity, table values, `[DONE]`, and TTY mention. |
+| **Checksum** | The SHA-256 of one path's identity (path, kind, executable marker, content) or of a sorted rollup. Anti-terms: fingerprint, hash. |
+| **Candidate revision** | The revision publishing the merged archive before verification, recorded unbound in the pending receipt. |
+| **Tested revision** | The revision against which every test level passed, recorded in the proven receipt. |
 | **Revision binding** | The receipt property that the tested revision is the published candidate revision. |
-| **Witness-bounded publication** | The publication rule: resolve the publication paths, validate the exact dirty set against them, and record only that set. Git stages the paths; Fossil records all changes and commits the witnessed dirty set. |
-| **Unpublished candidate** | A pending candidate whose publication a backend hook rejected: the receipt exists on disk but the current revision does not contain it, so a rerun publishes the on-disk merged state again. |
-| **Selected-path commit** | A revision created by `givn commit` that records exactly the explicit paths named by the caller, preserving unrelated staged and working-tree changes. It is not the archive's witness-bounded publication. Anti-term: stage-all commit. |
+| **Witness-bounded publication** | The rule: resolve publication paths, validate the exact dirty set, record only that set. |
+| **Unpublished candidate** | A pending candidate whose publication a backend hook rejected: the receipt is on disk but absent from the revision, so a rerun publishes again. |
+| **Selected-path commit** | A `givn commit` revision recording exactly the named paths and preserving unrelated staged and working-tree changes. Anti-term: stage-all commit. |
 
 ## Addons, configuration, and generated files
 
 | Term | Definition |
 |---|---|
-| **Addon** | Embedded behavior toggled through `addons.<name>`. Every registered addon except an Opt-in addon is enabled by default; a missing key in a partial block resolves that addon's declared default, and only an explicit `false` (written by `givn init --no-addons` or `givn addons disable <name>`) disables a default-on addon. |
-| **Addon default** | The default posture a registered addon declares in the embedded manifest, the `Addons` serde defaults, and the registry. Anti-term: opt-in default (the rejected mixed posture; the Opt-in addon posture is separate). |
-| **Addon materialization** | The filesystem effect an addon declares: the documentation paths it scaffolds and, for a skill addon, the generated skill directory in every selected agent target. Anti-term: installation (an addon is embedded in the binary; files present is not the addon present). |
-| **Materialization state** | The observed counterpart of an addon's materialization: `present` (every declared path and managed block exists), `missing` (at least one is absent), or `partial` (a skill addon whose skill exists in some but not all selected agent targets). Kept separate from the addon's stored setting, which is `enabled` or `disabled`. |
-| **Addon-aware generation** | Generation that includes only the template sections whose declared addon condition matches the current effective addon set; an addon that is off leaves no trace in the generated skill. |
-| **Opt-in addon** | A registered Givn addon whose declared default is `false`, requiring explicit enablement (`givn addons enable <name>`) until promoted to default-on. Opt-in addon, not Addon default: the existing default-on addons resolve an omitted key to `true`, whereas an Opt-in addon resolves an omitted key to `false` so an experimental gate never alters an existing project silently. Anti-terms: Default-off addon (the rejected boolean-default name), Experimental addon (the rejected maturity-stage name), opt-in default (the rejected mixed posture that `Addon default` already names). |
-| **arc42-docs** | The effective lifecycle artifact added when the Arc42 addon is enabled. Its marker is `arc42.md`; durable chapters are scaffolded at fixed `docs/arc42/`. |
-| **AGENTS.md ownership** | Givn owns only the content between its own named fenced markers. All other `AGENTS.md` content is user-owned and preserved. |
-| **Agent target** | One generated skill destination: `opencode`, `agents`, `claude`, `omp`, or `maki`, represented by `.opencode/`, `.agents/`, `.claude/`, `.omp/`, or `.maki/`. A target may also receive its harness's attribution/reporter files; no target receives generated commands. |
-| **Agent file** | A file Givn generates into a project's agent target directories, chiefly a skill. Preferred noun for what earlier text called a generated Givn integration. A tool integration is the separate plumbing sense. |
-| **Tool integration** | A generated plugin, hook, reporter, or attribution script that connects a harness to Givn. Tool integration, not Agent file: an agent file carries guidance, whereas a tool integration carries harness plumbing. |
-| **Tool-integration policy** | The `rules:` scalar in `givn/config.yaml` controls generated agent files and tool integrations; it does not gate the retained `givn check rules` command. Values are `local-only` (default; generated agent files and tool integrations stay out of the repository) or `versioned` (they are repository content). The YAML key remains `rules:` for compatibility. An absent key resolves to `local-only`; an unrecognized value warns and continues as `local-only`. |
-| **Local-only agent file** | A generated agent file or tool integration that exists only on the developer's machine: never tracked, never staged. |
-| **Versioned agent file** | A generated agent file or tool integration that is repository content, staged and committed like source. |
-| **Local-only transition** | Making a tracked strict agent file local-only: the file stays on disk and the path leaves the current revision (Git `git rm --cached`; Fossil `fossil rm --soft` or `forget`). |
-| **Ignore block** | Givn's owned entry region in an ignore destination: the fenced `# givn:begin:rules` region inside a tracked ignore file, whose entries are project content, plus the development record's block in `.gitignore` or `.git/info/exclude` (Fossil: repository `ignore-glob` or a managed `.fossil-settings/ignore-glob` entry). Surrounding user content is never touched. Anti-terms: ignore file, fence markers on the Fossil record entries. |
-| **Clean history** | No reachable revision contains a strict agent file. Occurrences are reported and never block; Givn itself never rewrites history. Unreachable objects, remotes, and forks are outside the guarantee. |
-| **Cascade** | Project-overrides-first lookup for an individual template, instruction, skill, or command asset, with embedded content as fallback. |
-| **Conditional section** | A marked region of a template kept only when its declared addon condition matches the current effective addon set; it is dropped from the generated file otherwise. |
-| **Template** | A source asset (embedded default or project override) rendered into a generated skill or a lifecycle artifact. Skill templates carry the `.tmpl` marker; conditional sections are resolved against the current addon configuration at generation time. |
+| **Addon** | Embedded behavior toggled through `addons.<name>`; every addon except an Opt-in addon is on by default, and only explicit `false` disables one. |
+| **Addon default** | The default posture a registered addon declares in the embedded manifest, serde defaults, and registry. Anti-term: opt-in default. |
+| **Addon materialization** | The filesystem effect an addon declares: documentation paths, and a skill directory per selected agent target. Anti-term: installation. |
+| **Materialization state** | The observed counterpart: `present`, `missing`, or `partial`, separate from the stored `enabled`/`disabled` setting. |
+| **Addon-aware generation** | Generation including only template sections whose addon condition matches the effective addon set. |
+| **Opt-in addon** | A registered addon defaulting to `false`, requiring explicit enablement until promoted. Anti-terms: Default-off addon, Experimental addon. |
+| **arc42-docs** | The lifecycle artifact added by the Arc42 addon; marker `arc42.md`, chapters at `docs/arc42/`. |
+| **AGENTS.md ownership** | Givn owns only content between its named fences; all other `AGENTS.md` content is user-owned. |
+| **Agent target** | A generated skill destination: `opencode`, `agents`, `claude`, `omp`, or `maki`. No target receives commands. |
+| **Agent file** | A file Givn generates into an agent target, chiefly a skill; a tool integration is the separate plumbing sense. |
+| **Tool integration** | A generated plugin, hook, reporter, or attribution script connecting a harness to Givn. Anti-term: agent file. |
+| **Tool-integration policy** | The `rules:` scalar: `local-only` keeps generated files out of the repository, `versioned` makes them content. The key stays `rules:` for compatibility. |
+| **Local-only agent file** | A generated agent file or tool integration that is never tracked or staged. |
+| **Versioned agent file** | A generated agent file or tool integration that is repository content, committed like source. |
+| **Local-only transition** | Making a tracked agent file local-only: the file stays, the path leaves the revision (`git rm --cached`; `fossil rm --soft`). |
+| **Ignore block** | Givn's owned entry region in an ignore file: the `# givn:begin:rules` fence plus the record's block; surrounding content is untouched. Anti-terms: ignore file, fence markers. |
+| **Clean history** | No reachable revision contains a strict agent file; occurrences are reported, never blocking. Unreachable objects and remotes are outside it. |
+| **Cascade** | Project-overrides-first lookup for an individual asset, with embedded content as fallback. |
+| **Conditional section** | A marked template region kept only when its addon condition matches the effective set. |
+| **Template** | A source asset, embedded or project override, rendered into a generated skill or artifact; skill templates carry `.tmpl`. |
 | **Facet** | An independently resolvable asset unit such as a template or instruction. |
-| **Eject** | Materialization of an embedded default into a project-owned `givn/` override. |
-| **Generated guidance** | The skills and instruction text Givn writes into or prints for a consumer project's authoring agents. It is the rendered output, not the templates and canonical assets in the Givn repository. No command files are generated. |
-| **Generated skill** | A skill file written from a skill template into an agent target directory when `givn skills sync` runs. |
-| **Skill** | A generated `<target>/skills/<name>/SKILL.md` file carrying trigger metadata and a direction to `givn instructions <id>`. It is the only generated invocation surface. Anti-term: slash command (a harness-owned invocation, not a Givn file). |
-| **Skills-only** | The generated guidance contract: skills are installed for the selected targets, no command files are generated, and old recognizable Givn commands are removed while custom files are preserved with a manual notice. |
-| **Documentation scaffold** | The embedded template materialized at init or addon enable only when the destination is absent; existing content is project-owned and preserved byte-for-byte. |
-| **Consumer project** | A project that uses Givn to manage its own lifecycle, as opposed to the Givn repository that builds the tool. Generated guidance and printed instructions are written for it. Anti-term: downstream project. |
-| **Givn configuration** | The effective artifact rules a project runs under: the embedded lifecycle graph and policy, patched by `givn/config.yaml`. Givn configuration, not Ise configuration: the Givn configuration declares artifacts, dependencies, archive requirements, verify settings, coverage settings, and addons, whereas the Ise configuration declares what a rebuild keeps and replaces. |
-| **Givn configuration file** | The tracked `givn/config.yaml`, the only generic overlay on the effective Givn configuration; `givn/commands.yaml` uses a dedicated executable schema for `verify`, `coverage`, and `run`. |
-| **Configuration authority** | The split that gives each setting one owner: `givn/config.yaml` owns policy and graph, `givn/commands.yaml` owns executable `verify`/`coverage`/`run` settings. Cross-owned keys are refused. |
-| **Operator override** | The interactive `--operator --reason "<reason>"` path that records a deliberate add-on change in the active change lock. It is not an ordinary non-interactive agent command. |
-| **Communication policy** | The optional `communication_policy` addon and its managed `AGENTS.md` presentation and documentation block. Disabling it does not disable the mandatory dialog obligation. Anti-term: dialog policy (the dialog obligation is independent). |
-| **Dialog policy** | The effective canonical instruction (`dialog`) governing user-facing questions and decision records; a companion `dialog-examples` instruction carries preserved examples. The unconditional project block, all bundled skills, and fresh delegated contexts reference it instead of copying the full rules. It is mandatory authoring guidance, not runtime interception. Anti-term: communication style (the presentation addon is separate). |
-| **Question record** | The full entry kept for an actual decision: title, status, what it blocks, context, the standalone question, each genuine option's meaning, concrete example, gain and cost, and a resolution naming the chosen and rejected alternatives with reasons. A short information request explains its use and immediate effect without inventing alternatives or tradeoffs. |
-| **Hook (`post`)** | A configurable post-artifact command. It may name `lint`, `integrity`, or a shell command. The retired `verify`/`verify-e2e` names are refused. Custom shell hooks may allow failure; built-in names cannot weaken mandatory semantics. |
-| **Mandatory check** | Binary-owned behavior run by explicit `givn check tasks` or `givn check review`, independent of an artifact's `post` list. |
-| **Managed upgrade path** | The machine-safe portion of a version migration: config scaffold and generated Givn integrations refreshed under an explicit SCM allowlist. |
-| **Migration catalog** | Embedded release policy at `assets/migrations/catalog.yaml` that declares source/target bundle edges and their order. |
-| **Migration bundle** | A release-owned Proposal/Design asset pair describing one project migration phase. |
+| **Eject** | Materializing an embedded default into a project-owned `givn/` override. |
+| **Generated guidance** | The skills and instruction text Givn writes or prints for authoring agents; rendered output, not templates. |
+| **Generated skill** | A skill file written from a template into an agent target by `givn skills sync`. |
+| **Skill** | A generated `<target>/skills/<name>/SKILL.md` carrying trigger metadata and a pointer to `givn instructions <id>`; the only invocation surface. Anti-term: slash command. |
+| **Skills-only** | The contract: skills are installed, no command files are generated, old recognizable Givn commands are removed, custom files preserved. |
+| **Documentation scaffold** | The embedded template materialized only when the destination is absent; existing content is preserved. |
+| **Consumer project** | A project using Givn for its lifecycle, as opposed to the repository that builds the tool. Anti-term: downstream project. |
+| **Givn configuration** | The effective artifact rules: embedded lifecycle graph and policy patched by `givn/config.yaml`. Not the Ise configuration. |
+| **Givn configuration file** | The tracked `givn/config.yaml`, the only generic overlay; `givn/commands.yaml` has a dedicated executable schema. |
+| **Configuration authority** | Each setting has one owner: `config.yaml` owns policy and graph, `commands.yaml` owns executable settings; cross-owned keys are refused. |
+| **Operator override** | The interactive `--operator --reason` path recording a deliberate add-on change in the active change lock; not an ordinary agent command. |
+| **Communication policy** | The optional `communication_policy` addon and its managed `AGENTS.md` block. Disabling it leaves the dialog obligation. Anti-term: dialog policy. |
+| **Dialog policy** | The effective `dialog` instruction for user-facing questions and decision records, with a `dialog-examples` companion; mandatory guidance, not interception. Anti-term: communication style. |
+| **Question record** | The entry for an actual decision: title, status, blocker, context, question, options with gain and cost, and a resolution naming chosen and rejected alternatives. |
+| **Hook (`post`)** | A configurable post-artifact command: `lint`, `integrity`, or a shell command; retired `verify` names are refused, and built-in hooks cannot weaken mandatory semantics. |
+| **Mandatory check** | Binary-owned behavior run by `givn check tasks` or `givn check review`, independent of `post`. |
+| **Managed upgrade path** | The machine-safe migration portion: config scaffold and generated integrations refreshed under an SCM allowlist. |
+| **Migration catalog** | Embedded release policy at `assets/migrations/catalog.yaml` declaring bundle edges and their order. |
+| **Migration bundle** | A release-owned Proposal/Design pair describing one migration phase. |
 | **Managed upgrade** | A migration-free upgrade that synchronizes Givn-owned files and creates one allowlist-only commit when needed. |
-| **1.0 migration baseline** | The supported transition boundary: the shipped migration catalog is empty, no pre-1.0 route or key alias is accepted, and a pre-1.0 project follows the documented manual transition. The configuration marker only names the managed scaffold version. |
+| **1.0 migration baseline** | The boundary: the catalog is empty, no pre-1.0 route or key alias is accepted, and a pre-1.0 project transitions manually. |
 
 ## Review, lint, and documentation gates
 
 | Term | Definition |
 |---|---|
-| **Root diagnostic** | A review finding about the identity or Level of a use-case document: the title line is not exactly `# Use case: <kebab-case-id>`, or `## Level` is not exactly `!` or `+`. A root diagnostic makes the document unusable for routing and is reported before any dependent finding. Anti-term: primary error. |
-| **Dependent diagnostic** | A review finding whose truth depends on a valid root: a missing required heading, an empty required section, the leaf-use-case capability requirement, or a capability-routing complaint that needs a readable use-case document. These findings are withheld while the title or Level is invalid and are re-derived once the root is corrected. Anti-term: cascading error. |
-| **Title line** | The first `# Use case: <kebab-case-id>` heading (or the corresponding fragment heading) that supplies the document identity. A case-mismatched line whose remainder is already a valid identifier is recoverable; a human-readable remainder is a root diagnostic and is never accepted as the identifier. |
-| **Section schema** | The fixed set of required `##` headings for a use-case document, and the recognised headings for a fragment. Missing required headings are dependent diagnostics; genuinely unknown headings are independent findings and are still reported. |
-| **Net-delta receipt** | The count of Added, Modified, and Removed scenarios printed by the overlap review gate. |
-| **Exact duplicate** | Two permanent scenarios with the same canonical behavior body, including relevant backgrounds, steps, tables, docstrings, and examples, independent of title/path. |
-| **Structural overlap** | Equal masked assertion shape or a strict assertion-subset relation with Fingerprint facts. Given/When action structure is not part of the relation. |
+| **Root diagnostic** | A finding about identity or Level: title not exactly `# Use case: <kebab-case-id>`, or `## Level` not `!`/`+`. It precedes dependents. Anti-term: primary error. |
+| **Dependent diagnostic** | A finding depending on a valid root: missing heading, empty section, leaf capability, or routing complaint; withheld while the root is invalid. Anti-term: cascading error. |
+| **Title line** | The first `# Use case: <kebab-case-id>` heading. A case-mismatched valid identifier is recoverable; a human-readable remainder is a root diagnostic. |
+| **Section schema** | The required `##` headings for a use case and recognised fragment headings. Missing ones are dependent; unknown ones are independent findings. |
+| **Net-delta receipt** | The Added, Modified, and Removed scenario counts printed by the overlap gate. |
+| **Exact duplicate** | Two permanent scenarios with the same canonical behavior body, including backgrounds, steps, tables, docstrings, and examples, regardless of title or path. |
+| **Structural overlap** | Equal masked assertion shape or a strict assertion-subset relation, with Fingerprint facts; Given/When action structure is excluded. |
 | **Scenario identity** | A project-relative forward-slash feature file plus scenario title. |
-| **Project-relative path identity** | The normalized project-relative forward-slash path form used when comparing permanent and delta scenarios. |
-| **Permanent duplicate audit** | `givn spec duplicates`, a complete advisory scan of current `givn/specs/` excluding active changes and archive contents. |
-| **Finding severity** | The `advisory`, `finding`, or `blocking` classification of a lint finding from one mapping table; it is descriptive and the existing exit-code contract still drives the exit code. |
-| **Route confidence** | The explicit `signal` or `no signal` verdict of `givn spec route`; no signal is reported on a top-two tie or below-threshold overlap, and the ranked list is then omitted. |
-| **ADR qualification** | The three authoring questions applied once in the change assessment: architectural commitment, real alternatives, durable consequence. Existing-decision search chooses the route afterward. |
-| **Open-question qualifier** | The `(open: Q<N>)` marker on a use-case rule or guarantee whose prerequisite is unresolved; it stays until the question closes and is removed in the same edit. |
-| **Decision ledger** | The `Decides D<n>` record, which names a decision and where it is realized, in a design that maps every proposal question ID to its resolution or a named owner. |
-| **Cheaper-home challenge** | The design-review requirement that every proposed `NEW_ADR` names the specific canonical artifact that would own the rationale instead; a missing challenge is a finding. |
-| **ADR route** | The single `NEW_ADR`, `AMEND_ADR`, `SUPERSEDE_ADR`, or `CANONICAL_ARTIFACT` chosen from the existing-decision search after qualification. |
-| **Canonical artifact** | The one authoritative location for a piece of information: Gherkin spec, design/code, Arc42 chapter, process guidance, or project documentation. |
-| **Supporting-only evidence** | Evidence that informs a qualification decision but cannot make it pass; `Must be shared` has this role. |
-| **ADR** | Architecture Decision Record. Active records live in `adr/`; historical records live in `adr/archive/`. |
-| **Current architecture contract** | Only an ADR with `status: accepted` and no supersession relationship. Proposed and archived records do not bind the current system. |
-| **ADR candidate** | A proposed choice that is evaluated for architectural significance before an ADR file is created. |
-| **ADR amendment** | A change to the rationale or scope of an existing decision that does not introduce an independent boundary; routed as `AMEND_ADR`. |
-| **ADR supersession** | A qualified replacement of an existing decision that keeps the old record as explicit architectural history; routed as `SUPERSEDE_ADR`. |
-| **ADR routing** | The single outcome `NEW_ADR`, `AMEND_ADR`, `SUPERSEDE_ADR`, or `CANONICAL_ARTIFACT` selected after qualification and duplicate checks. |
-| **Single-source architecture documentation** | The rule that current facts, behavior, implementation, process, and decision rationale each have one authoritative home rather than redundant copies. |
-| **Arc42 implementation conformance** | Human evidence review of durable Arc42 chapters and change assessment against design, tasks, and implementation, supplemented by affected-file integrity checks. |
-| **Lint (`givn lint`)** | Static feature, use-case, overlap, seed, and persona checking, including the projected interaction inventory for `--change`. It runs no project tests; exit precedence is parse/use-case/interaction `1`, duplicate title/empty feature `3`, WIP `2`, clean `0`. |
-| **Coverage gate** | Optional archive-level validation of project-owned measurement and merge commands and Cobertura output. It is operational/test governance, not an active ADR. |
-| **Managed block** | A README region Givn owns and rewrites wholesale between its own fenced markers (coverage badges/summary, development commands, run declaration). User content outside managed blocks is never touched. |
-| **Open placeholder** | A machine-recognizable request-for-content left in a README section by scaffolding (`givn:todo` marker text). A README without open placeholders is complete. Anti-term: "todo comment". |
-| **README check** | `givn readme check`: deterministic report of every open placeholder by section plus damaged or ambiguous development/run managed markers; exits non-zero while any remain and never rewrites the README. |
-| **README completeness gate** | Archive-level blocking validation that the README contains no open placeholders and its managed blocks are intact, enabled by the readme addon. It mirrors the coverage gate. |
-| **README impact decision** | The machine-checkable review line recording that the README needed no update (`none`) or was updated, naming the sections. Required for review sign-off when the readme addon is enabled. Anti-term: "docs impact". |
-| **README migration** | One-time agent-executed rewrite of a legacy-scaffolded or hand-written README into the marked form while preserving all real content; accepted only when the README check passes. Anti-term: "rescaffold". |
-| **Test runner** | The project command in `verify.command` that executes feature scenarios. In this checkout it is supplied by `givn/commands.yaml`. |
-| **`verify.command`** | The effective project test-runner command. The embedded fallback is `givn missing-testrunner`; the shipped command template keeps that sentinel until the project configures a real runner. |
-| **`verify.e2e_command`** | The project command used for E2E scenarios. The embedded unconfigured comparison value is `givn missing-e2e-runner`; this repository configures its own script. |
-| **Existing behavior protected** | A new regression test that immediately passes because the distinct requirement is already satisfied, with no production edit for that requirement. It is recorded honestly and is not a fabricated RED. |
+| **Project-relative path identity** | The normalized project-relative forward-slash path used to compare permanent and delta scenarios. |
+| **Permanent duplicate audit** | `givn spec duplicates`: an advisory scan of `givn/specs/` excluding active changes and archive. |
+| **Finding severity** | A lint finding's `advisory`, `finding`, or `blocking` class from one mapping table; descriptive, while exit codes still decide. |
+| **Route confidence** | The `signal` or `no signal` verdict of `givn spec route`; ties and below-threshold overlap report no signal and omit the ranking. |
+| **ADR qualification** | Three questions applied once: architectural commitment, real alternatives, durable consequence. The existing-decision search routes afterward. |
+| **Open-question qualifier** | The `(open: Q<N>)` marker on a rule or guarantee whose prerequisite is unresolved; removed in the same edit that closes it. |
+| **Decision ledger** | The `Decides D<n>` record naming a decision and where it is realized, mapping every proposal question ID to its resolution or an owner. |
+| **Cheaper-home challenge** | Every `NEW_ADR` must name the canonical artifact that would own the rationale instead; a missing challenge is a finding. |
+| **ADR route** | The single `NEW_ADR`, `AMEND_ADR`, `SUPERSEDE_ADR`, or `CANONICAL_ARTIFACT` chosen after qualification. |
+| **Canonical artifact** | The one authoritative location: Gherkin spec, design/code, Arc42 chapter, process guidance, or project documentation. |
+| **Supporting-only evidence** | Evidence that informs a qualification but cannot make it pass; `Must be shared` has this role. |
+| **ADR** | Architecture Decision Record; active records in `adr/`, retired identifiers recorded in the register. |
+| **Current architecture contract** | An ADR with `status: accepted` and no supersession; proposed records do not bind. |
+| **ADR candidate** | A proposed choice evaluated for architectural significance before an ADR file exists. |
+| **ADR amendment** | A rationale or scope change to an existing decision with no independent boundary; routed `AMEND_ADR`. |
+| **ADR supersession** | A qualified replacement that records the old decision as superseded and keeps its identifier; routed `SUPERSEDE_ADR`. |
+| **ADR routing** | The single `NEW_ADR`, `AMEND_ADR`, `SUPERSEDE_ADR`, or `CANONICAL_ARTIFACT` outcome after qualification and duplicate checks. |
+| **Single-source architecture documentation** | Facts, behavior, implementation, process, and decision rationale each have one authoritative home. |
+| **Arc42 implementation conformance** | Human review of durable Arc42 chapters and the change assessment against design, tasks, and implementation, plus affected-file integrity checks. |
+| **Lint (`givn lint`)** | Static feature, use-case, overlap, seed, and persona checks plus the projected inventory for `--change`; it runs no project tests. |
+| **Coverage gate** | Optional archive-level validation of measurement and merge commands and Cobertura output; operational governance, not an ADR. |
+| **Managed block** | A README region Givn rewrites wholesale between fenced markers; outside content is untouched. |
+| **Open placeholder** | A `givn:todo` request-for-content left by scaffolding; a README without them is complete. Anti-term: todo comment. |
+| **README check** | `givn readme check`: a deterministic report of open placeholders and damaged markers; non-zero while any remain, never rewrites. |
+| **README completeness gate** | Archive-level blocking validation that the README has no placeholders and intact managed blocks, enabled by the readme addon. |
+| **README impact decision** | The review line recording `none` or the updated sections. Anti-term: docs impact. |
+| **README migration** | One-time agent rewrite of a legacy or hand-written README into marked form, preserving real content. Anti-term: rescaffold. |
+| **Test runner** | The `verify.command` that executes feature scenarios, from `givn/commands.yaml` in this checkout. |
+| **`verify.command`** | The effective test-runner command; the embedded fallback is `givn missing-testrunner`. |
+| **`verify.e2e_command`** | The E2E command; the embedded unconfigured value is `givn missing-e2e-runner`. |
+| **Existing behavior protected** | A regression test that passes immediately because the requirement is already satisfied, with no production edit; recorded honestly, not as fabricated RED. |
 
 ## Visual review
 
 | Term | Definition |
 |---|---|
-| **Visual Design Contract** | The style-level contract a design records in its `## Visual Design Contract` section, including an explicit `Interface: none` declaration for a change with no rendered screen: tokens, component states, viewports, and the durable design system it follows. The section's presence declares the contract; only `Interface: web` or `Interface: terminal` requires the Persona review, the visual verdict, and visual evidence, while `Interface: none` is exempt. Anti-terms: mockup, pixel spec. |
-| **Design system** | The durable project style source under `docs/design/` that visual contracts reference and improve. Anti-term: style guide (reserved for prose advice). |
+| **Visual Design Contract** | The style contract a design records, including `Interface: none`: tokens, states, viewports, and the design system. Anti-terms: mockup, pixel spec. |
+| **Design system** | The durable style source under `docs/design/` that visual contracts reference and improve. Anti-term: style guide. |
 
 ## Ise rebuild internals
 
 | Term | Definition |
 |---|---|
-| **Ise rebuild decision** | The recorded choice, held as one `Decides D<n>` entry in a rebuilding change's design, with one value on each of three independent axes (`Rebuild scope`, `Rebuild access`, and `Rebuild outcome`; defined in [the glossary](glossary.md)), plus affected consumers, persisted state, and rebuild boundary. A change that does not rebuild records none. Anti-terms: Change strategy, Ise Strategy, Ise Pattern. |
-| **Single-component rebuild** | The `Rebuild scope: component` value: the change removes one Component's Source code and coupled unit tests in the project working tree, rebuilds the replacement behind its unchanged Component interface, and verifies it against the active delta and acceptance suite. Anti-term: Constant Ise. |
-| **Whole-system rebuild** | The `Rebuild scope: system` value: every declared `source:` entry's Source code is replaced behind the System's external interfaces, while the Specification carries the behaviour and the persisted data and external contracts stay. Whole-system rebuild, not single-component rebuild: it replaces the System's Source code, whereas a single-component rebuild replaces one Component's. Anti-terms: Full rebuild, Full replacement (extent and what happens to the result are separate choices). |
-| **Clean-room rebuild** | The rebuild practice that withholds the previous implementation so the replacement is built from the Specification alone: a rebuild deletes the replaceable `source:` code and writes it again, and the Specification and black-box End-to-end (E2E) tests are not modified. Under `ise` it is an optional manual audit outside Givn's commands. Antonym: Working-tree rebuild. |
-| **Working-tree rebuild** | The default rebuild the `ise` addon supports: `givn ise clean` deletes the replaceable source in the project working tree, the previous implementation stays reachable in revision history, and `givn ise check --since <revision>` proves the Specification and End-to-end tests did not move. A green run proves tested behaviour, not a clean-room result. Working-tree rebuild, not Clean-room rebuild: history keeps the previous implementation available, whereas a clean-room rebuild rebuilds without it. |
-| **Strangler Ise** | The incremental path to Ise: characterize an existing Component with `givn-reverse-engineer`, review the resulting Specification as domain behaviour, then rebuild that Component with `givn ise clean <path>`. Strangler Ise, not Rewrite: the System keeps serving while one Component is replaced. |
-| **Frozen Specification check** | The read-only comparison `givn ise check --since <revision> [<path>...]` performs: every retained file and End-to-end test from the base revision must still exist with the same bytes, executable bit, or symlink target, and no new file under a `keep:` or `e2e:` entry may appear. It also reports `Changed outside scope` for paths outside the declared rebuild scope. It runs no test command and writes no record. |
-| **Rebuild review** | The human review of one rebuild that states what access proves and reads the `Changed outside scope` line and its paths from `givn ise check --since <revision>`; it is a review question, never a gate. An optional manual clean-room audit stays outside Givn's commands and writes no record. Rebuild review, not Change verification receipt: a receipt binds the verified change identity, whereas the rebuild review assesses the human evidence around the rebuild. Anti-term: trial review (the retired name). |
-| **Execution unit** | One executable scenario a test level declares: a plain scenario is one unit, and a Scenario Outline is one unit per example row, matching the runner's expanded count. Execution unit, not scenario heading: a heading may expand into several executed units, whereas the gate compares the expanded count. |
-| **Component test level** | The retained component corpus run: the scenarios under `verify.features_path` (default `givn/specs`) executed by `verify.command`. It is one of the two test levels a rebuild uses, beside the `e2e` test level (the frozen `@e2e` scenarios). Each test level declares its execution units and reports its own counts. Component test level, not architectural layer: the test level names an execution boundary, not a structural layer. |
-| **Component evidence** | The retained component corpus result an Ise change binds when its design records `Rebuild outcome: adopt`: the corpus under `verify.features_path` (default `givn/specs`), recorded as the schema-4 receipt's `component` object (`features_path`, `features_digest`, `result`) plus `test_level_evidence["component"]`. The receipt's top-level `features_path` and `features_digest` always name the change delta. The result must execute exactly the declared component units with zero failed and zero skipped. Component evidence, not coverage: a green End-to-end suite or a line percentage never substitutes for the executed corpus. |
-| **Specification drift** | A base Specification or End-to-end path `givn ise check` reports as `changed`, `missing`, or `added`. Drift in a Specification set is a rebuild defect; a change under the declared rebuild scope is expected and is never drift. |
-| **Outside-scope change** | A changed, missing, or added path `givn ise check` reports under `Changed outside scope` because it lies outside `keep:`, `e2e:`, and the declared rebuild scope: every `source:` path for a whole-system rebuild, or the named component paths for a component rebuild. It is advisory and exits 0; only Specification or End-to-end drift exits 1. |
-| **Ise configuration** | The tracked `givn/ise.yaml` that names the retained `keep:` entries, the separately compared `e2e:` entries, and the replaceable `source:` entries. `givn ise clean` reads the working-tree copy and `givn ise check` reads the base revision's copy; both treat the Ise configuration as implicitly retained. Anti-term: specification config. |
-| **Content path** | A project-relative path the selected backend reports for the project working tree: tracked paths plus untracked, non-ignored paths. The archive specification-entry guard and `givn ise check` read this set; ignored files are not members. Content path, not filesystem walk: the set is the backend's reporting for the project, not a raw directory walk. |
-| **Interaction inventory** | The capability-aware table in a use case or fragment that maps each consumer action to exactly one matching `@e2e` scenario. A same-titled scenario in another capability is not evidence. A feature file absent from the capability list is outside the inventory and is a blocking mismatch. Anti-terms: E2E list; interaction matrix (the design coverage matrix is a different artifact). |
-| **Undeclared capability** | A `.feature` file under a use-case or fragment directory whose capability is absent from that document's `## Capabilities` list, including a feature directory with no document. It is outside the durable interaction inventory and is a blocking mismatch. Anti-term: orphan feature (suggests only a missing owner, not a missing declaration). |
-| **Projected interaction inventory** | The interaction inventory and feature set a change would leave in the permanent specification corpus after its delta is accepted. Review, change-scoped lint, and archive evaluate it before mutation; a merged candidate rechecks the actual permanent inventory before its test levels. Anti-term: merged inventory (implies the bytes were already published). |
+| **Ise rebuild decision** | One `Decides D<n>` entry in a rebuilding change: one value per axis (`Rebuild scope`, `Rebuild access`, `Rebuild outcome`), affected consumers, persisted state, and boundary. Anti-terms: Change strategy, Ise Strategy, Ise Pattern. |
+| **Single-component rebuild** | `Rebuild scope: component`: one Component's Source code and coupled tests are removed and rebuilt behind its unchanged interface. Anti-term: Constant Ise. |
+| **Whole-system rebuild** | `Rebuild scope: system`: every `source:` entry is replaced behind external interfaces, while Specification, data, and contracts stay. Anti-terms: Full rebuild, Full replacement. |
+| **Clean-room rebuild** | Rebuilding without the previous implementation, from the Specification alone; under `ise` a manual audit. Antonym: Working-tree rebuild. |
+| **Working-tree rebuild** | The default: `givn ise clean` deletes replaceable source, history keeps the prior implementation, and `givn ise check` proves the Specification and E2E tests did not move. |
+| **Strangler Ise** | The incremental path: characterize a Component with `givn-reverse-engineer`, review the Specification, then rebuild. Anti-term: Rewrite. |
+| **Frozen Specification check** | The read-only `givn ise check --since` comparison: retained files and E2E tests keep bytes, executable bit, or symlink target, with no new file under `keep:` or `e2e:`; it also reports `Changed outside scope`. |
+| **Rebuild review** | The human review of one rebuild: what access proves and the `Changed outside scope` line and paths. A review question, not a gate. Anti-term: trial review. |
+| **Execution unit** | One executable scenario: a plain scenario, or one Scenario Outline row, matching the runner's expanded count. Anti-term: scenario heading. |
+| **Component test level** | The retained corpus run under `verify.features_path`, one of two test levels beside `e2e`. Anti-term: architectural layer. |
+| **Component evidence** | The corpus result bound by an `adopt` rebuild: exactly the declared units executed with none failed or skipped. |
+| **Specification drift** | A base Specification or E2E path reported as `changed`, `missing`, or `added`; drift is a defect, while a change under scope is expected. |
+| **Outside-scope change** | A changed, missing, or added path outside `keep:`, `e2e:`, and the rebuild scope; advisory, exit 0. |
+| **Ise configuration** | The tracked `givn/ise.yaml` naming `keep:`, `e2e:`, and `source:`. `clean` reads the working copy, `check` the base revision; it is implicitly retained. |
+| **Content path** | A backend-reported project-relative path: tracked plus untracked, non-ignored; ignored files are not members. Anti-term: filesystem walk. |
+| **Interaction inventory** | The table mapping each consumer action to exactly one matching `@e2e` scenario; an undeclared feature is a blocking mismatch. Anti-terms: E2E list, interaction matrix. |
+| **Undeclared capability** | A `.feature` file whose capability is absent from `## Capabilities`, including a directory with no document; blocking. Anti-term: orphan feature. |
+| **Projected interaction inventory** | The inventory and feature set a change would leave after its delta is accepted; review, lint, and archive evaluate it before mutation. Anti-term: merged inventory. |
 
 ## Version control
 
 | Term | Definition |
 |---|---|
-| **SCM backend** | The concrete version-control system givn talks to in a project: Git or Fossil. Selected per project, never per command. Anti-terms: provider, driver. |
-| **Revision** | One immutable recorded state of the project in the active SCM backend: a Git commit or a Fossil check-in. |
-| **Project working tree** | The project's current files as they stand, including relevant local changes. A working-tree rebuild happens here. |
-| **Checkout** | A specific SCM's working directory form: a Git worktree or a Fossil checkout. Keep the word for that SCM object or operation, never for the project's current files. |
-| **Clean state** | The state in which the active backend reports no changes outside the resolved evidence paths; Git untracked files and Fossil `EXTRA` files both count as dirty. |
-| **Marker** | The project-root entry that identifies a version-control system: a `.git` entry (file or directory) for Git, or `.fslckout`/`_FOSSIL_` for Fossil. |
-| **Named refusal** | A command's failure that names the reason, the project root, and the missing prerequisite, exits non-zero, and mutates nothing. Anti-term: generic error. |
-| **Version-controlled project** | A project whose root carries a recognized backend marker and whose executable is available; a project without one is refused by name. |
+| **SCM backend** | The concrete version-control system: Git or Fossil, selected per project, never per command. Anti-terms: provider, driver. |
+| **Revision** | One immutable recorded state: a Git commit or a Fossil check-in. |
+| **Project working tree** | The project's current files, including relevant local changes; a working-tree rebuild happens here. |
+| **Checkout** | A specific SCM's working directory form, a Git worktree or Fossil checkout; never the project's files. |
+| **Clean state** | The backend reports no changes outside the resolved evidence paths; untracked and Fossil `EXTRA` files count as dirty. |
+| **Marker** | The project-root backend marker: `.git`, or `.fslckout`/`_FOSSIL_`. |
+| **Named refusal** | A failure naming the reason, root, and missing prerequisite, non-zero, mutating nothing. Anti-term: generic error. |
+| **Version-controlled project** | A project with a recognized marker and available executable; without one it is refused by name. |
 
 ## Attribution, harness, and reporters
 
 | Term | Definition |
 |---|---|
-| **Harness** | The agent runtime that executes project commands, such as OpenCode, Claude Code, omp, or Maki. Anti-term: agent target. |
-| **Backgrounded call** | A harness call that moved to the background at the user's or model's request. It reports one completion at the move, so the record marks it unknown rather than completed and never records the later result. |
-| **Session point entry** | A durationless record entry naming a harness session's title, so the report can label that session's lane. Anti-term: session span. |
-| **Subagent lane** | The report lane grouping the entries a subagent's own session produced, named by the subagent span's agent or title when the record holds one. |
-| **Reported cost** | A usage value carrying the host's own dollar cost for a subagent, recorded only where the harness reports it and never inferred from token counts. |
-| **Session read grant** | The Maki `session_read` permission that gates conversation content: the live transcript, event content fields, and the chat input. The generated reporter manifest names it explicitly. |
-| **Maki attribution grant** | The Maki `session_write` permission that Maki's hook rule requires before a plugin may rewrite a Bash command's input. The generated manifest grants it for the commit-attribution integration, which never writes session content. Anti-term: session write access (it names the host gate, not conversation writes). |
-| **Focused session** | The Maki session whose chat is currently on screen; `maki.model.get()` reports its model and thinking level. Maki attribution reads these values, so a subagent command is attributed to the focused session because Maki 0.7.0 passes a plain table to the layer, not a `LuaCtx`. Anti-term: current session (ambiguous between focused and issuing). |
-| **Attribution context** | The runtime facts available while one commit is created: LLM, reasoning mode, harness, and Givn version. Missing facts remain unknown rather than inferred. |
-| **Model identity** | The provider and model pair selected by the harness for the current attribution context. Anti-terms: model name, model label. |
-| **Commit attribution** | The best-effort LLM and harness identification visible through a revision's committer identity and message trailers; on Git through the hook, on Fossil through `givn commit`. |
+| **Harness** | The agent runtime executing commands, such as OpenCode, Claude Code, omp, or Maki. Anti-term: agent target. |
+| **Backgrounded call** | A harness call moved to the background; the record marks it unknown and never records the later result. |
+| **Session point entry** | A durationless entry naming a session's title so the report can label its lane. Anti-term: session span. |
+| **Subagent lane** | The lane grouping entries a subagent's own session produced, named by the span's agent or title. |
+| **Reported cost** | A usage value carrying the host's dollar cost for a subagent, never inferred from tokens. |
+| **Session read grant** | Maki's `session_read` permission gating the live transcript, event content, and chat input. |
+| **Maki attribution grant** | Maki's `session_write` permission required to rewrite a Bash command's input; granted for attribution, which never writes content. Anti-term: session write access. |
+| **Focused session** | The Maki session whose chat is on screen; its model and thinking level attribute a subagent command. Anti-term: current session. |
+| **Attribution context** | The facts available while one commit is created: LLM, reasoning mode, harness, and Givn version; missing facts stay unknown. |
+| **Model identity** | The provider and model pair for the current attribution context. Anti-terms: model name, model label. |
+| **Commit attribution** | The best-effort LLM and harness identification in a revision's committer identity and message trailers. |
 | **Reasoning mode** | The harness-reported effort or thinking variant active when a commit is created. |
-| **Issuing session** | The agent-runtime session whose shell request created a command; the command is attributed to that session's remembered model, not to the last model observed anywhere in the run. |
-| **Attribution trailer** | The managed `Co-Authored-By` message trailer containing the commit-attribution context; on Git it is a commit message, on Fossil a check-in comment. |
-| **Managed co-author attribution** | The Givn-owned `Co-Authored-By` trailer formatted as `<model>/<reasoning>@<harness> with Givn <version>`; ordinary human co-author trailers remain user-owned. |
-| **Committer identity** | The Git name and email stored as the commit creator; an agent integration may provide the name while Git supplies the configured email fallback. Fossil records its own user and has no equivalent override. |
-| **Commit-attribution hook** | The checked-in Git `commit-msg` hook that appends best-effort attribution trailers without blocking a commit. Anti-term: post-artifact hook. |
-| **Hook activation launcher** | The machine-local Git hook that preserves an existing `commit-msg` hook and delegates to the checked-in commit-attribution hook. |
-| **Attribution retrofit** | Refreshing commit-attribution files in an existing project during `givn upgrade`, including the files needed to share the behavior. |
-| **Agent reporter** | The generated integration for one supported harness (omp, opencode, Claude Code, or Maki) that observes that harness's own activity and delivers it through the intake: it keeps its own bounded buffer, is installed beside that harness's other integration, and never writes the record itself. The neutral `agents` target is a skills mirror that no harness executes and so has no reporter. Anti-terms: agent monitor, telemetry agent. |
-| **Folder trust** | Maki's own gate on automatic shared project configuration: in a folder it has not been trusted for, Maki loads nothing from `.maki/` and prints a skip warning, so the Maki reporter is inactive there until the developer trusts the project. It is the harness's decision, not Givn's, and Givn reports no error for it. |
+| **Issuing session** | The session whose shell request created a command; attribution uses that session's remembered model. |
+| **Attribution trailer** | The managed `Co-Authored-By` trailer carrying attribution; a commit message on Git, a check-in comment on Fossil. |
+| **Managed co-author attribution** | The Givn-owned trailer `<model>/<reasoning>@<harness> with Givn <version>`; human co-author trailers stay user-owned. |
+| **Committer identity** | The Git name and email of the commit creator; Fossil has its own user and no override. |
+| **Commit-attribution hook** | The checked-in Git `commit-msg` hook appending trailers without blocking. Anti-term: post-artifact hook. |
+| **Hook activation launcher** | The machine-local Git hook preserving an existing `commit-msg` and delegating to the checked-in one. |
+| **Attribution retrofit** | Refreshing attribution files in an existing project during `givn upgrade`, including shared-behavior files. |
+| **Agent reporter** | The generated integration for one harness (omp, opencode, Claude Code, Maki) delivering activity through the intake; it never writes the record. Anti-terms: agent monitor, telemetry agent. |
+| **Folder trust** | Maki's gate on shared project configuration: an untrusted folder loads nothing from `.maki/`, so the reporter is inactive; Givn reports no error. |
 
 ## Development record and report
 
 | Term | Definition |
 |---|---|
-| **Development record** | The append-only, scope-tagged local journal of what Givn and the coding agent did during a project's development: one entry per command, phase, hook, verification step, revision, or reported agent activity, each with a measured duration and an outcome. Anti-terms: log file (a plain log has no scope, outcome, or parent), event store (reserved sense: a system of record the workflow depends on; this record is never a gate). |
-| **Record entry** | One line of the development record: an id, a timestamp, exactly one scope, a kind, a bounded label, an optional measured duration, an outcome, and an optional parent entry. Anti-term: event (reserved for Event Storming domain events and harness hook events). |
-| **Development scope** | The single owner an entry belongs to: one change, one ideation topic, or the project. Resolution order is change, then topic, then project. |
-| **Intake** | `givn history ingest`: the one contract through which a harness integration hands reported agent activity to Givn; it validates each event, stores the accepted ones, names a rejected one without failing the caller, and is the only writer for reported activity (ADR-073). Anti-term: ingest endpoint (there is no network endpoint). |
-| **Pending state** | The small per-session file a process-per-hook harness needs so start timestamps survive between its separate hook processes: opaque harness call ids mapped to a start time, an entry kind, and the bounded label: starts, kind, and label only, with no mode cache (Claude resolves the mode in-process) and no payload content. It is written atomically, pruned by age and at session end, and is never written under `off`. Anti-term: checkpoint. |
-| **Metadata bound** | The documented limit on a non-content metadata value: 120 characters for a label, 240 for text metadata (title, name, notification), 1 000 for error text, and 4 000 for question text (the one content value always captured); always applied by the intake, never gated. Anti-term: truncation policy (there is one bound table, not one per reporter). |
-| **Full content** | The complete LLM-facing content of an activity (tool input and output, assistant and thinking text, user prompt, compaction summary, plan content, draft text, subagent transcript excerpt) stored inline in the record only in the `full` mode (or when the intake is called with `--with-full-content` while the mode is not `off`), capped at 64 KiB per field and 256 KiB per entry. Question text is not part of it: it is captured in `on` and `full` alike. Anti-terms: raw log, transcript dump. |
-| **Record mode** | The three-state capture control `record.mode: on \| off \| full` in `givn/config.yaml`: `off` is absolute, `on` records metadata and full question text, and `full` adds complete LLM-facing content; lowering the mode retains captured entries. The intake enforces it, and reporters learn it from `givn history settings`. Anti-terms: switch, log level. |
-| **Bounded label** | The single ≤ 120-character subject label an entry keeps in place of a complete subject; it is the label bound, not the record's full privacy boundary; question text is always captured in full (capped at 4 000 characters) and complete LLM-facing content is stored in `full`. Anti-term: redaction (the label is not a general content filter). |
-| **Record gap** | A recorded shortfall the report shows instead of hiding: events the reporter dropped, a flush that failed, or a store that could not be written. |
-| **Development report** | The self-contained interactive file `givn timeline` writes for one development scope: a top-to-bottom workflow of phases with the derived current state, each expandable into a lane timeline with its log, ranked long steps, question waits, subagent fan-out, and token totals. It embeds content up to an 8 MiB budget and marks the rest `content omitted; see the record`, while the store stays complete. Anti-terms: dashboard, log viewer. |
-| **Band** | One row of the *project* report: the spans of one scope window: an archived change, a change or topic in flight, or the "outside a scope" row that carries the project's own entries. A change or ideation report replaces the band row with the workflow stack. |
-| **Workflow phase** | One step of the change workflow in the report's top-to-bottom stack (`propose` through `archive`): status done, active, queued, or skipped; wall/active/waiting time and tool/subagent counts from the record; expanding it opens its vertical lane timeline. The current phase is the workflow phase mapped from the change state's next required artifact (a `partial` tasks artifact means `implement`; every required artifact done means `archive`), or the last stage the record names when no live change state exists. |
-| **Lane** | One recorded session's column inside an expanded phase: the main agent lane or a session's lane, named by a subagent span only when the span's `data.subagent` equals the lane's session id, otherwise by the session title, else by the session's short id. A lane groups only entries recorded under that session; a lane that merely contains a subagent span keeps its own name, and the report never assigns a tool call to a subagent the record does not name. |
-| **Lane log** | The selected lane's entries below the phase's vertical axis: tool calls, turns, revisions, questions, and the subagent span, with their facts, duration, outcome, and captured content, bounded by the entry caps and the 8 MiB report budget. |
-| **Ideation phase** | One step of the ideation workflow in the report (`frame`, `personas`, `event-storming`, `use-case-definition`, `use-case-elaboration`, `handoff`): a phase starts at its first observed topic marker (the first persona file, `eventstorming.md`, `use-case-definitions.md`, the first elaborated use case, the first seed or the published topic document); `frame` is the opening stage. Anti-term: change phase (the two workflows never mix). |
-| **Linked ideation** | The optional labeled group above a change report's workflow, rendered only when the change's proposal or seed path names an existing `givn/ideation/<topic>`; it keeps its own ideation phases, lanes, log, and totals, and never becomes the change's current phase. A linked topic with no recorded entries says so instead of showing invented phases. Anti-term: merged timeline (the change's totals are not silently combined with the topic's). |
-| **Repeated-step group** | A phase's entries of one kind and one normalized label, grouped when at least five members exist; the report names the count and the combined measured duration, and the group never hides an entry from the ranking. Anti-term: loop (kept as the visible card heading, not a distinct term). |
-| **Current state** | The change state the report embeds at generation: the stage label, the current workflow phase, the next required artifact, and task progress where the state has them; absent for a topic, an archived change, and the project report, which have no live change state. Anti-term: live status (the value is a snapshot, not polled). |
-| **Question wait** | The span between an agent asking the developer a question and the answer resuming its work; it is recorded as its own entry so waiting is distinguishable from working. |
-| **Aggregate marker** | One report tick that stands for a group of entries too short to draw individually at the current phase zoom, naming how many entries it covers and their combined duration; the sub-pixel threshold applies at every zoom, so it resolves into individual ticks only where the current zoom permits. Anti-term: cluster (reserved for use-case grouping). |
-| **Subagent span** | The recorded start and end of one delegated subagent execution, nested under the turn that spawned it, so fan-out into many small subagents is visible. |
+| **Development record** | The append-only local journal of Givn and agent activity: one entry per command, phase, hook, step, revision, or reported activity, with duration and outcome. Anti-terms: log file, event store. |
+| **Record entry** | One line: id, timestamp, exactly one scope, kind, bounded label, optional duration, outcome, optional parent. Anti-term: event. |
+| **Development scope** | The entry's owner: one change, one topic, or the project; resolution order is change, topic, project. |
+| **Intake** | `givn history ingest`: the one contract handing reported harness activity to Givn; it validates, stores accepted events, names rejected ones, and is the only writer. Anti-term: ingest endpoint. |
+| **Pending state** | The per-session file process-per-hook harnesses need for start timestamps: call id, start, kind, bounded label; no payload. Anti-term: checkpoint. |
+| **Metadata bound** | The non-content limits: label 120, text metadata 240, error text 1,000, question text 4,000; applied by intake, never gated. Anti-term: truncation policy. |
+| **Full content** | Complete LLM-facing content stored only in `full` mode, capped at 64 KiB per field and 256 KiB per entry. Anti-terms: raw log, transcript dump. |
+| **Record mode** | `record.mode: on \| off \| full`: `off` absolute, `on` metadata and question text, `full` adds content. Anti-terms: switch, log level. |
+| **Bounded label** | The ≤ 120-character subject label kept instead of the full subject; a label bound, not a privacy boundary. Anti-term: redaction. |
+| **Record gap** | A shortfall the report shows: dropped events, a failed flush, or an unwritable store. |
+| **Development report** | The self-contained `givn timeline` file: phases with current state, lane timelines, ranked steps, question waits, and subagent fan-out. Anti-terms: dashboard, log viewer. |
+| **Band** | One project-report row: the spans of one scope window, or the project's own entries; a change report replaces it with the workflow stack. |
+| **Workflow phase** | One change-workflow step (`propose` through `archive`) with status, wall/active/waiting time, and counts; expanding opens lanes. |
+| **Lane** | One session's column in an expanded phase, named by a matching subagent span, else title, else short id. |
+| **Lane log** | The selected lane's entries: tool calls, turns, revisions, questions, and the subagent span, with facts and bounded content. |
+| **Ideation phase** | One ideation step (`frame` through `handoff`), starting at its first topic marker. Anti-term: change phase. |
+| **Linked ideation** | The labeled group above a change report when a proposal or seed names a topic; it keeps its own phases, lanes, log, and totals. Anti-term: merged timeline. |
+| **Repeated-step group** | A phase's entries of one kind and normalized label, grouped at five or more, naming count and combined duration; it never hides an entry. Anti-term: loop. |
+| **Current state** | The embedded change state: stage, current phase, next artifact, task progress; absent for a topic, archived change, or project report. Anti-term: live status. |
+| **Question wait** | The span between a question and the answer resuming work, recorded as its own entry. |
+| **Aggregate marker** | One tick standing for entries too short to draw, naming count and combined duration at every zoom. Anti-term: cluster. |
+| **Subagent span** | The start and end of one delegated subagent execution, nested under the spawning turn. |
 
 ## Outline
 
 | Term | Definition |
 |---|---|
-| **Advisory outline** | The enabled-by-default `outline` addon's report and its use during REFACTOR and review. It is structural evidence confirmed against source, not a verdict, gate, or quality score. |
-| **Outline report** | The deterministic human or JSON snapshot of production Rust, Python, Java, TypeScript, and JavaScript units: each unit's per-component call tree first, then metrics and one classification as hints. Each call carries a resolution label, and each JSON call carries its resolved target. It emits no action, recommendation, verdict, or waiver; stores no baseline or history; uses schema version 5; and represents an unavailable measurement as `unavailable`/`null`, never zero. Anti-term: outline baseline. |
-| **Call shape** | The neutral fact an adapter supplies about how a call is written: a free function with an optional path qualifier, or a method with `self`/`cls`, a named owner, or unknown receiver evidence. It decides which candidate owners the resolver may accept. Anti-term: callee name (a name alone is not evidence of a call target). |
-| **Call resolution** | The label stating how far a call target is evidenced: `same_file`, `project_other_file`, `name_only`, `ambiguous`, `dynamic`, or `external`. `name_only` keeps a unique candidate for audit but never nests and never joins methods for cohesion. Anti-term: resolved call (a name-only guess is not resolved). |
-| **Python analyzer** | The second `SourceAnalyzer` adapter: it starts `python3` with a bundled standard-library `ast` extractor only when the scope contains at least one `.py` file, parses text without importing or executing project code, and returns the same neutral model as the Rust adapter. Anti-term: Python runtime dependency (a Rust-only project never starts it). |
-| **Metric hint** | An analyzed unit whose classification is not `within-limits`. The human report labels it `HINT` and keeps the classification set: `god-type`, `interface`, `multi-type-module`, `module`, `data-only`, `cohesive-large-type`, or `method-length`. A hint never blocks. Anti-term: recommendation. |
-| **Hint** | The umbrella term for a report metric hint: a unit whose classification is not `within-limits`, carrying its classification, metrics, and evidence. A hint never blocks and never creates a review verdict. Anti-term: violation. |
-| **Source unit** | The unit the outline report and gate measure: one type aggregated across its declaration and impls in other files, or one module file. Its physical lines are the union of its own spans, not its containing files. Anti-term: file finding (a file can hold several units). |
-| **Production source** | A Rust, Python, Java, TypeScript, or JavaScript source item in the production roots that is not a test or tooling source: `tests/`, `benches/`, `examples/`, `target/`, Python cache and virtualenv directories, Python test modules (`test_*.py`, `*_test.py`), Java test/build roots, TypeScript and JavaScript test/spec/build/dependency roots, and `#[cfg(test)]` items are excluded. File code lines exclude recorded test spans. Anti-term: all source (test and tooling sources are out of scope). |
-| **Outline classification** | The one label every analyzed unit receives: `god-type`, `interface`, `multi-type-module`, `module`, `data-only`, `cohesive-large-type`, `method-length`, or `within-limits`. Anti-term: score. |
-| **Readable size** | The 500-code-line threshold for a type and the lower module boundary: a unit at exactly 500 code lines is within limits, and one at 501 is a finding. The old watch band is not a threshold term; the only thresholds are the readable size and the plan limit. Anti-term: soft limit. |
-| **Plan limit** | The 1,000-code-line upper module boundary inherited from the report's earlier vocabulary: a module above it is a `module` finding, and a module at exactly 1,000 is also a `module` finding because the module classification starts at 500. It names a threshold, never an action. Anti-term: exception limit. |
-| **Inspect band** | The 500–1,000 code-line module range in the report's historical vocabulary: a module there is `multi-type-module` or `module`, and a type there is `cohesive-large-type`. The term survives because the report's removed and added scenario titles name it. Anti-term: watch band (the earlier action label). |
-| **Outline** | The report's structured unit summary: method and trait-method signatures with visibility and source order, plus a module's declared member types as type items, rendered as a per-component call tree. Data, bodies, comments, and call arguments are absent. Anti-term: flat method list. |
-| **Call tree** | The human report's per-component rendering: the unit is the root, every method is a first-level branch, same-unit calls nest, and calls to another component are leaves tagged with resolution, target component, and visibility. A `name_only` call is always a leaf and never nests. It is forward-only; it is not a call graph. |
-| **LCOM4** | The number of connected components in the graph of a type's production methods and fields, with method–field and resolved same-unit method–method edges. A type with no methods scores 0; one method scores 1. |
-| **TCC/LCC** | Tight and loose class cohesion over the methods that access at least one field: directly connected method pairs (TCC) and transitively connected pairs (LCC), stored as integer permille and absent when no method pairs exist. |
-| **Tree-sitter language adapter** | The production outline adapter for Java, TypeScript/TSX, and JavaScript. It supplies neutral units, methods, fields, calls, spans, and unsupported constructs; Rust and Python keep their existing adapters. |
-| **Tree-sitter evaluation** | The test-only differential comparison of Tree-sitter Rust and Python grammars against the current adapters. Its 0.9.14 result kept those adapters because required facts were missing; it is not a parity claim for Java, TypeScript, or JavaScript. |
+| **Advisory outline** | The `outline` addon's report and its REFACTOR and review use: structural evidence confirmed against source, not a verdict or gate. |
+| **Outline report** | The deterministic human or JSON snapshot of production units: call tree, metrics, and one classification as hints; no verdict, no baseline. |
+| **Call shape** | How a call is written: a free function with optional qualifier, or a method with `self`/`cls`, a named owner, or unknown receiver. It decides acceptable owners. Anti-term: callee name. |
+| **Call resolution** | How far a target is evidenced: `same_file`, `project_other_file`, `name_only`, `ambiguous`, `dynamic`, or `external`; `name_only` never nests. Anti-term: resolved call. |
+| **Python analyzer** | The `ast` adapter: a `python3` subprocess started only when a `.py` file is in scope, parsing without importing or executing project code. Anti-term: Python runtime dependency. |
+| **Metric hint** | A non-`within-limits` unit labelled `HINT` with its classification; it never blocks. Anti-term: recommendation. |
+| **Hint** | A report metric hint: a non-`within-limits` unit with classification, metrics, and evidence; never a verdict. Anti-term: violation. |
+| **Source unit** | One type aggregated across declaration and impls, or one module file; physical lines are the union of its own spans. Anti-term: file finding. |
+| **Production source** | Supported source outside test and tooling roots; `tests/`, `benches/`, `examples/`, `target/`, test modules, and `#[cfg(test)]` are excluded. Anti-term: all source. |
+| **Outline classification** | The one label per unit: `god-type`, `interface`, `multi-type-module`, `module`, `data-only`, `cohesive-large-type`, `method-length`, or `within-limits`. Anti-term: score. |
+| **Readable size** | The 500-code-line type threshold and lower module boundary; 500 is within limits, 501 a finding. Anti-term: soft limit. |
+| **Plan limit** | The 1,000-code-line module boundary; a module there is a `module` finding because that class starts at 500. Anti-term: exception limit. |
+| **Inspect band** | The historical 500-1,000 module range: `multi-type-module` or `module` there, a type `cohesive-large-type`. Anti-term: watch band. |
+| **Outline** | The unit summary: method and trait-method signatures with visibility and source order, plus member types, as a call tree. Anti-term: flat method list. |
+| **Call tree** | The rendering: unit root, method branches, nested same-unit calls, other-component calls as tagged leaves; forward-only, not a call graph. |
+| **LCOM4** | Connected components among a type's methods and fields, using method-field and resolved same-unit method-method edges; no methods scores 0. |
+| **TCC/LCC** | Tight and loose class cohesion over methods accessing a field: directly connected pairs (TCC), transitive pairs (LCC), as integer permille. |
+| **Tree-sitter language adapter** | The Java, TypeScript/TSX, and JavaScript outline adapter; Rust and Python keep their adapters. |
+| **Tree-sitter evaluation** | The test-only differential comparison of Tree-sitter Rust and Python against current adapters; 0.9.14 kept them, and it is not a parity claim. |
 
 ## Run declaration
 
 | Term | Definition |
 |---|---|
-| **Run declaration** | The author-owned `run:` block in `givn/commands.yaml`: product type, start command, exactly one server port source, readiness path, and readiness timeout. One replace-whole overlay unit, like `verify` and `coverage`. Anti-terms: "start config", "launch config". |
-| **Product type** | The declared kind of the built product: `server`, `cli`, or `library`. Drives which run-declaration fields apply and how the README block renders. Anti-term: "product kind". |
-| **Start command** | The declared command that starts the built product. Anti-terms: "entrypoint", "launch command". |
-| **Sentinel start command** | `givn missing-run-command`: the scaffold placeholder meaning "not configured yet"; a hidden subcommand that prints guidance and exits 1 when executed. Anti-term: "default command". |
-| **Run finding** | One labeled deterministic validation result for the run declaration: `UNCF`, `MISS`, `FORB`, or `NOOP`, from rules R1–R10. Anti-term: "warning". |
-| **Run gate** | The blocking check of the run declaration in `givn check review` and `givn archive`, independent of the readme addon. Anti-terms: "start gate", "run-block gate". |
-| **Run managed block** | The README region between `<!-- givn:begin:run -->` and `<!-- givn:end:run -->` rendered from the run declaration. Anti-terms: "quick start section", "run todo". |
-| **Port hand-off** | Declaring `port_env` so the caller passes the port to the product through that environment variable; the declared alternative is a fixed `port`. Anti-terms: "port injection", "port mapping". |
-| **Ephemeral port** | A kernel-assigned free port obtained by binding `127.0.0.1:0`, reading the port, and dropping the listener before spawn. Anti-term: "dynamic port". |
-| **Readiness path** | The declared HTTP path on the started server that answers 2xx once it is ready to serve. Anti-terms: "health endpoint", "health URL". |
-| **Readiness probe** | givn's blocking HTTP/1.0 poll against the readiness path: 2xx accepts, everything else retries until `ready_timeout_s`. Anti-terms: "health check", "ping". |
-| **Readiness timeout** | The declared `ready_timeout_s` seconds the readiness probe may take before giving up; elapsed without a 2xx response, `givn run` exits 2. Anti-term: "grace period". |
-| **Ready line** | The one stdout contract line `givn run: ready at http://127.0.0.1:<port><ready_path>`, emitted once after the first 2xx response, with a stable greppable prefix. Anti-terms: "banner", "status output". |
-| **Start plan** | The resolved, printable form of the run declaration produced by `givn run --print`: one sh-eval-able line (`PORT=<port> <command>` with a port hand-off, else `<command>`). Anti-term: "run config". |
-| **Backfill scaffold** | The managed-upgrade append of the run-declaration scaffold into an existing `givn/commands.yaml` when the `run:` key is absent; idempotent. Anti-term: "migration". |
-| **Executor** | The givn subsystem behind `givn run` that resolves the start plan, spawns the product, probes readiness, forwards exit codes, and forwards signals on unix. Anti-terms: "supervisor", "daemon". |
+| **Run declaration** | The `run:` block in `givn/commands.yaml`: product type, start command, one port source, readiness path, timeout. Anti-terms: start config, launch config. |
+| **Product type** | `server`, `cli`, or `library`; it drives applicable fields and README rendering. Anti-term: product kind. |
+| **Start command** | The declared command starting the built product. Anti-terms: entrypoint, launch command. |
+| **Sentinel start command** | `givn missing-run-command`: the unconfigured placeholder, a hidden subcommand printing guidance and exiting 1. Anti-term: default command. |
+| **Run finding** | A labeled validation result: `UNCF`, `MISS`, `FORB`, or `NOOP`, from R1-R10. Anti-term: warning. |
+| **Run gate** | The blocking run-declaration check in `check review` and `archive`, independent of the readme addon. Anti-terms: start gate, run-block gate. |
+| **Run managed block** | The README region between the `run` fences, rendered from the run declaration. Anti-terms: quick start section, run todo. |
+| **Port hand-off** | `port_env` passes the port through an environment variable; the alternative is a fixed `port`. Anti-terms: port injection, port mapping. |
+| **Ephemeral port** | A kernel-assigned port from binding `127.0.0.1:0`, reading it, and dropping the listener. Anti-term: dynamic port. |
+| **Readiness path** | The declared HTTP path answering 2xx once ready. Anti-terms: health endpoint, health URL. |
+| **Readiness probe** | The blocking HTTP/1.0 poll: 2xx accepts, everything else retries until `ready_timeout_s`. Anti-terms: health check, ping. |
+| **Readiness timeout** | `ready_timeout_s`; elapsed without 2xx, `givn run` exits 2. Anti-term: grace period. |
+| **Ready line** | `givn run: ready at http://127.0.0.1:<port><ready_path>`, emitted once after the first 2xx. Anti-terms: banner, status output. |
+| **Start plan** | The printable run declaration from `givn run --print`: one sh-eval-able line. Anti-term: run config. |
+| **Backfill scaffold** | The managed-upgrade append of the run scaffold when `run:` is absent; idempotent. Anti-term: migration. |
+| **Executor** | The `givn run` subsystem resolving the plan, spawning, probing, forwarding exit codes and unix signals. Anti-terms: supervisor, daemon. |
 
 ## Release and migration
 
 | Term | Definition |
 |---|---|
-| **Changelog** | The durable `CHANGELOG.md` whose release sections list each release's user-visible changes, one entry per change, taken from the change's release note. Anti-terms: release history, commit log. |
-| **Release section** | One `## [x.y.z] - date` block of the changelog, generated from the revisions since the last version tag and carrying only user-visible groups; a range without user-visible change has no release section and stops the release. Anti-terms: release block, release notes file. |
-| **Release base tag** | The annotated version tag that matches the version the package manifest declares current; the generated release range starts there. Anti-term: last tag. |
-| **Release revision** | The repository revision the release preparation records, carrying the version bump and the release section; the annotated version tag points at it. Anti-term: version commit. |
-| **Seed status** | The first line after a change seed's title: `ready`, `proposed by <change-id>`, `implemented in <change-id>`, `superseded by <reference>`, or `withdrawn`. Proposal planning and archiving stamp it; only the status line changes on supersession. |
-| **E2E package** | The project paths declared under `e2e:` that hold the End-to-end (E2E) test runner and every `@e2e` step definition, link no production source, and are the target of `verify.e2e_command`. It reaches the product only through real interfaces, so the suite survives a rebuild; Givn's own repository keeps it as a standalone workspace package. Anti-terms: test harness, Black-box verifier. |
-| **Step phrase** | The literal bound by a step binding (for example `an imported catalog` in `@given("an imported catalog")`), normalized by collapsing internal whitespace. It is the unit archive compares between the delta step files and the permanent test tree; a binding whose phrase is computed dynamically yields no step phrase. Anti-term: step body. |
-| **Stack instruction** | A served instruction, identified as `<id>-<stack>`, that carries one runner's step and runner mechanics while the core step instruction carries the universal rules; it is a policy instruction id served without a change context and overridable per id. Stack instruction, not Stack recipe: it is served guidance, not a prescribed procedure. A change on `cucumber-rs` requests `givn instructions steps-rust` and receives that runner's step file, binding form, stub, strict mechanism, and single-scenario command. |
+| **Changelog** | The durable `CHANGELOG.md` listing each release's user-visible changes, one entry per change. Anti-terms: release history, commit log. |
+| **Release section** | One `## [x.y.z] - date` block from revisions since the last tag, carrying user-visible groups; no group stops the release. Anti-terms: release block, release notes file. |
+| **Release base tag** | The annotated tag matching the manifest version; the range starts there. Anti-term: last tag. |
+| **Release revision** | The revision carrying the version bump and release section; the tag points at it. Anti-term: version commit. |
+| **Seed status** | The first line after a seed title: `ready`, `proposed by <id>`, `implemented in <id>`, `superseded by <ref>`, or `withdrawn`. |
+| **E2E package** | The `e2e:` paths holding the E2E runner and step definitions, linking no production source; target of `verify.e2e_command`. Anti-terms: test harness, Black-box verifier. |
+| **Step phrase** | The literal bound by a step binding, whitespace-normalized; archive compares it between delta and permanent trees. Anti-term: step body. |
+| **Stack instruction** | A served `<id>-<stack>` instruction carrying one runner's mechanics while core carries universal rules; served without a change context. Anti-term: Stack recipe. |

@@ -124,25 +124,9 @@ decision.
 
 ## More Information
 
-Supersedes [ADR-039](archive/ADR-039-local-retrieval.md),
-[ADR-041](archive/ADR-041-e5-uniqueness-gate.md),
-[ADR-046](archive/ADR-046-semantic-review-report.md),
-[ADR-047](archive/ADR-047-projected-remediation.md),
-[ADR-052](archive/ADR-052-bge-advisory-evidence.md),
-[ADR-055](archive/ADR-055-independent-semantic-features.md),
-[ADR-056](archive/ADR-056-bge-approval.md),
-[ADR-057](archive/ADR-057-bge-local-artifacts.md),
-[ADR-058](archive/ADR-058-nli-evidence.md),
-[ADR-059](archive/ADR-059-complete-semantic-serialization.md),
-[ADR-060](archive/ADR-060-actual-tokenizer-caps.md),
-[ADR-061](archive/ADR-061-surface-specific-independent-pools.md),
-[ADR-063](archive/ADR-063-reranker-pair-budget.md),
-[ADR-064](archive/ADR-064-shared-model-thread-budget.md),
-[ADR-066](archive/ADR-066-unified-semantic-rulebook.md), and
-[ADR-068](archive/ADR-068-remediation-log.md),
-[ADR-044](archive/ADR-044-current-change-explore.md),
-[ADR-045](archive/ADR-045-project-relative-identity.md), and
-[ADR-054](archive/ADR-054-versioned-evidence-output.md).
+Supersedes ADR-039, ADR-041, ADR-046, ADR-047, ADR-052, ADR-055,
+ADR-056, ADR-057, ADR-058, ADR-059, ADR-060, ADR-061, ADR-063, ADR-064,
+ADR-066, ADR-068, ADR-044, ADR-045, and ADR-054.
 
 Executed by the `drop-embedding-features` change, following the
 `retire-semantic-capabilities` tombstone.

@@ -136,4 +136,4 @@ The target-selection, block-preservation, and skill synchronization tests assert
 ## More Information
 
 Target selection and the implementation boundary are described in [chapter
-8.7](../08-crosscutting-concepts.md#87-skill-and-rule-generation).
+8.7](../08-crosscutting-concepts.md#87-skill-and-agent-file-generation).

@@ -31,7 +31,7 @@ The projection algorithm, in-memory corpus mechanics, shared merge-text entry
 point, and exact finding text are owned by `design.md`, `spec::corpus`,
 `spec::merge_plan`, `spec::projection`, and the delta features. The durable
 boundary between acceptance and publication is not owned by a lower-level
-artifact, so the candidate is not routed to one. The active register and `docs/arc42/adr/archive/` were searched for
+artifact, so the candidate is not routed to one. The active register and the retired ADR records were searched for
 interaction, mandatory-check, and archive-publication records. The archived
 semantic-engine records are disjoint from this boundary; ADR-019 is a
 historical lint-contract record that delegates the current contract to

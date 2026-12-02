@@ -1,78 +1,40 @@
 # Givn workflow
 
-Givn is a spec-driven workflow. The `.feature` file is the executable
-specification; its owning use case supplies the domain contract. A change moves
-through planning, design review, implementation, review, and archive. State is
-derived from files on disk, not stored separately.
+Givn is a spec-driven workflow: the `.feature` file is the executable
+specification, its owning use case supplies the domain contract, and state is
+derived from files on disk. Contracts live in [the reference](reference.md);
+step obligations are served by `givn instructions <id>`.
 
-This page is the orientation map. The exact command, configuration, skill,
-runner, and recovery contracts live in [the reference](reference.md); the rules
-an agent follows during a step are served by `givn instructions <id>` and belong
-to the instruction assets, not to this overview.
+![Givn change lifecycle from givn-start to archive](workflow.svg)
 
-![Givn change lifecycle: givn-start may stop with an answer or direct work, or route through optional givn-ideation or directly to givn-propose, then proposal → specs → design → arc42-docs → design-review → tasks → implement → review → archive](workflow.svg)
-
+```mermaid
+flowchart LR
+    start[givn-start] -->|answer or direct work| stop[stop]
+    start -->|formal change| propose
+    start -->|domain discovery| ideation[givn-ideation] --> propose
+    propose --> specs --> design --> arc42[arc42-docs] --> dr[design-review] --> tasks --> implement --> review --> archive
 ```
-givn-start → [givn-ideation] → proposal → specs → design → [arc42-docs] → design-review → tasks → implement → review → archive
-```
 
-`givn-start` may stop with an answer or direct work, run `givn new <change-id>`
-directly for an already-clear change, route through `givn-ideation` when the
-domain needs structured discovery, or hand off to `givn-propose`.
-`arc42-docs` appears when the arc42 addon is enabled (the default). The graph is
-configurable through `givn/config.yaml`; a project may add, remove, or reorder
-artifacts.
-
-## Phases
-
-| Phase | Skill | Produces under `givn/changes/<id>/` | Leaves when |
-|---|---|---|---|
-| Propose | `givn-propose` | `proposal.md`: problem, observable solution, release note, capability placement, open questions | file exists |
-| Spec | `givn-spec` | delta features under `specs/<usecase-slug>/`, tagged `@givn.delta`, `@givn.added/modified/removed`, with `@wip` while unimplemented | delta features exist |
-| Design | `givn-design` | `design.md`: technology, step locations, decisions, interaction matrix, visual contract, local runnability | file exists |
-| Architecture (addon) | served by the design step | `arc42.md` plus affected `docs/arc42/` chapters | assessment complete |
-| Design review | `givn-design-review` | `design-review.md` ending in `DESIGN-REVIEW: PASS` | marker is the final non-empty line |
-| Tasks | `givn-tasks` | `tasks.md`: setup task, behavior batches, evidence and commit fields | tasks written |
-| Implement | `givn-implement` | production code, tests and step glue, ticked tasks, one batch commit | every scenario records a batch commit |
-| Review | `givn-review` | `review.md` ending in `REVIEW: PASS` | marker is the final non-empty line |
-| Archive | `givn-archive` (the command is `givn archive`) | merged permanent specs, archived change, proven receipt | archive proves |
-
-Skills are the only generated invocation surface. How a harness invokes a skill
-depends on the harness: Claude Code and OpenCode use their skill slash, OMP uses
-`/skill:<name>`, the neutral `agents` target uses skill discovery, and Maki uses
-an explicit request or an agent-selected skill. Givn generates no commands.
-The exact rules for each step come from `givn instructions <id>`; do not copy
-those obligations into a second local policy.
-
-`givn-start` is the default entry for new or unclassified work. It clarifies the
-problem without producing lifecycle artifacts and may stop with an answer or
-direct work; it routes to proposal through `givn new` or `givn-propose` when a
-formal change is warranted, or to ideation when the domain needs durable,
-structured discovery. `givn-ideation` remains a direct entry when the user
-already knows durable domain work is needed. Ideation
-storms a domain into use cases and change seeds under `givn/ideation/<topic>/`;
-it produces no manifest artifact and has no gate, and its change seeds are
-inputs to `givn-propose`. `givn-challenge` examines a supplied proposal, test,
-specification, design, implementation, or whole change with evidence; it is not
-a lifecycle gate.
+`arc42-docs` appears when the arc42 addon is enabled (the default); the graph is
+configurable in `givn/config.yaml`. Skills are target-specific (see
+[Agent skills and targets](reference.md#agent-skills-and-targets)). Start with
+`givn-start` for new work; it may stop with an answer or direct work, or route to
+`givn new <change-id>`, `givn-propose`, or `givn-ideation`. Ideation produces use
+cases and change seeds under `givn/ideation/<topic>/` and has no gate.
+`givn-challenge` examines any artifact with evidence and is not a gate.
 
 ## Initial adoption and artifact ownership
 
-For a fresh project, enter through start and let the agent recommend an answer,
-direct work, ideation, or a formal change. The first useful product change establishes the runner, coverage
-commands, and run declaration during its normal lifecycle. Setup failures such
-as a missing binding, dependency, or result file are not the observed RED for a
-new behavior: first make the adapter execute the selected features and write
-valid results, then observe the behavior assertion fail before a production
-edit.
+For a fresh project, start with `givn-start`. The first product change wires the
+runner, coverage commands, and run declaration. Setup failures such as a missing
+binding, dependency, or result file are not the observed RED: make the adapter
+execute the selected features and write valid results, then observe the behavior
+assertion fail.
 
-For an existing project, use an initial formal change to establish a
-project-wide documented baseline. Inventory existing architecture, domain, and
-persona material; map it into the canonical owners below; reconcile
-contradictions; retire or redirect superseded documents and links; and record
-unknowns explicitly. This establishes durable understanding and working public-
-boundary E2E testing; it does not require executable characterization of every
-legacy behavior.
+For an existing project, an initial formal change inventories architecture,
+domain, and persona material, maps it to the owners below, reconciles
+contradictions, and records unknowns. Public-boundary E2E testing is required;
+full legacy characterization is not.
 
 | Artifact | Owns | Must not become |
 | --- | --- | --- |
@@ -85,116 +47,63 @@ legacy behavior.
 | Tasks | Batches, execution evidence, revision references | A rewritten proposal or design |
 | Review | Findings, overlap classifications, evidence references, verdict | A transcript or copy of every result |
 
-Overlap is intentional when a use-case guarantee is illustrated by a feature or
-a lasting design decision is promoted into an ADR. Each subject still has one
-authoritative home. An affected/unaffected Arc42 assessment owns architecture
-impact; design and review may summarize or link to it, but should not reproduce
-competing checklists. Accurate unaffected architecture chapters, personas, and
-glossary entries and the standalone domain model stay unchanged. Vocabulary
-lives in `docs/glossary.md`; structure lives in `docs/domain-model.md`. Initial
-adoption cannot use no-impact claims to
-excuse unpopulated scaffolds or an inaccurate baseline.
+An affected/unaffected Arc42 assessment owns architecture impact; design and
+review link to it. Vocabulary lives in `docs/glossary.md`; structure in
+`docs/domain-model.md`; use-case identity and review criteria in
+[use-case-model.md](use-case-model.md).
 
 ## Behavior batches
 
-Related scenarios form one coherent behavior batch with one test phase, one
-implementation phase, one refactor phase, and one batch commit. Before a
-production edit, record an actual observed RED for the behavior: the test fails
-on its assertion, not on a missing binding, fixture, import, or environment
-failure. A new test that immediately passes is valid only as protection for an
-already-satisfied distinct requirement. Never reconstruct RED or rewrite
-history. Commit a completed batch with explicit paths and tick a scenario box
-when its tests pass and its batch commit is recorded.
+Related scenarios form one batch with one test, implementation, and refactor
+phase, then one commit. Record an observed RED before a production edit: failure
+on the assertion, not on a missing binding, fixture, import, or environment. A
+test that passes immediately only protects an already-satisfied requirement.
+Never reconstruct RED or rewrite history. Commit explicit paths; tick a scenario
+box when tests pass and the batch commit is recorded. Mechanics:
+`givn instructions steps` and `givn instructions tasks`.
 
-The precise test-first, step-writing, and task-sequencing mechanics are served
-by `givn instructions steps` and `givn instructions tasks`; this overview does
-not restate them.
+## Gates
 
-## Hard gates
+Three lifecycle gates stop progress and write or validate receipts:
 
-Only the following commands stop the workflow; everything else is served
-guidance or advisory reporting.
-
-| Gate | Command | Stops |
+| Gate | Command | Blocks |
 |---|---|---|
-| Change verification | `givn check tasks --change <id>` | non-removed `@wip`, missing or unreachable scenario commits, a dirty tree, a failing delta suite; writes the change verification receipt |
-| Review | `givn check review --change <id>` | integrity failures, an unconfigured run declaration, change-scoped lint failures, undisclosed retirement, invalid capability placement, unresolved overlap classifications, a missing or stale receipt, missing scenario commits |
-| Archive | `givn archive --change <id>` | incomplete tasks/review/arc42-docs, an unsigned design-review, unbound delta step definitions, failed archive hooks, an unconfigured run declaration, incomplete README, invalid use-case or delta documents, a projected or merged interaction-inventory mismatch, a missing E2E runner when `@e2e` is in scope, merge conflicts and stale narrative bases, red non_e2e or e2e test levels, a failing coverage gate, a tested tree that moved |
-| Lint | `givn lint` | parse errors, duplicate titles, empty features, invalid use-case documents, interaction mismatches, undeclared capabilities, unplaceable delta capabilities; review runs the change-scoped form |
-| Commit path | `givn commit` | an empty path selection or a path outside the checkout |
+| Change verification | `givn check tasks --change <id>` | non-removed `@wip`, missing or unreachable scenario commits, a dirty tree, a failing delta suite; writes the receipt |
+| Review | `givn check review --change <id>` | integrity failures, an unconfigured run declaration, change-scoped lint failures, undisclosed retirement, invalid capability placement, unresolved overlap classifications, a stale receipt, missing scenario commits |
+| Archive | `givn archive --change <id>` | incomplete tasks, review, or arc42-docs; unsigned design-review; unbound delta steps; failed hooks; unconfigured run declaration; incomplete README; invalid use-case or delta documents; interaction-inventory mismatch; missing E2E runner when `@e2e` is in scope; merge conflicts or stale narrative bases; red test levels; failing coverage gate; a tested tree that moved |
 
-`givn readme check` reports open placeholders and damaged managed blocks; the
-archive completeness gate blocks on its findings when the readme addon is
-enabled. The run-declaration gate in review and archive blocks an unconfigured
-or invalid `run:` block. A configured `post` hook adds checks; it cannot weaken
-a mandatory one, and built-in hook names cannot be marked `allow_failure`.
+Other commands fail closed on their own input without advancing lifecycle state:
+`givn lint` reports static findings and exits non-zero (review runs its
+change-scoped form); `givn commit` refuses an empty selection or an outside path;
+`givn readme check` reports placeholders and damaged managed blocks. A
+configured `post` hook adds checks but cannot weaken a mandatory one.
 
-## Verification
+## Verification and recovery
 
-`givn check tasks --change <id>` runs each applicable delta test level:
-`verify.command` for non-`@e2e` scenarios, `verify.e2e_command` for `@e2e`
-scenarios, against the same path. Each runner receives `GIVN_FEATURES` and
-`GIVN_RESULT_FILE` and must write a fresh, reconciling four-count result. The
-receipt binds the tested revision, features, commands, and tested content; a
-test level with no scenario is `not_applicable`.
-
-`givn check review` runs no tests; it validates the receipt. Unchanged tested
-content may reuse the proof, and any tested-content change makes it stale and
-routes back to `givn check tasks`. `givn archive` runs the applicable test
-levels once against the merged candidate and persists each success.
-
-The full runner, receipt, and fail-closed result contract is in
-[the reference](reference.md#verification-and-recovery) and
-`givn instructions testrunner`. A missing, malformed, zero, failed, skipped, or
-non-reconciling result is a failure.
-
-## Archive and recovery
-
-Archive is forward-only and SCM-backed on Git or Fossil. It runs the static
-gates, publishes the merged candidate and pending receipt, runs each applicable
-test level once (plus the coverage gate when enabled), then writes the proven
-receipt and publishes the evidence-only finalization revision.
-
-A failure after candidate publication leaves an unproven candidate in place.
-Repair the committed state and rerun `givn archive --change <id>`; the merge is
-idempotent, completed test levels may be reused, and Givn never rolls back the
-permanent corpus or rewrites history. The full sequence is in
-[the reference](reference.md#archive-verification-and-recovery).
+`givn check tasks` runs each applicable delta level (`verify.command` for
+non-`@e2e`, `verify.e2e_command` for `@e2e`). Each runner receives
+`GIVN_FEATURES` and `GIVN_RESULT_FILE` and writes a fresh, reconciling four-count
+result; the receipt binds revision, features, commands, and content. Review
+validates the receipt without tests. Archive runs the levels once against the
+merged candidate and is forward-only: a failure leaves an unproven candidate,
+repair and rerun, completed levels may be reused. See [Verification and recovery](reference.md#verification-and-recovery) and `givn instructions testrunner`.
 
 ## Reverse engineering
 
-For a codebase without baseline specs, the flow is
-`givn-reverse-engineer` → `givn-characterize` → archive.
-
-- Scaffold with `givn new <id> --skip proposal,design,design-review`.
-- Write the black-box boundary and suspected bugs in the feature description;
-  put the seam strategy in `tasks.md`.
-- Characterization corrects the spec, never the code. Suspected bugs carry a
-  `TODO: REVERSE-ENGINEERING NOTE:` marker.
-- Once the baseline exists, normal changes proceed against it.
+Without baseline specs: `givn-reverse-engineer` → `givn-characterize` → archive.
+Scaffold with `givn new <id> --skip proposal,design,design-review` and put the
+interface strategy in `tasks.md`. Characterization corrects the spec, never the
+code; suspected bugs carry a `TODO: REVERSE-ENGINEERING NOTE:` marker.
 
 ## What the gates do not check
 
-- Design review ran in a genuinely fresh context; the marker is a self-report.
-- A bound step body asserts something; the strict-mode proof covers undefined
-  and pending steps, and review checks the implementation evidence.
-- A commit touches production code; the task gate checks revision identity and
-  reachability, not the diff.
-- A screenshot shows the right thing; evidence presence is checked and the
-  Persona judgment is a review marker.
-- Planning artifacts are semantically complete; status treats an existing file
-  as done.
+- Design review, Persona judgment, and planning completeness are self-reported; status treats an existing file as done.
+- The task gate checks revision identity and reachability, not the diff; the strict-mode proof covers undefined and pending steps only, and review checks implementation evidence.
 - A runner honors `GIVN_FEATURES`; the project owns that contract.
 
 ## Where to go next
 
-- [Reference](reference.md): CLI, configuration authority, skills, addons,
-  runner and receipt formats, recovery.
-- [Use-case model](use-case-model.md): identity, scoping, and review criteria.
-- [Outline addon](outline.md): advisory structure report and its limits.
-- [Development record](development-report.md): local record, report, analytics.
-- [Architecture documentation](arc42/README.md): current architecture, ADRs,
-  and the post-1.0 backlog.
-- [Manual 1.0 transition](migrations/README.md): moving a pre-1.0 project.
+- [Reference](reference.md): CLI, configuration, skills, addons, runner and receipt formats.
+- [Use-case model](use-case-model.md), [outline](outline.md), [development record](development-report.md), [architecture](arc42/README.md), [manual 1.0 transition](migrations/README.md).
 
 *[Documentation index](INDEX.md)*
