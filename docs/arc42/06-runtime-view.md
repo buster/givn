@@ -169,9 +169,18 @@ appends the configured guidance from `givn/ise.yaml`. `design` and `ise` state
 the three rebuild-axis values and the resolved `default_rebuild`; for `false`
 the section adds that a new change rebuilds only when it explicitly records a
 rebuild decision, and for `true` it states that a rebuild is expected by
-default. All three ids add the fresh-subagent instruction when
-`fresh_subagent` is `true` and omit it when it is `false`. An absent file and
-an absent key resolve to the defaults (`component`, `working-tree`, `adopt`,
+default. All three ids add the fresh-context instruction when
+`fresh_subagent` is `true` and omit it when it is `false`. That paragraph
+states the handover (the change id, the Specification paths, the test commands,
+and the reference to `givn instructions ise`), the material it withholds (the
+deleted code, design notes about the previous implementation, and the producing
+conversation), and `same context` with the reason as the fallback for a harness
+that cannot start a fresh context. The served `ise` text places the
+fresh-context start before the rebuild step, and the served `design` text
+requires a rebuilding change's `Ise rebuild decision` entry to record
+`Rebuild execution: fresh context`, or `same context` with the reason; `steps`
+carries the paragraph alone. An absent file and an absent key resolve to the
+defaults (`component`, `working-tree`, `adopt`,
 `false`, `false`) with no warning. A malformed file prints
 `warning: <error>; serving the built-in Ise guidance with defaults` on stderr,
 serves the same defaults on both the text and `--json` paths, exits 0, and

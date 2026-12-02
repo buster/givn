@@ -71,6 +71,16 @@ bytes stay unchanged. The resolved values are advisory input to the `Ise
 rebuild decision` and the rebuild trigger; no gate reads them, and `givn check`
 and `givn archive` do not enforce them.
 
+While `fresh_subagent` is `true`, the served `ise` guidance requires the rebuild
+to run in a fresh context that holds no prior implementation detail, and the
+served `design` guidance requires a rebuilding change to record
+`Rebuild execution` beside the three axis values in its `Ise rebuild decision`
+entry: `fresh context`, or `same context` with the reason when the harness
+cannot start one. `Rebuild execution` is not a rebuild axis, and no gate reads
+it; the design-review guidance reports a missing value as a finding, and the
+review guidance reports a `fresh context` claim without a fresh-context start
+task as a finding.
+
 An existing Ise configuration is never rewritten except the one-time
 default-guidance backfill that `givn upgrade` performs while `ise` is effective.
 When the file has no top-level `guidance:` key, that write appends the default

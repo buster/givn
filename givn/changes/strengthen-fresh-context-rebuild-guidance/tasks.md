@@ -102,8 +102,8 @@ Owning use cases: `givn/specs/create-change/usecase.md`, `givn/specs/obtain-effe
 - `docs/reference.md`: the design-guidance reference names the conditional value and the two findings.
 - `docs/glossary.md` already carries `Rebuild execution` from the arc42 artifact; only user docs remain.
 
-- [ ] **Task: document the rebuild execution mode**
+- [x] **Task: document the rebuild execution mode**
 
   Update `docs/ise.md` and `docs/reference.md`.
 
-  Batch commit: `COMMIT: <hash> -- Batch: documentation`
+  Batch commit: `COMMIT: 09bd9625 -- Batch: documentation`
