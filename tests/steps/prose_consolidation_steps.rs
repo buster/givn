@@ -1124,12 +1124,12 @@ fn guidance_coverage_never_substitutes(world: &mut GivnWorld) {
     );
 }
 
-// --- fresh-context rebuild sequence -----------------------------------------
+// --- rebuild-context sequence ----------------------------------------------
 
-/// The opening of the fresh-context step in the working-tree sequence.
-pub(crate) const FRESH_CONTEXT_STEP: &str = "**Start the fresh context.**";
+/// The opening of the rebuild-context step in the working-tree sequence.
+pub(crate) const REBUILD_CONTEXT_STEP: &str = "**Choose the rebuild context.**";
 
-/// The opening of the rebuild step that follows the fresh-context step.
+/// The opening of the rebuild step that follows the context step.
 pub(crate) const REBUILD_STEP: &str = "**Rebuild from the Specification.**";
 
 /// The position of `needle` in the normalized guidance, failing with the
@@ -1140,11 +1140,11 @@ fn sequence_position(content: &str, needle: &str) -> usize {
         .unwrap_or_else(|| panic!("the served ise guidance does not name {needle:?}: {content}"))
 }
 
-#[then("the guidance names a fresh-context step before the rebuild step")]
-fn guidance_names_fresh_context_step_before_rebuild(world: &mut GivnWorld) {
+#[then("the guidance names a rebuild-context step before the rebuild step")]
+fn guidance_names_rebuild_context_step_before_rebuild(world: &mut GivnWorld) {
     let content = loaded_guidance(world);
     for (needle, title) in [
-        ("3. **Start the fresh context.**", "step 3"),
+        ("3. **Choose the rebuild context.**", "step 3"),
         ("4. **Rebuild from the Specification.**", "step 4"),
     ] {
         assert!(
@@ -1152,29 +1152,65 @@ fn guidance_names_fresh_context_step_before_rebuild(world: &mut GivnWorld) {
             "the served ise guidance does not carry {title}: {content}"
         );
     }
-    let fresh = sequence_position(&content, FRESH_CONTEXT_STEP);
+    let context = sequence_position(&content, REBUILD_CONTEXT_STEP);
     let rebuild = sequence_position(&content, REBUILD_STEP);
     assert!(
-        fresh < rebuild,
-        "the served ise guidance places the fresh-context step after the rebuild step: {content}"
+        context < rebuild,
+        "the served ise guidance places the rebuild-context step after the rebuild step: {content}"
     );
 }
 
-#[then(
-    "the guidance states that the fresh context receives the change id, the Specification paths, and the test commands"
-)]
-fn guidance_states_fresh_context_receives_inputs(world: &mut GivnWorld) {
+#[then("the guidance states that `guidance.fresh_subagent` sets the default rebuild context")]
+fn guidance_states_fresh_subagent_default(world: &mut GivnWorld) {
     let content = loaded_guidance(world);
     assert!(
-        content.contains("Pass only the change id, the Specification paths, the test commands"),
-        "the served ise guidance does not hand the change id, the Specification paths, and the test commands to the fresh context: {content}"
+        content.contains("`guidance.fresh_subagent` sets the default"),
+        "the served ise guidance does not name the default rebuild context: {content}"
     );
 }
 
-#[then(
-    "the guidance states that the fresh context receives neither the deleted code, design notes about the previous implementation, nor the producing conversation"
-)]
-fn guidance_states_fresh_context_exclusions(world: &mut GivnWorld) {
+#[then("the guidance states that `false` rebuilds in the current context")]
+fn guidance_states_false_current_context(world: &mut GivnWorld) {
+    let content = loaded_guidance(world);
+    assert!(
+        content.contains("`false` rebuilds in the current context"),
+        "the served ise guidance does not state that false rebuilds in the current context: {content}"
+    );
+}
+
+#[then("the guidance states that a fresh subagent runs only when the human explicitly requests one")]
+fn guidance_states_fresh_subagent_request(world: &mut GivnWorld) {
+    let content = loaded_guidance(world);
+    assert!(
+        content.contains("start a fresh subagent only when the human explicitly requests one"),
+        "the served ise guidance does not limit a fresh subagent to an explicit request: {content}"
+    );
+}
+
+#[then("the guidance states that an explicit human request overrides the default without editing `givn/ise.yaml`")]
+fn guidance_states_request_override_without_edit(world: &mut GivnWorld) {
+    let content = loaded_guidance(world);
+    assert!(
+        content.contains("An explicit human request always overrides the default"),
+        "the served ise guidance does not let an explicit request override the default: {content}"
+    );
+    assert!(
+        content.contains("Never edit `givn/ise.yaml` to carry a one-off request"),
+        "the served ise guidance does not forbid editing the configuration for a one-off request: {content}"
+    );
+}
+
+#[then("the guidance states that a requested fresh subagent receives the change id, the Specification paths, and the test commands")]
+fn guidance_states_requested_fresh_subagent_inputs(world: &mut GivnWorld) {
+    let content = loaded_guidance(world);
+    assert!(
+        content.contains("Pass the fresh subagent only the change id, the Specification paths, the test commands"),
+        "the served ise guidance does not hand the change id, the Specification paths, and the test commands to the requested fresh subagent: {content}"
+    );
+}
+
+#[then("the guidance states that the requested fresh subagent receives neither the deleted code, design notes about the previous implementation, nor the producing conversation")]
+fn guidance_states_requested_fresh_subagent_exclusions(world: &mut GivnWorld) {
     let content = loaded_guidance(world);
     assert!(
         content.contains(
@@ -1184,35 +1220,48 @@ fn guidance_states_fresh_context_exclusions(world: &mut GivnWorld) {
     );
 }
 
-#[then(
-    "the guidance names `Rebuild execution` value `same context` with a reason when the harness cannot start a fresh context"
-)]
-fn guidance_names_same_context_fallback(world: &mut GivnWorld) {
+#[then("the guidance names `Rebuild execution` value `same context` with a reason when the harness cannot start a requested fresh context")]
+fn guidance_names_requested_same_context_fallback(world: &mut GivnWorld) {
     let content = loaded_guidance(world);
     assert!(
         content.contains(
-            "cannot start a fresh context records `Rebuild execution: same context` and the reason"
+            "cannot start a requested fresh context records `Rebuild execution: same context` with the reason"
         ),
         "the served ise guidance names no `Rebuild execution` value `same context` fallback with a reason: {content}"
     );
 }
 
-#[then("the guidance names no subagent")]
-fn guidance_names_no_subagent(world: &mut GivnWorld) {
+#[then("the guidance names a fresh subagent for an explicit human request")]
+fn guidance_names_rebuild_subagent_for_request(world: &mut GivnWorld) {
     let content = loaded_guidance(world);
     assert!(
-        !content.to_lowercase().contains("subagent"),
-        "the served ise guidance names a subagent: {content}"
+        content.contains("start a fresh subagent only when the human explicitly requests one"),
+        "the served ise guidance does not name the rebuild subagent for an explicit request: {content}"
     );
 }
 
-#[then("the guidance names the fresh context as the place the rebuild runs")]
-fn guidance_names_fresh_context_as_rebuild_place(world: &mut GivnWorld) {
+#[then("the guidance states that no subagent runs by default when `guidance.fresh_subagent` is false")]
+fn guidance_states_no_subagent_by_default(world: &mut GivnWorld) {
     let content = loaded_guidance(world);
-    let fresh = sequence_position(&content, FRESH_CONTEXT_STEP);
-    let rebuild = sequence_position(&content, REBUILD_STEP);
     assert!(
-        fresh < rebuild,
-        "the served ise guidance does not run the rebuild in the fresh context: {content}"
+        content.contains("`false` rebuilds in the current context"),
+        "the served ise guidance does not state the same-context default: {content}"
+    );
+    assert!(
+        content.contains("start a fresh subagent only when the human explicitly requests one"),
+        "the served ise guidance does not limit the rebuild subagent to an explicit request: {content}"
+    );
+    assert!(
+        !content.contains("Run every rebuild in a fresh subagent"),
+        "the served ise guidance makes a fresh subagent the default: {content}"
+    );
+}
+
+#[then("the guidance names no review subagent")]
+fn guidance_names_no_review_subagent(world: &mut GivnWorld) {
+    let content = loaded_guidance(world);
+    assert!(
+        !content.to_lowercase().contains("review subagent"),
+        "the served ise guidance names a review subagent: {content}"
     );
 }

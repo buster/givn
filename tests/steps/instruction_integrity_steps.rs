@@ -3669,13 +3669,26 @@ fn consumer_requests_ise_instruction(world: &mut GivnWorld) {
     world.last_output = Some(crate::common::run_givn(env, &["instructions", "ise"]));
 }
 
-#[then("the served instruction names the fresh-context rebuild step")]
-fn served_instruction_names_fresh_context_step(world: &mut GivnWorld) {
+#[then("the served instruction names the default rebuild context under `guidance.fresh_subagent`")]
+fn served_instruction_names_default_rebuild_context(world: &mut GivnWorld) {
     assert_served_text_contains(
         world,
         &[
-            "3. **Start the fresh context.**",
-            "Start a context that holds no prior implementation detail.",
+            "3. **Choose the rebuild context.**",
+            "`guidance.fresh_subagent` sets the default",
+            "`false` rebuilds in the current context",
+            "start a fresh subagent only when the human explicitly requests one",
+        ],
+    );
+}
+
+#[then("the served instruction states that a human request overrides the default without editing the configuration")]
+fn served_instruction_states_human_override(world: &mut GivnWorld) {
+    assert_served_text_contains(
+        world,
+        &[
+            "An explicit human request always overrides the default",
+            "Never edit `givn/ise.yaml` to carry a one-off request",
         ],
     );
 }
@@ -3686,8 +3699,8 @@ fn served_instruction_names_same_context_fallback(world: &mut GivnWorld) {
         world,
         &[
             "`Rebuild execution: same context`",
-            "cannot start a fresh context",
-            "and the reason",
+            "cannot start a requested fresh context",
+            "with the reason",
         ],
     );
 }

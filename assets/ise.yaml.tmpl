@@ -36,8 +36,10 @@ source: []
 # recommends a whole-system rebuild.
 # access: "working-tree" is the only supported access mode.
 # outcome: "adopt" is the only supported outcome for feature-change guidance.
-# fresh_subagent: `true` asks the rebuild to run in a fresh subagent with no
-# prior implementation context; `false` omits that instruction.
+# fresh_subagent: the default rebuild context. `true` rebuilds in a fresh
+# subagent with no prior implementation context; `false` rebuilds in the
+# current context. A human request overrides the default in either direction;
+# never edit this key to record a one-off request.
 # default_rebuild: `false` states that a new change rebuilds only when it
 # explicitly records a rebuild decision; `true` states that a new change is
 # expected to rebuild by default.

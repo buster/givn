@@ -629,6 +629,8 @@ fn guidance_asset_paths() -> Vec<std::path::PathBuf> {
 
 #[when("the guidance assets are scanned for subagent vocabulary")]
 fn scan_guidance_assets(world: &mut GivnWorld) {
+    let mut review_matches = Vec::new();
+    let mut rebuild_matches = Vec::new();
     let mut subagent_matches = Vec::new();
     let mut prescriptions = Vec::new();
     let forbidden = [
@@ -653,6 +655,12 @@ fn scan_guidance_assets(world: &mut GivnWorld) {
             .unwrap_or(&path)
             .display()
             .to_string();
+        if lower.contains("review subagent") {
+            review_matches.push(relative.clone());
+        }
+        if lower.contains("fresh subagent") || lower.contains("rebuild subagent") {
+            rebuild_matches.push(relative.clone());
+        }
         if lower.contains("subagent") || lower.contains("sub-agent") {
             subagent_matches.push(relative.clone());
         }
@@ -665,29 +673,78 @@ fn scan_guidance_assets(world: &mut GivnWorld) {
         }
     }
     world.additional_output = Some(format!(
-        "subagent matches:\n{}\nprescriptions:\n{}",
+        "review subagent files:\n{}\n---\nrebuild subagent files:\n{}\n---\nsubagent matches:\n{}\n---\nprescriptions:\n{}",
+        review_matches.join("\n"),
+        rebuild_matches.join("\n"),
         subagent_matches.join("\n"),
         prescriptions.join("\n")
     ));
 }
 
-#[then("only assets/instructions/review.md names a review subagent")]
-fn only_review_instruction_names_subagent(world: &mut GivnWorld) {
+/// The non-empty lines of one scan section.
+fn scan_section(text: &str, title: &str) -> Vec<String> {
+    let prefix = format!("{title}:\n");
+    text.split(&prefix)
+        .nth(1)
+        .unwrap_or("")
+        .split("\n---\n")
+        .next()
+        .unwrap_or("")
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+#[then("only the review instruction names a review subagent")]
+fn only_review_instruction_names_review_subagent(world: &mut GivnWorld) {
     let text = world
         .additional_output
         .as_deref()
         .expect("the guidance assets were not scanned");
-    let matches = text
-        .split("prescriptions:")
-        .next()
-        .unwrap_or("")
-        .trim_start_matches("subagent matches:")
-        .trim();
-    let paths: Vec<&str> = matches.lines().filter(|line| !line.is_empty()).collect();
     assert_eq!(
-        paths,
+        scan_section(text, "review subagent files"),
         vec!["assets/instructions/review.md"],
-        "guidance assets other than the review instruction name a subagent: {matches}"
+        "guidance assets other than the review instruction name a review subagent: {text}"
+    );
+}
+
+#[then("the ise instruction names a rebuild subagent for an explicit human request")]
+fn ise_instruction_names_rebuild_subagent(world: &mut GivnWorld) {
+    let text = world
+        .additional_output
+        .as_deref()
+        .expect("the guidance assets were not scanned");
+    assert_eq!(
+        scan_section(text, "rebuild subagent files"),
+        vec!["assets/instructions/ise.md"],
+        "guidance assets other than the ise instruction name a rebuild subagent: {text}"
+    );
+    let ise = std::fs::read_to_string(crate::common::repo_path("assets/instructions/ise.md"))
+        .expect("read assets/instructions/ise.md");
+    let normalized = ise.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        normalized.contains(
+            "start a fresh subagent only when the human explicitly requests one"
+        ),
+        "the ise instruction does not limit the rebuild subagent to an explicit human request: {ise}"
+    );
+}
+
+#[then("no other guidance asset names a subagent")]
+fn no_other_guidance_asset_names_subagent(world: &mut GivnWorld) {
+    let text = world
+        .additional_output
+        .as_deref()
+        .expect("the guidance assets were not scanned");
+    assert_eq!(
+        scan_section(text, "subagent matches"),
+        vec![
+            "assets/instructions/ise.md",
+            "assets/instructions/review.md"
+        ],
+        "guidance assets other than the ise and review instructions name a subagent: {text}"
     );
 }
 
@@ -699,10 +756,11 @@ fn no_other_guidance_prescribes_delegation(world: &mut GivnWorld) {
         .additional_output
         .as_deref()
         .expect("the guidance assets were not scanned");
-    let prescriptions = text.split("prescriptions:").nth(1).unwrap_or("").trim();
+    let prescriptions = scan_section(text, "prescriptions");
     assert!(
         prescriptions.is_empty(),
-        "guidance assets still prescribe execution topology:\n{prescriptions}"
+        "guidance assets still prescribe execution topology:\n{}",
+        prescriptions.join("\n")
     );
 }
 
