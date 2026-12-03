@@ -422,6 +422,7 @@ Feature: The served instruction carries the built-in guidance and the project's 
     And  the served instruction states the configured rebuild guidance with scope "system", access "working-tree", and outcome "adopt"
     And  the served instruction clarifies that the configured rebuild settings are guidance and not a runtime guarantee
     And  the served instruction includes fresh subagent rebuild guidance
+    And  the served instruction states that fresh subagents are the default rebuild context
 
   @serve-extended-rules
   Scenario: The ise instruction omits fresh subagent guidance when fresh_subagent is false
@@ -429,7 +430,9 @@ Feature: The served instruction carries the built-in guidance and the project's 
     When  the user requests the `ise` instruction
     Then  the command exits 0
     And  the served instruction states the configured rebuild guidance with scope "component", access "working-tree", and outcome "adopt"
-    And  the served instruction does not include fresh subagent rebuild guidance
+    And  the served instruction states that the current context is the default rebuild context
+    And  the served instruction states that a fresh subagent runs only on explicit human request
+    And  the served instruction states that the explicit request never changes the configuration
 
   @serve-extended-rules
   Scenario: The steps instruction includes fresh subagent rebuild guidance when fresh_subagent is true

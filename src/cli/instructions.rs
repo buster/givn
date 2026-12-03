@@ -191,13 +191,22 @@ const CONFIGURED_GUIDANCE_ADVISORY: &str = "This is the project's advisory guida
      `Ise rebuild decision` of a new change. It is not a runtime guarantee: `givn check` and \
      `givn archive` do not enforce it.";
 
-/// The fresh-context rebuild instruction.
-const FRESH_SUBAGENT_GUIDANCE: &str = "Run the rebuild in a fresh context that holds no prior \
-     implementation detail. Pass only the change id, the Specification paths, the test commands, \
-     and the reference to `givn instructions ise`; pass neither the deleted code, nor design \
-     notes about the previous implementation, nor the producing conversation. A harness \
-     that cannot start a fresh context records `Rebuild execution: same context` with the \
-     reason and continues.";
+/// The fresh-subagent default sentence served when `fresh_subagent` is false.
+const FRESH_SUBAGENT_FALSE_GUIDANCE: &str = "Rebuild in the current context by default. Start a \
+     fresh subagent only when the human explicitly requests one; an explicit request overrides \
+     the default and never changes `givn/ise.yaml`.";
+
+/// The fresh-subagent default sentence served when `fresh_subagent` is true.
+const FRESH_SUBAGENT_TRUE_GUIDANCE: &str = "Run every rebuild in a fresh subagent that holds no \
+     prior implementation detail by default. A human request for a same-context rebuild overrides \
+     the default; an explicit request never changes `givn/ise.yaml`.";
+
+/// The handover rule served with either default.
+const FRESH_CONTEXT_HANDOVER: &str = "When a fresh subagent runs, pass only the change id, the \
+     Specification paths, the test commands, and the reference to `givn instructions ise`; pass \
+     neither the deleted code, nor design notes about the previous implementation, nor the \
+     producing conversation. A harness that cannot start a requested fresh context records \
+     `Rebuild execution: same context` with the reason and continues.";
 
 /// The default-rebuild sentence served while a new change records its own
 /// rebuild decision.
@@ -243,23 +252,27 @@ fn effective_guidance(project_root: &Path) -> IseGuidance {
 
 /// The configured-guidance section for `artifact`, or `None` when that id
 /// carries no configured guidance. `design` and `ise` state the three rebuild
-/// axes, the default rebuild stance, and the fresh-subagent instruction;
-/// `steps` carries the fresh-subagent instruction alone.
+/// axes, the fresh-subagent default, the default rebuild stance, and the
+/// handover rule; `steps` carries the fresh-subagent default and handover
+/// alone.
 fn configured_guidance_section(artifact: &str, guidance: IseGuidance) -> Option<String> {
     let fresh_subagent = guidance.fresh_subagent();
+    let fresh_guidance = if fresh_subagent {
+        FRESH_SUBAGENT_TRUE_GUIDANCE
+    } else {
+        FRESH_SUBAGENT_FALSE_GUIDANCE
+    };
     match artifact {
         "design" | "ise" => {
             let default_rebuild = guidance.default_rebuild();
             let mut section = format!(
                 "{CONFIGURED_GUIDANCE_HEADING}\n\n- Rebuild scope: `{}`\n- Rebuild access: \
-                 `{}`\n- Rebuild outcome: `{}`\n- Default rebuild: `{default_rebuild}`",
+                 `{}`\n- Rebuild outcome: `{}`\n- Fresh subagent default: `{fresh_subagent}`\n\
+                 - Default rebuild: `{default_rebuild}`",
                 guidance.scope().as_str(),
                 guidance.access().as_str(),
                 guidance.outcome().as_str(),
             );
-            if fresh_subagent {
-                section.push_str("\n- Fresh subagent rebuild guidance: `true`");
-            }
             section.push_str("\n\n");
             section.push_str(CONFIGURED_GUIDANCE_ADVISORY);
             section.push_str("\n\n");
@@ -268,15 +281,15 @@ fn configured_guidance_section(artifact: &str, guidance: IseGuidance) -> Option<
             } else {
                 DEFAULT_REBUILD_FALSE_GUIDANCE
             });
-            if fresh_subagent {
-                section.push_str("\n\n");
-                section.push_str(FRESH_SUBAGENT_GUIDANCE);
-            }
+            section.push_str("\n\n");
+            section.push_str(fresh_guidance);
+            section.push_str("\n\n");
+            section.push_str(FRESH_CONTEXT_HANDOVER);
             Some(section)
         }
-        "steps" if fresh_subagent => Some(format!(
-            "{CONFIGURED_GUIDANCE_HEADING}\n\n- Fresh subagent rebuild guidance: `true`\n\n\
-             {FRESH_SUBAGENT_GUIDANCE}"
+        "steps" => Some(format!(
+            "{CONFIGURED_GUIDANCE_HEADING}\n\n- Fresh subagent default: `{fresh_subagent}`\n\n\
+             {fresh_guidance}\n\n{FRESH_CONTEXT_HANDOVER}"
         )),
         _ => None,
     }

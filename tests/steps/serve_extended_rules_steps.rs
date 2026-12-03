@@ -1868,11 +1868,20 @@ pub(crate) const CONFIGURED_GUIDANCE_HEADING: &str = "## Configured Ise guidance
 /// an enforced gate.
 pub(crate) const CONFIGURED_GUIDANCE_ADVISORY: &str = "This is the project's advisory guidance for the `Ise rebuild decision` of a new change. It is not a runtime guarantee: `givn check` and `givn archive` do not enforce it.";
 
-/// The fresh-context rebuild instruction.
-pub(crate) const FRESH_SUBAGENT_GUIDANCE: &str = "Run the rebuild in a fresh context that holds no prior implementation detail. Pass only the change id, the Specification paths, the test commands, and the reference to `givn instructions ise`; pass neither the deleted code, nor design notes about the previous implementation, nor the producing conversation. A harness that cannot start a fresh context records `Rebuild execution: same context` with the reason and continues.";
+/// The fresh-subagent sentence served when `fresh_subagent` is false.
+pub(crate) const FRESH_SUBAGENT_FALSE_GUIDANCE: &str = "Rebuild in the current context by default. Start a fresh subagent only when the human explicitly requests one; an explicit request overrides the default and never changes `givn/ise.yaml`.";
 
-/// The fresh-subagent bullet.
-pub(crate) const FRESH_SUBAGENT_BULLET: &str = "- Fresh subagent rebuild guidance: `true`";
+/// The fresh-subagent sentence served when `fresh_subagent` is true.
+pub(crate) const FRESH_SUBAGENT_TRUE_GUIDANCE: &str = "Run every rebuild in a fresh subagent that holds no prior implementation detail by default. A human request for a same-context rebuild overrides the default; an explicit request never changes `givn/ise.yaml`.";
+
+/// The handover rule served with either default.
+pub(crate) const FRESH_CONTEXT_HANDOVER: &str = "When a fresh subagent runs, pass only the change id, the Specification paths, the test commands, and the reference to `givn instructions ise`; pass neither the deleted code, nor design notes about the previous implementation, nor the producing conversation. A harness that cannot start a requested fresh context records `Rebuild execution: same context` with the reason and continues.";
+
+/// The fresh-subagent bullet served when `fresh_subagent` is true.
+pub(crate) const FRESH_SUBAGENT_TRUE_BULLET: &str = "- Fresh subagent default: `true`";
+
+/// The fresh-subagent bullet served when `fresh_subagent` is false.
+pub(crate) const FRESH_SUBAGENT_FALSE_BULLET: &str = "- Fresh subagent default: `false`";
 
 /// Write an Ise configuration with a complete `guidance:` section. The three
 /// required keys carry no retained entries, so the served guidance section is
@@ -1935,16 +1944,37 @@ pub(crate) fn assert_configured_rebuild_guidance(
     }
 }
 
-/// Assert the fresh-subagent bullet and paragraph of a whitespace-normalized
-/// served text.
+/// Assert the true-default bullet, sentence, and handover of a
+/// whitespace-normalized served text.
 pub(crate) fn assert_fresh_subagent_guidance(content: &str) {
     assert!(
-        content.contains(FRESH_SUBAGENT_BULLET),
-        "the served content is missing the fresh-subagent bullet: {content}"
+        content.contains(FRESH_SUBAGENT_TRUE_BULLET),
+        "the served content is missing the true fresh-subagent bullet: {content}"
     );
     assert!(
-        content.contains(FRESH_SUBAGENT_GUIDANCE),
-        "the served content is missing the fresh-subagent paragraph: {content}"
+        content.contains(FRESH_SUBAGENT_TRUE_GUIDANCE),
+        "the served content is missing the true fresh-subagent sentence: {content}"
+    );
+    assert!(
+        content.contains(FRESH_CONTEXT_HANDOVER),
+        "the served content is missing the fresh-context handover: {content}"
+    );
+}
+
+/// Assert the false-default bullet, sentence, and handover of a
+/// whitespace-normalized served text.
+pub(crate) fn assert_fresh_subagent_false_guidance(content: &str) {
+    assert!(
+        content.contains(FRESH_SUBAGENT_FALSE_BULLET),
+        "the served content is missing the false fresh-subagent bullet: {content}"
+    );
+    assert!(
+        content.contains(FRESH_SUBAGENT_FALSE_GUIDANCE),
+        "the served content is missing the false fresh-subagent sentence: {content}"
+    );
+    assert!(
+        content.contains(FRESH_CONTEXT_HANDOVER),
+        "the served content is missing the fresh-context handover: {content}"
     );
 }
 
@@ -1988,6 +2018,24 @@ fn ise_enabled_project_with_active_change_and_fresh_subagent(world: &mut GivnWor
         .as_ref()
         .expect("a project root is required first");
     write_guidance_config(env, "component", "working-tree", "adopt", true);
+    let output = common::run_givn(env, &["new", "guidance-rendering"]);
+    assert!(
+        output.status.success(),
+        "givn new guidance-rendering failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[given(
+    "an ise-enabled project with an active change whose Ise configuration sets fresh_subagent false"
+)]
+fn ise_enabled_project_with_active_change_and_fresh_subagent_false(world: &mut GivnWorld) {
+    ise_enabled_project(world);
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    write_guidance_config(env, "component", "working-tree", "adopt", false);
     let output = common::run_givn(env, &["new", "guidance-rendering"]);
     assert!(
         output.status.success(),
@@ -2053,7 +2101,7 @@ fn served_instruction_states_fresh_context_inputs(world: &mut GivnWorld) {
     let content = served_ise_text(world);
     assert!(
         content.contains(
-            "Pass only the change id, the Specification paths, the test commands, and the reference to `givn instructions ise`"
+            "pass only the change id, the Specification paths, the test commands, and the reference to `givn instructions ise`"
         ),
         "the served instruction does not hand the change id, the Specification paths, the test commands, and the instruction reference to the fresh context: {content}"
     );
@@ -2079,7 +2127,7 @@ fn served_instruction_names_same_context_fallback(world: &mut GivnWorld) {
     let content = served_ise_text(world);
     assert!(
         content.contains(
-            "cannot start a fresh context records `Rebuild execution: same context` with the reason"
+            "cannot start a requested fresh context records `Rebuild execution: same context` with the reason"
         ),
         "the served instruction names no `same context` fallback with a reason: {content}"
     );
@@ -2114,16 +2162,74 @@ fn served_instruction_states_the_default_rebuild(world: &mut GivnWorld) {
     );
 }
 
-#[then("the served instruction does not include fresh subagent rebuild guidance")]
-fn served_instruction_omits_fresh_subagent_guidance(world: &mut GivnWorld) {
+#[then("the served instruction states that fresh subagents are the default rebuild context")]
+fn served_instruction_states_fresh_subagent_default(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    assert_fresh_subagent_guidance(&content);
+}
+
+#[then(
+    "the served instruction states that the current context is the default rebuild context"
+)]
+fn served_instruction_states_current_context_default(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    assert_fresh_subagent_false_guidance(&content);
+}
+
+#[then(
+    "the served instruction states that a fresh subagent runs only on explicit human request"
+)]
+fn served_instruction_states_fresh_subagent_request(world: &mut GivnWorld) {
     let content = served_ise_text(world);
     assert!(
-        !content.contains(FRESH_SUBAGENT_BULLET),
-        "the served content carries the fresh-subagent bullet: {content}"
+        content.contains("Start a fresh subagent only when the human explicitly requests one"),
+        "the served instruction does not limit a fresh subagent to an explicit human request: {content}"
     );
+}
+
+#[then("the served instruction states that the explicit request never changes the configuration")]
+fn served_instruction_states_request_keeps_configuration(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
     assert!(
-        !content.contains("Run the rebuild in a fresh context"),
-        "the served content carries the fresh-context paragraph: {content}"
+        content.contains("never changes `givn/ise.yaml`"),
+        "the served instruction does not state that an explicit request never changes the configuration: {content}"
+    );
+}
+
+#[then(
+    "the served instruction states that a human request for a same-context rebuild overrides the fresh-subagent default"
+)]
+fn served_instruction_states_same_context_override(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    assert!(
+        content.contains("A human request for a same-context rebuild overrides the default"),
+        "the served instruction does not let a human request override the fresh-subagent default: {content}"
+    );
+}
+
+#[then("the served instruction states that the override never changes the configuration")]
+fn served_instruction_states_override_keeps_configuration(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    assert!(
+        content.contains("never changes `givn/ise.yaml`"),
+        "the served instruction does not state that the override never changes the configuration: {content}"
+    );
+}
+
+#[then("the served text states that the current context is the default rebuild context")]
+fn served_steps_text_states_current_context_default(world: &mut GivnWorld) {
+    let content = served_text(world);
+    let normalized = content.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert_fresh_subagent_false_guidance(&normalized);
+}
+
+#[then("the served text states that a fresh subagent runs only on explicit human request")]
+fn served_steps_text_states_fresh_subagent_request(world: &mut GivnWorld) {
+    let content = served_text(world);
+    let normalized = content.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        normalized.contains("Start a fresh subagent only when the human explicitly requests one"),
+        "the served steps text does not limit a fresh subagent to an explicit human request: {content}"
     );
 }
 
