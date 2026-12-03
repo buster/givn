@@ -45,7 +45,7 @@ Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
   Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
   - [ ] COMMIT: `<hash>` -- Batch: configured-guidance-rendering
 
-  Batch commit: `COMMIT: <hash> -- Batch: configured-guidance-rendering`
+  Batch commit: `COMMIT: 3b30822b96 -- Batch: configured-guidance-rendering`
 
 ## Batch: ise-rebuild-context-and-vocabulary
 
