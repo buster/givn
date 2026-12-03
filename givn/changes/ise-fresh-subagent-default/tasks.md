@@ -95,20 +95,20 @@ Owning use case: `givn/specs/create-change/usecase.md`.
 - `assets/instructions/tasks.md` and `assets/instructions/review.md` keep their existing fresh-context start-task rule.
 - `tests/steps/change_strategy_steps.rs`: update the design record assertions and add the override and design-review edit assertions.
 
-- [ ] **Scenario: The design guidance records the rebuild execution mode for every rebuild**
+- [x] **Scenario: The design guidance records the rebuild execution mode for every rebuild**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
-  - [ ] COMMIT: `<hash>` -- Batch: rebuild-execution-record
+  - [x] COMMIT: `<hash>` -- Batch: rebuild-execution-record
 
-- [ ] **Scenario: The design guidance lets an explicit human request override the fresh-subagent default**
-
-  Owning use case: `givn/specs/create-change/usecase.md`.
-  - [ ] COMMIT: `<hash>` -- Batch: rebuild-execution-record
-
-- [ ] **Scenario: The design-review guidance keeps a missing rebuild execution value a finding**
+- [x] **Scenario: The design guidance lets an explicit human request override the fresh-subagent default**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
-  - [ ] COMMIT: `<hash>` -- Batch: rebuild-execution-record
+  - [x] COMMIT: `<hash>` -- Batch: rebuild-execution-record
+
+- [x] **Scenario: The design-review guidance keeps a missing rebuild execution value a finding**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+  - [x] COMMIT: `<hash>` -- Batch: rebuild-execution-record
 
   Batch commit: `COMMIT: <hash> -- Batch: rebuild-execution-record`
 

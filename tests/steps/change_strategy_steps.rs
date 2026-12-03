@@ -42,10 +42,7 @@ fn ise_configuration_leaves_default_rebuild_false(world: &mut GivnWorld) {
     serving::write_guidance_config(env, "component", "working-tree", "adopt", false);
 }
 
-#[given(
-    "a Givn project with the ise addon enabled, the skills synchronized, and the Ise configuration setting guidance fresh_subagent true"
-)]
-fn ise_project_synced_with_fresh_subagent(world: &mut GivnWorld) {
+fn ise_project_synced_with_fresh_subagent_value(world: &mut GivnWorld, fresh_subagent: bool) {
     let env = crate::common::make_init_root();
     let enabled = crate::common::run_givn(&env, &["addons", "enable", "ise"]);
     assert!(
@@ -59,8 +56,22 @@ fn ise_project_synced_with_fresh_subagent(world: &mut GivnWorld) {
         "skill sync failed: {}",
         String::from_utf8_lossy(&synced.stderr)
     );
-    serving::write_guidance_config(&env, "component", "working-tree", "adopt", true);
+    serving::write_guidance_config(&env, "component", "working-tree", "adopt", fresh_subagent);
     world.env = Some(env);
+}
+
+#[given(
+    "a Givn project with the ise addon enabled, the skills synchronized, and the Ise configuration setting guidance fresh_subagent true"
+)]
+fn ise_project_synced_with_fresh_subagent(world: &mut GivnWorld) {
+    ise_project_synced_with_fresh_subagent_value(world, true);
+}
+
+#[given(
+    "a Givn project with the ise addon enabled, the skills synchronized, and the Ise configuration setting guidance fresh_subagent false"
+)]
+fn ise_project_synced_without_fresh_subagent(world: &mut GivnWorld) {
+    ise_project_synced_with_fresh_subagent_value(world, false);
 }
 
 #[when("the consumer requests the design-review guidance")]
@@ -237,15 +248,48 @@ fn served_design_includes_fresh_subagent_guidance(world: &mut GivnWorld) {
 }
 
 #[then(
-    "the served design guidance requires a `Rebuild execution` value of `fresh context` or `same context` with a reason"
+    "the served design guidance requires a `Rebuild execution` value of `fresh context` or `same context` with a reason when a requested fresh context cannot start"
 )]
 fn served_design_requires_the_rebuild_execution_value(world: &mut GivnWorld) {
     let content = served_guidance(world);
     assert!(
         content.contains(
-            "requires a fresh context also records one `Rebuild execution` value of `fresh context` or `same context`, with the reason when the harness cannot start a fresh context"
+            "A rebuilding change records one `Rebuild execution` value of `fresh context` or `same context`, with the reason when a requested fresh context cannot start."
         ),
-        "the served design guidance does not require the conditional rebuild execution value: {content}"
+        "the served design guidance does not require the rebuild execution value: {content}"
+    );
+}
+
+#[then(
+    "the served design guidance states that `Rebuild execution` follows the configured rebuild-context default unless the human requests otherwise"
+)]
+fn served_design_states_the_configured_default(world: &mut GivnWorld) {
+    let content = served_guidance(world);
+    assert!(
+        content.contains(
+            "The value follows the configured rebuild-context default unless the human explicitly requests the other context"
+        ),
+        "the served design guidance does not follow the configured rebuild-context default: {content}"
+    );
+}
+
+#[then(
+    "the served design guidance states that a human request overrides the default rebuild context"
+)]
+fn served_design_states_the_human_override(world: &mut GivnWorld) {
+    let content = served_guidance(world);
+    assert!(
+        content.contains("an explicit request overrides the default"),
+        "the served design guidance does not let a human request override the default: {content}"
+    );
+}
+
+#[then("the served design guidance states that the override never changes the configuration")]
+fn served_design_states_the_override_keeps_configuration(world: &mut GivnWorld) {
+    let content = served_guidance(world);
+    assert!(
+        content.contains("never changes `givn/ise.yaml`"),
+        "the served design guidance does not state that the override never changes the configuration: {content}"
     );
 }
 
@@ -254,22 +298,35 @@ fn served_design_states_rebuild_execution_is_not_an_axis(world: &mut GivnWorld) 
     let content = served_guidance(world);
     assert!(
         content.contains(
-            "The value sits beside the three axis lines inside the same entry; it is not a rebuild axis and no gate reads it."
+            "It sits beside the three axis lines inside the same entry; it is not a rebuild axis and no gate reads it."
         ),
         "the served design guidance does not state that Rebuild execution is not a rebuild axis: {content}"
     );
 }
 
 #[then(
-    "the served design-review guidance keeps a fresh-context requirement without a `Rebuild execution` value a finding"
+    "the served design-review guidance keeps a rebuilding change without a `Rebuild execution` value a finding"
 )]
 fn served_design_review_keeps_a_missing_execution_value_a_finding(world: &mut GivnWorld) {
     let content = served_guidance(world);
     assert!(
         content.contains(
-            "while the served guidance requires a fresh context, a rebuilding change without a `Rebuild execution` value is a finding"
+            "a rebuilding change without a `Rebuild execution` value is a finding"
         ),
         "the served design-review guidance does not keep a missing rebuild execution value a finding: {content}"
+    );
+}
+
+#[then(
+    "the served design-review guidance keeps an edit to the configured fresh-context default for a one-off request a finding"
+)]
+fn served_design_review_keeps_a_default_edit_a_finding(world: &mut GivnWorld) {
+    let content = served_guidance(world);
+    assert!(
+        content.contains(
+            "edits the configured fresh-context default to record a one-off rebuild request is a finding"
+        ),
+        "the served design-review guidance does not keep a one-off default edit a finding: {content}"
     );
 }
 

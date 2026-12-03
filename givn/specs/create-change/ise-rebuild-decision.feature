@@ -55,18 +55,20 @@ Feature: ise-rebuild-decision
 
   @ise-rebuild-decision
   Scenario: The design guidance records the rebuild execution mode when a fresh context is required
-    Given  a Givn project with the ise addon enabled, the skills synchronized, and the Ise configuration setting guidance fresh_subagent true
+    Given  a Givn project with the ise addon enabled, the skills synchronized, and the Ise configuration setting guidance fresh_subagent false
     When  the consumer requests the design guidance for an active change
     Then  the command exits 0
-    And  the served design guidance requires a `Rebuild execution` value of `fresh context` or `same context` with a reason
+    And  the served design guidance requires a `Rebuild execution` value of `fresh context` or `same context` with a reason when a requested fresh context cannot start
     And  the served design guidance states that `Rebuild execution` is not a rebuild axis
+    And  the served design guidance states that `Rebuild execution` follows the configured rebuild-context default unless the human requests otherwise
 
   @ise-rebuild-decision
   Scenario: The design-review guidance keeps a missing rebuild execution value a finding
     Given  a Givn project with the ise addon enabled and the skills synchronized
     When  the consumer requests the design-review guidance
     Then  the command exits 0
-    And  the served design-review guidance keeps a fresh-context requirement without a `Rebuild execution` value a finding
+    And  the served design-review guidance keeps a rebuilding change without a `Rebuild execution` value a finding
+    And  the served design-review guidance keeps an edit to the configured fresh-context default for a one-off request a finding
 
   @ise-rebuild-decision
   Scenario: The review guidance keeps a fresh-context claim without a start task a finding
