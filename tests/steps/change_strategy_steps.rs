@@ -310,9 +310,7 @@ fn served_design_states_rebuild_execution_is_not_an_axis(world: &mut GivnWorld) 
 fn served_design_review_keeps_a_missing_execution_value_a_finding(world: &mut GivnWorld) {
     let content = served_guidance(world);
     assert!(
-        content.contains(
-            "a rebuilding change without a `Rebuild execution` value is a finding"
-        ),
+        content.contains("a rebuilding change without a `Rebuild execution` value is a finding"),
         "the served design-review guidance does not keep a missing rebuild execution value a finding: {content}"
     );
 }

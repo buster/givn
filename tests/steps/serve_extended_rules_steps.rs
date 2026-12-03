@@ -2168,17 +2168,13 @@ fn served_instruction_states_fresh_subagent_default(world: &mut GivnWorld) {
     assert_fresh_subagent_guidance(&content);
 }
 
-#[then(
-    "the served instruction states that the current context is the default rebuild context"
-)]
+#[then("the served instruction states that the current context is the default rebuild context")]
 fn served_instruction_states_current_context_default(world: &mut GivnWorld) {
     let content = served_ise_text(world);
     assert_fresh_subagent_false_guidance(&content);
 }
 
-#[then(
-    "the served instruction states that a fresh subagent runs only on explicit human request"
-)]
+#[then("the served instruction states that a fresh subagent runs only on explicit human request")]
 fn served_instruction_states_fresh_subagent_request(world: &mut GivnWorld) {
     let content = served_ise_text(world);
     assert!(

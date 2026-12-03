@@ -1178,7 +1178,9 @@ fn guidance_states_false_current_context(world: &mut GivnWorld) {
     );
 }
 
-#[then("the guidance states that a fresh subagent runs only when the human explicitly requests one")]
+#[then(
+    "the guidance states that a fresh subagent runs only when the human explicitly requests one"
+)]
 fn guidance_states_fresh_subagent_request(world: &mut GivnWorld) {
     let content = loaded_guidance(world);
     assert!(
@@ -1187,7 +1189,9 @@ fn guidance_states_fresh_subagent_request(world: &mut GivnWorld) {
     );
 }
 
-#[then("the guidance states that an explicit human request overrides the default without editing `givn/ise.yaml`")]
+#[then(
+    "the guidance states that an explicit human request overrides the default without editing `givn/ise.yaml`"
+)]
 fn guidance_states_request_override_without_edit(world: &mut GivnWorld) {
     let content = loaded_guidance(world);
     assert!(
@@ -1200,16 +1204,22 @@ fn guidance_states_request_override_without_edit(world: &mut GivnWorld) {
     );
 }
 
-#[then("the guidance states that a requested fresh subagent receives the change id, the Specification paths, and the test commands")]
+#[then(
+    "the guidance states that a requested fresh subagent receives the change id, the Specification paths, and the test commands"
+)]
 fn guidance_states_requested_fresh_subagent_inputs(world: &mut GivnWorld) {
     let content = loaded_guidance(world);
     assert!(
-        content.contains("Pass the fresh subagent only the change id, the Specification paths, the test commands"),
+        content.contains(
+            "Pass the fresh subagent only the change id, the Specification paths, the test commands"
+        ),
         "the served ise guidance does not hand the change id, the Specification paths, and the test commands to the requested fresh subagent: {content}"
     );
 }
 
-#[then("the guidance states that the requested fresh subagent receives neither the deleted code, design notes about the previous implementation, nor the producing conversation")]
+#[then(
+    "the guidance states that the requested fresh subagent receives neither the deleted code, design notes about the previous implementation, nor the producing conversation"
+)]
 fn guidance_states_requested_fresh_subagent_exclusions(world: &mut GivnWorld) {
     let content = loaded_guidance(world);
     assert!(
@@ -1220,7 +1230,9 @@ fn guidance_states_requested_fresh_subagent_exclusions(world: &mut GivnWorld) {
     );
 }
 
-#[then("the guidance names `Rebuild execution` value `same context` with a reason when the harness cannot start a requested fresh context")]
+#[then(
+    "the guidance names `Rebuild execution` value `same context` with a reason when the harness cannot start a requested fresh context"
+)]
 fn guidance_names_requested_same_context_fallback(world: &mut GivnWorld) {
     let content = loaded_guidance(world);
     assert!(
@@ -1240,7 +1252,9 @@ fn guidance_names_rebuild_subagent_for_request(world: &mut GivnWorld) {
     );
 }
 
-#[then("the guidance states that no subagent runs by default when `guidance.fresh_subagent` is false")]
+#[then(
+    "the guidance states that no subagent runs by default when `guidance.fresh_subagent` is false"
+)]
 fn guidance_states_no_subagent_by_default(world: &mut GivnWorld) {
     let content = loaded_guidance(world);
     assert!(

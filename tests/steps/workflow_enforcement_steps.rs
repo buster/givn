@@ -725,9 +725,7 @@ fn ise_instruction_names_rebuild_subagent(world: &mut GivnWorld) {
         .expect("read assets/instructions/ise.md");
     let normalized = ise.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
-        normalized.contains(
-            "start a fresh subagent only when the human explicitly requests one"
-        ),
+        normalized.contains("start a fresh subagent only when the human explicitly requests one"),
         "the ise instruction does not limit the rebuild subagent to an explicit human request: {ise}"
     );
 }

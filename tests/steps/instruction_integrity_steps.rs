@@ -3682,7 +3682,9 @@ fn served_instruction_names_default_rebuild_context(world: &mut GivnWorld) {
     );
 }
 
-#[then("the served instruction states that a human request overrides the default without editing the configuration")]
+#[then(
+    "the served instruction states that a human request overrides the default without editing the configuration"
+)]
 fn served_instruction_states_human_override(world: &mut GivnWorld) {
     assert_served_text_contains(
         world,
