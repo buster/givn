@@ -61,29 +61,29 @@ Owning use cases: `givn/specs/create-change/usecase.md`, `givn/specs/fragments/f
 - [x] **Scenario: The served ise sequence chooses the default rebuild context**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
-  - [x] COMMIT: `<hash>` -- Batch: ise-rebuild-context-and-vocabulary
+  - [x] COMMIT: `85f1604859` -- Batch: ise-rebuild-context-and-vocabulary
 
 - [x] **Scenario: The served ise sequence hands only the Specification to a requested fresh subagent**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
-  - [x] COMMIT: `<hash>` -- Batch: ise-rebuild-context-and-vocabulary
+  - [x] COMMIT: `85f1604859` -- Batch: ise-rebuild-context-and-vocabulary
 
 - [x] **Scenario: The served ise guidance names the rebuild subagent for an explicit request**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
-  - [x] COMMIT: `<hash>` -- Batch: ise-rebuild-context-and-vocabulary
+  - [x] COMMIT: `85f1604859` -- Batch: ise-rebuild-context-and-vocabulary
 
 - [x] **Scenario: The ise instruction carries the rebuild execution obligation**
 
   Owning use case: `givn/specs/fragments/fragment.md`.
-  - [x] COMMIT: `<hash>` -- Batch: ise-rebuild-context-and-vocabulary
+  - [x] COMMIT: `85f1604859` -- Batch: ise-rebuild-context-and-vocabulary
 
 - [x] **Scenario: Guidance assets stop prescribing subagent orchestration**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
-  - [x] COMMIT: `<hash>` -- Batch: ise-rebuild-context-and-vocabulary
+  - [x] COMMIT: `85f1604859` -- Batch: ise-rebuild-context-and-vocabulary
 
-  Batch commit: `COMMIT: <hash> -- Batch: ise-rebuild-context-and-vocabulary`
+  Batch commit: `COMMIT: 85f1604859 -- Batch: ise-rebuild-context-and-vocabulary`
 
 ## Batch: rebuild-execution-record
 
