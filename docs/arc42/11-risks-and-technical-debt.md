@@ -97,6 +97,7 @@ Archived reviews cite the identifiers, not the row order.
 | R-163, R-164 | The Specification does not cover some repository files, and the toolchain pin can fail offline. | Low | Medium | Each difference is a `Rebuild finding`; a missing toolchain is a setup error; `nix build` uses nixpkgs and is out of scope. |
 | R-165, R-166 | A worktree rebuild keeps prior implementation in history, and a runner can count scenarios differently. | Medium | High | Instruction-only enforcement with ADR-081's limit; the exact-count refusal names `component_executed` and the runner is corrected. |
 | R-174, R-175, R-176 | The component result is count-based, the guidance backfill is textual, and `Rebuild execution` is self-reported. | Medium | High | The receipt binds the subject and corpus digest; the loader resolves defaults without the section; review flags a fresh-context claim without a fresh-context task. |
+| R-177 | An agent records a one-off human request by editing `guidance.fresh_subagent`, changing the default for later changes. | Medium | High | The served guidance states the override never edits the configuration; design review flags a default edit made for a one-off request. |
 
 ### Release and Packaging
 

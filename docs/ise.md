@@ -23,7 +23,7 @@ The Specification is exactly `keep:` + `e2e:` + `givn/ise.yaml`. `givn/ise.yaml`
 
 ## Configured rebuild guidance
 
-`givn/ise.yaml` accepts an optional `guidance:` mapping. The values are advisory input to the `Ise rebuild decision` a change records: `givn instructions design` and `givn instructions ise` append them under `## Configured Ise guidance`, `givn instructions steps` appends the fresh-subagent instruction only, and no gate enforces them.
+`givn/ise.yaml` accepts an optional `guidance:` mapping. The values are advisory input to the `Ise rebuild decision` a change records: `givn instructions design` and `givn instructions ise` append them under `## Configured Ise guidance`, `givn instructions steps` appends the default and override rule without the axes, and no gate enforces them.
 
 | Key | Default | Supported values |
 | --- | --- | --- |
@@ -33,11 +33,11 @@ The Specification is exactly `keep:` + `e2e:` + `givn/ise.yaml`. `givn/ise.yaml`
 | `fresh_subagent` | `false` | `true`, `false` |
 | `default_rebuild` | `false` | `true`, `false` |
 
-An absent section, an absent key, and a `null` section resolve to the defaults. `fresh_subagent: true` also tells the rebuild to run in a fresh subagent with no prior implementation context. `default_rebuild: false` means a new change rebuilds only when it explicitly records a rebuild decision; `true` means a new change is expected to rebuild by default. `access: clean-room` and `outcome: discard` are unsupported guidance values, and the loader refuses them by naming the field and the supported values. `clean-room` is a valid design value that warns; see [Clean-room audit](#clean-room-audit). Defaults, refusal cases, and the `givn upgrade` backfill are in [the reference](reference.md#givniseyaml).
+An absent section, an absent key, and a `null` section resolve to the defaults. `fresh_subagent` is the default rebuild context: `false` rebuilds in the current context, `true` starts a fresh subagent with no prior implementation context, and an explicit human request overrides either default without editing `givn/ise.yaml`. `default_rebuild: false` means a new change rebuilds only when it explicitly records a rebuild decision; `true` means a new change is expected to rebuild by default. `access: clean-room` and `outcome: discard` are unsupported guidance values, and the loader refuses them by naming the field and the supported values. `clean-room` is a valid design value that warns; see [Clean-room audit](#clean-room-audit). Defaults, refusal cases, and the `givn upgrade` backfill are in [the reference](reference.md#givniseyaml).
 
 ## Rebuild execution
 
-A rebuilding change whose served guidance requires a fresh context (`guidance.fresh_subagent: true`) records `Rebuild execution: fresh context`, or `same context` with the reason, inside its `Ise rebuild decision`. `Rebuild execution` is not a rebuild axis, no gate reads it, and a change that does not rebuild records none. The fresh context receives only the change id, the Specification paths, the test commands, and the `ise` instruction reference: no deleted code, no design notes about the previous implementation, no producing conversation. Design review reports a missing value, or a `fresh context` claim without a fresh-context start task, as a finding. See [the glossary](glossary.md).
+A rebuilding change records `Rebuild execution: fresh context` or `same context`, with the reason when a requested fresh context cannot start, inside its `Ise rebuild decision`. The value follows the configured `guidance.fresh_subagent` default unless the human explicitly requests the other context; an explicit request overrides the default and never edits `givn/ise.yaml`. `Rebuild execution` is not a rebuild axis, no gate reads it, and a change that does not rebuild records none. The fresh context receives only the change id, the Specification paths, the test commands, and the `ise` instruction reference: no deleted code, no design notes about the previous implementation, no producing conversation. Design review reports a missing value, an edit to the configured default for a one-off request, or a `fresh context` claim without a fresh-context start task, as a finding. See [the glossary](glossary.md).
 
 ## Rebuild and confirm
 

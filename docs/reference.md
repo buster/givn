@@ -122,7 +122,7 @@ built-in core. No alias is accepted.
 | Rule | Effect |
 |---|---|
 | Loader | Refuses an unknown, repeated, or omitted key, a non-list value, an unreadable file, or a path that leaves the project; an empty list is valid. `givn/ise.yaml` is an implicit `keep` entry. |
-| Guidance resolution | An absent section, absent key, or `null` resolves to defaults. `design` and `ise` list the three axes and the `Default rebuild` line; `steps` carries the fresh-subagent instruction only when true and no `Default rebuild` line. |
+| Guidance resolution | An absent section, absent key, or `null` resolves to defaults. `design` and `ise` list the three axes, the `Fresh subagent default` line, and the `Default rebuild` line; `steps` carries the fresh-subagent default and override rule without the axes and without a `Default rebuild` line. An explicit human request overrides the default without editing the file. |
 | Guidance refusal | Refuses `clean-room`, `discard`, unknown values, unknown nested keys, and non-boolean `fresh_subagent`/`default_rebuild` by naming the field. Bytes stay unchanged; `givn lint` reports `ise_config`. |
 | Guidance serving | Appends `## Configured Ise guidance` only while `ise` is effective; a malformed file warns and serves defaults with exit `0`. |
 | Clean precondition | `givn ise clean` refuses a configuration with no `keep:` or `e2e:` entry. A project with `ise` off never reads the file. |

@@ -129,6 +129,23 @@ an existing block untouched until the project edits it (rejected: the project
 would never see the key in its file even though the effective value is already
 `false`).
 
+**Current amendment (ise-fresh-subagent-default).** `fresh_subagent` is the
+default rebuild context, not a permission. `false` rebuilds in the current
+context, `true` starts a fresh subagent with no prior implementation context,
+and an explicit human request overrides either default in either direction.
+The override never edits `givn/ise.yaml`; a change that edits the field to
+record a one-off request is a design-review finding. Every rebuilding change
+records one `Rebuild execution` value of `fresh context` or `same context`,
+following the default unless the human requests otherwise, with the reason when
+a requested fresh context cannot start. The value stays inside the existing
+`Ise rebuild decision` entry, is not an axis, and no gate reads it. The served
+`design`, `ise`, and `steps` guidance states the resolved default, the override
+rule, and the handover for both boolean values. Alternatives were using only
+fresh-context vocabulary and leaving the human request path implicit (rejected:
+the implicit path produced a configuration edit in a real rebuild) and making
+the setting a hard requirement (rejected: it contradicts the operator's
+request override).
+
 ### Consequences
 
 - The effective graph is the embedded manifest plus `givn/config.yaml`; `givn/commands.yaml` supplies only the executable `verify`, `coverage`, and `run` values through its dedicated schema.

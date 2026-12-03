@@ -6,7 +6,7 @@ All scenarios in this change are non-`@e2e`. No `@e2e` scenario is added or remo
 
 ## Setup
 
-- [ ] **Task: re-prove runner strict mode**
+- [x] **Task: re-prove runner strict mode**
 
   **Design constraints**
   - Runner `./run-tests.sh --non-e2e`; strict mode `fail_on_skipped` in `tests/features_runner.rs`.
@@ -25,25 +25,25 @@ Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
 - `steps` always emits the bullet, the matching default sentence, and the handover, with no axes and no `Default rebuild` line.
 - Update `tests/steps/serve_extended_rules_steps.rs` mirror constants and assertions; update the permanent `serve-extended-rules` true scenario with the default assertion.
 
-- [ ] **Scenario: The ise instruction reflects configured rebuild guidance and fresh subagent setting**
+- [x] **Scenario: The ise instruction reflects configured rebuild guidance and fresh subagent setting**
 
   Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
-  - [ ] COMMIT: `<hash>` -- Batch: configured-guidance-rendering
+  - [x] COMMIT: `3b30822b96` -- Batch: configured-guidance-rendering
 
-- [ ] **Scenario: The ise instruction states the same-context default and the explicit request override when fresh_subagent is false**
-
-  Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
-  - [ ] COMMIT: `<hash>` -- Batch: configured-guidance-rendering
-
-- [ ] **Scenario: The ise instruction states that a human request overrides a fresh-subagent default**
+- [x] **Scenario: The ise instruction states the same-context default and the explicit request override when fresh_subagent is false**
 
   Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
-  - [ ] COMMIT: `<hash>` -- Batch: configured-guidance-rendering
+  - [x] COMMIT: `3b30822b96` -- Batch: configured-guidance-rendering
 
-- [ ] **Scenario: The steps instruction states the same-context default when fresh_subagent is false**
+- [x] **Scenario: The ise instruction states that a human request overrides a fresh-subagent default**
 
   Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
-  - [ ] COMMIT: `<hash>` -- Batch: configured-guidance-rendering
+  - [x] COMMIT: `3b30822b96` -- Batch: configured-guidance-rendering
+
+- [x] **Scenario: The steps instruction states the same-context default when fresh_subagent is false**
+
+  Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
+  - [x] COMMIT: `3b30822b96` -- Batch: configured-guidance-rendering
 
   Batch commit: `COMMIT: 3b30822b96 -- Batch: configured-guidance-rendering`
 

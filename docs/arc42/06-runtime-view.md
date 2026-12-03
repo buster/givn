@@ -90,9 +90,11 @@ flowchart TD
 | `instruction` | rendered and extended text, identical to the human path |
 
 A sole active change is auto-selected; domain modeling serves `skill_to_load:
-givn-domain-modeling`. `ise` appends guidance to `design`, `ise`, and `steps`; a
-malformed file warns, serves defaults, exits 0, and writes nothing. Reports
-direct a fresh context to load the dialog policy before its first question.
+givn-domain-modeling`. `ise` appends guidance to `design`, `ise`, and `steps`:
+the resolved `fresh_subagent` default, the explicit human override, and the
+handover rule are served for both boolean values; a malformed file warns,
+serves defaults, exits 0, and writes nothing. Reports direct a fresh context to
+load the dialog policy before its first question.
 
 ## 6.4 `givn lint`
 

@@ -566,6 +566,14 @@ refuses the command. A base path is `missing`, `changed`, or `added`; the rest i
 an advisory `Changed outside scope` count. Version control protects the previous
 state: no rebuild directory, lockfile, or plan exists.
 
+The rebuild context is a decision, not a permission. `guidance.fresh_subagent`
+sets the default: `false` rebuilds in the current context, `true` starts a fresh
+subagent with no prior implementation detail. An explicit human request
+overrides either default, and the override never edits `givn/ise.yaml`; the
+change records the selected execution as `Rebuild execution` inside its `Ise
+rebuild decision`. A configuration edit for a one-off request is a design-review
+finding.
+
 ## 8.30 Stack Instruction Composition
 
 ```mermaid
