@@ -466,6 +466,7 @@ Feature: givn Workflow Enforcement
     And  the review instruction forbids more than one review context
     And  the review instruction says the reviewer must not be the author
 
+  @givn-workflow-enforcement
   Scenario: Guidance assets stop prescribing subagent orchestration
     When  the guidance assets are scanned for subagent vocabulary
     Then  only the review instruction names a review subagent
