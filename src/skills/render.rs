@@ -18,13 +18,11 @@ use anyhow::{Result, bail};
 pub const KNOWN_ADDON_KEYS: &[&str] = &[
     "arc42",
     "domain_modeling",
-    "dev_principles",
-    "architecture_principles",
-    "challenge",
     "communication_policy",
     "readme",
     "outline",
     "coverage",
+    "ise",
 ];
 
 /// Whether a named addon is enabled on the effective manifest.
@@ -32,13 +30,11 @@ pub fn manifest_addon_enabled(manifest: &crate::config::manifest::Manifest, name
     match name {
         "arc42" => manifest.addons.arc42,
         "domain_modeling" => manifest.addons.domain_modeling,
-        "dev_principles" => manifest.addons.dev_principles,
-        "architecture_principles" => manifest.addons.architecture_principles,
-        "challenge" => manifest.addons.challenge,
         "communication_policy" => manifest.addons.communication_policy,
         "readme" => manifest.addons.readme,
         "outline" => manifest.addons.outline,
         "coverage" => manifest.addons.coverage,
+        "ise" => manifest.addons.ise,
         _ => false,
     }
 }
@@ -112,6 +108,8 @@ pub fn default_skill_names() -> Vec<&'static str> {
         "givn-reverse-engineer",
         "givn-characterize",
         "givn-ideation",
+        "givn-dev-principles",
+        "givn-challenge",
     ]
 }
 

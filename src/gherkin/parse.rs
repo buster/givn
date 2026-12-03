@@ -246,6 +246,26 @@ fn collect_wip(feature: &Feature) -> Vec<LintError> {
     errors
 }
 
+/// Check whether any `.feature` file under `dir` contains a scenario that is
+/// not tagged `@e2e` and is not a `@givn.removed` merge record. This decides
+/// whether the non_e2e test level applies to the selected corpus.
+pub fn has_regular_scenarios(dir: &Path) -> bool {
+    for path in collect_feature_files(dir) {
+        if let Ok(feature) = Feature::parse_path(&path, GherkinEnv::default()) {
+            let feature_e2e = feature.tags.iter().any(|tag| tag == "e2e");
+            for scenario in &feature.scenarios {
+                if crate::gherkin::delta::is_removed_placeholder(scenario) {
+                    continue;
+                }
+                if !feature_e2e && !scenario.tags.iter().any(|tag| tag == "e2e") {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
 /// Check whether any `.feature` file under `dir` contains a scenario tagged
 /// `@e2e`. Used to decide whether `verify.e2e_command` is mandatory: a
 /// silent skip is only legitimate when there is genuinely no `@e2e`
@@ -254,21 +274,50 @@ fn collect_wip(feature: &Feature) -> Vec<LintError> {
 /// Mirrors `collect_wip`'s tag-matching approach. Like `collect_wip`, this
 /// only walks `feature.scenarios` directly — scenarios nested under
 /// `Rule:` blocks are not inspected (pre-existing scope limitation shared
-/// with the @wip lint check).
+/// with the @wip lint check). A `@givn.removed` merge record does not select
+/// the e2e test level.
 pub fn has_e2e_scenarios(dir: &Path) -> bool {
     for path in collect_feature_files(dir) {
-        if let Ok(feature) = Feature::parse_path(&path, GherkinEnv::default())
-            && !feature.scenarios.is_empty()
-            && (feature.tags.iter().any(|tag| tag == "e2e")
-                || feature
-                    .scenarios
-                    .iter()
-                    .any(|s| s.tags.iter().any(|t| t == "e2e")))
-        {
-            return true;
+        if let Ok(feature) = Feature::parse_path(&path, GherkinEnv::default()) {
+            let has_live_scenario = feature
+                .scenarios
+                .iter()
+                .any(|scenario| !crate::gherkin::delta::is_removed_placeholder(scenario));
+            if !has_live_scenario {
+                continue;
+            }
+            let feature_e2e = feature.tags.iter().any(|tag| tag == "e2e");
+            let scenario_e2e = feature.scenarios.iter().any(|scenario| {
+                !crate::gherkin::delta::is_removed_placeholder(scenario)
+                    && scenario.tags.iter().any(|tag| tag == "e2e")
+            });
+            if feature_e2e || scenario_e2e {
+                return true;
+            }
         }
     }
     false
+}
+
+/// Check whether every `.feature` file under `dir` is either a
+/// `@givn.retired` capability marker or contains only `@givn.removed` merge
+/// records. Such a delta has no executable test level, so `givn check tasks` records
+/// both scopes as `not_applicable`.
+pub fn has_only_retired_or_removed_deltas(dir: &Path) -> bool {
+    let files = collect_feature_files(dir);
+    if files.is_empty() {
+        return false;
+    }
+    files.iter().all(|path| {
+        Feature::parse_path(path, GherkinEnv::default()).is_ok_and(|feature| {
+            crate::gherkin::delta::is_retired_feature(&feature)
+                || (!feature.scenarios.is_empty()
+                    && feature
+                        .scenarios
+                        .iter()
+                        .all(crate::gherkin::delta::is_removed_placeholder))
+        })
+    })
 }
 
 /// Collect all .feature files under a directory recursively.
@@ -297,7 +346,7 @@ fn collect_recursive(dir: &Path, acc: &mut Vec<std::path::PathBuf>) {
 
 #[cfg(test)]
 mod e2e_detection_tests {
-    use super::has_e2e_scenarios;
+    use super::{has_e2e_scenarios, has_regular_scenarios};
 
     #[test]
     fn supported_source_refuses_named_dialect_and_rule_with_path() {
@@ -386,5 +435,44 @@ mod e2e_detection_tests {
         .unwrap();
 
         assert!(has_e2e_scenarios(dir.path()));
+    }
+
+    #[test]
+    fn regular_detection_ignores_e2e_and_removed_scenarios() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        fs::write(
+            dir.path().join("thing.feature"),
+            "Feature: thing\n\n  @e2e\n  Scenario: real interaction\n    Given a browser\n\n  @givn.removed\n  Scenario: removed scenario\n    Given a thing\n",
+        )
+        .unwrap();
+
+        assert!(!has_regular_scenarios(dir.path()));
+        assert!(has_e2e_scenarios(dir.path()));
+    }
+
+    #[test]
+    fn regular_detection_finds_a_plain_scenario_beside_an_e2e_scenario() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        fs::write(
+            dir.path().join("thing.feature"),
+            "Feature: thing\n\n  @e2e\n  Scenario: real interaction\n    Given a browser\n\n  Scenario: plain\n    Given a thing\n",
+        )
+        .unwrap();
+
+        assert!(has_regular_scenarios(dir.path()));
+        assert!(has_e2e_scenarios(dir.path()));
+    }
+
+    #[test]
+    fn removed_e2e_record_does_not_select_the_e2e_tier_alone() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        fs::write(
+            dir.path().join("thing.feature"),
+            "Feature: thing\n\n  @givn.removed @e2e\n  Scenario: removed interaction\n    Given a browser\n",
+        )
+        .unwrap();
+
+        assert!(!has_e2e_scenarios(dir.path()));
+        assert!(!has_regular_scenarios(dir.path()));
     }
 }

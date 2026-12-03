@@ -1,0 +1,49 @@
+# The project's ise declaration: what a rebuild keeps (`keep:` and `e2e:`),
+# which `source:` entries may be replaced, and the advisory `guidance:` values
+# served with the Ise instructions. Every entry is a project-relative path.
+#
+# `keep:` holds the retained Specification entries: behaviour specifications,
+# vocabulary, templates, contracts, and technical limits. `e2e:` names the
+# End-to-end package the rebuild keeps and is compared separately. `source:`
+# names the replaceable roots. `givn/ise.yaml` is an implicit retained entry
+# and is never removed by `givn ise clean`.
+#
+# Each list starts empty; declare the project's own entries before the first
+# rebuild, which refuses until at least one `keep:` or `e2e:` entry is declared.
+
+# keep: the retained Specification entries.
+# example:
+#   - "givn/specs/**"
+#   - "docs/glossary.md"
+keep: []
+
+# e2e: the End-to-end package the rebuild keeps.
+# example:
+#   - "e2e"
+e2e: []
+
+# source: the replaceable roots.
+# example:
+#   - "src/**"
+source: []
+
+# guidance: advisory rebuild guidance served with `givn instructions design`,
+# `givn instructions ise`, and `givn instructions steps`. It shapes the
+# instructions Givn serves for a new change; it is not a runtime guarantee and
+# `givn check` and `givn archive` do not enforce it.
+#
+# scope: "component" recommends a single-component rebuild; "system"
+# recommends a whole-system rebuild.
+# access: "working-tree" is the only supported access mode.
+# outcome: "adopt" is the only supported outcome for feature-change guidance.
+# fresh_subagent: `true` asks the rebuild to run in a fresh subagent with no
+# prior implementation context; `false` omits that instruction.
+# default_rebuild: `false` states that a new change rebuilds only when it
+# explicitly records a rebuild decision; `true` states that a new change is
+# expected to rebuild by default.
+guidance:
+  scope: component
+  access: working-tree
+  outcome: adopt
+  fresh_subagent: false
+  default_rebuild: false

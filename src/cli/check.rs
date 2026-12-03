@@ -9,17 +9,11 @@ use std::collections::HashMap;
 pub fn run(artifact: Option<&str>, change: Option<&str>) -> Result<()> {
     if artifact.is_none() {
         println!(
-            "No checks were executed. Select an explicit command:\n  givn check tasks --change <change> — executes changed-scenario verification\n  givn check review --change <change> — checks evidence without running verification suites\n  givn check <artifact> --change <change> — runs that artifact's configured hooks\n  givn check migration --change <change> — checks preservation\n  givn check rules — checks rule cleanliness"
+            "No checks were executed. Select an explicit command:\n  givn check tasks --change <change> — executes changed-scenario verification\n  givn check review --change <change> — checks evidence without running verification suites\n  givn check <artifact> --change <change> — runs that artifact's configured hooks\n  givn check rules — checks rule cleanliness"
         );
         return Ok(());
     }
     let project_root = std::env::current_dir()?;
-    if artifact == Some("migration") {
-        let migration_id = change.ok_or_else(|| {
-            anyhow::anyhow!("givn check migration requires --change <migration-id>")
-        })?;
-        return crate::spec::coverage::check_migration(&project_root, migration_id);
-    }
     if artifact == Some("rules") {
         let report = crate::skills::rules::cleanliness(&project_root)?;
         crate::skills::rules::print_report("check rules", &report)?;
@@ -73,11 +67,7 @@ pub fn run(artifact: Option<&str>, change: Option<&str>) -> Result<()> {
             phase.mark(if checks.is_ok() { "ok" } else { "failed" });
         }
         checks?;
-        let mut hooks_manifest = manifest.clone();
-        if artifact_id == "tasks" || artifact_id == "review" {
-            remove_verification_hooks(&mut hooks_manifest);
-        }
-        crate::hooks::run_artifact_hooks(artifact_id, &hooks_manifest, &features_path)
+        crate::hooks::run_artifact_hooks(artifact_id, &manifest, &features_path)
     } else {
         unreachable!()
     }
@@ -122,7 +112,34 @@ fn run_mandatory_checks(
             if let Some(id) = change {
                 run_change_verification(manifest, project_root, id)?;
             } else {
-                crate::hooks::run_verify_hook(manifest, features_path)?;
+                let features_abs = project_root
+                    .join(features_path)
+                    .to_string_lossy()
+                    .into_owned();
+                let features_dir = std::path::Path::new(&features_abs);
+                let non_e2e = crate::gherkin::parse::has_regular_scenarios(features_dir);
+                let e2e = crate::gherkin::parse::has_e2e_scenarios(features_dir);
+                if !non_e2e && !e2e {
+                    anyhow::bail!(
+                        "the corpus at {} contains no executable scenarios",
+                        features_dir.display()
+                    );
+                }
+                if non_e2e {
+                    crate::hooks::run_verify_command(
+                        &manifest.verify.command,
+                        &features_abs,
+                        crate::proof::TEST_LEVEL_NON_E2E,
+                    )?;
+                }
+                if e2e {
+                    crate::hooks::ensure_e2e_configured(manifest, true, features_dir)?;
+                    crate::hooks::run_verify_command(
+                        &manifest.verify.e2e_command,
+                        &features_abs,
+                        crate::proof::TEST_LEVEL_E2E,
+                    )?;
+                }
             }
             println!("  ✓ verify passed");
         }
@@ -172,13 +189,16 @@ fn run_mandatory_checks(
                         "  capability checks requiring valid specification identity: not performed"
                     );
                 }
+                let change_dir = crate::state::resolve_change_dir(project_root, id)?;
+                if let Err(error) = preflight_ise_config(project_root, &change_dir) {
+                    failures.push(error.to_string());
+                }
                 if let Err(error) = check_change_receipt(manifest, project_root, id) {
                     failures.push(error.to_string());
                 }
                 if let Err(error) = crate::config::lock::check(project_root, id) {
                     failures.push(error.to_string());
                 }
-                let change_dir = crate::state::resolve_change_dir(project_root, id)?;
                 let backend = crate::scm::select(project_root)?;
                 if let Err(error) = check_scenario_commits(&backend, &change_dir) {
                     failures.push(error.to_string());
@@ -456,15 +476,21 @@ fn run_change_verification(
 ) -> anyhow::Result<()> {
     let change_dir = crate::state::resolve_change_dir(project_root, change_id)?;
     preflight_readme_impact(&change_dir);
+    preflight_ise_config(project_root, &change_dir)?;
     let not_applicable = crate::proof::change_verification_not_applicable(&change_dir)?;
+    let component_test_level =
+        crate::ise::adopt::adopted_component_test_level(project_root, &change_dir)?;
     let backend = crate::scm::select(project_root)?;
-    if not_applicable {
+    if not_applicable && component_test_level.is_none() {
         println!(
             "  changed-scenario verification: not applicable (Behavior change: none; specs explicitly skipped)"
         );
         check_change_identity(&change_dir)?;
         check_scenario_commits(&backend, &change_dir)?;
         return Ok(());
+    }
+    if not_applicable {
+        check_change_identity(&change_dir)?;
     }
     check_scenario_commits(&backend, &change_dir)?;
     let offending: Vec<String> = backend
@@ -479,72 +505,293 @@ fn run_change_verification(
             offending.join(", ")
         );
     }
-    let rules = project_root
-        .join("givn/changes")
-        .join(change_id)
-        .join("specs");
-    let features = rules.to_string_lossy().into_owned();
-    let result_file = change_dir.join(crate::proof::CHANGE_RESULT_FILE);
-    if let Some(parent) = result_file.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    let result_path = result_file.to_string_lossy().into_owned();
-    crate::proof::remove_previous_output(&result_file)?;
-    let before = crate::proof::VerificationInputs::capture(
-        project_root,
-        &backend,
-        change_id,
-        manifest,
-        &rules,
-        &manifest.verify.command,
-        "change",
-    )?;
-    let status = crate::subprocess::sh_streamed(
-        &manifest.verify.command,
-        &[
-            ("GIVN_FEATURES", &features),
-            ("GIVN_RESULT_FILE", &result_path),
-            ("GIVN_RESULT_SCOPE", "change"),
-        ],
-        Some(project_root),
-        "change verification",
-    )?;
-    if !status.success() {
+
+    let delta_dir = change_dir.join("specs");
+    let corpus_dir = project_root.join(&manifest.verify.features_path);
+    let non_e2e = crate::gherkin::parse::has_regular_scenarios(&delta_dir);
+    let e2e = crate::gherkin::parse::has_e2e_scenarios(&delta_dir);
+    let retirement_only = crate::gherkin::parse::has_only_retired_or_removed_deltas(&delta_dir);
+    if !not_applicable && !non_e2e && !e2e && !retirement_only {
         anyhow::bail!(
-            "change verification failed (exit code {}); repair the change and rerun \
-             `givn check tasks --change {change_id}`",
-            status.code().unwrap_or(-1)
+            "the delta at {} contains no executable scenarios; add a scenario or declare \
+             `Behavior change: none` with an explicit specs skip",
+            delta_dir.display()
         );
     }
-    let result = crate::proof::RunnerResult::read(&result_file, "change")?;
+    if e2e {
+        crate::hooks::ensure_e2e_configured(manifest, true, &delta_dir)?;
+    }
+
+    let before_non_e2e = non_e2e
+        .then(|| {
+            crate::proof::VerificationInputs::capture(
+                project_root,
+                &backend,
+                change_id,
+                manifest,
+                &delta_dir,
+                &manifest.verify.command,
+                crate::proof::TEST_LEVEL_NON_E2E,
+            )
+        })
+        .transpose()?;
+    let before_e2e = e2e
+        .then(|| {
+            crate::proof::VerificationInputs::capture(
+                project_root,
+                &backend,
+                change_id,
+                manifest,
+                &delta_dir,
+                &manifest.verify.e2e_command,
+                crate::proof::TEST_LEVEL_E2E,
+            )
+        })
+        .transpose()?;
+    let before_component = if component_test_level.is_some() {
+        Some(crate::proof::VerificationInputs::capture(
+            project_root,
+            &backend,
+            change_id,
+            manifest,
+            &corpus_dir,
+            &manifest.verify.command,
+            "component",
+        )?)
+    } else {
+        None
+    };
+
+    let non_e2e_run = if non_e2e {
+        Some(run_change_test_level(
+            project_root,
+            &change_dir,
+            &delta_dir,
+            crate::proof::TEST_LEVEL_NON_E2E,
+            &manifest.verify.command,
+            crate::proof::CHANGE_NON_E2E_RESULT_FILE,
+        )?)
+    } else {
+        None
+    };
+    let e2e_run = if e2e {
+        Some(run_change_test_level(
+            project_root,
+            &change_dir,
+            &delta_dir,
+            crate::proof::TEST_LEVEL_E2E,
+            &manifest.verify.e2e_command,
+            crate::proof::CHANGE_E2E_RESULT_FILE,
+        )?)
+    } else {
+        None
+    };
+    let component = if let Some(declared) = component_test_level {
+        let evidence = run_component_test_level(manifest, project_root, &change_dir, declared)?;
+        println!(
+            "  ✓ component corpus: component_executed={}/{}",
+            evidence.result.total, declared
+        );
+        Some(evidence)
+    } else {
+        None
+    };
+
     let current_manifest = load_effective()?;
-    let after = crate::proof::VerificationInputs::capture(
-        project_root,
-        &backend,
-        change_id,
-        &current_manifest,
-        &rules,
-        &current_manifest.verify.command,
-        "change",
-    )?;
-    before.ensure_unchanged(&after)?;
-    let head = before.revision;
-    let tested_content_digest = before.content_digest;
+    if let Some(before) = &before_non_e2e {
+        let after = crate::proof::VerificationInputs::capture(
+            project_root,
+            &backend,
+            change_id,
+            &current_manifest,
+            &delta_dir,
+            &current_manifest.verify.command,
+            crate::proof::TEST_LEVEL_NON_E2E,
+        )?;
+        before.ensure_unchanged(&after)?;
+    }
+    if let Some(before) = &before_e2e {
+        let after = crate::proof::VerificationInputs::capture(
+            project_root,
+            &backend,
+            change_id,
+            &current_manifest,
+            &delta_dir,
+            &current_manifest.verify.e2e_command,
+            crate::proof::TEST_LEVEL_E2E,
+        )?;
+        before.ensure_unchanged(&after)?;
+    }
+    if let Some(before) = &before_component {
+        let after = crate::proof::VerificationInputs::capture(
+            project_root,
+            &backend,
+            change_id,
+            &current_manifest,
+            &corpus_dir,
+            &current_manifest.verify.command,
+            "component",
+        )?;
+        before.ensure_unchanged(&after)?;
+    }
+
+    let head = before_non_e2e
+        .as_ref()
+        .or(before_e2e.as_ref())
+        .or(before_component.as_ref())
+        .map(|inputs| inputs.revision.clone())
+        .unwrap_or(backend.revision()?);
+    let tested_content_digest = before_non_e2e
+        .as_ref()
+        .or(before_e2e.as_ref())
+        .or(before_component.as_ref())
+        .map(|inputs| inputs.content_digest.clone())
+        .unwrap_or(crate::proof::digest_tested_content(
+            project_root,
+            &backend,
+            change_id,
+            manifest,
+        )?);
+    let mut total = non_e2e_run.as_ref().map_or(0, |run| run.result.total)
+        + e2e_run.as_ref().map_or(0, |run| run.result.total);
+    if total == 0 {
+        total = component
+            .as_ref()
+            .map_or(0, |evidence| evidence.result.total);
+    }
     crate::proof::write_change_receipt(
         project_root,
         &change_dir,
         change_id,
         &head,
         &manifest.verify.command,
+        &manifest.verify.e2e_command,
         &tested_content_digest,
-        result.clone(),
+        crate::proof::ChangeVerification {
+            non_e2e: non_e2e_run,
+            e2e: e2e_run,
+            component,
+        },
         crate::proof::unix_now(),
     )?;
-    println!(
-        "  ✓ change verification receipt: {} scenario(s), 0 failed, 0 skipped at {}",
-        result.total, head
-    );
+    println!("  ✓ change verification receipt: {total} scenario(s), 0 failed, 0 skipped at {head}");
     Ok(())
+}
+
+/// Run one change delta test level and read its fresh runner result.
+fn run_change_test_level(
+    project_root: &std::path::Path,
+    change_dir: &std::path::Path,
+    features_dir: &std::path::Path,
+    test_level: &str,
+    command: &str,
+    result_relative: &str,
+) -> anyhow::Result<crate::proof::ChangeTestLevelResult> {
+    let result_file = change_dir.join(result_relative);
+    if let Some(parent) = result_file.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    crate::proof::remove_previous_output(&result_file)?;
+    let features = features_dir.to_string_lossy().into_owned();
+    let result_path = result_file.to_string_lossy().into_owned();
+    println!("  Running {test_level} test level: {command}");
+    let started = std::time::Instant::now();
+    let status = crate::subprocess::sh_streamed(
+        command,
+        &[
+            ("GIVN_FEATURES", &features),
+            ("GIVN_RESULT_FILE", &result_path),
+        ],
+        Some(project_root),
+        &format!("{test_level} change verification"),
+    )?;
+    let seconds = started.elapsed().as_secs_f64();
+    if !status.success() {
+        anyhow::bail!(
+            "{test_level} test level failed (exit code {}); repair the change and rerun \
+             `givn check tasks --change {}`",
+            status.code().unwrap_or(-1),
+            change_dir
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or_default()
+        );
+    }
+    let result = crate::proof::RunnerResult::read_counts(
+        &result_file,
+        &format!("the {test_level} test level"),
+    )?;
+    Ok(crate::proof::ChangeTestLevelResult { result, seconds })
+}
+
+/// Refuse a component result whose executed count differs from the declared
+/// component units. The message shape matches the component gate so one
+/// phrase names the refusal in both practices.
+fn require_component_count(
+    result: crate::proof::RunnerResult,
+    declared: usize,
+) -> anyhow::Result<crate::proof::RunnerResult> {
+    if result.total != declared as u64 {
+        anyhow::bail!(
+            "component_executed={}/{}: the retained component corpus executed a different \
+             number of scenarios than the Specification declares",
+            result.total,
+            declared
+        );
+    }
+    Ok(result)
+}
+
+/// Run the retained corpus at `verify.features_path` into its own result and
+/// return the evidence the receipt binds. A missing result refuses as
+/// `component_executed=0/<declared>`; a non-zero exit refuses by exit code.
+fn run_component_test_level(
+    manifest: &crate::config::manifest::Manifest,
+    project_root: &std::path::Path,
+    change_dir: &std::path::Path,
+    declared: usize,
+) -> anyhow::Result<crate::proof::ChangeComponentEvidence> {
+    let corpus = project_root.join(&manifest.verify.features_path);
+    let run = run_change_test_level(
+        project_root,
+        change_dir,
+        &corpus,
+        "component",
+        &manifest.verify.command,
+        crate::proof::CHANGE_COMPONENT_RESULT_FILE,
+    )
+    .map_err(|error| anyhow::anyhow!("component_executed=0/{declared}: {error}"))?;
+    let result = require_component_count(run.result, declared)?;
+    Ok(crate::proof::ChangeComponentEvidence {
+        features_path: manifest.verify.features_path.clone(),
+        features_digest: crate::proof::digest_features(&corpus)?,
+        result,
+    })
+}
+
+/// Refuse an `ise`-effective change whose Ise configuration cannot be read or
+/// whose matched `e2e` and `source:` paths overlap in either direction. A
+/// change whose locked add-on set has `ise` off reads no Ise configuration and
+/// gains no condition. No package manifest, dependency edge, import, or runner token is
+/// inspected.
+fn preflight_ise_config(
+    project_root: &std::path::Path,
+    change_dir: &std::path::Path,
+) -> anyhow::Result<()> {
+    let manifest = crate::config::overlay::load_effective_at(project_root)?;
+    if !crate::config::lock::ise_effective_for_change(change_dir, &manifest)? {
+        return Ok(());
+    }
+    let config = match crate::config::ise::IseConfig::load(project_root) {
+        Ok(Some(config)) => config,
+        Ok(None) => anyhow::bail!(
+            "the declared e2e boundary cannot be resolved: the Ise configuration '{}' is absent",
+            crate::config::ise::ISE_CONFIG_PATH
+        ),
+        Err(error) => anyhow::bail!("the declared e2e boundary cannot be resolved: {error}"),
+    };
+    let backend = crate::scm::select(project_root)?;
+    crate::ise::require_declared_boundary(&backend, &config)
 }
 
 /// Refuse review unless a current, green change-scoped receipt exists.
@@ -554,25 +801,26 @@ fn check_change_receipt(
     change_id: &str,
 ) -> anyhow::Result<()> {
     let change_dir = crate::state::resolve_change_dir(project_root, change_id)?;
-    if crate::proof::change_verification_not_applicable(&change_dir)? {
+    if !crate::proof::change_verification_required(project_root, &change_dir)? {
+        // No receipt exists for a change that declares no behavior change and
+        // has no required component test level; the boundary preflight already ran
+        // on the review path.
         println!(
             "  changed-scenario verification: not applicable (Behavior change: none; specs explicitly skipped)"
         );
         check_change_identity(&change_dir)?;
-        let backend = crate::scm::select(project_root)?;
-        check_scenario_commits(&backend, &change_dir)?;
         return Ok(());
     }
     let receipt = crate::proof::ChangeReceipt::read(&change_dir).map_err(|error| {
         anyhow::anyhow!("{error}. Run `givn check tasks --change {change_id}` before review.")
     })?;
     let backend = crate::scm::select(project_root)?;
-    check_scenario_commits(&backend, &change_dir)?;
     match receipt.freshness(manifest, &change_dir, &backend, project_root)? {
         crate::proof::ProofStatus::Current => {
             println!(
                 "  ✓ change verification receipt passed ({} scenario(s) at {})",
-                receipt.result.total, receipt.head
+                receipt.executed_total(),
+                receipt.head
             );
         }
         crate::proof::ProofStatus::DocumentationOnly {
@@ -582,7 +830,7 @@ fn check_change_receipt(
             println!(
                 "  ✓ change verification receipt reused across documentation-only revision \
                  {current_revision} (tested at {tested_revision}, {} scenario(s))",
-                receipt.result.total
+                receipt.executed_total()
             );
         }
         crate::proof::ProofStatus::Stale(reasons) => {
@@ -645,18 +893,6 @@ pub(crate) fn check_retirement_disclosed(
         );
     }
     Ok(())
-}
-
-pub(crate) fn remove_verification_hooks(manifest: &mut crate::config::manifest::Manifest) {
-    for artifact in &mut manifest.artifacts {
-        artifact.post.retain(|hook| {
-            let command = match hook {
-                crate::config::manifest::HookEntry::Short(command) => command,
-                crate::config::manifest::HookEntry::Full(hook) => &hook.run,
-            };
-            command != "verify" && command != "verify-e2e"
-        });
-    }
 }
 
 #[cfg(test)]

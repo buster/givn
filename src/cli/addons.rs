@@ -5,111 +5,10 @@
 use anyhow::{Result, bail};
 use std::io::IsTerminal;
 
-/// One registered addon.
-pub struct AddonSpec {
-    pub id: &'static str,
-    pub description: &'static str,
-    pub default_enabled: bool,
-    /// The filesystem effect this addon declares. The enable path and
-    /// `givn addons list` both read it, so the two cannot disagree.
-    pub materialization: Materialization,
-}
-
-/// The filesystem effect an addon declares (ADR-076).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Materialization {
-    /// No project files are written.
-    None,
-    /// Paths that must all exist, relative to the project root.
-    Files(&'static [&'static str]),
-    /// One managed fenced block inside a project file.
-    ManagedBlock {
-        file: &'static str,
-        block: &'static str,
-    },
-    /// Scaffolded paths plus a generated skill directory checked in every
-    /// selected agent target.
-    FilesAndSkill {
-        files: &'static [&'static str],
-        skill: &'static str,
-    },
-}
-
-/// Registry of all known addons.
-pub const KNOWN_ADDONS: &[AddonSpec] = &[
-    AddonSpec {
-        id: "arc42",
-        description: "Arc42 architecture documentation — creates and maintains durable docs/arc42/ chapters",
-        default_enabled: true,
-        materialization: Materialization::Files(&["docs/arc42", "docs/glossary.md"]),
-    },
-    AddonSpec {
-        id: "communication_policy",
-        description: "Communication policy — manages a fenced presentation and documentation block in AGENTS.md; the dialog obligation is independent of this addon",
-        default_enabled: true,
-        materialization: Materialization::ManagedBlock {
-            file: "AGENTS.md",
-            block: "communication-policy",
-        },
-    },
-    AddonSpec {
-        id: "readme",
-        description: "README scaffolding — writes an initial README.md to the project root",
-        default_enabled: true,
-        materialization: Materialization::Files(&["README.md"]),
-    },
-    AddonSpec {
-        id: "coverage",
-        description: "Archive-level coverage gate — runs project measurement and merge scripts, updates README from the merged Cobertura XML",
-        default_enabled: true,
-        materialization: Materialization::None,
-    },
-    AddonSpec {
-        id: "domain_modeling",
-        description: "Skill — maintain the standalone glossary and structural domain model before design; does not require arc42",
-        default_enabled: true,
-        // `docs/glossary.md` is shared with `arc42` and is checked under
-        // `arc42` only, so one addon's observed state cannot contradict the
-        // other's (the report skips a path another addon declares).
-        materialization: Materialization::FilesAndSkill {
-            files: &["docs/glossary.md", "docs/domain-model.md"],
-            skill: "givn-domain-modeling",
-        },
-    },
-    AddonSpec {
-        id: "dev_principles",
-        description: "Skill — apply the team's engineering principles during implementation",
-        default_enabled: true,
-        materialization: Materialization::FilesAndSkill {
-            files: &[],
-            skill: "givn-dev-principles",
-        },
-    },
-    AddonSpec {
-        id: "challenge",
-        description: "Skill — research proposals, tests, specs, design, code, and whole changes before asking unresolved decisions; no lifecycle gate",
-        default_enabled: true,
-        materialization: Materialization::FilesAndSkill {
-            files: &[],
-            skill: "givn-challenge",
-        },
-    },
-    AddonSpec {
-        id: "architecture_principles",
-        description: "Architecture-principles guidance — last-responsible-moment decision timing, consumer contracts, component splits and port/adapter boundaries; enabled by default",
-        default_enabled: true,
-        materialization: Materialization::None,
-    },
-    AddonSpec {
-        id: "outline",
-        description: "Outline report — enabled by default; disable with `givn addons disable outline`",
-        default_enabled: true,
-        materialization: Materialization::None,
-    },
-];
+use crate::config::addons::{AddonSpec, KNOWN_ADDONS, Materialization};
 
 /// `givn addons list` — print all known addons with their effective enabled
-/// state and their observed materialization (ADR-076).
+/// state and their observed materialization (ADR-080).
 ///
 /// The listing resolves the same effective manifest every other command uses:
 /// the embedded defaults, then the project overlay. An omitted addon in a
@@ -164,12 +63,21 @@ pub fn run_list() -> Result<bool> {
         );
         println!();
     }
+    for built_in in &report.built_in {
+        println!("  [built-in]  {built_in}");
+        println!(
+            "              suggestion: remove `addons.{built_in}` from givn/config.yaml; the behavior is built-in core"
+        );
+        println!();
+    }
 
     if !config_path.exists() {
         println!("Tip: run `givn init` first to create givn/config.yaml, then");
         println!("     `givn addons enable <name>` to enable an addon.");
     } else {
-        println!("These are effective values: omitted keys use the enabled default.");
+        println!(
+            "These are effective values: each omitted key resolves that addon's declared default."
+        );
         println!("Use `givn addons enable <name>` or `givn addons disable <name>`");
         println!("to toggle an addon. Changes are written to givn/config.yaml.");
     }
@@ -187,10 +95,12 @@ pub fn run_enable(
     change: Option<&str>,
 ) -> Result<()> {
     let project_root = std::env::current_dir()?;
-    let before = crate::config::overlay::load_effective()?
+    let manifest = crate::config::overlay::load_effective()?;
+    let before = manifest
         .addons
         .get(name)
-        .unwrap_or(true);
+        .or_else(|| AddonSpec::declared_default(name))
+        .unwrap_or(false);
     let target = guard_addon_mutation(&project_root, name, operator, reason, change)?;
     enable_scaffold(name)?;
     if let Some(change_dir) = target {
@@ -222,7 +132,7 @@ pub fn enable_scaffold(name: &str) -> Result<()> {
 /// choices, so a disabled addon is never scaffolded.
 pub(crate) fn scaffold_enabled(name: &str) -> Result<()> {
     // Dispatch on the declared materialization so the enable path and
-    // `givn addons list` (ADR-076) cannot disagree about an addon's files.
+    // `givn addons list` (ADR-080) cannot disagree about an addon's files.
 
     // Addon-specific scaffolding.
     if name == "arc42" {
@@ -259,6 +169,8 @@ pub(crate) fn scaffold_enabled(name: &str) -> Result<()> {
         println!("Next steps:");
         println!("  Edit givn/commands.yaml to set coverage.measure_command");
         println!("  and coverage.merge_command to use your project scripts.");
+    } else if name == "ise" {
+        materialize(name)?;
     }
 
     Ok(())
@@ -266,8 +178,8 @@ pub(crate) fn scaffold_enabled(name: &str) -> Result<()> {
 
 /// Materialize exactly what the addon's registry entry declares.
 ///
-/// The declaration is the input, so an addon that gains a path is scaffolded
-/// and reported from one value (ADR-076).
+/// The Ise configuration is the input, so an addon that gains a path is scaffolded
+/// and reported from one value (ADR-080).
 fn materialize(name: &str) -> Result<()> {
     let Some(addon) = KNOWN_ADDONS.iter().find(|addon| addon.id == name) else {
         return Ok(());
@@ -285,6 +197,8 @@ fn materialize(name: &str) -> Result<()> {
             scaffold_domain_model()?;
         } else if *path == "README.md" {
             crate::cli::readme::scaffold_readme()?;
+        } else if *path == crate::config::ise::ISE_CONFIG_PATH {
+            scaffold_ise_config()?;
         }
     }
     Ok(())
@@ -334,6 +248,36 @@ fn scaffold_document_at(
         std::fs::create_dir_all(parent)?;
     }
     std::fs::write(&dest, content)?;
+    println!("  created  {relative_path}");
+    Ok(())
+}
+
+/// Write the Ise configuration scaffold once. A regular file at the path is
+/// project-owned and preserved byte-for-byte; a path occupied by a directory or
+/// another non-regular file is not an existing configuration, so the write is
+/// attempted and its failure names the path and the already-written setting.
+fn scaffold_ise_config() -> Result<()> {
+    let project_root = std::env::current_dir()?;
+    let relative_path = crate::config::ise::ISE_CONFIG_PATH;
+    let destination = project_root.join(relative_path);
+    if destination.is_file() {
+        println!("  exists   {relative_path}  (content preserved)");
+        return Ok(());
+    }
+    let asset_key = "ise.yaml.tmpl";
+    let content = crate::config::embedded::Assets::get_str(asset_key).ok_or_else(|| {
+        anyhow::anyhow!("embedded Ise configuration template missing: {asset_key}")
+    })?;
+    if let Some(parent) = destination.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::write(&destination, content).map_err(|error| {
+        anyhow::anyhow!(
+            "write the Ise configuration '{relative_path}': {error}; the path is not a regular \
+             file, and addons.ise was already written to givn/config.yaml; no completion is \
+             claimed"
+        )
+    })?;
     println!("  created  {relative_path}");
     Ok(())
 }
@@ -403,10 +347,12 @@ pub fn run_disable(
     change: Option<&str>,
 ) -> Result<()> {
     let project_root = std::env::current_dir()?;
-    let before = crate::config::overlay::load_effective()?
+    let manifest = crate::config::overlay::load_effective()?;
+    let before = manifest
         .addons
         .get(name)
-        .unwrap_or(true);
+        .or_else(|| AddonSpec::declared_default(name))
+        .unwrap_or(false);
     let target = guard_addon_mutation(&project_root, name, operator, reason, change)?;
     disable_scaffold(name)?;
     if let Some(change_dir) = target {
@@ -438,7 +384,10 @@ fn guard_addon_mutation(
     }
     if !operator {
         bail!(
-            "add-on configuration is operator-owned and is locked by active change(s): {}.              `givn addons` cannot change `{addon}` during a change. Install the missing dependency              in an isolated environment or report an environment failure; do not disable its gate.              An operator can override on an interactive terminal with `--operator --reason \"<reason>\"`.",
+            "add-on configuration is operator-owned and is locked by active change(s): {}. \
+             `givn addons` cannot change `{addon}` during a change. Install the missing dependency \
+             in an isolated environment or report an environment failure; do not disable its gate. \
+             An operator can override on an interactive terminal with `--operator --reason \"<reason>\"`.",
             locked
                 .iter()
                 .map(|(id, _)| id.as_str())
@@ -498,6 +447,13 @@ pub fn disable_scaffold(name: &str) -> Result<()> {
     } else if name == "coverage" {
         println!("The 'coverage' gate is now disabled.");
         println!("The coverage fence in README.md is preserved.");
+    } else if name == "ise" {
+        let project_root = std::env::current_dir()?;
+        let relative_path = crate::config::ise::ISE_CONFIG_PATH;
+        if project_root.join(relative_path).is_file() {
+            println!("  exists   {relative_path}  (project-owned; not removed)");
+        }
+        println!("The Ise configuration is project-owned and is not removed.");
     } else if is_skill_addon(name) {
         remove_skill_addon_files(name);
         println!("Removed the '{name}' skill files from every agent target.");
@@ -512,10 +468,23 @@ fn validate_addon_name(name: &str) -> Result<()> {
     if KNOWN_ADDONS.iter().any(|addon| addon.id == name) {
         return Ok(());
     }
+    if crate::config::manifest::Addons::BUILT_IN.contains(&name) {
+        bail!(
+            "'{name}' is no longer an addon; its behavior is built-in core. Remove \
+             'addons.{name}' from givn/config.yaml. No files were changed."
+        );
+    }
     if let Some(replacement) = crate::config::manifest::Addons::replacement_for_retired(name) {
+        if crate::config::manifest::Addons::BUILT_IN.contains(&replacement) {
+            bail!(
+                "retired addon '{name}' is not supported. Its replacement '{replacement}' is now \
+                 built-in core behavior; remove 'addons.{name}' from givn/config.yaml. \
+                 No files were changed."
+            );
+        }
         bail!(
             "retired addon '{name}' is not supported. Rename it manually to '{replacement}' in \
-             givn/config.yaml — givn 0.9.10 does not convert retired configuration or accept a \
+             givn/config.yaml — givn does not convert retired configuration or accept a \
              compatibility alias. The supported migration baseline is 1.0; review the \
              communication_policy, challenge, and skills-only transitions by hand. \
              No files were changed."
@@ -547,6 +516,9 @@ pub(crate) fn explicit_addon_settings(content: &str) -> Result<Vec<(String, bool
         let Some(key) = key.as_str() else {
             bail!("addon settings must use string keys; no files were changed");
         };
+        if crate::config::manifest::Addons::BUILT_IN.contains(&key) {
+            continue;
+        }
         validate_addon_name(key)?;
     }
     let mut settings = Vec::new();
@@ -778,8 +750,6 @@ fn edit_addons_block(content: &str, name: &str, enabled: bool) -> Result<String>
 fn addon_skill_name(name: &str) -> Option<&'static str> {
     match name {
         "domain_modeling" => Some("givn-domain-modeling"),
-        "dev_principles" => Some("givn-dev-principles"),
-        "challenge" => Some("givn-challenge"),
         _ => None,
     }
 }
@@ -829,10 +799,19 @@ mod tests {
     #[test]
     fn validate_addon_name_accepts_new_addons() {
         assert!(validate_addon_name("domain_modeling").is_ok());
-        assert!(validate_addon_name("dev_principles").is_ok());
-        assert!(validate_addon_name("architecture_principles").is_ok());
         assert!(validate_addon_name("communication_policy").is_ok());
-        assert!(validate_addon_name("challenge").is_ok());
+        assert!(validate_addon_name("outline").is_ok());
+    }
+
+    #[test]
+    fn validate_addon_name_refuses_built_in_principle_keys() {
+        for name in ["dev_principles", "architecture_principles", "challenge"] {
+            let error = validate_addon_name(name).expect_err("built-in keys are not addons");
+            let message = error.to_string();
+            assert!(message.contains(name), "{message}");
+            assert!(message.contains("built-in core"), "{message}");
+            assert!(!message.contains("unknown addon"), "{message}");
+        }
     }
 
     #[test]
@@ -841,11 +820,8 @@ mod tests {
             addon_skill_name("domain_modeling"),
             Some("givn-domain-modeling")
         );
-        assert_eq!(
-            addon_skill_name("dev_principles"),
-            Some("givn-dev-principles")
-        );
-        assert_eq!(addon_skill_name("challenge"), Some("givn-challenge"));
+        assert_eq!(addon_skill_name("dev_principles"), None);
+        assert_eq!(addon_skill_name("challenge"), None);
         assert_eq!(addon_skill_name("arc42"), None);
     }
 
@@ -860,27 +836,27 @@ mod tests {
 
     #[test]
     fn addon_edits_refuse_flow_style_addons_before_writing() {
-        let content = "givn_config_version: \"0.9.9\"\naddons: {challenge: true}\n";
+        let content = "givn_config_version: \"0.9.9\"\naddons: {outline: false}\n";
         let (directory, path) = config_fixture(content);
-        let error = set_addon(directory.path(), "challenge", false).unwrap_err();
+        let error = set_addon(directory.path(), "outline", false).unwrap_err();
         assert!(error.to_string().contains("block"), "{error}");
         assert_eq!(std::fs::read_to_string(&path).unwrap(), content);
     }
 
     #[test]
     fn addon_edits_refuse_anchored_addons_before_writing() {
-        let content = "addons: &defaults\n  challenge: true\n";
+        let content = "addons: &defaults\n  outline: false\n";
         let (directory, path) = config_fixture(content);
-        let error = set_addon(directory.path(), "challenge", false).unwrap_err();
+        let error = set_addon(directory.path(), "outline", false).unwrap_err();
         assert!(error.to_string().contains("block"), "{error}");
         assert_eq!(std::fs::read_to_string(&path).unwrap(), content);
     }
 
     #[test]
     fn addon_edits_refuse_duplicate_addons_sections_before_writing() {
-        let content = "addons:\n  challenge: true\naddons:\n  outline: false\n";
+        let content = "addons:\n  outline: false\naddons:\n  readme: false\n";
         let (directory, path) = config_fixture(content);
-        let error = set_addon(directory.path(), "challenge", false).unwrap_err();
+        let error = set_addon(directory.path(), "outline", false).unwrap_err();
         assert!(error.to_string().contains("addons"), "{error}");
         assert_eq!(std::fs::read_to_string(&path).unwrap(), content);
     }
@@ -890,24 +866,24 @@ mod tests {
         let content = "\
 givn_config_version: \"0.9.9\"
 other:
-  challenge: true
+  outline: true
 addons:
-  challenge: true # keep project choice
-  outline: false
+  outline: false # keep project choice
+  readme: false
 ";
         let (directory, _) = config_fixture(content);
-        set_addon(directory.path(), "challenge", false).unwrap();
+        set_addon(directory.path(), "outline", true).unwrap();
         let updated = std::fs::read_to_string(directory.path().join("givn/config.yaml")).unwrap();
         assert!(
-            updated.contains("other:\n  challenge: true"),
+            updated.contains("other:\n  outline: true"),
             "a same-named key outside addons must not change: {updated}"
         );
         assert!(
-            updated.contains("  challenge: false # keep project choice"),
+            updated.contains("  outline: true # keep project choice"),
             "the intended addon key must change and keep its comment: {updated}"
         );
-        assert!(updated.contains("  outline: false"), "{updated}");
-        assert_eq!(updated.matches("challenge:").count(), 2, "{updated}");
+        assert!(updated.contains("  readme: false"), "{updated}");
+        assert_eq!(updated.matches("outline:").count(), 2, "{updated}");
     }
 
     #[test]
@@ -915,17 +891,17 @@ addons:
         let content = "\
 givn_config_version: \"0.9.9\"
 # addons:
-#   challenge: true
+#   outline: true
 ";
         let (directory, _) = config_fixture(content);
-        set_addon(directory.path(), "challenge", false).unwrap();
+        set_addon(directory.path(), "outline", false).unwrap();
         let updated = std::fs::read_to_string(directory.path().join("givn/config.yaml")).unwrap();
         assert!(
-            updated.contains("# addons:\n#   challenge: true"),
+            updated.contains("# addons:\n#   outline: true"),
             "commented documentation must stay commented: {updated}"
         );
         assert!(
-            updated.contains("addons:\n  challenge: false"),
+            updated.contains("addons:\n  outline: false"),
             "a fresh active addons block must be appended: {updated}"
         );
     }
@@ -947,7 +923,7 @@ givn_config_version: \"0.9.9\"
             updated.contains("  communication_policy: false"),
             "{updated}"
         );
-        assert!(updated.contains("  challenge: false"), "{updated}");
+        assert!(updated.contains("  outline: false"), "{updated}");
     }
 
     #[test]
@@ -961,7 +937,11 @@ givn_config_version: \"0.9.9\"
             let message = error.to_string();
             assert!(message.contains(retired), "{message}");
             assert!(message.contains(replacement), "{message}");
-            assert!(message.contains("manual"), "{message}");
+            if retired == "absolute_mode" {
+                assert!(message.contains("manual"), "{message}");
+            } else {
+                assert!(message.contains("built-in core"), "{message}");
+            }
         }
     }
     #[test]
@@ -1014,28 +994,5 @@ givn_config_version: \"0.9.9\"
             "{created}"
         );
         assert!(created.contains("layout: elk"), "{created}");
-    }
-
-    #[test]
-    fn addon_registry_matches_the_manifest_schema_and_defaults() {
-        let manifest = crate::config::manifest::Manifest::load_embedded().unwrap();
-        assert_eq!(
-            KNOWN_ADDONS.len(),
-            crate::config::manifest::Addons::NAMES.len()
-        );
-        for addon in KNOWN_ADDONS {
-            assert_eq!(
-                manifest.addons.get(addon.id),
-                Some(addon.default_enabled),
-                "registry entry '{}' does not match the manifest schema",
-                addon.id
-            );
-        }
-        for name in crate::config::manifest::Addons::NAMES {
-            assert!(
-                KNOWN_ADDONS.iter().any(|addon| addon.id == name),
-                "manifest addon '{name}' is missing from the registry"
-            );
-        }
     }
 }

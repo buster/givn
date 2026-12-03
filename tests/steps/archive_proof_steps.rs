@@ -74,6 +74,28 @@ fn ready_change_with_e2e(world: &mut GivnWorld, id: String) {
     support::ready_change(world, &id, true, "record");
 }
 
+#[given(
+    regex = r#"^a givn project with a completed change "([^"]+)" whose delta adds only an @e2e scenario$"#
+)]
+fn ready_change_with_only_e2e(world: &mut GivnWorld, id: String) {
+    support::ready_change(world, &id, true, "record");
+    let root = support::project_base(world);
+    fs::write(
+        root.join(format!(
+            "givn/changes/{id}/specs/demo-cap/demo-cap.feature"
+        )),
+        "@givn.delta @demo-cap\nFeature: Demo Capability\n\n  @givn.added @e2e\n  Scenario: Demo e2e scenario\n    Given a thing\n    Then it works\n",
+    )
+    .expect("write the e2e-only delta feature");
+    fs::write(
+        root.join("givn/specs/demo-cap/demo-cap.feature"),
+        "Feature: Demo Capability\n",
+    )
+    .expect("write the e2e-only permanent feature");
+    common::commit_fixture(support::env(world));
+    support::refresh_change_receipt(world, &id);
+}
+
 #[given("a givn project without Git version control")]
 fn project_without_git(world: &mut GivnWorld) {
     world.env = Some(common::make_init_root_without_git());
@@ -167,13 +189,12 @@ fn full_suite_result_kind(world: &mut GivnWorld, description: String) {
         "declaring skipped scenarios" => "skipped",
         "whose counts do not reconcile" => "unreconciled",
         "declaring zero scenarios" => "zero",
-        "declaring the wrong scope" => "wrong-scope",
         other => panic!("unknown runner result description '{other}'"),
     };
     set_runner_kind(world, kind);
 }
 
-#[given("the runner records every invocation with its scope and features path")]
+#[given("the runner records every invocation with its test level and features path")]
 fn runner_records_invocations(world: &mut GivnWorld) {
     set_runner_kind(world, "record");
 }
@@ -744,7 +765,7 @@ fn stderr_names(world: &mut GivnWorld, needle: String) {
     let stderr = crate::steps::stderr(world);
     assert!(
         stderr.contains(&needle),
-        "stderr missing {needle:?}: {stderr}"
+        "stderr does not name {needle:?}: {stderr}"
     );
 }
 
@@ -820,12 +841,12 @@ fn stderr_mentions_runner_result(world: &mut GivnWorld) {
     );
 }
 
-#[then("stderr mentions the e2e scope")]
-fn stderr_mentions_e2e_scope(world: &mut GivnWorld) {
+#[then("stderr mentions the e2e test level")]
+fn stderr_mentions_e2e_test_level(world: &mut GivnWorld) {
     let stderr = crate::steps::stderr(world);
     assert!(
-        stderr.contains("e2e verification") || stderr.contains("e2e scope"),
-        "stderr missing e2e scope message: {stderr}"
+        stderr.contains("e2e test level"),
+        "stderr missing e2e test level message: {stderr}"
     );
 }
 
@@ -961,13 +982,15 @@ fn merged_state_staged(world: &mut GivnWorld) {
 }
 
 #[then(
-    regex = r#"^the runner was invoked once for the regular scope with features path "([^"]+)"$"#
+    regex = r#"^the runner was invoked once for the non_e2e test level with features path "([^"]+)"$"#
 )]
 fn invoked_once_regular(world: &mut GivnWorld, features: String) {
-    assert_invocations(world, "regular", &features, 1);
+    assert_invocations(world, "non_e2e", &features, 1);
 }
 
-#[then(regex = r#"^the runner was invoked once for the e2e scope with features path "([^"]+)"$"#)]
+#[then(
+    regex = r#"^the runner was invoked once for the e2e test level with features path "([^"]+)"$"#
+)]
 fn invoked_once_e2e(world: &mut GivnWorld, features: String) {
     assert_invocations(world, "e2e", &features, 1);
 }
@@ -989,39 +1012,52 @@ fn receipt_names_repaired_commit(world: &mut GivnWorld) {
     receipt_names_tested_commit(world);
 }
 
-#[then("the verification receipt records the regular scope scenario counts")]
+#[then("the verification receipt records the non_e2e test level scenario counts")]
 fn receipt_records_regular_counts(world: &mut GivnWorld) {
     let id = world
         .last_change_id
         .clone()
         .expect("a change id is required");
     let receipt = support::receipt(world, &id);
-    let regular = &receipt["scopes"]["regular"];
+    let regular = &receipt["test_levels"]["non_e2e"];
     assert_eq!(regular["status"], "passed");
     assert!(regular["total"].as_u64().unwrap_or(0) > 0);
     assert_eq!(regular["failed"], 0);
 }
 
-#[then("the verification receipt records the end-to-end scope scenario counts")]
+#[then("the verification receipt records the e2e test level scenario counts")]
 fn receipt_records_e2e_counts(world: &mut GivnWorld) {
     let id = world
         .last_change_id
         .clone()
         .expect("a change id is required");
     let receipt = support::receipt(world, &id);
-    let e2e = &receipt["scopes"]["e2e"];
+    let e2e = &receipt["test_levels"]["e2e"];
     assert_eq!(e2e["status"], "passed");
     assert!(e2e["total"].as_u64().unwrap_or(0) > 0);
 }
 
-#[then("the verification receipt records the end-to-end scope as not applicable")]
+#[then("the verification receipt records the e2e test level as not applicable")]
 fn receipt_records_e2e_not_applicable(world: &mut GivnWorld) {
     let id = world
         .last_change_id
         .clone()
         .expect("a change id is required");
     let receipt = support::receipt(world, &id);
-    assert_eq!(receipt["scopes"]["e2e"]["status"], "not_applicable");
+    assert_eq!(receipt["test_levels"]["e2e"]["status"], "not_applicable");
+}
+
+#[then("the verification receipt records the non_e2e test level as not applicable")]
+fn receipt_records_regular_not_applicable(world: &mut GivnWorld) {
+    let id = world
+        .last_change_id
+        .clone()
+        .expect("a change id is required");
+    let receipt = support::receipt(world, &id);
+    assert_eq!(
+        receipt["test_levels"]["non_e2e"]["status"],
+        "not_applicable"
+    );
 }
 
 #[then("the verification receipt records the coverage result")]
@@ -1143,7 +1179,7 @@ fn read_permanent_specs(world: &GivnWorld) -> String {
     text
 }
 
-fn assert_invocations(world: &GivnWorld, scope: &str, features: &str, expected: usize) {
+fn assert_invocations(world: &GivnWorld, test_level: &str, features: &str, expected: usize) {
     let id = world
         .last_change_id
         .clone()
@@ -1151,13 +1187,15 @@ fn assert_invocations(world: &GivnWorld, scope: &str, features: &str, expected: 
     let log = support::archive_dir(world, &id).join("results/invocations.log");
     let content = fs::read_to_string(&log)
         .unwrap_or_else(|e| panic!("read invocation log {}: {e}", log.display()));
+    let absolute = support::root(world).join(features);
+    let expected_line = format!("{test_level} {}", absolute.display());
     let count = content
         .lines()
-        .filter(|line| *line == format!("{scope} {features}"))
+        .filter(|line| *line == expected_line)
         .count();
     assert_eq!(
         count, expected,
-        "scope {scope} invocation count was {count}: {content}"
+        "{test_level} invocation count was {count}: {content}"
     );
 }
 
@@ -1202,7 +1240,7 @@ fn commit_only_receipt(world: &mut GivnWorld) {
     );
 }
 
-#[given("the verify command records every invocation with its scope and features path")]
+#[given("the verify command records every invocation with its test level and features path")]
 fn verify_command_records_invocations(world: &mut GivnWorld) {
     world.verification_invocations_before =
         Some(super::workflow_enforcement_steps::change_suite_invocation_count(world));
@@ -1249,14 +1287,18 @@ fn change_tested_content(world: &mut GivnWorld, boundary: String) {
             std::fs::write(
                 path,
                 content.replace(
-                    "command: \"./emit-result.sh regular\"",
-                    "command: \"./emit-result.sh regular-changed\"",
+                    "e2e_command: \"./emit-result.sh e2e\"",
+                    "e2e_command: \"./emit-result.sh e2e-changed\"",
                 ),
             )
             .unwrap();
         }
         "source code" => {
-            std::fs::write(root.join("src/lib.rs"), "pub fn fixture() -> u32 { 2 }\n").unwrap();
+            let path = root.join("src/lib.rs");
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent).unwrap();
+            }
+            std::fs::write(path, "pub fn fixture() -> u32 { 2 }\n").unwrap();
         }
         other => panic!("unknown changed boundary '{other}'"),
     }
@@ -1362,9 +1404,7 @@ fn failed_finalization_candidate(
     assert_eq!(support::receipt_status(world, id), "pending");
 }
 
-#[given(
-    "an archive candidate has passed every applicable verification scope and coverage measurement"
-)]
+#[given("an archive candidate has passed every applicable test level and coverage measurement")]
 fn candidate_passed_scopes_and_coverage(world: &mut GivnWorld) {
     failed_finalization_candidate(world, "proof-demo", false, true);
 }
@@ -1388,7 +1428,7 @@ fn archive_becomes_proven(world: &mut GivnWorld) {
 }
 
 #[given(
-    regex = r#"^an unproven archive candidate "([^"]+)" with a merged corpus and no verification scopes$"#
+    regex = r#"^an unproven archive candidate "([^"]+)" with a merged corpus and no test levels$"#
 )]
 fn merged_unproven_candidate(world: &mut GivnWorld, id: String) {
     support::ready_change(world, &id, false, "pass");
@@ -1437,13 +1477,13 @@ fn permanent_inventory_misses_merged_scenario(world: &mut GivnWorld) {
     common::commit_fixture(env);
 }
 
-#[then("no verification scope ran for the candidate")]
+#[then("no test level ran for the candidate")]
 fn no_verification_scope_ran(world: &mut GivnWorld) {
     let id = world.last_change_id.clone().expect("change id");
     let results = support::archive_dir(world, &id).join("results");
     assert!(
         !results.exists(),
-        "a verification scope ran and wrote {}",
+        "a test level ran and wrote {}",
         results.display()
     );
 }
@@ -1471,12 +1511,12 @@ fn accept_hook_and_retry(world: &mut GivnWorld) {
     world.last_output = Some(out);
 }
 
-#[then("the archive becomes proven using the recorded scope results and coverage")]
+#[then("the archive becomes proven using the recorded test-level results and coverage")]
 fn proven_from_recorded_evidence(world: &mut GivnWorld) {
     let id = world.last_change_id.clone().expect("change id");
     let receipt = support::receipt(world, &id);
     assert_eq!(receipt["status"], "proven");
-    assert_eq!(receipt["scopes"]["regular"]["status"], "passed");
+    assert_eq!(receipt["test_levels"]["non_e2e"]["status"], "passed");
     assert_eq!(receipt["coverage"]["status"], "passed");
 }
 
@@ -1529,16 +1569,16 @@ fn unproven_candidate_split_scopes(world: &mut GivnWorld, id: String, backend: S
     e2e_toggle_candidate(world, support::backend_kind(&backend), &id);
 }
 
-#[given("its regular scope passed but its end-to-end scope failed")]
+#[given("its non_e2e test level passed but its e2e test level failed")]
 fn regular_passed_e2e_failed(world: &mut GivnWorld) {
     let id = world.last_change_id.clone().expect("change id");
     let receipt = support::receipt(world, &id);
-    assert_eq!(receipt["scopes"]["regular"]["status"], "passed");
-    assert!(receipt["scopes"].get("e2e").is_none());
-    assert!(receipt["scope_evidence"].get("e2e").is_none());
+    assert_eq!(receipt["test_levels"]["non_e2e"]["status"], "passed");
+    assert!(receipt["test_levels"].get("e2e").is_none());
+    assert!(receipt["test_level_evidence"].get("e2e").is_none());
 }
 
-#[given("the developer commits a repair changing only inputs relevant to the end-to-end scope")]
+#[given("the developer commits a repair changing only inputs relevant to the e2e test level")]
 fn commits_e2e_repair(world: &mut GivnWorld) {
     let id = world.last_change_id.clone().expect("change id");
     let env = support::env(world);
@@ -1554,14 +1594,14 @@ fn proven_after_e2e(world: &mut GivnWorld) {
     let id = world.last_change_id.clone().expect("change id");
     let receipt = support::receipt(world, &id);
     assert_eq!(receipt["status"], "proven");
-    assert_eq!(receipt["scopes"]["e2e"]["status"], "passed");
+    assert_eq!(receipt["test_levels"]["e2e"]["status"], "passed");
 }
 
-#[then("the unchanged regular scope result is reused without another execution")]
+#[then("the unchanged non_e2e test level result is reused without another execution")]
 fn regular_scope_reused(world: &mut GivnWorld) {
     let id = world.last_change_id.clone().expect("change id");
     let receipt = support::receipt(world, &id);
-    let evidence = &receipt["scope_evidence"]["regular"]["inputs"]["revision"];
+    let evidence = &receipt["test_level_evidence"]["non_e2e"]["inputs"]["revision"];
     assert_ne!(
         evidence.as_str().unwrap_or_default(),
         receipt["tested_revision"].as_str().unwrap_or_default()
@@ -1569,14 +1609,14 @@ fn regular_scope_reused(world: &mut GivnWorld) {
     let log = archive_invocations(world, &id);
     assert_eq!(
         log.lines()
-            .filter(|line| line.starts_with("regular "))
+            .filter(|line| line.starts_with("non_e2e "))
             .count(),
         1,
-        "the regular scope ran again: {log}"
+        "the non_e2e test level ran again: {log}"
     );
 }
 
-#[then("the receipt names the repaired revision and the reused scope evidence")]
+#[then("the receipt names the repaired revision and the reused test-level evidence")]
 fn receipt_names_repair_and_reuse(world: &mut GivnWorld) {
     let id = world.last_change_id.clone().expect("change id");
     let receipt = support::receipt(world, &id);
@@ -1584,11 +1624,11 @@ fn receipt_names_repair_and_reuse(world: &mut GivnWorld) {
         receipt["tested_revision"].as_str().unwrap_or_default(),
         support::parent_revision(world)
     );
-    assert!(receipt["scope_evidence"]["regular"].is_object());
-    assert!(receipt["scope_evidence"]["e2e"].is_object());
+    assert!(receipt["test_level_evidence"]["non_e2e"].is_object());
+    assert!(receipt["test_level_evidence"]["e2e"].is_object());
 }
 
-#[given("an unproven candidate has a passed regular scope and a failed end-to-end scope")]
+#[given("an unproven candidate has a passed non_e2e test level and a failed e2e test level")]
 fn candidate_split_scopes(world: &mut GivnWorld) {
     e2e_toggle_candidate(world, common::BackendKind::Git, "proof-demo");
 }
@@ -1621,7 +1661,7 @@ fn developer_retries_archive(world: &mut GivnWorld, id: String) {
     world.last_change_id = Some(id);
 }
 
-#[then("the regular scope is not executed again")]
+#[then("the non_e2e test level is not executed again")]
 fn regular_not_executed(world: &mut GivnWorld) {
     let id = world.last_change_id.clone().expect("change id");
     let before = world
@@ -1632,17 +1672,17 @@ fn regular_not_executed(world: &mut GivnWorld) {
     assert_eq!(
         before
             .lines()
-            .filter(|line| line.starts_with("regular "))
+            .filter(|line| line.starts_with("non_e2e "))
             .count(),
         after
             .lines()
-            .filter(|line| line.starts_with("regular "))
+            .filter(|line| line.starts_with("non_e2e "))
             .count(),
-        "the regular scope ran again: {before} -> {after}"
+        "the non_e2e test level ran again: {before} -> {after}"
     );
 }
 
-#[then("only the failed end-to-end scope executes")]
+#[then("only the failed e2e test level executes")]
 fn only_e2e_executes(world: &mut GivnWorld) {
     let id = world.last_change_id.clone().expect("change id");
     let before = world
@@ -1660,7 +1700,7 @@ fn only_e2e_executes(world: &mut GivnWorld) {
             .lines()
             .filter(|line| line.starts_with("e2e "))
             .count(),
-        "the e2e scope did not run exactly once more: {before} -> {after}"
+        "the e2e test level did not run exactly once more: {before} -> {after}"
     );
 }
 
@@ -1676,18 +1716,18 @@ fn failed_scope_candidate(world: &mut GivnWorld, id: &str, with_e2e: bool, kind:
     world.last_change_id = Some(id.to_string());
 }
 
-#[given("an unproven candidate has passed regular and end-to-end scope results")]
+#[given("an unproven candidate has passed regular and e2e test level results")]
 fn candidate_passed_both_scopes(world: &mut GivnWorld) {
     failed_finalization_candidate(world, "proof-demo", true, false);
     let id = world.last_change_id.clone().expect("change id");
     let receipt = support::receipt(world, &id);
-    assert_eq!(receipt["scopes"]["regular"]["status"], "passed");
-    assert_eq!(receipt["scopes"]["e2e"]["status"], "passed");
+    assert_eq!(receipt["test_levels"]["non_e2e"]["status"], "passed");
+    assert_eq!(receipt["test_levels"]["e2e"]["status"], "passed");
     accepting_finalization(support::env(world));
     world.verification_log_before = Some(archive_invocations(world, &id));
 }
 
-#[given("a committed source repair changes relevant inputs shared by both scopes")]
+#[given("a committed source repair changes relevant inputs shared by both test levels")]
 fn committed_shared_source_repair(world: &mut GivnWorld) {
     let env = support::env(world);
     fs::create_dir_all(env.path("src")).expect("create src dir");
@@ -1695,7 +1735,7 @@ fn committed_shared_source_repair(world: &mut GivnWorld) {
     common::commit_fixture(env);
 }
 
-#[then("neither stale scope result is reused as proof")]
+#[then("neither stale test-level result is reused as proof")]
 fn no_stale_scope_reuse(world: &mut GivnWorld) {
     let id = world.last_change_id.clone().expect("change id");
     let before = world
@@ -1703,31 +1743,31 @@ fn no_stale_scope_reuse(world: &mut GivnWorld) {
         .as_deref()
         .expect("log snapshot");
     let after = archive_invocations(world, &id);
-    for scope in ["regular", "e2e"] {
+    for test_level in ["non_e2e", "e2e"] {
         assert_eq!(
             before
                 .lines()
-                .filter(|line| line.starts_with(&format!("{scope} ")))
+                .filter(|line| line.starts_with(&format!("{test_level} ")))
                 .count()
                 + 1,
             after
                 .lines()
-                .filter(|line| line.starts_with(&format!("{scope} ")))
+                .filter(|line| line.starts_with(&format!("{test_level} ")))
                 .count(),
-            "the {scope} scope did not run again: {before} -> {after}"
+            "the {test_level} test level did not run again: {before} -> {after}"
         );
     }
 }
 
-#[then("each affected scope executes once against the repaired candidate")]
+#[then("each affected test level executes once against the repaired candidate")]
 fn each_scope_once(world: &mut GivnWorld) {
     let id = world.last_change_id.clone().expect("change id");
     let receipt = support::receipt(world, &id);
     let tested = receipt["tested_revision"].as_str().unwrap_or_default();
-    for scope in ["regular", "e2e"] {
+    for test_level in ["non_e2e", "e2e"] {
         assert_eq!(
-            receipt["scope_evidence"][scope]["inputs"]["revision"], tested,
-            "{scope} evidence is not bound to the repaired revision"
+            receipt["test_level_evidence"][test_level]["inputs"]["revision"], tested,
+            "{test_level} evidence is not bound to the repaired revision"
         );
     }
 }
@@ -1737,8 +1777,8 @@ fn proof_fresh_repaired(world: &mut GivnWorld) {
     let id = world.last_change_id.clone().expect("change id");
     let receipt = support::receipt(world, &id);
     assert_eq!(receipt["status"], "proven");
-    for scope in ["regular", "e2e"] {
-        assert_eq!(receipt["scopes"][scope]["status"], "passed");
+    for test_level in ["non_e2e", "e2e"] {
+        assert_eq!(receipt["test_levels"][test_level]["status"], "passed");
     }
 }
 
@@ -1748,7 +1788,7 @@ fn candidate_merged_and_verified(world: &mut GivnWorld) {
     let id = world.last_change_id.clone().expect("change id");
     let receipt = support::receipt(world, &id);
     assert_eq!(receipt["merge_completed"], true);
-    assert_eq!(receipt["scopes"]["regular"]["status"], "passed");
+    assert_eq!(receipt["test_levels"]["non_e2e"]["status"], "passed");
     accepting_finalization(support::env(world));
     world.verification_log_before = Some(archive_invocations(world, &id));
 }
@@ -1825,7 +1865,7 @@ fn only_archive_files_changed(world: &mut GivnWorld) {
     }
 }
 
-#[then("those changes do not invalidate the recorded scope results")]
+#[then("those changes do not invalidate the recorded test-level results")]
 fn archive_changes_do_not_invalidate(world: &mut GivnWorld) {
     let id = world.last_change_id.clone().expect("change id");
     let before = world
@@ -1861,8 +1901,8 @@ fn merged_pending_candidate(world: &mut GivnWorld, id: &str) {
         serde_json::from_str(&fs::read_to_string(&receipt_path).expect("read receipt"))
             .expect("parse receipt");
     receipt["merge_completed"] = serde_json::json!(true);
-    receipt["scopes"] = serde_json::json!({});
-    receipt["scope_evidence"] = serde_json::json!({});
+    receipt["test_levels"] = serde_json::json!({});
+    receipt["test_level_evidence"] = serde_json::json!({});
     fs::write(
         &receipt_path,
         format!("{}\n", serde_json::to_string_pretty(&receipt).unwrap()),
@@ -1871,10 +1911,10 @@ fn merged_pending_candidate(world: &mut GivnWorld, id: &str) {
     common::commit_fixture(support::env(world));
 }
 
-#[given("a merged archive candidate has an old passing regular result file")]
+#[given("a merged archive candidate has an old passing non_e2e result file")]
 fn merged_candidate_with_old_result(world: &mut GivnWorld) {
     merged_pending_candidate(world, "proof-demo");
-    let result = support::archive_dir(world, "proof-demo").join("results/regular.json");
+    let result = support::archive_dir(world, "proof-demo").join("results/non_e2e.json");
     fs::create_dir_all(result.parent().unwrap()).expect("create results dir");
     fs::write(
         &result,
@@ -1884,7 +1924,7 @@ fn merged_candidate_with_old_result(world: &mut GivnWorld) {
 }
 
 #[given(
-    "regular verification is required and its runner exits successfully without writing output"
+    "the non_e2e test level is required and its runner exits successfully without writing output"
 )]
 fn runner_silent(world: &mut GivnWorld) {
     let env = support::env(world);
@@ -1912,7 +1952,7 @@ fn old_result_removed_before_run(world: &mut GivnWorld) {
     assert!(!seen.exists(), "the runner saw the old result file");
     assert!(
         !support::archive_dir(world, &id)
-            .join("results/regular.json")
+            .join("results/non_e2e.json")
             .exists(),
         "the old result file survived"
     );
@@ -1929,7 +1969,7 @@ fn unproven_missing_output(world: &mut GivnWorld) {
     );
 }
 
-#[given("a merged archive candidate is ready for regular verification")]
+#[given("a merged archive candidate is ready for non_e2e test level")]
 fn merged_candidate_ready(world: &mut GivnWorld) {
     merged_pending_candidate(world, "proof-demo");
     let env = support::env(world);
@@ -1972,12 +2012,12 @@ fn unproven_inputs_changed(world: &mut GivnWorld) {
     );
 }
 
-#[then("no passing scope evidence is rebound to the modified inputs")]
+#[then("no passing test-level evidence is rebound to the modified inputs")]
 fn no_scope_rebound(world: &mut GivnWorld) {
     let id = world.last_change_id.clone().expect("change id");
     let receipt = support::receipt(world, &id);
-    assert!(receipt["scope_evidence"].get("regular").is_none());
-    assert!(receipt["scopes"].get("regular").is_none());
+    assert!(receipt["test_level_evidence"].get("non_e2e").is_none());
+    assert!(receipt["test_levels"].get("non_e2e").is_none());
 }
 
 fn no_behavior_change_fixture(world: &mut GivnWorld, id: &str, delta: bool, skip_specs: bool) {
@@ -2026,6 +2066,14 @@ fn no_behavior_change_fixture(world: &mut GivnWorld, id: &str, delta: bool, skip
 )]
 fn no_behavior_change_valid(world: &mut GivnWorld) {
     no_behavior_change_fixture(world, "maintenance-demo", false, true);
+    let env = world.env.as_ref().expect("fixture env");
+    common::write_fixture_permanent_corpus(env, "maintenance");
+    common::commit_fixture(env);
+}
+
+#[given("a completed change declares \"Behavior change: none\" with an empty permanent corpus")]
+fn no_behavior_change_without_scenarios(world: &mut GivnWorld) {
+    no_behavior_change_fixture(world, "maintenance-demo", false, true);
 }
 
 #[given("applicable identity, integrity and review checks pass")]
@@ -2061,11 +2109,11 @@ fn no_invented_scenarios(world: &mut GivnWorld) {
 fn merged_verification_runs(world: &mut GivnWorld) {
     let log = archive_invocations_for(world, "maintenance-demo");
     assert!(
-        log.lines().any(|line| line.starts_with("regular ")),
-        "the regular merged-candidate scope did not run: {log}"
+        log.lines().any(|line| line.starts_with("non_e2e ")),
+        "the non_e2e merged-candidate test level did not run: {log}"
     );
     assert_eq!(
-        support::receipt(world, "maintenance-demo")["scopes"]["regular"]["status"],
+        support::receipt(world, "maintenance-demo")["test_levels"]["non_e2e"]["status"],
         "passed"
     );
 }
@@ -2174,7 +2222,7 @@ fn no_merged_runner(world: &mut GivnWorld) {
 }
 
 #[given(
-    "a committed givn project with an unproven candidate whose scopes passed but finalization publication failed"
+    "a committed givn project with an unproven candidate whose test levels passed but finalization publication failed"
 )]
 fn committed_unproven_finalization_failure(world: &mut GivnWorld) {
     failed_finalization_candidate(world, "proof-repair", false, false);
@@ -2188,13 +2236,13 @@ fn publication_blocker_repaired(world: &mut GivnWorld) {
     accepting_finalization(env);
 }
 
-#[then("the archive carries a proven receipt reusing its passed scope evidence")]
+#[then("the archive carries a proven receipt reusing its passed test-level evidence")]
 fn proven_receipt_reuses_evidence(world: &mut GivnWorld) {
     let id = world.last_change_id.clone().expect("change id");
     let receipt = support::receipt(world, &id);
     assert_eq!(receipt["status"], "proven");
-    assert!(receipt["scope_evidence"]["regular"].is_object());
-    let evidence_revision = receipt["scope_evidence"]["regular"]["inputs"]["revision"]
+    assert!(receipt["test_level_evidence"]["non_e2e"].is_object());
+    let evidence_revision = receipt["test_level_evidence"]["non_e2e"]["inputs"]["revision"]
         .as_str()
         .unwrap_or_default();
     assert!(!evidence_revision.is_empty());

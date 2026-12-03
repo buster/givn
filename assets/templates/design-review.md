@@ -4,7 +4,7 @@ Review kind: self-review
 Author: <author id>
 Reviewer context: <reviewer id>
 
-## Grilling log
+## Design review log
 
 The table is the scannable index; the full record for each question is
 written in a per-question block below it. The `Question` cell holds the short
@@ -43,25 +43,26 @@ Items answered without user input by exploring the existing codebase.
 Questions that could not be resolved and were flagged explicitly.
 
 | # | Question |
-|---|---|---|
-| | | |
+|---|---|
+| | |
 
 ## Use-Case And Persona Context
 
-| Check | Finding | User disposition |
+| Check | Finding | Question status |
 |---|---|---|
 | Use-case contract and capability ownership | | |
 | Typed Includes / Extends relationships | | |
 | Confirmed Persona coverage | | |
 | Actor and Persona distinction | | |
 
-### Persona disposition
+### Persona review
 
 One row per confirmed persona, recording the relevance and the evidence. A
-declared visual design contract, including `Interface: none`, requires at
-least one confirmed Persona; when no persona is confirmed, record the reason
-and the operator confirmation only for a change that declares no visual design
-contract.
+web or terminal visual design contract requires at least one confirmed
+Persona; `Interface: none` is exempt from the `PERSONAS:` gate. When no persona
+is confirmed, record the reason. A change with visible user or CLI text output
+names relevant Personas when they inform the design, without an artificial
+`PERSONAS:` entry for `Interface: none`.
 
 | Persona | Relevance | Evidence |
 |---|---|---|
@@ -70,55 +71,55 @@ contract.
 ## Architecture documentation (arc42) check
 
 N/A if the arc42 addon is not enabled (`addons.arc42` in `givn/config.yaml`).
-Otherwise, fill in **all 12 rows** — this is an independent audit, not a
-transcription of `arc42.md`'s own table. Assess each chapter against
-proposal.md/design.md yourself before reading what `arc42.md` claims, then
-record both:
+Otherwise, read `arc42.md`'s full 12-row assessment once. Confirm every row
+carries an explicit Yes/No and a reason, then open only the chapters marked
+"Yes" — this is one check, not a second 12-row derivation:
 
-| # | Chapter | Reviewer's own assessment (Yes/No) | arc42.md's claim (Yes/No) | Match? | Content matches design.md? |
-|---|---|---|---|---|---|
-| 1 | 01 introduction-and-goals | | | | |
-| 2 | 02 architecture-constraints | | | | |
-| 3 | 03 context-and-scope | | | | |
-| 4 | 04 solution-strategy | | | | |
-| 5 | 05 building-block-view | | | | |
-| 6 | 06 runtime-view | | | | |
-| 7 | 07 deployment-view | | | | |
-| 8 | 08 crosscutting-concepts | | | | |
-| 9 | 09 architecture-decisions | | | | |
-| 10 | 10 quality-requirements | | | | |
-| 11 | 11 risks-and-technical-debt | | | | |
-| 12 | 12 glossary | | | | |
+| Chapter marked Yes | Chapter file | Content matches design.md? | Finding |
+|---|---|---|---|
+| | | | |
 
-- [ ] All 12 rows assessed independently against proposal.md/design.md
-      before reading arc42.md's own claims.
-- [ ] No row is "Match? = No" with the reviewer saying "Yes" and arc42.md
-      saying "No" or omitting the row — any such row is a finding,
-      not a note.
+- [ ] Every row in `arc42.md` carries an explicit Yes/No and a reason; no
+      "No" without a reason and no omitted row.
+- [ ] Every chapter marked Yes was opened once and matches design.md, not
+      placeholder or stale text.
+- [ ] The design contains no architecture fact that requires a chapter marked
+      "No"; an omission is a finding.
 - [ ] Every qualified ADR candidate in design.md has a corresponding MADR entry
       in chapter 09; non-qualifying decisions name exactly one canonical target.
-- [ ] Every MADR "Bad, because..." consequence has a counterpart entry in
+- [ ] Every actionable, unresolved MADR downside has a counterpart entry in
       chapter 11 (risks-and-technical-debt).
 - [ ] Every ADR candidate uses the concise qualification recorded once in the
       change assessment and names its route-specific target; `Must be shared`
       is supporting evidence only. The ADR and this review do not repeat the
       assessment as another qualification worksheet.
-- [ ] No chapter claimed as "updated" is still scaffolded placeholder text.
+- [ ] The first change that introduces arc42 established all twelve chapters;
+      this change checks only its affected chapters.
 
-## Changes made during hardening
+## Design updates
 
-Edits applied to existing artifacts as a result of grilling.
+Edits applied to existing artifacts as a result of design review.
 
 | Artifact | Change summary |
 |---|---|
 | | |
+
+## Small technical adjustments after sign-off
+
+A small technical detail adjustment during implementation (a changed
+step-definition file path, a renamed internal helper, an equivalent command
+flag) that leaves observable behavior, external contracts, and component
+interfaces unchanged is recorded directly in `design.md` and checked by the
+final review; it does not un-gate design-review. A substantive plan change
+(observable behavior, external contract, component interface, architecture
+boundary, test framework or strategy) requires design-review again.
 
 ## Sign-off
 
 - [ ] Every branch of the design tree has been walked.
 - [ ] Every proposal question ID (`D<n>`) resolves in the design's `## Decisions` ledger or is carried with a named owner.
 - [ ] All questions are resolved.
-- [ ] `design.md` reflects any decisions reached during grilling.
+- [ ] `design.md` reflects any decisions reached during design review.
 - [ ] `specs/**/*.feature` updated if any missing scenarios were identified.
 - [ ] `givn lint --change {{CHANGE_ID}}` exits 0 or 2 (no parse errors).
 - [ ] Architecture documentation (arc42) check completed above (or marked

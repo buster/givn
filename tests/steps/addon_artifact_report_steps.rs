@@ -1,4 +1,4 @@
-//! Steps for the `givn addons list` materialization report (ADR-076).
+//! Steps for the `givn addons list` materialization report (ADR-080).
 //!
 //! The capability is `enable-optional-addons` under `initialize-project`. The
 //! real interface is a subprocess `givn addons list`; every Then step asserts
@@ -178,7 +178,8 @@ fn stderr_names_retired(world: &mut GivnWorld, key: String) {
 fn stderr_names_replacement(world: &mut GivnWorld, replacement: String) {
     let text = crate::steps::stderr(world);
     assert!(
-        text.contains(&format!("Rename it manually to 'addons.{replacement}'")),
+        text.contains(&format!("'addons.{replacement}'"))
+            || text.contains(&format!("'{replacement}' is now built-in core")),
         "stderr does not name {replacement} as the replacement:\n{text}"
     );
 }

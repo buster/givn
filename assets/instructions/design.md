@@ -13,7 +13,7 @@ Write the technical design (the HOW layer). Implementation detail belongs here.
 - Step definition locations, **one file per capability** (e.g.
   `CompanyOnboardingSteps`) — never one file for the whole change. Name the
   exact file(s) and package/module path. When a delta step copy needs a
-  permanent home, the `## Step Definitions` table keeps column 1
+  permanent home, the `## Step Definitions` table keeps column 2
   (`Step definition file`) as the single path the integrity hook resolves and
   adds a third `Permanent merge target` column; never put two paths in one
   cell.
@@ -21,15 +21,15 @@ Write the technical design (the HOW layer). Implementation detail belongs here.
   MUST execute the `.feature` files under `givn/specs/` and the change's
   `specs/` — a bare unit-test runner is not sufficient. If `verify.command`
   is still the `givn missing-testrunner` sentinel, follow its guidance.
+  Skipping the change's `specs` removes only the delta files; it never removes
+  the obligation to execute the retained `givn/specs/**` corpus when the change
+  replaces a source root that owns its step definitions or fakes.
 - **Strict-mode config** (mandatory — see below).
 - **Single-scenario run command**: the exact invocation to run ONE named
-  scenario, e.g. `cucumber-js --name "<title>"`,
-  `mvn test -Dcucumber.filter.name="<title>"`, `cargo test <name> -- --exact`,
-  `behave -n "<title>"`.
+  scenario for the change's runner; the stack instruction named by `steps`
+  carries that runner's command.
 - Any other technical decision the implementer needs before writing tasks.
-{{#if addons.architecture_principles}}
   A carried decision still names the default the implementer uses.
-{{/if}}
 
 ## Step definitions are durable project source
 
@@ -54,29 +54,38 @@ ID (`Decides D2 (seed Q5): …`), so the question-to-decision link is readable
 from the proposal and the design alone. An unresolved, unrecorded `D<n>` is a
 design-review finding.
 
-{{#if addons.architecture_principles}}
-## Contracts and components (mandatory)
+{{#if addons.ise}}
+### Ise rebuild decision in the Decisions ledger
+
+A change that rebuilds records one `Ise rebuild decision` as a `Decides D<n>` entry. A change that does not rebuild records no Ise rebuild decision and no rebuild axis. The entry names one value on each axis (`Rebuild scope`: `component` or `system`; `Rebuild access`: `working-tree` or `clean-room`; `Rebuild outcome`: `adopt` or `discard`) plus the affected consumers, the persisted state, and the rebuild boundary. Read the axes, the two records, and the discard duty from `givn instructions ise`.
+
+A rebuilding change whose served guidance requires a fresh context also records one `Rebuild execution` value of `fresh context` or `same context`, with the reason when the harness cannot start a fresh context. The value sits beside the three axis lines inside the same entry; it is not a rebuild axis and no gate reads it.
+
+A `single-component rebuild` with `Rebuild access: working-tree` and `Rebuild outcome: adopt` follows the working-tree sequence in `givn instructions ise`. A `whole-system rebuild` with `Rebuild outcome: adopt` names one step-definition file per capability, the fakes and fixture builders for every external dependency, the component runner command, both test-level commands, and each test level's declared execution-unit count; a design that leaves the retained component corpus without a runner is incomplete.
+
+{{/if}}
+## Component interfaces and Components (mandatory)
 
 Apply `givn instructions architecture-principles`. Every consumer use case
-touched by this change has a contract and exactly one implementing component.
-Name each port and adapter when the change has an external service or more than
-one external boundary. Add a `### Contracts and Components` subsection under
-Architecture Impact with this table:
+touched by this change has a Component interface and exactly one implementing
+Component. Name each Component interface and adapter when the change has an
+external service or more than one external boundary. Add a
+`### Component interfaces and Components` subsection under Architecture Impact
+with this table:
 
-| Contract | Consumer use case | Consumers | Implementing component today | Split trigger |
+| Component interface | Consumer use case | Consumers | Implementing Component today | Split trigger |
 |---|---|---|---|---|
 | (e.g. `BookLending`) | (e.g. lend a book) | (e.g. `BookDesk`) | (e.g. `LendingDesk`) | (e.g. book and CD policies diverge) |
 
-A component is a unit with one named responsibility and a consumer outside
-itself; internal helpers need no contract. A unit that owns more than one
-contract, capability, or external adapter is split now. A single-file
-implementation is valid only when the change has one external dependency and no
-complex business rules. Delete the subsection when the change declares no
-contract.
+A Component is a unit with one named responsibility and a consumer outside
+itself; internal helpers need no Component interface. A unit that owns more
+than one Component interface, capability, or external adapter is split now. A
+single-file implementation is valid only when the change has one external
+dependency and no complex business rules. Delete the subsection when the
+change declares no Component interface.
 
 When a decision is carried, record its default, the trigger that forces the
 answer, why switching is cheap, and its owner in the Decisions ledger.
-{{/if}}
 
 ## Use-case traceability
 
@@ -86,7 +95,7 @@ Persona impact to technical decisions and E2E evidence. Keep Actors in Gherkin
 distinct from Personas, which are stakeholder review lenses.
 
 Record the persona impact for every user-visible capability: a browser interface, a terminal interface, or CLI text output.
-A declared visual design contract — including `Interface: none` — requires at least one confirmed Persona; only a change that declares no visual design contract may record `none` with the reason.
+A web or terminal visual design contract requires at least one confirmed Persona in the review. `Interface: none` is exempt from the `PERSONAS:` review gate: a change with visible user or CLI text output names relevant Personas when they inform design decisions, but it records no artificial `PERSONAS:` entry.
 
 ## Version freshness (mandatory)
 
@@ -118,19 +127,12 @@ always an acceptable answer; a bare specific number with no lookup and no
 ## Strict mode (mandatory)
 
 Most runners treat an undefined or pending step as neither pass nor hard
-failure by default; some (notably Java/cucumber-jvm with an empty step
-method body) report an outright PASS for a step that does nothing. This
-produces a project where every task is checked off, the runner exits 0, and
-nothing is implemented. Name the exact mechanism:
-
-| Runner | Strict-mode mechanism |
-|---|---|
-| `cucumber-rs` | `.fail_on_skipped()` on the `Cucumber` builder |
-| `cucumber-js` | `--strict` (pin explicitly in `cucumber.js`, do not rely on version defaults) |
-| `cucumber-jvm` (CLI) | `--strict` |
-| `cucumber-jvm` (JUnit Platform Suite) | No native flag — enforced by never leaving a step body empty, plus a plugin/listener that fails the build on UNDEFINED/PENDING. Name the plugin/listener class. |
-| `behave` | Steps must explicitly `raise`; a bare `pass` reports as passed. Every new step body starts with `raise NotImplementedError(...)`. |
-| `godog` | Return `godog.ErrPending` — fails by default. |
+failure by default; some report an outright PASS for a step that does
+nothing. This produces a project where every task is checked off, the runner
+exits 0, and nothing is implemented. Name the exact mechanism in the stack
+instruction that carries it: use `givn instructions steps-<stack>` for `rust`,
+`python`, `node`, `java`, `go`, or `ruby`. This instruction carries no
+per-runner strict-mode table.
 
 If the runner cannot fail on undefined/pending steps via config alone, state
 that step-body discipline (never empty) is the enforcement mechanism, and
@@ -201,11 +203,11 @@ never silently keep a deviation and never reject a conforming improvement.
 
 Every capability with `@e2e` scenarios MUST document:
 
-- **E2E runner command**: the exact `verify.e2e_command` value and its explicit
-  scope selection (for example `GIVN_RESULT_SCOPE=e2e`). It may share a runner
-  command with `verify.command`; equal counts or command strings do not
-  invalidate honestly isolated scopes, and both executions must still report
-  zero failed or skipped tests.
+- **E2E runner command**: the exact `verify.e2e_command` value and its `@e2e`
+  tag filter. It may share a runner with `verify.command`, but the `non_e2e`
+  command must exclude `@e2e` and the `e2e` command must select only `@e2e`;
+  both receive the same `GIVN_FEATURES` path. The result-file contract is owned
+  by `givn instructions testrunner`.
 - **E2E step definition location**: separate from unit/integration steps, one
   file per capability.
 - **Local test infrastructure**: browser driver, CLI invocation, server
@@ -214,7 +216,8 @@ Every capability with `@e2e` scenarios MUST document:
 - **E2E framework choice and justification**: name the framework and why it
   matches the named real interface.
 - **E2E strict-mode proof**: the exact configuration and independent proof
-  that undefined or pending E2E steps fail.
+  that undefined or pending E2E steps fail, re-proved after a relevant runner
+  version or failure-configuration change.
 
 These are design decisions, not a second interaction policy. Apply the
 resolved specs instruction for the user-facing inventory and real-interface
@@ -336,17 +339,18 @@ inventory entry has no matching row, the design is incomplete.
 ## Real-interface design rule
 
 Apply the canonical specs policy for primary assertions, real-interface
-fidelity, and normalized action scope. This design must still name the
-concrete interface and driver for the capability and document any interface
-obstacle; it must not introduce a second wording of the policy.
+fidelity, and normalized action scope. Name the concrete interface and driver
+for the capability and document any interface obstacle; do not introduce a
+second wording of the policy.
 
 ## Executable-spec invariant
 
-`verify.command` MUST execute the `.feature` files from `givn/specs/**` and
-the change's `specs/**`. A bare unit-test runner alone is not acceptable —
-wrap it in or replace it with a Gherkin runner (`cucumber-rs`, `behave`,
-`cucumber-js`). Step definitions are the runner's bindings from `.feature`
-steps to code — never a parallel hand-maintained test file.
+`verify.command` executes the non-`@e2e` scenarios from `givn/specs/**` and the
+change's `specs/**`; `verify.e2e_command` executes the `@e2e` scenarios from the
+same selected path. A bare unit-test runner is not acceptable. Step definitions
+are the runner's bindings from `.feature` steps to code, never a parallel
+hand-maintained test file. The runner boundary is owned by
+`givn instructions testrunner`.
 
 ## Rules
 

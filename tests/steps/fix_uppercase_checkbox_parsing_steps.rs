@@ -150,7 +150,7 @@ coverage:
     // reports before measuring, so the measure command writes fresh ones.
     common::replace_config_addons(
         env,
-        "addons:\n  arc42: true\n  readme: true\n  coverage: true\n  domain_modeling: true\n  dev_principles: true\n",
+        "addons:\n  arc42: true\n  readme: true\n  coverage: true\n  domain_modeling: true\n",
     );
     common::write_fixture_coverage_measure(
         env,

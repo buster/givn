@@ -58,13 +58,13 @@ pub(crate) fn ensure_env_on(world: &mut GivnWorld, backend: common::BackendKind)
 }
 
 /// Write the executable result runner. `kind` selects the trustworthiness of
-/// the emitted scope result (see the shell script below).
+/// the emitted test-level result (see the shell script below).
 pub(crate) fn write_result_runner(env: &common::TestEnv, kind: &str) {
     let script = format!(
         r#"#!/bin/sh
 # archive-proof result runner
 kind={kind}
-scope=${{GIVN_RESULT_SCOPE:-${{1:-regular}}}}
+scope=${{1:-regular}}
 if [ -z "${{GIVN_RESULT_FILE:-}}" ]; then
     exit 0
 fi
@@ -77,14 +77,11 @@ case "$kind" in
     skipped) total=2; passed=1; failed=0; skipped=1 ;;
     zero) total=0; passed=0; failed=0; skipped=0 ;;
     unreconciled) total=3; passed=2; failed=0; skipped=0 ;;
-    wrong-scope)
-        if [ "$scope" = regular ]; then scope=e2e; else scope=regular; fi
-        total=2; passed=2; failed=0; skipped=0 ;;
     record) total=2; passed=2; failed=0; skipped=0 ;;
     *) total=2; passed=2; failed=0; skipped=0 ;;
 esac
-printf '{{"scope":"%s","total":%s,"passed":%s,"failed":%s,"skipped":%s}}\n' \
-    "$scope" "$total" "$passed" "$failed" "$skipped" > "$GIVN_RESULT_FILE"
+printf '{{"total":%s,"passed":%s,"failed":%s,"skipped":%s}}\n' \
+    "$total" "$passed" "$failed" "$skipped" > "$GIVN_RESULT_FILE"
 "#
     );
     let path = env.path("emit-result.sh");
@@ -101,7 +98,7 @@ pub(crate) fn configure_commands(env: &common::TestEnv) {
     common::write_commands_yaml(
         &env.path("givn/commands.yaml"),
         &format!(
-            "verify:\n  command: \"{RESULT_RUNNER} regular\"\n  e2e_command: \"{RESULT_RUNNER} e2e\"\n"
+            "verify:\n  command: \"{RESULT_RUNNER} non_e2e\"\n  e2e_command: \"{RESULT_RUNNER} e2e\"\n"
         ),
     );
 }
@@ -276,7 +273,7 @@ pub(crate) fn write_pending_receipt(
         .map(|(key, value)| (key.to_string(), serde_json::json!(value)))
         .collect();
     let receipt = serde_json::json!({
-        "schema": 1,
+        "schema": 4,
         "change": id,
         "status": "pending",
         "merge_completed": merge_completed,
@@ -286,7 +283,7 @@ pub(crate) fn write_pending_receipt(
         "merge_targets": targets,
         "candidate_revision": null,
         "tested_revision": null,
-        "scopes": {},
+        "test_levels": {},
         "coverage": null,
         "started_at_unix": 1,
         "finished_at_unix": null,
@@ -413,6 +410,31 @@ pub(crate) fn configured_verify_command(world: &GivnWorld) -> String {
     "givn missing-testrunner".to_string()
 }
 
+pub(crate) fn configured_e2e_command(world: &GivnWorld) -> String {
+    let path = root(world).join("givn/commands.yaml");
+    let Ok(content) = fs::read_to_string(path) else {
+        return String::new();
+    };
+    let mut in_verify = false;
+    for line in content.lines() {
+        let trimmed = line.trim();
+        if trimmed == "verify:" {
+            in_verify = true;
+            continue;
+        }
+        if in_verify {
+            if trimmed.starts_with("command:") {
+                continue;
+            }
+            if let Some(value) = trimmed.strip_prefix("e2e_command:") {
+                let value = value.split('#').next().unwrap_or("").trim();
+                return value.trim_matches('"').to_string();
+            }
+        }
+    }
+    String::new()
+}
+
 pub(crate) fn refresh_change_receipt(world: &GivnWorld, id: &str) {
     let root = root(world);
     let change = root.join(format!("givn/changes/{id}"));
@@ -421,24 +443,36 @@ pub(crate) fn refresh_change_receipt(world: &GivnWorld, id: &str) {
     }
     let head = current_revision(world);
     let command = configured_verify_command(world);
+    let e2e_command = configured_e2e_command(world);
+    let delta = change.join("specs");
+    let regular = givn::gherkin::parse::has_regular_scenarios(&delta);
+    let e2e = givn::gherkin::parse::has_e2e_scenarios(&delta);
     let manifest = givn::config::manifest::Manifest::load_embedded().expect("embedded manifest");
     let tested_content_digest = givn::scm::select(&root)
         .ok()
         .and_then(|backend| givn::proof::digest_tested_content(&root, &backend, id, &manifest).ok())
         .unwrap_or_else(|| "fixture-backend-unavailable".to_string());
+    let passed = || givn::proof::ChangeTestLevelResult {
+        result: givn::proof::RunnerResult {
+            total: 2,
+            passed: 2,
+            failed: 0,
+            skipped: 0,
+        },
+        seconds: 0.0,
+    };
     givn::proof::write_change_receipt(
         &root,
         &change,
         id,
         &head,
         &command,
+        &e2e_command,
         &tested_content_digest,
-        givn::proof::RunnerResult {
-            scope: None,
-            total: 2,
-            passed: 2,
-            failed: 0,
-            skipped: 0,
+        givn::proof::ChangeVerification {
+            non_e2e: regular.then(passed),
+            e2e: e2e.then(passed),
+            component: None,
         },
         1,
     )

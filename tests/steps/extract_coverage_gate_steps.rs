@@ -251,7 +251,7 @@ fn invocation_count(world: &GivnWorld, id: &str) -> usize {
     .unwrap_or(0)
 }
 
-#[given("an unproven archive candidate whose verification scopes passed but coverage failed")]
+#[given("an unproven archive candidate whose test levels passed but coverage failed")]
 fn unproven_candidate_failed_coverage(world: &mut GivnWorld) {
     world.env = Some(common::make_init_root());
     coverage_fixture(world, "cov-repair", "");
@@ -275,7 +275,7 @@ fn unproven_candidate_failed_coverage(world: &mut GivnWorld) {
     world.last_change_id = Some("cov-repair".to_string());
 }
 
-#[given("the coverage failure is repaired without changing the scopes' relevant inputs")]
+#[given("the coverage failure is repaired without changing the test levels' relevant inputs")]
 fn coverage_failure_repaired(world: &mut GivnWorld) {
     let id = world.last_change_id.clone().expect("a change id");
     let log = format!("givn/archive/{id}/results/invocations.log");
@@ -300,7 +300,7 @@ fn coverage_remeasured_and_proven(world: &mut GivnWorld) {
     assert!(invocation_count(world, &id) >= 2);
 }
 
-#[then("the passed verification scopes are reused without another suite execution")]
+#[then("the passed test levels are reused without another suite execution")]
 fn passed_scopes_reused(world: &mut GivnWorld) {
     let id = world.last_change_id.clone().expect("a change id");
     let before = world
@@ -311,7 +311,7 @@ fn passed_scopes_reused(world: &mut GivnWorld) {
         support::root(world).join(format!("givn/archive/{id}/results/invocations.log")),
     )
     .unwrap_or_default();
-    assert_eq!(before, after, "a verification scope ran again");
+    assert_eq!(before, after, "a test level ran again");
 }
 
 #[given("a completed change is ready to archive with coverage enabled")]
@@ -578,7 +578,7 @@ fn no_coverage_or_suite(world: &mut GivnWorld) {
 fn configure_fixture_policy(env: &crate::common::TestEnv) {
     common::replace_config_addons(
         env,
-        "addons:\n  arc42: true\n  readme: true\n  coverage: true\n  domain_modeling: true\n  dev_principles: true\n",
+        "addons:\n  arc42: true\n  readme: true\n  coverage: true\n  domain_modeling: true\n",
     );
     common::write_fixture_coverage_measure(env, NON_E2E_COVERAGE, E2E_COVERAGE);
 }

@@ -20,11 +20,13 @@ diagram and may stay as plain text.
 Read the current change's `proposal.md`, `specs/`, and `design.md` in full.
 Then walk **all 12 rows** of the table below, in order, and make an explicit
 yes/no decision for each one — do not stop once you've found two or three
-obviously-affected chapters. A change that touches building blocks almost
-always also touches runtime-view (new flows) and often context-and-scope
-(new user-facing surface) or risks-and-technical-debt (every qualified ADR
-"Bad, because..." consequence is a risk or a piece of technical debt by
-definition — if chapter 09 gets a new ADR, chapter 11 needs at least a line).
+obviously-affected chapters. This table is the single full chapter walk.
+design-review and review verify its rows and open only the chapters marked
+"Yes"; they do not repeat the table. A change that touches building blocks
+almost always also touches runtime-view (new flows) and often context-and-scope
+(new user-facing surface) or risks-and-technical-debt (an ADR's actionable,
+unresolved downside is a risk or a piece of technical debt; if chapter 09 gets
+a new ADR, chapter 11 needs a line only for such a downside).
 Skimming for the first plausible match and stopping there is the failure
 mode this instruction exists to prevent.
 
@@ -80,9 +82,8 @@ individual ADRs. Do not state that enabling the addon creates ADR files.
 ### Qualification
 
 Qualify a decision once, concisely, in the change assessment (`arc42.md`)
-before drafting any ADR. Do not repeat a qualification worksheet in the ADR,
-the design, the design review, or a second schema. The assessment answers four
-questions with decision-specific facts:
+before drafting any ADR. A decision qualifies only when all three questions
+are answered yes with decision-specific facts:
 
 - **Architectural commitment** - does the choice fix a lasting component or
   ownership boundary, durable contract, dependency direction, system-wide
@@ -94,16 +95,31 @@ questions with decision-specific facts:
 - **Durable consequence** - would reversal require migration, broad code or
   interface changes, cross-command coordination, or protection of a fundamental
   invariant? Implementation effort alone is not enough.
-- **Existing decisions** - search the active and archived ADR registers, then
-  choose exactly one route: `NEW_ADR`, `AMEND_ADR`, `SUPERSEDE_ADR`, or no new
-  ADR because an existing lower-level artifact already owns the decision.
 
-An ordinary implementation choice belongs in its appropriate existing artifact:
-a Gherkin specification, `design.md`, an Arc42 chapter, process guidance,
-ordinary project documentation, or the implementation. If one of those is the
-complete home, do not create an ADR. A refinement amends the existing ADR; a
-replacement supersedes it and leaves an explicit replacement link. `Must be
-shared` is supporting evidence only: it never qualifies a candidate by itself.
+If any answer is no, do not create an ADR. An ordinary implementation choice
+belongs in its appropriate existing artifact: a Gherkin specification,
+`design.md`, an Arc42 chapter, process guidance, ordinary project
+documentation, or the implementation. If one of those is the complete home, do
+not create an ADR.
+
+Do not repeat a qualification worksheet in the ADR, the design, the design
+review, or a second schema.
+
+### Existing decisions
+
+The existing-decision search starts here: search the active and archived ADR
+registers, then choose exactly one route:
+
+- `NEW_ADR` for a qualified independent decision with no existing record.
+- `AMEND_ADR` for a qualified refinement, naming the existing record. A
+  refinement amends the existing ADR.
+- `SUPERSEDE_ADR` for a qualified replacement, naming the new record; a
+  replacement supersedes it and leaves an explicit replacement link.
+- `CANONICAL_ARTIFACT` with exactly one named destination when the decision
+  does not qualify and an existing artifact owns it.
+
+`Must be shared` is supporting evidence only: it never qualifies a candidate by
+itself.
 
 The ADR owns the decision rationale, its real alternatives, and its
 consequences. Qualification is not another section of the ADR. Do not invent
@@ -112,38 +128,6 @@ unknown, establish it or narrow the decision instead of filling the gap.
 
 This is authoring policy, not runtime enforcement. Project overrides may
 replace this default guidance through the normal asset cascade.
-
-### Falsification examples
-
-Three fail-fast examples make the qualification decisive without becoming
-extra recorded tests. A candidate normally fails when any holds, no matter how
-the four questions were argued; a genuine lasting boundary with real
-alternatives may still qualify. Classify by kind, not count: there is no numeric
-ADR cap, and a foundational change may legitimately mint several genuine ADRs.
-
-1. **Single-change reversibility.** The decision is fully implementable and
-   reversible within one change and touches one component, and it defines no
-   port/adapter boundary, component split, storage boundary, or compatibility
-   boundary. A boundary decision is not local merely because it touches one
-   component. Example: a project identity key split is a data-model decision
-   owned by `design.md` and `docs/glossary.md`.
-2. **No multi-change constraint.** The decision does not constrain at least two
-   future changes or two components, and it defines no port/adapter boundary,
-   component split, storage boundary, or compatibility boundary. A boundary
-   that future adapters or implementations build against is durable. Example: a
-   terminal state value plus its presentation filtering is feature behavior
-   owned by the capability spec and design.
-3. **Product-behavior exclusion.** The candidate is observable workflow
-   behavior ownable by a use case plus Gherkin (who authorizes what, in which
-   order, with which state values). It fails the architectural-commitment
-   question unless it also moves a component, authority, or deployment boundary,
-   and that boundary is stated. Examples: an assumption-and-go-ahead gate and a
-   human evaluation gate are workflow behavior; a change-request entity with
-   crash-safety requirements is a domain entity, not a workflow gate.
-
-These examples explain the concise qualification; they are not three additional
-records a change must produce. A familiar pattern, implementation effort, a
-long discussion, or "it affects the system" is not qualification.
 
 ### Consequences and risk debt
 
@@ -218,7 +202,7 @@ does not by itself qualify an ADR.
 | 8 | Cross-cutting concepts (error handling, security, config) | 08 crosscutting-concepts |
 | 9 | Architecture decisions (tradeoffs, ADRs) | 09 architecture-decisions |
 | 10 | New quality scenarios | 10 quality-requirements |
-| 11 | New risks or technical debt (including every "Bad, because..." consequence recorded against a new ADR in chapter 09) | 11 risks-and-technical-debt |
+| 11 | New risks or technical debt (an actionable, unresolved downside recorded against a new ADR in chapter 09) | 11 risks-and-technical-debt |
 | 12 | New domain terms | `docs/glossary.md` (chapter 12 links) |
 
 Rows are not mutually exclusive: treat correlated rows as a prompt to
@@ -228,9 +212,10 @@ each candidate, and a change may legitimately have no ADR at all.
 
 The first completed change establishes the real twelve-chapter baseline. Later
 changes maintain only the chapters affected by the implemented change; unchanged
-chapters do not require repeated whole-baseline approval. Update the affected
-chapters so they reflect the implemented change rather than re-approving every
-chapter.
+chapters do not require repeated whole-baseline approval. The 12-row assessment
+is written once per change; design-review and review verify its rows and open
+only the affected chapters. Update the affected chapters so they reflect the
+implemented change rather than re-approving every chapter.
 
 ## Output
 
@@ -248,10 +233,10 @@ chapter.
    for the chapter list) — every row gets an explicit Yes/No and a one-line
    reason, not just the rows you decided to update. Rows marked "Yes" also
    get a one-line summary of what changed. This marker file is what givn
-   tracks as the artifact's completion, and it is what design-review
-   cross-checks against its own independent read of the table — a missing
+   tracks as the artifact's completion. design-review and review verify its
+   rows and open only the chapters marked "Yes"; a missing
    row, or a "No" with no reason, is treated as unverifiable and blocks
-   design-review sign-off.
+   sign-off.
 
 ## Rules
 
@@ -262,10 +247,9 @@ chapter.
 - Chapter 9 (architecture decisions) is a register/index, not an ADR container.
   Each decision has exactly one separate MADR file under `docs/arc42/adr/`, and
   the chapter-09 register links to it. Each ADR file has its own
-  status/date/decision-makers frontmatter, Qualification, Context and Problem
-  Statement, Decision Drivers, Considered Options, Decision Outcome,
-  Consequences, Confirmation, Pros and Cons of the Options, and More
-  Information sections.
+  status/date/decision-makers frontmatter, Context and Problem Statement,
+  Decision Drivers, Considered Options, Decision Outcome, Consequences,
+  Confirmation, Pros and Cons of the Options, and More Information sections.
 - No ADR file may be created before the concise change assessment records the
   architectural commitment, real alternatives, durable consequence, and
   existing-decision search and routes the candidate to `NEW_ADR`, `AMEND_ADR`,

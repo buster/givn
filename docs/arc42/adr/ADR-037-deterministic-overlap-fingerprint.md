@@ -59,7 +59,7 @@ Chosen option: **Use a deterministic fingerprint of masked assertion steps plus 
 
 - Quoted strings and numbers are masked; facts include exit codes, `contains` polarity, tables, `[DONE]`, and TTY mentions.
 - Missing facts do not create a contradiction.
-- Semantic E5/BGE/NLI evidence remains a separate layer; [ADR-041](archive/ADR-041-e5-uniqueness-gate.md) governs its strict gate.
+- Semantic E5/BGE/NLI evidence remains a separate layer; ADR-041 governed its strict gate.
 
 ### Confirmation
 
@@ -84,4 +84,4 @@ Overlap and duplicate-audit scenarios assert deterministic order, relation direc
 
 ## More Information
 
-See [chapter 8.8](../08-crosscutting-concepts.md#88-error-handling-and-exit-codes) and [chapter 6](../06-runtime-view.md#68-retrieval-primitives).
+See [chapter 8.8](../08-crosscutting-concepts.md#88-error-handling-and-exit-codes) and [chapter 6.4](../06-runtime-view.md#64-givn-lint).

@@ -98,11 +98,10 @@
 ## Principles
 - Canonical: `givn instructions dev-principles` and `givn instructions architecture-principles`.
 
-{{#if addons.dev_principles}}
 ### Dev
 - Correctness first; optimize for next maintainer.
 - Test-first at batch level; refactor after.
-- Cohesive modules, narrow contracts, explicit dependencies.
+- Cohesive modules, narrow Component interfaces, explicit dependencies.
 - A failing test must fail for claimed reason.
 - Name operative source; mark other stale.
 - Test external boundaries adversarially.
@@ -114,25 +113,22 @@
 - Fix at source; remove obsolete code.
 - Treat unexpected changes as someone else's work.
 - Leave touched code better than found.
-{{/if}}
 
-{{#if addons.architecture_principles}}
 ### Architecture
 - Answer decisions at last responsible moment.
 - Foundational now; carried on trigger; out of scope later.
-- Contract is current consumer use case.
+- Component interface is current consumer use case.
 - Use consumer language and narrowest surface.
 - Include only current needs, no imagined futures.
-- Keep implementation types out of contracts.
+- Keep implementation types out of Component interfaces.
 - Put adapters at external boundaries.
 - Dependency direction points inward.
-- Split component when it owns multiple responsibilities.
+- Split Component when it owns multiple responsibilities.
 - Component is replacement boundary, not failure isolation.
-- Record contracts in design.md.
-- Durable contracts belong in arc42 building-block view.
-- Record qualifying durable contracts as ADRs.
+- Record Component interfaces in design.md.
+- Durable Component interfaces belong in arc42 building-block view.
+- Record qualifying durable Component interfaces as ADRs.
 - Carrying is not deferring mandatory checks.
-{{/if}}
 
 ## Examples
 

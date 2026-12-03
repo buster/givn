@@ -1,0 +1,54 @@
+# The project's ise declaration. `keep:` names what the whole-product rebuild
+# retains, `e2e:` names the acceptance package compared separately, and
+# `source:` names the replaceable roots. `givn/ise.yaml` itself is an implicit
+# retained entry.
+
+keep:
+  # Behaviour and served guidance.
+  - "givn/specs/**"
+  - "assets/instructions/**"
+  - "assets/skills/**"
+  - "assets/agent-integrations/**"
+  - "assets/addons/arc42-docs/instructions.md"
+  - "assets/addons/communication-policy/policy.md"
+  - "assets/addons/coverage/instructions.md"
+  - "assets/agents-project-hint.md"
+  - "assets/hooks/**"
+
+  # Vocabulary and structural model.
+  - "docs/glossary.md"
+  - "docs/internals-glossary.md"
+  - "docs/domain-model.md"
+
+  # Templates and static rebuild inputs.
+  - "assets/templates/**"
+  - "assets/addons/arc42-docs/chapters/**"
+  - "assets/addons/arc42-docs/impact-assessment-template.md"
+  - "assets/addons/coverage/template.md"
+  - "assets/addons/readme/README.md.tmpl"
+  - "assets/timeline/report.html"
+
+  # Contracts, build manifests, and configuration.
+  - "docs/reference.md"
+  - "Cargo.toml"
+  - "Cargo.lock"
+  - "assets/commands.yaml.tmpl"
+  - "assets/config.yaml.tmpl"
+  - "assets/run.yaml.tmpl"
+  - "assets/default-manifest.yaml"
+  - "assets/ise.yaml.tmpl"
+  - "assets/migrations/**"
+  - "givn/commands.yaml"
+  - "givn/config.yaml"
+  - "run-tests.sh"
+
+  # Technical limits and constraints.
+  - "docs/arc42/02-architecture-constraints.md"
+  - "rust-toolchain.toml"
+
+e2e:
+  - "e2e"
+
+source:
+  - "src/**"
+  - "tests/**"

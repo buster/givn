@@ -51,7 +51,7 @@ The developer asks for the development history of a change or an ideation.
 
 ## Examples
 
-- The developer reads the report of an archived change and sees the archive verification scope as the longest single step.
+- The developer reads the report of an archived change and sees the archive test level as the longest single step.
 - A record written before a restart is still in the report afterwards.
 
 ## Minimal guarantee

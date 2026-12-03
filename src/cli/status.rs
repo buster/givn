@@ -141,7 +141,7 @@ impl ArchiveState {
 }
 
 /// A proven receipt names the same change, binds the candidate to the tested
-/// revision and records at least one verification scope. Anything else is a
+/// revision and records at least one verification result. Anything else is a
 /// pending candidate, never a counterfeit proven archive.
 fn archive_state(project_root: &std::path::Path, id: &str) -> ArchiveState {
     if !matches!(
@@ -156,7 +156,7 @@ fn archive_state(project_root: &std::path::Path, id: &str) -> ArchiveState {
     };
     let matching_revision = receipt.candidate_revision.is_some()
         && receipt.candidate_revision == receipt.tested_revision;
-    if receipt.change == id && matching_revision && !receipt.scopes.is_empty() {
+    if receipt.change == id && matching_revision && !receipt.test_levels.is_empty() {
         ArchiveState::Proven
     } else {
         ArchiveState::PendingCandidate

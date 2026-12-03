@@ -28,18 +28,18 @@ target_adr: null
 replacement_adr: null
 
 Evidence: the `development-timeline` proposal weighed three materially
-different delivery options for agent-reported activity — a Givn-owned intake
+different delivery options for agent-reported activity: a Givn-owned intake
 interface (chosen), each harness integration appending record lines itself,
 and Givn reading the harness's private session log at report time (proposal
 D3); no lower-level artifact owns the boundary: the delta Gherkin specifies
 the observable recording and reporting behaviour, `design.md` owns the record
 schema and the capture points, and no process document or existing Arc42
 chapter decides who may write the record or how a harness delivers to it; the
-existing register was searched in full — ADR-014 owns filesystem-derived state
+existing register was searched in full: ADR-014 owns filesystem-derived state
 and explicitly no state file, ADR-013 owns generated agent-integration assets
 and `AGENTS.md` ownership, ADR-028 owns the post-hook versus mandatory-check
 boundary, and ADR-070/ADR-072 own the archive receipt and its witness-bounded
-publication — and none of them owns a durable record of development activity or
+publication, and none of them owns a durable record of development activity or
 its delivery contract: the record consumes the receipt's scope durations as step
 entries and owns no part of that proof boundary, so the route is a new record
 rather than an amendment.
@@ -66,13 +66,13 @@ rather than an amendment.
 
 ## Context and Problem Statement
 
-Givn can time a verification scope and record two timestamps in an archive
+Givn can time a test level and record two timestamps in an archive
 receipt, but it keeps no chronological record of the development process: not
 of the commands it runs, not of the phases inside them, and not of what a coding
 agent does while it works. State is recomputed from the filesystem on every
 invocation (ADR-014), so there is deliberately no place that already holds a
 history. A report over the development of one change or ideation needs such a
-record, and the activity that matters most — the agent's work — happens in a
+record, and the activity that matters most (the agent's work) happens in a
 separate process owned by a harness Givn does not control.
 
 ## Decision Drivers
@@ -109,15 +109,15 @@ record that the report cannot read.
   knowledge of the file format, the schema, or the scope rules.
 - Good, because validation, the bounded-label rule, and the scope resolution
   live in one place, so the record's privacy boundary is auditable.
-- Good, because the same boundary now carries four reporters — omp, opencode,
-  Claude Code, and Maki — with no per-harness format work: each reporter is one
+- Good, because the same boundary now carries four reporters (omp, opencode,
+  Claude Code, and Maki) with no per-harness format work: each reporter is one
   generated asset, and the harnesses' material differences (in-process buffering
   versus one process per hook, timestamps present or absent on their events)
   stay behind the same intake.
 - Bad, because one short-lived process per flush is added to the agent's path
   (bounded by batching at turn end and session end), and a stale installed
   reporter is a real compatibility surface that must be detected rather than
-  assumed current — once per harness, so three surfaces to watch (R-84, R-88).
+  assumed current; once per harness, so three surfaces to watch (R-84, R-88).
 - Bad, because a record that cannot be written is not repaired; the change
   accepts gaps with a warning instead of failing the work it was recording
   (D-22).
@@ -160,13 +160,13 @@ equality pin used by the existing attribution E2E is extended to the new asset.
 
 ## More Information
 
-- Change: `givn/changes/development-timeline/` — proposal D3, design "Record
+- Change: `givn/changes/development-timeline/`, proposal D3, design "Record
   Model And Intake Contract" and "Capture Architecture".
 - Related records: ADR-014 (filesystem-derived state, no state file),
-  ADR-013 (generated agent integrations), ADR-028 (hooks and mandatory checks —
+  ADR-013 (generated agent integrations), ADR-028 (hooks and mandatory checks;
   the record is explicitly not a gate), and ADR-070/ADR-072 (the archive receipt
   and its witness-bounded publication boundary, whose scope durations the record
-  consumes as step entries — the record never writes, replaces, or re-validates
+  consumes as step entries; the record never writes, replaces, or re-validates
   the receipt).
 - External contract: the omp extension surface (`pre` hook factories under
   `.omp/hooks/pre/`, tool, turn, subagent, and message events) was read from the

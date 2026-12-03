@@ -63,15 +63,82 @@ resolved there. A policy key in the commands file and an executable key in the
 policy file are refused by name before any use. Both files remain
 project-owned; the split gives each kind of setting one authority.
 
+**Current amendment (add-ise-addon-and-specification).** A third authority is
+added for the declared Specification: `givn/specification.yaml` held six
+categories (`behavior`, `definitions`, `assets`, `contracts`, `limits`, and
+`e2e`) as path globs and one `source:` list of replaceable roots.
+`definitions` owns the domain vocabulary and structural model; `assets` owns
+templates and static rebuild inputs. The earlier `structure` category is
+retired without an alias, so a config that declares it is refused by name and
+the refusal names `definitions` and `assets`. It is not an overlay and adds no
+manifest key. It is parsed by one strict read-only loader (unknown or missing
+keys are refused by name), and only the one-time `ise` scaffold writes it: when
+the addon becomes effective and the file is absent, and on a managed upgrade
+when the addon is already effective and the file is absent, where the written
+file joins the staged allowlist. An existing declaration is never written or
+staged. The file is read only while `ise` is effective, so a project without
+the addon never reads it. The alternatives were a `specification:` block in
+`givn/config.yaml` (rejected: the lenient overlay top level hides a misspelled
+block) and convention (rejected: convention cannot express the `source:`
+partition).
+
+**Current amendment (simplify-ise-boundary).** The Ise configuration is now
+`givn/ise.yaml` and holds exactly three keys: `keep:` merges the six former
+categories, `e2e:` names the separately compared End-to-end package, and
+`source:` names the replaceable roots.
+
+**Current amendment (configure-ise-rebuild-guidance).** The Ise configuration
+takes one optional fourth top-level key: `guidance:` holds `scope` (`component`
+by default, or `system`), `access` (`working-tree` by default), `outcome`
+(`adopt` by default), and `fresh_subagent` (`false` by default). An absent
+section, an absent key, and a `null` section resolve to those defaults. The
+strict loader refuses `clean-room`, `discard`, an unknown `scope` value, an
+unknown nested key, and a non-boolean `fresh_subagent` by name with the
+supported values, and leaves the file bytes unchanged. The values are advisory
+input to the `Ise rebuild decision`: `givn instructions` appends them to the
+served `design`, `ise`, and `steps` instructions, and no gate reads them. The
+no-write rule is narrowed by exactly one managed write: while `ise` is
+effective and the file lacks a top-level `guidance:` key, `givn upgrade`
+appends the default block and its comments once, preserves every existing
+`keep:`, `e2e:`, and `source:` byte, and stages the path in the managed
+revision. A file that already declares `guidance:`, a document whose first
+meaningful line starts a top-level flow mapping, and a document the strict scan
+refuses stay byte-for-byte, are reported as project-owned, and are staged by
+neither path. Alternatives were a nested `addons.ise.guidance` block in
+`givn/config.yaml` (rejected: it splits Ise configuration across two
+authorities and turns the flat boolean `addons:` map into mixed types) and
+never touching an existing file (rejected: existing projects would never see
+the documented defaults or their comments).
+
+**Current amendment (add-default-rebuild-setting).** The `guidance:` mapping
+gains a fifth key: `default_rebuild` is a boolean, `false` by default, where
+`false` states that a new change rebuilds only when it explicitly records a
+rebuild decision and `true` states that a new change is expected to rebuild.
+The strict loader refuses a non-boolean value by name with the supported
+values, and the value stays advisory: no gate reads it. The backfill gains one
+nested shape beside the whole-block append: when a block-style `guidance:` block
+lacks `default_rebuild`, `givn upgrade` inserts the comment line and
+`  default_rebuild: false` after the last recognized indented guidance key,
+preserves every other byte, and stages the path. A block-style block that
+already declares the key or has no locatable indented key line, a flow-style
+block, and an unparsable document stay byte-for-byte and are reported
+project-owned. Alternatives were
+`trigger: explicit | always` or `rebuild: explicit | always` (rejected: a fourth
+noun that overlaps the three axes or collides with the axis names) and leaving
+an existing block untouched until the project edits it (rejected: the project
+would never see the key in its file even though the effective value is already
+`false`).
+
 ### Consequences
 
 - The effective graph is the embedded manifest plus `givn/config.yaml`; `givn/commands.yaml` supplies only the executable `verify`, `coverage`, and `run` values through its dedicated schema.
 - Graph validation rejects dangling dependencies and cycles.
 - A project can intentionally change lifecycle order and archive requirements, so the effective manifest must be inspected when debugging state.
+- An existing Ise configuration is written only by the two backfill shapes: the whole default block when its top-level `guidance:` key is missing, and the `default_rebuild` line when a block-style `guidance:` block lacks it; every other byte of that project-owned file stays unchanged and unstaged.
 
 ### Confirmation
 
-Overlay tests cover add, deep merge, remove, optional artifacts, cycle rejection, dangling references, and addon expansion.
+Overlay tests cover add, deep merge, remove, optional artifacts, cycle rejection, dangling references, and addon expansion. The Ise-configuration and managed-upgrade scenarios cover default resolution, each refusal message, the append path, the nested-insertion path, the byte-for-byte path, and the repeated-upgrade path.
 
 ## Pros and Cons of the Options
 

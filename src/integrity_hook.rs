@@ -229,16 +229,7 @@ fn check_visual_review(change_dir: &Path) -> Result<()> {
     let Some(contract) = parse_visual_contract(&design) else {
         return Ok(());
     };
-    let review_path = change_dir.join("review.md");
     if contract.interface == VisualInterface::None {
-        if !review_path.exists() {
-            bail!(
-                "review.md is missing the persona disposition — add \
-                 'PERSONAS: <confirmed persona>' to review.md"
-            );
-        }
-        let review = std::fs::read_to_string(&review_path)?;
-        check_persona_disposition(&review, change_dir)?;
         return Ok(());
     }
     if contract.interface == VisualInterface::Web && contract.viewports.is_empty() {
@@ -276,11 +267,11 @@ fn check_visual_review(change_dir: &Path) -> Result<()> {
     check_visual_evidence(change_dir, &contract)
 }
 
-/// A declared visual design contract requires a `PERSONAS:` line naming at
-/// least one confirmed Persona, and the value must resolve to a persona file
-/// in the project collection. The contract's presence, not the rendered
-/// interface, is the boundary: `Interface: none` still requires a Persona.
-/// Fenced examples in the review template do not satisfy the check.
+/// A web or terminal visual design contract requires a `PERSONAS:` line naming
+/// at least one confirmed Persona, and the value must resolve to a persona file
+/// in the project collection. `Interface: none` is exempt: a non-visual
+/// contract carries no persona obligation. Fenced examples in the review
+/// template do not satisfy the check.
 fn check_persona_disposition(review: &str, change_dir: &Path) -> Result<()> {
     let stripped = strip_fenced_blocks(review);
     let Some(value) = persona_disposition(&stripped) else {
@@ -291,7 +282,7 @@ fn check_persona_disposition(review: &str, change_dir: &Path) -> Result<()> {
     };
     if value.is_empty() || value.eq_ignore_ascii_case("none") {
         bail!(
-            "a declared visual design contract requires at least one confirmed Persona — \
+            "a web or terminal visual design contract requires at least one confirmed Persona — \
              'PERSONAS: {value}' is not a confirmed persona"
         );
     }
@@ -357,10 +348,11 @@ pub fn collect_e2e_scenario_titles(specs_dir: &Path) -> Result<Vec<String>> {
     for path in crate::gherkin::parse::collect_feature_files(specs_dir) {
         let feature = gherkin::Feature::parse_path(&path, gherkin::GherkinEnv::default())
             .map_err(|error| anyhow::anyhow!("failed to parse {}: {error}", path.display()))?;
+        let feature_e2e = feature.tags.iter().any(|tag| tag == "e2e");
         for scenario in &feature.scenarios {
-            let is_e2e = scenario.tags.iter().any(|tag| tag == "e2e");
+            let scenario_e2e = scenario.tags.iter().any(|tag| tag == "e2e");
             let is_removed = scenario.tags.iter().any(|tag| tag == "givn.removed");
-            if is_e2e && !is_removed {
+            if (feature_e2e || scenario_e2e) && !is_removed {
                 titles.push(scenario.name.clone());
             }
         }
@@ -953,6 +945,22 @@ mod tests {
     }
 
     #[test]
+    fn a_feature_level_e2e_tag_selects_every_live_scenario() {
+        let (_dir, change) = make_change_dir();
+        let specs = change.join("specs/fixture");
+        std::fs::create_dir_all(&specs).unwrap();
+        std::fs::write(
+            specs.join("fixture.feature"),
+            "@e2e @fixture\nFeature: Fixture\n\n  Scenario: First\n    Given a\n\n  Scenario: Second\n    Given a\n\n  @givn.removed\n  Scenario: Removed\n    Given a\n",
+        )
+        .unwrap();
+        assert_eq!(
+            collect_e2e_scenario_titles(&specs).unwrap(),
+            vec!["First".to_string(), "Second".to_string()]
+        );
+    }
+
+    #[test]
     fn declared_states_require_evidence_per_viewport() {
         let (_dir, change) = make_change_dir();
         write_web_contract_with_states(&change, "empty, loading");
@@ -1214,68 +1222,40 @@ mod tests {
         .unwrap();
     }
 
-    fn write_persona(root: &std::path::Path, id: &str) {
-        let personas = root.join("givn/personas");
-        std::fs::create_dir_all(&personas).unwrap();
-        std::fs::write(personas.join(format!("{id}.md")), "# Persona\n").unwrap();
-    }
-
     #[test]
     fn interface_none_does_not_require_visual_evidence() {
-        let (dir, change) = make_change_dir();
+        let (_dir, change) = make_change_dir();
         write_none_contract(&change);
         write_delta_e2e(&change, "Consumer opens the dashboard");
-        write_persona(dir.path(), "shopper-anna");
-        std::fs::write(change.join("review.md"), "PERSONAS: shopper-anna\n").unwrap();
         check_visual_review(&change).unwrap();
     }
 
     #[test]
-    fn interface_none_requires_confirmed_persona() {
-        let (dir, change) = make_change_dir();
+    fn interface_none_is_exempt_from_persona_gate() {
+        let (_dir, change) = make_change_dir();
         write_none_contract(&change);
-        write_persona(dir.path(), "shopper-anna");
-
-        let error = check_visual_review(&change).unwrap_err().to_string();
-        assert!(
-            error.contains("review.md is missing the persona disposition"),
-            "{error}"
-        );
+        write_delta_e2e(&change, "Consumer opens the dashboard");
+        check_visual_review(&change).unwrap();
 
         std::fs::write(change.join("review.md"), "PERSONAS: none\n").unwrap();
-        let error = check_visual_review(&change).unwrap_err().to_string();
-        assert!(error.contains("PERSONAS: none"), "{error}");
+        check_visual_review(&change).unwrap();
 
         std::fs::write(
             change.join("review.md"),
             "PERSONAS: none — operator confirmed\n",
         )
         .unwrap();
-        let error = check_visual_review(&change).unwrap_err().to_string();
-        assert!(error.contains("none — operator confirmed"), "{error}");
-        assert!(
-            error.contains(
-                "a reasoned none is valid only when the design declares no visual design contract"
-            ),
-            "{error}"
-        );
-
-        std::fs::write(change.join("review.md"), "PERSONAS: shopper-anna\n").unwrap();
         check_visual_review(&change).unwrap();
     }
 
     #[test]
-    fn interface_none_default_requires_persona() {
+    fn interface_none_default_is_exempt_from_persona_gate() {
         let (_dir, change) = make_change_dir();
         std::fs::write(
             change.join("design.md"),
             "## Visual Design Contract\n\nNo interface line.\n",
         )
         .unwrap();
-        let error = check_visual_review(&change).unwrap_err().to_string();
-        assert!(
-            error.contains("review.md is missing the persona disposition"),
-            "{error}"
-        );
+        check_visual_review(&change).unwrap();
     }
 }

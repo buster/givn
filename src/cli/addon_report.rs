@@ -1,4 +1,4 @@
-//! The `givn addons list` materialization report (ADR-076).
+//! The `givn addons list` materialization report (ADR-080).
 //!
 //! Compares each addon's stored setting against the filesystem effect its
 //! registry entry declares, and prints one literal suggestion per difference.
@@ -9,7 +9,7 @@ use std::path::Path;
 
 use anyhow::Result;
 
-use crate::cli::addons::{KNOWN_ADDONS, Materialization};
+use crate::config::addons::{AddonSpec, KNOWN_ADDONS, Materialization};
 
 /// What the filesystem shows for one addon's declared materialization.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,6 +38,9 @@ pub struct Entry {
 pub struct Report {
     pub entries: Vec<Entry>,
     pub retired: Vec<(&'static str, &'static str)>,
+    /// Addon keys that still appear in the configuration although their
+    /// behavior is now built-in core.
+    pub built_in: Vec<&'static str>,
 }
 
 impl Report {
@@ -74,6 +77,7 @@ pub fn build(
     }
 
     report.retired = retired_keys(project_root)?;
+    report.built_in = built_in_keys(project_root);
     Ok(report)
 }
 
@@ -146,7 +150,7 @@ fn own_files(files: &'static [&'static str]) -> impl Iterator<Item = &'static st
     })
 }
 
-fn declares(addon: &crate::cli::addons::AddonSpec, path: &str) -> bool {
+fn declares(addon: &AddonSpec, path: &str) -> bool {
     match addon.materialization {
         Materialization::Files(files) | Materialization::FilesAndSkill { files, .. } => {
             files.contains(&path)
@@ -193,6 +197,26 @@ fn retired_keys(project_root: &Path) -> Result<Vec<(&'static str, &'static str)>
         .into_iter()
         .filter(|(retired, _)| addons.contains_key(*retired))
         .collect())
+}
+
+/// Addon keys whose behavior is now built-in core but that a project still
+/// carries in its configuration. The setting is ignored; the report names the
+/// key so it can be removed.
+fn built_in_keys(project_root: &Path) -> Vec<&'static str> {
+    let path = project_root.join("givn/config.yaml");
+    let Ok(content) = std::fs::read_to_string(&path) else {
+        return Vec::new();
+    };
+    let Ok(document) = serde_yaml_ng::from_str::<serde_yaml_ng::Value>(&content) else {
+        return Vec::new();
+    };
+    let Some(addons) = document.get("addons").and_then(|value| value.as_mapping()) else {
+        return Vec::new();
+    };
+    crate::config::manifest::Addons::BUILT_IN
+        .into_iter()
+        .filter(|key| addons.contains_key(*key))
+        .collect()
 }
 
 /// The `artifacts:` continuation line for one observed state.

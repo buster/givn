@@ -49,10 +49,11 @@ runner rejects an unimplemented step before any scenario work.
 
 ## Domain Constraints
 
-> Copy the owning use-case guarantees, rules, confirmed Persona constraints,
-> and relevant ideation decisions here before listing scenario tasks.
+> Record the owning `usecase.md` and the design constraints the implementer
+> needs. Guarantees, rules, confirmed Persona constraints, and ideation
+> decisions stay in their owning documents and are not copied verbatim.
 
-| Scenario / capability | Use-case guarantee or rule | Persona impact |
+| Scenario / capability | Owning `usecase.md` | Design constraints |
 |---|---|---|
 | | | |
 

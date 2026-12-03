@@ -3,6 +3,7 @@
 //! RED scenarios intentionally remain undefined until each scenario enters its
 //! own RED -> GREEN -> REFACTOR cycle.
 
+use crate::common::instruction_references::{named_change, named_instruction_ids};
 use crate::steps::GivnWorld;
 use cucumber::{given, then, when};
 use givn::skills::targets::AgentTarget;
@@ -144,8 +145,8 @@ fn reviewer_reads_deterministic_gate_guidance(world: &mut GivnWorld) {
 fn guidance_requires_overlap_dispositions(world: &mut GivnWorld) {
     let content = review_guidance(world);
     assert!(
-        content.contains("## Deterministic gate dispositions"),
-        "review guidance missing deterministic gate dispositions section"
+        content.contains("## Deterministic gate classifications"),
+        "review guidance missing deterministic gate classifications section"
     );
     assert!(
         content.contains("Overlap") && content.contains("dispositions"),
@@ -177,12 +178,12 @@ fn guidance_requires_split_completion(world: &mut GivnWorld) {
     );
 }
 
-#[then("shape-match pairs are advisory discovery rather than mandatory dispositions")]
+#[then("shape-match pairs are advisory discovery rather than mandatory classifications")]
 fn shape_matches_are_advisory(world: &mut GivnWorld) {
     let output = cli_stdout(world);
     assert!(
         output.contains("advisory") && output.contains("not"),
-        "the review guidance treats shape matches as mandatory dispositions"
+        "the review guidance treats shape matches as mandatory classifications"
     );
 }
 
@@ -505,23 +506,13 @@ fn installed_guidance_files(world: &GivnWorld) -> Vec<std::path::PathBuf> {
 }
 
 /// Every instruction id named by a `givn instructions <id>` direction in
-/// `content`, in occurrence order.
-fn named_instruction_ids(content: &str) -> Vec<String> {
-    const NEEDLE: &str = "givn instructions ";
-    let mut ids = Vec::new();
-    let mut rest = content;
-    while let Some(position) = rest.find(NEEDLE) {
-        let after = &rest[position + NEEDLE.len()..];
-        let token: String = after
-            .chars()
-            .take_while(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == '-')
-            .collect();
-        if token.chars().next().is_some_and(|c| c.is_ascii_lowercase()) {
-            ids.push(token);
-        }
-        rest = after;
-    }
-    ids
+/// `content`, in occurrence order. The direction extractor is shared with the
+/// served-guidance reference check.
+fn named_ids(content: &str) -> Vec<String> {
+    named_instruction_ids(content)
+        .into_iter()
+        .map(|(_, _, id)| id)
+        .collect()
 }
 
 #[then("every generated skill names a served instruction")]
@@ -534,7 +525,7 @@ fn every_generated_file_names_instruction(world: &mut GivnWorld) {
     for path in &files {
         let content = std::fs::read_to_string(path)
             .unwrap_or_else(|error| panic!("read {}: {error}", path.display()));
-        let ids = named_instruction_ids(&content);
+        let ids = named_ids(&content);
         assert!(
             !ids.is_empty(),
             "{} names no served instruction (no `givn instructions <id>` direction)",
@@ -551,7 +542,7 @@ fn every_named_instruction_id_resolves(world: &mut GivnWorld) {
     for path in &files {
         let content = std::fs::read_to_string(path)
             .unwrap_or_else(|error| panic!("read {}: {error}", path.display()));
-        for id in named_instruction_ids(&content) {
+        for id in named_ids(&content) {
             if !checked.insert(id.clone()) {
                 continue;
             }
@@ -603,7 +594,7 @@ fn every_generated_file_carries_metadata_and_direction(world: &mut GivnWorld) {
             );
         }
         assert!(
-            !named_instruction_ids(&content).is_empty(),
+            !named_ids(&content).is_empty(),
             "{} names no served instruction (no `givn instructions <id>` direction)",
             path.display()
         );
@@ -654,46 +645,38 @@ struct NamedDirection {
 /// Every `givn instructions <id>` direction in every installed skill and
 /// command, with the line the direction appears on.
 fn all_directions(world: &GivnWorld) -> Vec<NamedDirection> {
-    const NEEDLE: &str = "givn instructions ";
     let mut directions = Vec::new();
     for path in installed_guidance_files(world) {
         let content = std::fs::read_to_string(&path)
             .unwrap_or_else(|error| panic!("read {}: {error}", path.display()));
-        for line in content.lines() {
-            let mut rest = line;
-            while let Some(position) = rest.find(NEEDLE) {
-                let after = &rest[position + NEEDLE.len()..];
-                let token: String = after
-                    .chars()
-                    .take_while(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == '-')
-                    .collect();
-                if token.chars().next().is_some_and(|c| c.is_ascii_lowercase()) {
-                    directions.push(NamedDirection {
-                        path: path.clone(),
-                        id: token,
-                        line: line.trim().to_string(),
-                    });
-                }
-                rest = after;
-            }
+        for (_, line, id) in named_instruction_ids(&content) {
+            directions.push(NamedDirection {
+                path: path.clone(),
+                id,
+                line,
+            });
         }
     }
     directions
 }
 
-/// The manifest artifact ids of the fixture, from `givn graph --json`.
+/// The manifest artifact ids of the fixture, from `givn status --json`.
 fn artifact_ids(world: &GivnWorld) -> std::collections::BTreeSet<String> {
-    let output = crate::common::run_givn(env(world), &["graph", "--json"]);
+    let change = single_active_change(world);
+    let output = crate::common::run_givn(
+        env(world),
+        &["status", "--json", "--change", change.as_str()],
+    );
     assert!(
         output.status.success(),
-        "givn graph --json failed: {}",
+        "givn status --json failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     let value: serde_json::Value =
-        serde_json::from_slice(&output.stdout).expect("graph output is not JSON");
+        serde_json::from_slice(&output.stdout).expect("status output is not JSON");
     value["artifacts"]
         .as_array()
-        .expect("graph JSON carries an artifacts array")
+        .expect("status JSON carries an artifacts array")
         .iter()
         .map(|artifact| {
             artifact["id"]
@@ -725,16 +708,6 @@ fn single_active_change(world: &GivnWorld) -> String {
         "expected exactly one active change in the fixture, got {ids:?}"
     );
     ids.remove(0)
-}
-
-/// The `--change` token a direction line names, when it names one.
-fn named_change(line: &str) -> Option<String> {
-    let position = line.find("--change ")?;
-    let token: String = line[position + "--change ".len()..]
-        .chars()
-        .take_while(|c| !c.is_whitespace() && !matches!(c, '`' | ')' | '>'))
-        .collect();
-    if token.is_empty() { None } else { Some(token) }
 }
 
 #[then("every direction to an artifact instruction names the change context it needs")]
@@ -891,7 +864,7 @@ fn every_generated_file_directs_to_own_instruction(world: &mut GivnWorld) {
         if !content.contains(&needle) {
             missing.push(format!("{} does not name {needle:?}", path.display()));
         }
-        for id in named_instruction_ids(&content) {
+        for id in named_ids(&content) {
             let context = if artifacts.contains(&id) {
                 Some(active_change.clone())
             } else {
@@ -925,6 +898,364 @@ fn every_generated_file_directs_to_own_instruction(world: &mut GivnWorld) {
         "named instruction ids do not resolve:\n{}",
         unresolved.join("\n")
     );
+}
+
+// --- instruction-integrity: the guidance reference check over served text ---
+
+/// The fixture root, its manifest artifact ids, and its active change id.
+fn reference_check_context(
+    world: &GivnWorld,
+) -> (
+    std::path::PathBuf,
+    std::collections::BTreeSet<String>,
+    String,
+) {
+    (
+        env(world).root(),
+        artifact_ids(world),
+        single_active_change(world),
+    )
+}
+
+/// Grade `sources` and record the state the assertion steps read.
+fn record_reference_check(
+    world: &mut GivnWorld,
+    sources: Vec<crate::common::instruction_references::InstructionSource>,
+    artifacts: std::collections::BTreeSet<String>,
+    change: String,
+) {
+    let findings = crate::common::instruction_references::unresolved_instruction_ids(
+        env(world).root().as_path(),
+        &sources,
+        &artifacts,
+        &change,
+    );
+    world.instruction_sources = sources;
+    world.instruction_findings = findings;
+    world.instruction_artifacts = artifacts;
+    world.instruction_change = Some(change);
+}
+
+/// Grade the served text of one instruction id.
+fn check_served_instruction(world: &mut GivnWorld, id: &str) {
+    let output = crate::common::run_givn(env(world), &["instructions", id]);
+    assert!(
+        output.status.success(),
+        "givn instructions {id} failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let sources = vec![crate::common::instruction_references::InstructionSource {
+        label: id.to_string(),
+        text: String::from_utf8_lossy(&output.stdout).into_owned(),
+    }];
+    let (_, artifacts, change) = reference_check_context(world);
+    record_reference_check(world, sources, artifacts, change);
+}
+
+/// The test level's own fixture for "an active change exists": the @e2e copy lives
+/// in the package, and this test level keeps its own.
+fn setup_active_change_project(world: &mut GivnWorld) {
+    world.env = Some(crate::common::make_init_root());
+    let env = world.env.as_ref().expect("fixture project");
+    let output = crate::common::run_givn(env, &["new", "instruction-integrity"]);
+    assert!(output.status.success(), "create fixture change failed");
+}
+
+fn findings_report(world: &GivnWorld) -> String {
+    crate::common::instruction_references::describe(&world.instruction_findings)
+}
+
+#[given("a Givn project with an active change and the guidance reference check available")]
+fn givn_project_with_active_change_and_reference_check(world: &mut GivnWorld) {
+    setup_active_change_project(world);
+}
+
+#[when("the maintainer runs the guidance reference check over every served instruction")]
+fn maintainer_runs_check_over_every_served_instruction(world: &mut GivnWorld) {
+    let (root, artifacts, change) = reference_check_context(world);
+    let sources = crate::common::instruction_references::served_instruction_sources(
+        root.as_path(),
+        &artifacts,
+        &change,
+    );
+    record_reference_check(world, sources, artifacts, change);
+}
+
+#[then(
+    "every instruction id a served instruction names resolves in the context that instruction needs"
+)]
+fn served_ids_resolve_in_context(world: &mut GivnWorld) {
+    assert!(
+        !world.instruction_sources.is_empty(),
+        "the reference check graded no served instruction"
+    );
+    for id in &world.instruction_artifacts {
+        assert!(
+            world
+                .instruction_sources
+                .iter()
+                .any(|source| &source.label == id),
+            "the reference check did not grade the artifact instruction `{id}`"
+        );
+    }
+    let findings: Vec<crate::common::instruction_references::IdFinding> = world
+        .instruction_findings
+        .iter()
+        .filter(|finding| !finding.source.starts_with("addons/"))
+        .cloned()
+        .collect();
+    assert!(
+        findings.is_empty(),
+        "served instruction directions do not resolve in their context:\n{}",
+        crate::common::instruction_references::describe(&findings)
+    );
+}
+
+#[then("every instruction id an effective addon instruction names resolves")]
+fn effective_addon_ids_resolve(world: &mut GivnWorld) {
+    let graded = world
+        .instruction_sources
+        .iter()
+        .filter(|source| source.label.starts_with("addons/"))
+        .count();
+    assert!(
+        graded > 0,
+        "the reference check graded no effective addon instruction"
+    );
+    let findings: Vec<crate::common::instruction_references::IdFinding> = world
+        .instruction_findings
+        .iter()
+        .filter(|finding| finding.source.starts_with("addons/"))
+        .cloned()
+        .collect();
+    assert!(
+        findings.is_empty(),
+        "an effective addon instruction names an instruction id that does not resolve:\n{}",
+        crate::common::instruction_references::describe(&findings)
+    );
+}
+
+#[then("the check names no unresolved instruction id")]
+fn check_names_no_unresolved_id(world: &mut GivnWorld) {
+    assert!(
+        world.instruction_findings.is_empty(),
+        "the reference check named unresolved instruction ids:\n{}",
+        findings_report(world)
+    );
+}
+
+#[given(regex = r#"^a steps instruction override that names "([^"]+)"$"#)]
+fn steps_override_names(world: &mut GivnWorld, id: String) {
+    crate::common::write_override(
+        env(world),
+        "steps",
+        "instructions.md",
+        &format!(
+            "# Instruction: steps\n\nRequest `givn instructions {id}` for the Rust mechanics.\n"
+        ),
+    );
+}
+
+#[when("the maintainer runs the guidance reference check over the served steps guidance")]
+fn maintainer_runs_check_over_served_steps(world: &mut GivnWorld) {
+    check_served_instruction(world, "steps");
+}
+
+#[when("the maintainer runs the guidance reference check over the served guidance")]
+fn maintainer_runs_check_over_served_guidance(world: &mut GivnWorld) {
+    check_served_instruction(world, "steps");
+}
+
+#[then("the check fails")]
+fn check_fails(world: &mut GivnWorld) {
+    assert!(
+        !world.instruction_findings.is_empty(),
+        "the reference check reported no finding over {} served text(s)",
+        world.instruction_sources.len()
+    );
+}
+
+#[then(regex = r#"^it names "([^"]+)"$"#)]
+fn finding_names_id(world: &mut GivnWorld, id: String) {
+    let finding = world
+        .instruction_findings
+        .iter()
+        .find(|finding| finding.id == id)
+        .unwrap_or_else(|| {
+            panic!(
+                "the reference check named no finding for `{id}`:\n{}",
+                findings_report(world)
+            )
+        });
+    let direction = format!("givn instructions {id}");
+    assert!(
+        finding.line_text.contains(&direction),
+        "the finding for `{id}` does not carry the direction's line text: {}",
+        finding.line_text
+    );
+}
+
+#[given(regex = r#"^a served instruction names "([^"]+)" without a change context$"#)]
+fn served_instruction_names_without_context(world: &mut GivnWorld, id: String) {
+    append_served_direction(
+        world,
+        &format!("`givn instructions {id}` is the artifact example."),
+    );
+}
+
+#[given(regex = r#"^a served instruction names "([^"]+)" with a change context$"#)]
+fn served_instruction_names_with_context(world: &mut GivnWorld, id: String) {
+    append_served_direction(
+        world,
+        &format!("`givn instructions {id} --change demo` is the policy example."),
+    );
+}
+
+/// Append one direction to the served `steps` override, so both Givens of a
+/// scenario grade one served text.
+fn append_served_direction(world: &GivnWorld, direction: &str) {
+    let path = env(world).path("givn/artifacts/steps/instructions.md");
+    let existing =
+        std::fs::read_to_string(&path).unwrap_or_else(|_| "# Instruction: steps\n".to_string());
+    crate::common::write_override(
+        env(world),
+        "steps",
+        "instructions.md",
+        &format!("{existing}\n{direction}\n"),
+    );
+}
+
+#[then(regex = r#"^it names "([^"]+)" and the extra change context$"#)]
+fn finding_names_policy_and_context(world: &mut GivnWorld, id: String) {
+    let finding = world
+        .instruction_findings
+        .iter()
+        .find(|finding| finding.id == id)
+        .unwrap_or_else(|| {
+            panic!(
+                "the reference check named no finding for `{id}`:\n{}",
+                findings_report(world)
+            )
+        });
+    assert!(
+        finding.expected.contains("takes no change context"),
+        "the finding for `{id}` does not state that a policy instruction takes no context: {}",
+        finding.expected
+    );
+}
+
+#[then(regex = r#"^it reports no finding for "([^"]+)"$"#)]
+fn no_finding_for(world: &mut GivnWorld, id: String) {
+    let findings: Vec<crate::common::instruction_references::IdFinding> = world
+        .instruction_findings
+        .iter()
+        .filter(|finding| finding.id == id)
+        .cloned()
+        .collect();
+    assert!(
+        findings.is_empty(),
+        "the reference check reported a finding for `{id}`:\n{}",
+        crate::common::instruction_references::describe(&findings)
+    );
+}
+
+#[given("a Givn project with the ise addon enabled and the guidance reference check available")]
+fn givn_project_with_ise_addon_and_reference_check(world: &mut GivnWorld) {
+    let env = crate::common::make_init_root();
+    let enabled = crate::common::run_givn(&env, &["addons", "enable", "ise"]);
+    assert!(
+        enabled.status.success(),
+        "enabling the ise addon failed: {}",
+        String::from_utf8_lossy(&enabled.stderr)
+    );
+    let created = crate::common::run_givn(&env, &["new", "ise-guidance"]);
+    assert!(
+        created.status.success(),
+        "create fixture change failed: {}",
+        String::from_utf8_lossy(&created.stderr)
+    );
+    world.env = Some(env);
+}
+
+#[when("the maintainer requests the ise instruction and runs the reference check over it")]
+fn maintainer_requests_ise_and_runs_check(world: &mut GivnWorld) {
+    let output = crate::common::run_givn(env(world), &["instructions", "ise"]);
+    assert!(
+        output.status.success(),
+        "givn instructions ise failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let sources = vec![crate::common::instruction_references::InstructionSource {
+        label: "ise".to_string(),
+        text: String::from_utf8_lossy(&output.stdout).into_owned(),
+    }];
+    world.last_output = Some(output);
+    let (_, artifacts, change) = reference_check_context(world);
+    record_reference_check(world, sources, artifacts, change);
+}
+
+#[then("the served text names \"steps\" as the mapping for the change's stack mechanics")]
+fn ise_names_steps_mapping(world: &mut GivnWorld) {
+    let content = crate::steps::stdout(world);
+    assert!(
+        content.contains("`givn instructions steps`")
+            && content.contains("maps the runner to its stack instruction"),
+        "the served ise text does not name `steps` as the stack mapping: {content}"
+    );
+}
+
+#[then("the served text names \"steps-rust\" as one stack instruction example")]
+fn ise_names_one_stack_example(world: &mut GivnWorld) {
+    let content = crate::steps::stdout(world);
+    assert!(
+        content.contains("`steps-rust`") && content.contains("worked id"),
+        "the served ise text names no worked stack instruction example: {content}"
+    );
+    // The worked example is a live instruction, not a bare word: it must serve.
+    let worked = crate::common::run_givn(env(world), &["instructions", "steps-rust"]);
+    assert!(
+        worked.status.success(),
+        "the worked stack instruction example does not serve: {}",
+        String::from_utf8_lossy(&worked.stderr)
+    );
+}
+
+#[then(
+    "the served text names the artifact instruction that owns the Ise rebuild decision record and the one that owns the Rebuild finding record"
+)]
+fn ise_names_record_owners(world: &mut GivnWorld) {
+    let content = crate::steps::stdout(world);
+    for direction in [
+        "givn instructions design --change",
+        "givn instructions proposal --change",
+    ] {
+        assert!(
+            content.contains(direction),
+            "the served ise text does not name the record owner {direction:?}: {content}"
+        );
+    }
+}
+
+#[then("every named instruction id resolves")]
+fn every_named_id_resolves(world: &mut GivnWorld) {
+    assert!(
+        !world.instruction_sources.is_empty(),
+        "the reference check graded no served text"
+    );
+    assert!(
+        world.instruction_findings.is_empty(),
+        "the ise instruction names instruction ids that do not resolve:\n{}",
+        findings_report(world)
+    );
+}
+
+#[when("the maintainer requests the review instructions through the Givn CLI")]
+fn maintainer_requests_review_instructions(world: &mut GivnWorld) {
+    let change = single_active_change(world);
+    world.last_output = Some(crate::common::run_givn(
+        env(world),
+        &["instructions", "review", "--change", change.as_str()],
+    ));
 }
 
 // --- dialog-question-quality: dialog policy steps --------------------------
@@ -1505,7 +1836,7 @@ fn review_guidance_requires_split_or_keep(world: &mut GivnWorld) {
 fn review_guidance_distinguishes_advisory_evidence(world: &mut GivnWorld) {
     let output = cli_stdout(world);
     assert!(
-        output.contains("advisory evidence until its disposition is recorded")
+        output.contains("advisory evidence until its classification is recorded")
             && output.contains("completed verification evidence"),
         "returned review guidance does not distinguish advisory from completed evidence: {output}"
     );
@@ -1658,8 +1989,6 @@ fn disabled_addon_guidance_is_absent(world: &mut GivnWorld) {
     let env = world.env.as_ref().expect("sync fixture is missing");
     for absent in [
         ".opencode/skills/givn-domain-modeling",
-        ".opencode/skills/givn-dev-principles",
-        ".opencode/skills/givn-challenge",
         ".opencode/commands",
     ] {
         assert!(
@@ -1725,9 +2054,6 @@ fn selected_targets_and_addons_unchanged(world: &mut GivnWorld) {
         "readme",
         "coverage",
         "domain_modeling",
-        "dev_principles",
-        "architecture_principles",
-        "challenge",
         "outline",
     ] {
         assert!(
@@ -2171,30 +2497,30 @@ fn proposal_instructions_requested(world: &mut GivnWorld) {
     world.additional_output = Some(instruction);
 }
 
-#[when("an author reads the question disposition rule")]
-fn author_reads_question_disposition(world: &mut GivnWorld) {
+#[when("an author reads the question status rule")]
+fn author_reads_question_status(world: &mut GivnWorld) {
     assert!(
         !traceability_guidance(world).is_empty(),
         "proposal guidance must not be empty"
     );
 }
 
-#[then("the guidance requires each intersecting seed question to be dispositioned")]
-fn guidance_requires_seed_disposition(world: &mut GivnWorld) {
+#[then("the guidance requires each intersecting seed question to have its status recorded")]
+fn guidance_requires_seed_status(world: &mut GivnWorld) {
     let content = traceability_guidance(world);
     assert!(
-        content.contains("intersecting seed question") && content.contains("dispositioned"),
-        "guidance does not require dispositioning intersecting seed questions"
+        content.contains("intersecting seed question") && content.contains("status recorded"),
+        "guidance does not require a status for intersecting seed questions"
     );
 }
 
-#[then("the guidance names the answered carried and out-of-scope dispositions")]
-fn guidance_names_dispositions(world: &mut GivnWorld) {
+#[then("the guidance names the answered carried and out-of-scope statuses")]
+fn guidance_names_statuses(world: &mut GivnWorld) {
     let content = traceability_guidance(world);
     for marker in ["answered", "carried", "out of scope"] {
         assert!(
             content.contains(marker),
-            "guidance is missing the {marker:?} disposition"
+            "guidance is missing the {marker:?} status"
         );
     }
 }
@@ -2202,7 +2528,7 @@ fn guidance_names_dispositions(world: &mut GivnWorld) {
 #[then("the guidance rejects a bare deferral to the design")]
 fn guidance_rejects_bare_deferral(world: &mut GivnWorld) {
     assert!(
-        traceability_guidance(world).contains("is not a disposition"),
+        traceability_guidance(world).contains("is not a status"),
         "guidance does not reject a bare deferral to the design"
     );
 }
@@ -2216,7 +2542,7 @@ fn guidance_assigns_question_ids(world: &mut GivnWorld) {
     );
 }
 
-#[then("the guidance marks the disposition rule advisory without an ideation source")]
+#[then("the guidance marks the status rule advisory without an ideation source")]
 fn guidance_marks_advisory_without_source(world: &mut GivnWorld) {
     assert!(
         traceability_guidance(world).contains("advisory without an ideation source"),
@@ -2343,17 +2669,20 @@ fn author_requests_every_printed_instruction(world: &mut GivnWorld) {
         "architecture-principles",
     ];
     let env = env(world);
-    let graph = crate::common::run_givn(env, &["graph", "--json"]);
-    assert!(
-        graph.status.success(),
-        "givn graph --json failed: {}",
-        String::from_utf8_lossy(&graph.stderr)
+    let status = crate::common::run_givn(
+        env,
+        &["status", "--json", "--change", "instruction-integrity"],
     );
-    let graph_json: serde_json::Value =
-        serde_json::from_slice(&graph.stdout).expect("parse givn graph --json");
-    let mut ids: Vec<String> = graph_json["artifacts"]
+    assert!(
+        status.status.success(),
+        "givn status --json failed: {}",
+        String::from_utf8_lossy(&status.stderr)
+    );
+    let status_json: serde_json::Value =
+        serde_json::from_slice(&status.stdout).expect("parse givn status --json");
+    let mut ids: Vec<String> = status_json["artifacts"]
         .as_array()
-        .expect("graph JSON carries an artifacts array")
+        .expect("status JSON carries an artifacts array")
         .iter()
         .map(|artifact| {
             artifact["id"]
@@ -2378,6 +2707,14 @@ fn author_requests_every_printed_instruction(world: &mut GivnWorld) {
         corpus.push_str(&format!("\n### instructions/{id}\n\n"));
         corpus.push_str(&String::from_utf8_lossy(&output.stdout));
     }
+    let startup = crate::common::run_givn(env, &["instructions"]);
+    assert!(
+        startup.status.success(),
+        "givn instructions failed: {}",
+        String::from_utf8_lossy(&startup.stderr)
+    );
+    corpus.push_str("\n### instructions/startup\n\n");
+    corpus.push_str(&String::from_utf8_lossy(&startup.stdout));
     world.additional_output = Some(corpus);
 }
 
@@ -2854,16 +3191,15 @@ fn commands_template() -> String {
         .expect("read commands template")
 }
 
-#[then(
-    "the guidance requires explicit regular and E2E scope selection and the appropriate real interface driver"
-)]
-fn guidance_requires_scope_and_driver(world: &mut GivnWorld) {
+#[then("the guidance requires two tiered runners and the appropriate real interface driver")]
+fn guidance_requires_two_tiers_and_driver(world: &mut GivnWorld) {
     let output = cli_stdout(world);
     assert!(
-        output.contains("verify.e2e_command")
+        output.contains("verify.command")
+            && output.contains("verify.e2e_command")
             && output.contains("named real interface")
-            && commands_template().contains("GIVN_RESULT_SCOPE"),
-        "the guidance does not require explicit scope selection and a real interface driver"
+            && commands_template().contains("verify.e2e_command"),
+        "the guidance does not require two tiered runners and a real interface driver"
     );
 }
 
@@ -2879,17 +3215,15 @@ fn bootstrap_requires_selected_features(_world: &mut GivnWorld) {
     );
 }
 
-#[then(
-    "bootstrap requires change to execute every delta scenario and regular/E2E to partition permanent scenarios"
-)]
-fn bootstrap_requires_scope_partition(_world: &mut GivnWorld) {
+#[then("bootstrap requires two tiered runners over the selected Gherkin features")]
+fn bootstrap_requires_two_tiers(_world: &mut GivnWorld) {
     let template = commands_template();
     assert!(
-        template.contains("`change` executes every delta")
-            && template.contains("including @e2e")
-            && template.contains("regular\n# excludes @e2e from permanent specs")
-            && template.contains("e2e selects only @e2e from permanent specs"),
-        "the template does not define change and archive scope selection"
+        template.contains("verify.command runs the `non_e2e` test level")
+            && template.contains("verify.e2e_command runs only @e2e scenarios")
+            && template.contains("same GIVN_FEATURES path")
+            && template.contains("own tag filter"),
+        "the template does not define the two test levels"
     );
 }
 
@@ -2898,7 +3232,7 @@ fn bootstrap_requires_fresh_actual_counts(_world: &mut GivnWorld) {
     let template = commands_template();
     assert!(
         template.contains("fresh GIVN_RESULT_FILE")
-            && template.contains("actual total, passed, failed, and skipped\n# counts"),
+            && template.contains("actual total, passed, failed, and skipped counts"),
         "the template does not require fresh actual runner counts"
     );
 }
@@ -2918,7 +3252,7 @@ fn runner_contract_is_fail_closed(_world: &mut GivnWorld) {
     let reference = std::fs::read_to_string(crate::common::repo_path("docs/reference.md"))
         .expect("read runner reference");
     assert!(
-        reference.contains("missing,\nunreadable, malformed, non-reconciling")
+        reference.contains("missing, unreadable, malformed, non-reconciling")
             && reference.contains("zero-scenario, failed, or skipped result blocks"),
         "the runner reference does not preserve the fail-closed result contract"
     );
@@ -2930,7 +3264,7 @@ fn runner_contract_is_fail_closed(_world: &mut GivnWorld) {
 fn template_points_to_runner_contract(_world: &mut GivnWorld) {
     let template = commands_template();
     assert!(
-        template.contains("docs/reference.md#runner-contract")
+        template.contains("givn instructions testrunner")
             && !template.contains("#!/bin/sh")
             && !template.contains("regular) tags='not @e2e'"),
         "the commands template still ships a generic runner script"
@@ -3081,8 +3415,9 @@ fn rendered_parsers_accept(world: &mut GivnWorld) {
         .additional_output
         .as_deref()
         .expect("rendered template missing");
-    if text.contains("## Step Definitions") {
-        let row = text
+    if let Some((_, section)) = text.split_once("## Step Definitions") {
+        let section = section.split("\n## ").next().unwrap_or(section);
+        let row = section
             .lines()
             .find(|line| line.trim_start().starts_with("| Capability |"))
             .expect("Step Definitions table header missing");
@@ -3096,7 +3431,7 @@ fn rendered_parsers_accept(world: &mut GivnWorld) {
             "Step Definitions table is inside a blockquote: {row}"
         );
         assert!(
-            text.contains("Column 2 is the single path"),
+            section.contains("Column 2 is the single path"),
             "Step Definitions guidance names the wrong path column"
         );
     } else if text.contains("name: givn-") {
@@ -3179,23 +3514,6 @@ fn generic_examples_remain(world: &mut GivnWorld) {
     );
 }
 
-#[then(
-    "historical decisions and evidence remain unchanged and are clearly distinguished from current guidance"
-)]
-fn historical_evidence_unchanged(_world: &mut GivnWorld) {
-    let archive = crate::common::repo_path("givn/archive");
-    assert!(archive.is_dir(), "historical archive is missing");
-    let latest = crate::common::repo_path("givn/archive")
-        .read_dir()
-        .expect("read historical archive")
-        .filter_map(|entry| entry.ok())
-        .next();
-    assert!(
-        latest.is_some(),
-        "the checkout has no preserved historical evidence"
-    );
-}
-
 // --- release distribution ---------------------------------------------------
 
 #[given("a Givn release checkout containing local runtime recordings and harness fixtures")]
@@ -3236,16 +3554,6 @@ fn distribution_excludes_harness(world: &mut GivnWorld) {
             "the distributed package contains {prefix} fixtures"
         );
     }
-}
-
-#[then("the checkout's historical evidence remains unchanged")]
-fn checkout_history_unchanged(world: &mut GivnWorld) {
-    let _ = world;
-    let archive = crate::common::repo_path("givn/archive");
-    assert!(
-        archive.is_dir(),
-        "the checkout's historical archive is missing"
-    );
 }
 
 #[then("this Givn distribution requirement installs no release gate in consumer projects")]
@@ -3347,5 +3655,502 @@ fn startup_guidance_scope_not_unrelated(world: &mut GivnWorld) {
     assert!(
         output.contains("does not authorize unrelated work"),
         "startup guidance does not refuse unrelated work: {output}"
+    );
+}
+
+// --- ise instruction obligations -------------------------------------------
+
+#[when("the consumer requests the `ise` instruction")]
+fn consumer_requests_ise_instruction(world: &mut GivnWorld) {
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    world.last_output = Some(crate::common::run_givn(env, &["instructions", "ise"]));
+}
+
+#[then("the served instruction names the fresh-context rebuild step")]
+fn served_instruction_names_fresh_context_step(world: &mut GivnWorld) {
+    assert_served_text_contains(
+        world,
+        &[
+            "3. **Start the fresh context.**",
+            "Start a context that holds no prior implementation detail.",
+        ],
+    );
+}
+
+#[then("the served instruction names `Rebuild execution` value `same context` as the fallback")]
+fn served_instruction_names_same_context_fallback(world: &mut GivnWorld) {
+    assert_served_text_contains(
+        world,
+        &[
+            "`Rebuild execution: same context`",
+            "cannot start a fresh context",
+            "and the reason",
+        ],
+    );
+}
+
+#[then(
+    "the served instruction still names Specification completeness and the two-layer test boundary"
+)]
+fn served_instruction_keeps_existing_obligations(world: &mut GivnWorld) {
+    assert_served_text_contains(
+        world,
+        &[
+            "**Specification completeness.**",
+            "**Two-layer test boundary.**",
+        ],
+    );
+}
+
+#[then(
+    "the served instruction names Specification completeness, the two-layer test boundary, persisted-state continuity, the Ise rebuild decision, implementation freedom, and the Rebuild finding classification"
+)]
+fn served_instruction_names_rebuild_obligations(world: &mut GivnWorld) {
+    let content = cli_stdout(world).to_lowercase();
+    for label in [
+        "specification completeness",
+        "two-layer test boundary",
+        "persisted-state continuity",
+        "ise rebuild decision",
+        "implementation freedom",
+        "rebuild finding classification",
+    ] {
+        assert!(
+            content.contains(label),
+            "the served ise instruction is missing {label:?}: {content}"
+        );
+    }
+}
+
+#[then("the served instruction names the \"Changed outside scope\" line")]
+fn served_instruction_names_outside_scope_line(world: &mut GivnWorld) {
+    assert_served_text_contains(world, &["`Changed outside scope`"]);
+}
+
+#[then("the served instruction states that outside-scope changes never change the exit code")]
+fn served_instruction_states_outside_scope_is_advisory(world: &mut GivnWorld) {
+    assert_served_text_contains(world, &["never changes the exit code"]);
+}
+
+#[then("the served review guidance asks for the \"Changed outside scope\" line and its paths")]
+fn served_review_asks_for_outside_scope(world: &mut GivnWorld) {
+    assert_served_text_contains(world, &["`Changed outside scope` line and its paths"]);
+}
+
+#[then("the served review guidance states that outside-scope changes are advisory")]
+fn served_review_states_outside_scope_is_advisory(world: &mut GivnWorld) {
+    assert_served_text_contains(world, &["outside-scope paths are advisory"]);
+}
+
+#[then("the served instruction says a declared retained path must survive `givn archive`")]
+fn served_instruction_names_retained_path_survival(world: &mut GivnWorld) {
+    let content = cli_stdout(world);
+    let normalized = content.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        normalized.contains("declared retained path must survive `givn archive`"),
+        "the served ise instruction omits the retained-path survival rule: {content}"
+    );
+    assert!(
+        normalized.contains("refuses such a declaration before moving the change"),
+        "the served ise instruction omits the archive refusal: {content}"
+    );
+}
+
+#[then("the served instruction says a declared specification entry must survive `givn archive`")]
+fn served_instruction_names_specification_path_survival(world: &mut GivnWorld) {
+    let content = cli_stdout(world);
+    let normalized = content.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        normalized.contains("`keep:` or `e2e:` entry must survive `givn archive`"),
+        "the served ise instruction omits the specification-entry survival rule: {content}"
+    );
+    assert!(
+        normalized.contains("refuses such an entry before moving the change"),
+        "the served ise instruction omits the archive refusal: {content}"
+    );
+}
+
+#[then("the served instruction names the archive location a change's artifacts move to")]
+fn served_instruction_names_archive_location(world: &mut GivnWorld) {
+    let content = cli_stdout(world);
+    let normalized = content.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        normalized.contains("artifacts move from `givn/changes/<id>/` to `givn/archive/<id>/`"),
+        "the served ise instruction omits the artifact move: {content}"
+    );
+}
+
+#[then(
+    "the served instruction uses the established Component, Component interface, contract, Specification, Source code, and System vocabulary"
+)]
+fn served_instruction_uses_established_vocabulary(world: &mut GivnWorld) {
+    let content = cli_stdout(world);
+    for term in [
+        "Component",
+        "Component interface",
+        "contract",
+        "Specification",
+        "Source code",
+        "System",
+    ] {
+        assert!(
+            content.contains(term),
+            "the served ise instruction is missing {term:?}: {content}"
+        );
+    }
+}
+
+/// The served text with wrapped lines joined, so an assertion can span them.
+fn normalized_stdout(world: &GivnWorld) -> String {
+    cli_stdout(world)
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn assert_served_text_contains(world: &GivnWorld, needles: &[&str]) {
+    let content = normalized_stdout(world);
+    for needle in needles {
+        assert!(
+            content.contains(needle),
+            "the served text is missing {needle:?}: {content}"
+        );
+    }
+}
+
+// --- ise rebuild rules -----------------------------------------------------
+
+#[then(
+    "the served instruction names the build configuration file, the lockfile, the toolchain pin, a structural template, a schema or migration asset, and served instruction text as files the rebuild needs"
+)]
+fn served_instruction_names_build_inputs(world: &mut GivnWorld) {
+    assert_served_text_contains(
+        world,
+        &[
+            "file the rebuild needs",
+            "a build configuration file and a lockfile",
+            "a toolchain pin",
+            "a structural template",
+            "a schema or migration asset",
+            "served instruction or skill text",
+        ],
+    );
+}
+
+#[then(
+    "the served instruction places the build configuration file and the lockfile under contracts, the toolchain pin under limits, a structural template under assets, a schema or migration asset under contracts, and served instruction text under behavior"
+)]
+fn served_instruction_places_build_inputs_under_roles(world: &mut GivnWorld) {
+    assert_served_text_contains(
+        world,
+        &[
+            "a build configuration file and a lockfile under `contracts`",
+            "a toolchain pin under `limits`",
+            "a structural template under `assets`",
+            "a schema or migration asset under `contracts`",
+            "served instruction or skill text under `behavior`",
+        ],
+    );
+}
+
+#[then(
+    "the served instruction names the installed toolchain and dependency cache as supplied, never declared files"
+)]
+fn served_instruction_names_environment_inputs(world: &mut GivnWorld) {
+    assert_served_text_contains(
+        world,
+        &["The installed toolchain and dependency cache are supplied, never declared files"],
+    );
+}
+
+#[then(
+    "the served instruction states that a locked dependency the cache cannot resolve blocks the rebuild"
+)]
+fn served_instruction_states_blocked_rebuild(world: &mut GivnWorld) {
+    assert_served_text_contains(
+        world,
+        &["a locked dependency the cache cannot resolve blocks the rebuild"],
+    );
+}
+
+#[then(
+    "the served instruction states that a contract the frozen tests rely on enumerates every value it fixes"
+)]
+fn served_instruction_requires_fixed_values(world: &mut GivnWorld) {
+    assert_served_text_contains(world, &["enumerates every value it fixes"]);
+}
+
+#[then("the served instruction names \"givn ise clean\" as the removal command")]
+fn served_instruction_names_clean(world: &mut GivnWorld) {
+    assert_served_text_contains(world, &["`givn ise clean`"]);
+}
+
+#[then(
+    "the served instruction names \"givn ise check --since\" as the read-only Specification check"
+)]
+fn served_instruction_names_check(world: &mut GivnWorld) {
+    assert_served_text_contains(
+        world,
+        &[
+            "`givn ise check --since <base-revision>`",
+            "It is read-only",
+        ],
+    );
+}
+
+#[then("the served instruction names \"git archive\" and \"fossil tarball\" as the manual export")]
+fn served_instruction_names_manual_export(world: &mut GivnWorld) {
+    assert_served_text_contains(world, &["`git archive", "`fossil tarball"]);
+}
+
+#[then("the served instruction states that the export omits `.git` or `.fslckout`")]
+fn served_instruction_export_omits_vcs(world: &mut GivnWorld) {
+    assert_served_text_contains(world, &["without `.git` or `.fslckout`"]);
+}
+
+#[then(
+    "the served instruction states that Givn writes no record and enforces nothing for the export"
+)]
+fn served_instruction_export_writes_no_record(world: &mut GivnWorld) {
+    assert_served_text_contains(world, &["Givn writes no record and enforces nothing"]);
+}
+
+#[then("the served instruction states that version control protects the previous state")]
+fn served_instruction_version_control_protects(world: &mut GivnWorld) {
+    assert_served_text_contains(world, &["Version control protects the previous state"]);
+}
+
+#[then(
+    "the served instruction states that no external rebuild directory, lockfile, or verification record exists"
+)]
+fn served_instruction_no_external_records(world: &mut GivnWorld) {
+    assert_served_text_contains(
+        world,
+        &["no external rebuild directory, lockfile, or verification record exists"],
+    );
+}
+
+#[then("the served instruction states that the working-tree rebuild makes no clean-room claim")]
+fn served_instruction_working_tree_no_claim(world: &mut GivnWorld) {
+    assert_served_text_contains(
+        world,
+        &["The working-tree rebuild makes no clean-room claim"],
+    );
+}
+
+#[then("the served instruction states that \"git restore\" restores the working tree under Git")]
+fn served_instruction_names_git_restore(world: &mut GivnWorld) {
+    assert_served_text_contains(
+        world,
+        &["`git restore --staged --worktree -- . && git clean -fd`"],
+    );
+}
+
+#[then(
+    "the served instruction states that \"fossil revert\" restores the working tree under Fossil"
+)]
+fn served_instruction_names_fossil_revert(world: &mut GivnWorld) {
+    assert_served_text_contains(world, &["`fossil revert . && fossil clean`"]);
+}
+
+#[then(
+    "the served instruction states that a discard rebuild does not adopt the rebuilt Source code into the project"
+)]
+fn served_instruction_dry_run_promotes_nothing(world: &mut GivnWorld) {
+    assert_served_text_contains(
+        world,
+        &["does not adopt the rebuilt Source code into the project"],
+    );
+}
+
+#[then("the served review guidance keeps the manual clean-room audit outside the record")]
+fn review_guidance_keeps_manual_audit_outside_record(world: &mut GivnWorld) {
+    assert_served_text_contains(
+        world,
+        &["the optional manual clean-room audit stays outside Givn's commands"],
+    );
+}
+
+#[then("the served review guidance states that the answer is a review question, never a gate")]
+fn review_guidance_neighboring_answer_is_not_a_gate(world: &mut GivnWorld) {
+    let content = cli_stdout(world)
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        content.contains("review question, never a gate"),
+        "the served review guidance does not deny the gate: {content}"
+    );
+}
+
+// --- working-tree rebuild practice --------------------------------------------
+
+#[then("the served instruction teaches the working-tree rebuild sequence in order")]
+fn served_instruction_teaches_working_tree_sequence(world: &mut GivnWorld) {
+    let content = normalized_stdout(world);
+    let markers = [
+        "Commit the base",
+        "Remove the replaceable source",
+        "Rebuild from the Specification",
+        "Run both test levels",
+        "Confirm the Specification stayed frozen",
+        "Adopt or discard",
+    ];
+    let mut previous = 0;
+    for marker in markers {
+        let Some(position) = content.find(marker) else {
+            panic!("the served ise instruction is missing {marker:?}: {content}");
+        };
+        assert!(
+            position >= previous,
+            "the served ise instruction teaches {marker:?} out of order: {content}"
+        );
+        previous = position;
+    }
+}
+
+#[then(
+    "the served instruction states that a passing working-tree verification proves tested behaviour"
+)]
+fn served_instruction_states_working_tree_proves_behaviour(world: &mut GivnWorld) {
+    assert_served_text_contains(
+        world,
+        &["A passing working-tree verification proves the replacement's tested behaviour"],
+    );
+}
+
+#[then(
+    "the served instruction states that it does not prove the Specification alone was sufficient"
+)]
+fn served_instruction_states_working_tree_limitation(world: &mut GivnWorld) {
+    assert_served_text_contains(world, &["not that the Specification alone was sufficient"]);
+}
+
+#[then(
+    "the served instruction states that the rebuild happens in the current project working tree"
+)]
+fn served_instruction_names_working_tree_location(world: &mut GivnWorld) {
+    assert_served_text_contains(world, &["current project working tree"]);
+}
+
+#[then(
+    "the served instruction states that a changed Specification or E2E suite after the rebuild starts records a new frozen revision"
+)]
+fn served_instruction_requires_new_frozen_revision(world: &mut GivnWorld) {
+    assert_served_text_contains(world, &["record a new frozen revision"]);
+}
+
+#[then("the served ise instruction's file references resolve in the consumer project")]
+fn served_ise_file_references_resolve(world: &mut GivnWorld) {
+    let root = env(world).root();
+    let text = cli_stdout(world);
+    let sources = vec![crate::common::reference_check::GuidanceSource {
+        label: "givn instructions ise".to_string(),
+        text,
+    }];
+    let findings = crate::common::reference_check::unresolved_references(&root, &sources);
+    assert!(
+        findings.is_empty(),
+        "unresolved ise guidance references:\n{}",
+        crate::common::reference_check::describe(&findings)
+    );
+}
+
+#[then("the printed guidance carries no ise-only phrases")]
+fn printed_guidance_carries_no_ise_phrases(world: &mut GivnWorld) {
+    let text = world
+        .additional_output
+        .clone()
+        .expect("printed instructions were not collected")
+        .to_lowercase();
+    for phrase in [
+        "ise rebuild decision",
+        "rebuild outcome",
+        "rebuild finding",
+        "specification manifest",
+        "ise test",
+    ] {
+        assert!(
+            !text.contains(phrase),
+            "ise-only phrase {phrase:?} appears in ise-off guidance"
+        );
+    }
+}
+
+#[then("the served instruction states that the relevant verification reruns against it")]
+fn served_instruction_reruns_verification(world: &mut GivnWorld) {
+    assert_served_text_contains(world, &["rerun the relevant verification"]);
+}
+
+#[then("the served instruction cites https://iseprinciple.org")]
+fn served_instruction_cites_the_principle(world: &mut GivnWorld) {
+    assert_served_text_contains(world, &["https://iseprinciple.org"]);
+}
+
+fn active_project(world: &GivnWorld) -> &crate::common::TestEnv {
+    world.env.as_ref().expect("E2E project is missing")
+}
+
+#[given("a Givn project with an active change")]
+pub(crate) fn givn_project_with_active_change(world: &mut GivnWorld) {
+    let env = crate::common::make_init_root();
+    let output = crate::common::run_givn(&env, &["new", "instruction-integrity"]);
+    assert!(output.status.success(), "create fixture change failed");
+    world.env = Some(env);
+}
+
+#[given("an initialized Givn project without an active change")]
+fn initialized_project_without_change(world: &mut GivnWorld) {
+    world.env = Some(crate::common::make_init_root());
+}
+
+#[when("the author requests the normal Givn startup instructions through the Givn CLI")]
+fn author_requests_startup_instructions(world: &mut GivnWorld) {
+    let env = active_project(world);
+    world.last_output = Some(crate::common::run_givn(env, &["instructions"]));
+}
+
+#[when("the author requests the specs instructions through the Givn CLI")]
+fn author_requests_specs_instructions(world: &mut GivnWorld) {
+    let output = {
+        let env = active_project(world);
+        crate::common::run_givn(
+            env,
+            &["instructions", "specs", "--change", "instruction-integrity"],
+        )
+    };
+    world.last_output = Some(output);
+}
+
+fn stdout(world: &GivnWorld) -> String {
+    let output = world
+        .last_output
+        .as_ref()
+        .expect("no CLI output was captured");
+    assert!(output.status.success(), "CLI command failed");
+    String::from_utf8_lossy(&output.stdout).into_owned()
+}
+
+#[then("the CLI output contains the complete interaction and E2E policy")]
+fn cli_contains_complete_policy(world: &mut GivnWorld) {
+    let output = stdout(world);
+    assert!(output.contains("Primary assertion rule"));
+    assert!(output.contains("Real-interface driving rule"));
+    assert!(output.contains("Interface obstacle rule"));
+}
+
+#[then("the CLI output no longer advertises retrieval commands")]
+fn cli_no_longer_advertises_retrieval(world: &mut GivnWorld) {
+    let output = stdout(world);
+    assert!(
+        !output.contains("givn spec index"),
+        "specs instruction still advertises `givn spec index` after semantic-gate retirement"
+    );
+    assert!(
+        !output.contains("retrieval-unavailable"),
+        "specs instruction still describes retrieval-unavailable behaviour"
     );
 }

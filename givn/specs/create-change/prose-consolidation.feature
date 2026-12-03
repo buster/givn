@@ -121,17 +121,19 @@ Feature: prose-consolidation
 
   @prose-consolidation
   Scenario: Canonical policy accepts the library public API as its real interface
-    Given  a project whose product is a library without a service or browser
+    Given  a Givn project with ise effective whose product is a library without a service or browser
     When  the author reads the canonical E2E guidance
-    Then  consumer calls to the public library API may run in process as real-interface evidence
+    Then  consumer calls to the public library API may run in process only from the declared e2e package as real-interface evidence
+    And  a call that needs production source becomes a component scenario
     And  the policy does not require artificial services containers or browser infrastructure
 
   @prose-consolidation
-  Scenario: Canonical policy selects E2E scope explicitly rather than by command shape
+  Scenario: Canonical policy partitions E2E by test level rather than command shape
     Given  regular and E2E verification share one runner command
     When  the author reads the canonical verification guidance
-    Then  explicit scope selection such as GIVN_RESULT_SCOPE distinguishes the executions
-    And  equal test counts or command strings do not invalidate honestly isolated scopes
+    Then  separate verify.command and verify.e2e_command executions distinguish the test levels
+    And  equal test counts or command strings do not invalidate honestly isolated test levels
+    And  the E2E execution runs the declared e2e package which links no production source
     And  required executions and zero failed or skipped tests remain required without an extra isolation run
 
   @prose-consolidation
@@ -142,3 +144,59 @@ Feature: prose-consolidation
     And  every retained real user action still has exactly one E2E smoke scenario
     And  tags cannot be removed merely to evade verification
     And  regular scenarios protect requirements distinct from the retained smoke
+
+  @prose-consolidation
+  Scenario: Canonical policy names the declared e2e package as the E2E target
+    Given  a Givn project with ise effective
+    When  the author reads the canonical E2E guidance
+    Then  the policy states that the declared e2e package holds the E2E runner and every E2E step definition
+    And  the policy states that the package links no production source
+    And  the policy states that an unbound or skipped step fails the E2E run
+    And  the policy states that feature files stay shared
+
+  @prose-consolidation
+  Scenario: Served ise guidance keeps component scenarios in the Specification
+    Given  a Givn project with ise effective
+    When  the author reads the served ise guidance
+    Then  the guidance states that the @e2e scenarios stay in the Specification with their exact titles
+    And  the guidance states that the declared e2e package holds the runner and every @e2e step definition
+    And  the guidance states that component scenarios stay in the Specification unchanged
+    And  the guidance states that only their step definitions and fakes are implementation
+    And  the guidance keeps the two-layer test boundary
+
+  @prose-consolidation
+  Scenario: Canonical policy keeps the in-process allowance while ise is off
+    Given  a Givn project with ise off whose product is a library without a service or browser
+    When  the author reads the canonical E2E guidance
+    Then  consumer calls to the public library API may run in process as real-interface evidence
+    And  the policy does not require artificial services containers or browser infrastructure
+
+  @prose-consolidation
+  Scenario: Served ise guidance states that the Ise configuration is an implicit Specification entry
+    Given  a Givn project with ise effective
+    When  the author reads the served ise guidance
+    Then  the guidance states that it is an implicit Specification entry
+    And  the guidance states that the Ise configuration is never removed by a clean
+
+  @prose-consolidation
+  Scenario: Served ise guidance keeps one owner for each record
+    Given  a Givn project with ise effective
+    When  the author reads the served ise guidance
+    Then  the guidance names the design's Decisions ledger as the home of the Ise rebuild decision
+    And  the guidance names the corrective change's proposal as the home of the Rebuild finding
+
+  @prose-consolidation
+  Scenario: The served ise sequence starts the rebuild in a fresh context
+    Given  a Givn project with ise effective
+    When  the author reads the served ise guidance
+    Then  the guidance names a fresh-context step before the rebuild step
+    And  the guidance states that the fresh context receives the change id, the Specification paths, and the test commands
+    And  the guidance states that the fresh context receives neither the deleted code, design notes about the previous implementation, nor the producing conversation
+    And  the guidance names `Rebuild execution` value `same context` with a reason when the harness cannot start a fresh context
+
+  @prose-consolidation
+  Scenario: The served ise guidance names no subagent for the rebuild
+    Given  a Givn project with ise effective
+    When  the author reads the served ise guidance
+    Then  the guidance names no subagent
+    And  the guidance names the fresh context as the place the rebuild runs

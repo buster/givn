@@ -110,7 +110,7 @@ Feature: Generate ideation guidance
     And  the served ideation instruction contains "Reuse:"
     And  the served ideation instruction contains "New:"
     And  the served ideation instruction contains "append-only"
-    And  the served ideation instruction contains "one persona with three stance blocks"
+    And  the served ideation instruction contains "same persona segment, not a new one"
     And  the served ideation instruction contains "record entries only"
 
   Scenario: The ideation guidance keeps the confirmed persona behaviors

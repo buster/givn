@@ -17,8 +17,8 @@ usage() {
 base() {
     expected_version=$1
     expected_tag="v$expected_version"
-    latest_tag=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-version:refname |
-        awk 'NR == 1 { print; exit }')
+    script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+    latest_tag=$("$script_dir/latest-release-tag.sh")
     if [ "$latest_tag" != "$expected_tag" ]; then
         printf 'no version tag matches the current package version %s; expected tag %s (newest tag: %s)\n' \
             "$expected_version" "$expected_tag" "${latest_tag:-none}" >&2

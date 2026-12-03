@@ -48,7 +48,7 @@ unit tests removed" below.
 ## Behaviour-preservation invariant
 
 Re-run `verify.command` after all refactoring — all characterization tests
-must still be GREEN; the archive verification receipt's regular scope is the
+must still be GREEN; the archive verification receipt's `non_e2e` test level is the
 recorded evidence that they are. If any went RED during the change, the
 invariant was
 violated: flag scenario, refactor, and what happened. It should have been
@@ -76,7 +76,7 @@ reverted during characterization; if not, flag as a blocker.
 
 ## Sign-off checklist
 
-- Fabrication audit: clean.
+- Implementation evidence check: clean.
 - Scenario execution evidence recorded per scope; review does not re-run the
   suite.
 - Coverage evidence (most recent measured report or archive verification

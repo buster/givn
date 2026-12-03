@@ -428,6 +428,11 @@ pub fn prepare_managed_upgrade(
     let checkpoint = backend
         .revision()
         .context("read the checkpoint revision before a managed upgrade")?;
+    let manifest = crate::config::overlay::load_effective_at(project_root)
+        .context("read the effective addon set before the Ise configuration scaffold")?;
+    let ise_config_path = project_root.join(crate::config::ise::ISE_CONFIG_PATH);
+    let ise_effective = crate::config::ise::IseConfig::is_effective(&manifest);
+    let ise_config_absent = ise_effective && !ise_config_path.is_file();
     let mut report = UpgradeReport::new(checkpoint);
     let managed_paths = crate::skills::targets::managed_generated_paths(project_root)?;
     let retired_paths = crate::skills::targets::retired_managed_generated_paths(project_root)?;
@@ -443,15 +448,29 @@ pub fn prepare_managed_upgrade(
             snapshot_paths.push(path);
         }
     }
+    if ise_effective && (ise_config_path.is_file() || !ise_config_path.exists()) {
+        snapshot_paths.push(ise_config_path.clone());
+    }
     let snapshot = FileSnapshot::capture(snapshot_paths)?;
 
     let upgraded = crate::cli::upgrade::upgrade_config(existing_config, target_version)?;
-    if let Err(error) = apply_managed_upgrade(config_path, &upgraded, project_root, &mut report) {
-        report.completed = snapshot.changed_paths(project_root);
-        let restoration = snapshot.restore_report();
-        report.print_failure(&error, &restoration);
-        return Err(error);
-    }
+    let ise_config_written = match apply_managed_upgrade(
+        config_path,
+        &upgraded,
+        project_root,
+        &ise_config_path,
+        ise_effective,
+        ise_config_absent,
+        &mut report,
+    ) {
+        Ok(written) => written,
+        Err(error) => {
+            report.completed = snapshot.changed_paths(project_root);
+            let restoration = snapshot.restore_report();
+            report.print_failure(&error, &restoration);
+            return Err(error);
+        }
+    };
 
     match commit_managed_upgrade(
         project_root,
@@ -459,6 +478,7 @@ pub fn prepare_managed_upgrade(
         config_path,
         &managed_paths,
         &retired_paths,
+        ise_config_written.then_some(ise_config_path.as_path()),
         commit_message,
     ) {
         Ok(hash) => {
@@ -564,17 +584,67 @@ impl Restoration {
     }
 }
 
+/// Refresh the managed scaffold and, when `ise` is effective, the Ise configuration.
+/// Returns whether this run wrote `givn/ise.yaml`, which decides
+/// whether the path joins the staged allowlist; an existing Ise configuration is
+/// reported as project-owned and never staged.
 fn apply_managed_upgrade(
     config_path: &Path,
     upgraded: &str,
     project_root: &Path,
+    ise_config_path: &Path,
+    ise_effective: bool,
+    ise_config_absent: bool,
     report: &mut UpgradeReport,
-) -> Result<()> {
+) -> Result<bool> {
     std::fs::write(config_path, upgraded)
         .with_context(|| format!("write managed config '{}'", config_path.display()))?;
     report
         .completed
         .push("givn/config.yaml (managed scaffold refreshed)".to_string());
+
+    let mut ise_config_written = false;
+    if ise_effective {
+        if ise_config_absent {
+            let asset_key = "ise.yaml.tmpl";
+            let content = crate::config::embedded::Assets::get_str(asset_key).ok_or_else(|| {
+                anyhow::anyhow!("embedded Ise configuration template missing: {asset_key}")
+            })?;
+            std::fs::write(ise_config_path, content).with_context(|| {
+                format!(
+                    "write the Ise configuration '{}'",
+                    crate::config::ise::ISE_CONFIG_PATH
+                )
+            })?;
+            report
+                .completed
+                .push("givn/ise.yaml (Ise configuration)".to_string());
+            println!("  wrote    givn/ise.yaml (Ise configuration)");
+            ise_config_written = true;
+        } else if ise_config_path.is_file() {
+            let existing = std::fs::read_to_string(ise_config_path).with_context(|| {
+                format!(
+                    "read the Ise configuration '{}'",
+                    crate::config::ise::ISE_CONFIG_PATH
+                )
+            })?;
+            if let Some(backfilled) = crate::config::ise::backfill_guidance(&existing) {
+                std::fs::write(ise_config_path, backfilled).with_context(|| {
+                    format!(
+                        "write the Ise configuration '{}'",
+                        crate::config::ise::ISE_CONFIG_PATH
+                    )
+                })?;
+                report
+                    .completed
+                    .push("givn/ise.yaml (updated with default guidance)".to_string());
+                println!("  updated  givn/ise.yaml  (default guidance backfilled)");
+                ise_config_written = true;
+            } else {
+                println!("  exists   givn/ise.yaml  (project-owned; not staged)");
+            }
+        }
+    }
 
     crate::skills::targets::sync(project_root)
         .context("synchronize generated Givn skills and commands")?;
@@ -605,7 +675,7 @@ fn apply_managed_upgrade(
     let report = crate::skills::rules::cleanliness(project_root)?;
     crate::skills::rules::print_report("upgrade", &report)?;
 
-    Ok(())
+    Ok(ise_config_written)
 }
 
 fn commit_managed_upgrade(
@@ -614,6 +684,7 @@ fn commit_managed_upgrade(
     config_path: &Path,
     managed_paths: &[PathBuf],
     retired_paths: &[PathBuf],
+    ise_config_path: Option<&Path>,
     commit_message: &str,
 ) -> Result<Option<String>> {
     let policy = crate::config::overlay::load_rules_policy(project_root)?;
@@ -621,6 +692,9 @@ fn commit_managed_upgrade(
         config_path.to_path_buf(),
         project_root.join("givn/commands.yaml"),
     ];
+    if let Some(path) = ise_config_path {
+        paths.push(path.to_path_buf());
+    }
     for extra in [".gitignore", ".fossil-settings/ignore-glob"] {
         let path = project_root.join(extra);
         if path.exists() {
@@ -1304,6 +1378,7 @@ mod tests {
             &config,
             std::slice::from_ref(&config),
             &[],
+            None,
             "chore(givn): refresh managed files",
         )
         .unwrap();

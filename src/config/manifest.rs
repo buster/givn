@@ -265,62 +265,55 @@ impl Default for Coverage {
     }
 }
 
-/// Addon switches. Every switch is enabled by default; an explicit `false`
-/// opts one add-on out.
-#[derive(Debug, Clone, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
+/// Addon switches. Every addon except an Opt-in addon is enabled by default;
+/// an omitted key resolves the addon's declared default and an explicit
+/// `false` opts a default-on add-on out.
+///
+/// `architecture_principles`, `dev_principles`, and `challenge` are no longer
+/// addons. Their rules are built-in core behavior. Existing configurations
+/// that still carry the keys parse, the keys are ignored, and `givn addons
+/// list` reports them as built-in so the stale setting can be removed.
+#[derive(Debug, Clone, Serialize)]
 pub struct Addons {
     /// Enable the arc42 documentation artifact.
-    #[serde(default = "enabled_by_default")]
     pub arc42: bool,
     /// Enable the managed communication policy block in AGENTS.md.
-    #[serde(default = "enabled_by_default")]
     pub communication_policy: bool,
     /// Enable the readme scaffolding addon. When true, `givn init` and
     /// `givn addons enable readme` write an initial README.md to the
     /// project root from the embedded template.
-    #[serde(default = "enabled_by_default")]
     pub readme: bool,
     /// Enable the archive-level coverage gate. When true, givn measures
     /// full-project coverage during archive (runs coverage.*_command, merges
     /// Cobertura XML, updates README). A coverage failure leaves the archive
     /// candidate unproven.
-    #[serde(default = "enabled_by_default")]
     pub coverage: bool,
     /// Skill — model a change's domain (ubiquitous language, aggregates,
     /// invariants) before design.
-    #[serde(default = "enabled_by_default")]
     pub domain_modeling: bool,
-    /// Skill — apply the team's engineering principles during implementation.
-    #[serde(default = "enabled_by_default")]
-    pub dev_principles: bool,
-    /// Architecture guidance — design the consumer's contract now, split
-    /// components by responsibility, and use ports/adapters for complex
-    /// external boundaries. Enabled by default; a project may disable it.
-    #[serde(default = "enabled_by_default")]
-    pub architecture_principles: bool,
-    /// Skill — challenge proposals, tests, specs, design, code, and whole
-    /// changes without adding a lifecycle gate.
-    #[serde(default = "enabled_by_default")]
-    pub challenge: bool,
     /// Outline report. Enabled by default; a project may disable it.
-    #[serde(default = "enabled_by_default")]
     pub outline: bool,
+    /// Ise rebuildability — opt-in; declared default `false`. Serves the
+    /// `ise` instruction, adds the three change records to the guidance, and
+    /// scaffolds the Ise configuration.
+    pub ise: bool,
 }
 
 impl Addons {
     /// Every current addon id in registry order.
-    pub const NAMES: [&'static str; 9] = [
+    pub const NAMES: [&'static str; 7] = [
         "arc42",
         "communication_policy",
         "readme",
         "coverage",
         "domain_modeling",
-        "dev_principles",
-        "architecture_principles",
-        "challenge",
         "outline",
+        "ise",
     ];
+
+    /// Keys retired from the addon surface whose behavior is now core.
+    pub const BUILT_IN: [&'static str; 3] =
+        ["architecture_principles", "dev_principles", "challenge"];
 
     /// Retired addon ids and their manual replacements. No alias is accepted.
     pub const RETIRED: [(&'static str, &'static str); 3] = [
@@ -330,17 +323,15 @@ impl Addons {
     ];
 
     /// The effective state of every current addon.
-    pub fn entries(&self) -> [(&'static str, bool); 9] {
+    pub fn entries(&self) -> [(&'static str, bool); 7] {
         [
             ("arc42", self.arc42),
             ("communication_policy", self.communication_policy),
             ("readme", self.readme),
             ("coverage", self.coverage),
             ("domain_modeling", self.domain_modeling),
-            ("dev_principles", self.dev_principles),
-            ("architecture_principles", self.architecture_principles),
-            ("challenge", self.challenge),
             ("outline", self.outline),
+            ("ise", self.ise),
         ]
     }
 
@@ -359,8 +350,30 @@ impl Addons {
     }
 }
 
-fn enabled_by_default() -> bool {
-    true
+/// The built-in-core addon keys declared in a raw `givn/config.yaml` text.
+///
+/// The key is reported whatever boolean value it carries: the behavior is
+/// built-in core, so the setting is stale either way. Keys are returned in
+/// `Addons::BUILT_IN` order. An absent or non-mapping `addons:` block declares
+/// no keys.
+pub fn declared_builtin_keys(yaml: &str) -> anyhow::Result<Vec<String>> {
+    let document: serde_yaml_ng::Value = serde_yaml_ng::from_str(yaml)
+        .map_err(|error| anyhow::anyhow!("parse givn/config.yaml: {error}"))?;
+    let Some(root) = document.as_mapping() else {
+        return Ok(Vec::new());
+    };
+    let Some(addons) = root.get("addons").and_then(|value| value.as_mapping()) else {
+        return Ok(Vec::new());
+    };
+    Ok(Addons::BUILT_IN
+        .iter()
+        .filter(|key| {
+            addons
+                .keys()
+                .any(|declared| declared.as_str() == Some(**key))
+        })
+        .map(|key| (*key).to_string())
+        .collect())
 }
 
 impl Default for Addons {
@@ -371,11 +384,59 @@ impl Default for Addons {
             readme: true,
             coverage: true,
             domain_modeling: true,
-            dev_principles: true,
-            architecture_principles: true,
-            challenge: true,
             outline: true,
+            ise: false,
         }
+    }
+}
+
+impl<'de> Deserialize<'de> for Addons {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        use serde::de::{self, MapAccess, Visitor};
+        use std::fmt;
+
+        struct AddonsVisitor;
+
+        impl<'de> Visitor<'de> for AddonsVisitor {
+            type Value = Addons;
+
+            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+                formatter.write_str("a map of addon names to booleans")
+            }
+
+            fn visit_map<A>(self, mut map: A) -> Result<Addons, A::Error>
+            where
+                A: MapAccess<'de>,
+            {
+                let mut addons = Addons::default();
+                while let Some(key) = map.next_key::<String>()? {
+                    match key.as_str() {
+                        "arc42" => addons.arc42 = map.next_value()?,
+                        "communication_policy" => addons.communication_policy = map.next_value()?,
+                        "readme" => addons.readme = map.next_value()?,
+                        "coverage" => addons.coverage = map.next_value()?,
+                        "domain_modeling" => addons.domain_modeling = map.next_value()?,
+                        "outline" => addons.outline = map.next_value()?,
+                        "ise" => addons.ise = map.next_value()?,
+                        // Retired addon keys whose behavior is now built-in
+                        // core. The value is read so a malformed entry still
+                        // fails, then discarded.
+                        "architecture_principles" | "dev_principles" | "challenge" => {
+                            let _: bool = map.next_value()?;
+                        }
+                        other => {
+                            return Err(de::Error::unknown_field(other, &Addons::NAMES));
+                        }
+                    }
+                }
+                Ok(addons)
+            }
+        }
+
+        deserializer.deserialize_map(AddonsVisitor)
     }
 }
 
@@ -392,6 +453,38 @@ impl Manifest {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn declared_builtin_keys_reports_presence_in_registry_order() {
+        let yaml = "addons:\n  challenge: false\n  arc42: true\n  architecture_principles: true\n";
+        assert_eq!(
+            declared_builtin_keys(yaml).expect("valid configuration"),
+            vec![
+                "architecture_principles".to_string(),
+                "challenge".to_string()
+            ]
+        );
+    }
+
+    #[test]
+    fn declared_builtin_keys_ignores_absent_and_null_addons() {
+        assert!(
+            declared_builtin_keys("record:\n  mode: off\n")
+                .unwrap()
+                .is_empty()
+        );
+        assert!(declared_builtin_keys("addons:\n").unwrap().is_empty());
+        assert!(
+            declared_builtin_keys("addons: [arc42, readme]\n")
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn declared_builtin_keys_rejects_malformed_yaml() {
+        assert!(declared_builtin_keys("addons: [unclosed\n").is_err());
+    }
 
     /// The run scaffold is a single source of truth: `assets/run.yaml.tmpl`
     /// is `include_str!`ed by the upgrade backfill, while
@@ -449,7 +542,10 @@ mod tests {
         let manifest = Manifest::load_embedded().unwrap();
         let yaml = serde_yaml_ng::to_string(&manifest).unwrap();
         assert!(yaml.contains("communication_policy: true"), "{yaml}");
-        assert!(yaml.contains("challenge: true"), "{yaml}");
+        assert!(yaml.contains("outline: true"), "{yaml}");
+        assert!(!yaml.contains("challenge:"), "{yaml}");
+        assert!(!yaml.contains("dev_principles"), "{yaml}");
+        assert!(!yaml.contains("architecture_principles"), "{yaml}");
         assert!(!yaml.contains("absolute_mode"), "{yaml}");
         assert!(!yaml.contains("grill_me"), "{yaml}");
         assert!(!yaml.contains("grill_with_docs"), "{yaml}");
@@ -463,8 +559,20 @@ mod tests {
             "config template must document communication_policy"
         );
         assert!(
-            template.contains("challenge: true"),
-            "config template must document challenge"
+            template.contains("outline: true"),
+            "config template must document outline"
+        );
+        assert!(
+            !template.contains("challenge:"),
+            "config template must not document the built-in challenge behavior as an addon"
+        );
+        assert!(
+            !template.contains("dev_principles:"),
+            "config template must not document dev_principles as an addon"
+        );
+        assert!(
+            !template.contains("architecture_principles:"),
+            "config template must not document architecture_principles as an addon"
         );
         assert!(
             !template.contains("absolute_mode"),
@@ -552,8 +660,8 @@ mod tests {
             .expect("embedded manifest must contain artifact 'review'");
         assert!(
             review.post.is_empty(),
-            "review.post must be empty in the default manifest — verify, verify-e2e, \
-             and integrity are now mandatory binary checks, not configurable hooks"
+            "review.post must be empty in the default manifest - verification and \
+             the static review gates are mandatory binary checks, not configurable hooks"
         );
     }
 }

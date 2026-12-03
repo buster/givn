@@ -98,7 +98,7 @@ Feature: initialize-a-project
     And the file ".opencode/skills/givn-propose/SKILL.md" exists
     And the directory ".claude/skills/givn-propose" does not exist
 
-  @e2e
+  @e2e @initialize-a-project
   Scenario: Consumer selects agent targets during interactive init
     Given  a project root without a givn/ directory
     When  the consumer selects opencode and claude in the real terminal init prompt
@@ -108,6 +108,10 @@ Feature: initialize-a-project
     And  the file ".opencode/skills/givn-propose/SKILL.md" exists
     And  the file ".claude/skills/givn-propose/SKILL.md" exists
     And  the directory ".agents/skills/givn-propose" does not exist
+    And  the active addon settings enable exactly "arc42, communication_policy, readme, coverage, domain_modeling, outline"
+    And  the active addon settings do not name "ise"
+    And  the file "givn/ise.yaml" does not exist
+    And  the terminal transcript is captured for this scenario
 
   @initialize-a-project @e2e
   Scenario: Consumer runs init non-interactively and gets opencode skills
@@ -340,10 +344,10 @@ Feature: initialize-a-project
 
   @initialize-a-project
   Scenario Outline: Init reentry preserves explicit addon opt-outs
-    Given  an initialized project with outline and challenge explicitly disabled and other addon settings preserved
+    Given  an initialized project with outline and readme explicitly disabled and other addon settings preserved
     When  the user runs `<command>`
     Then  the command exits 0
-    And  outline and challenge remain disabled in configuration, installed guidance, and the initialization report
+    And  outline and readme remain disabled in configuration, installed guidance, and the initialization report
     And  unrelated addon choices remain unchanged
     Examples:
       | command |
@@ -373,14 +377,14 @@ Feature: initialize-a-project
     Given  a project root without a givn/ directory or test scripts
     When  the user runs `givn init --agents opencode`
     Then  the command exits 0
-    And  both verification scopes declare an explicit unconfigured runner sentinel
+    And  both test levels declare an explicit unconfigured runner sentinel
     And  verification configuration does not assume `./run-tests.sh` or `./run-tests.sh --e2e` exists
 
   @initialize-a-project
   Scenario: The served runner guidance states the complete adapter contract
     Given  a project initialized with unconfigured verification runners
     When  the user invokes the unconfigured test-runner sentinel
-    Then  the commands template requires selected GIVN_FEATURES and every GIVN_RESULT_SCOPE
+    Then  the commands template requires selected GIVN_FEATURES and two tiered runners
     And  the commands template requires fresh actual counts and fail-closed outcomes
     And  the commands template points to the runner contract instead of a generic script
     And  the sentinel names runner choices and the adapter contract
@@ -398,6 +402,39 @@ Feature: initialize-a-project
       | block mapping with comments |
       | flow mapping |
       | anchors and aliases |
+
+  @initialize-a-project
+  Scenario: A default init reports the compact addon summary
+    Given  a project root without a givn/ directory
+    When  the user runs `givn init --agents opencode`
+    Then  the command exits 0
+    And  stdout contains "addons:  6 default enabled, 1 opt-in disabled (run 'givn addons list' for details)"
+
+  @initialize-a-project
+  Scenario: A non-default addon selection keeps the per-addon report
+    Given  an initialized project whose only explicit addon setting disables outline
+    When  the user runs `givn init --force --agents opencode`
+    Then  the command exits 0
+    And  stdout contains "outline: disabled"
+
+  @initialize-a-project
+  Scenario Outline: Initialization names the next step for the selected agent
+    Given  a project root without a givn/ directory
+    When  the user runs `givn init --agents <agents>`
+    Then  the command exits 0
+    And  stdout contains "Next: open <name> in this directory and run <invocation>"
+    Examples:
+      | agents   | name        | invocation     |
+      | opencode | OpenCode    | /givn-start    |
+      | claude   | Claude Code | /givn-start    |
+      | omp      | OMP         | /skill:givn-start |
+
+  @initialize-a-project
+  Scenario: Initialization for multiple targets names the general next step
+    Given  a project root without a givn/ directory
+    When  the user runs `givn init --agents opencode,claude`
+    Then  the command exits 0
+    And  stdout contains "Next: open your agent in this directory and run /givn-start"
 
   @initialize-a-project
   Scenario: Initialization onboarding names the proportionate entry point

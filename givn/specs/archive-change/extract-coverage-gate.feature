@@ -31,14 +31,14 @@ Feature: Extract Coverage Gate
 
   @extract-coverage-gate
   Scenario: A coverage failure proves on rerun after the repair
-    Given  an unproven archive candidate whose verification scopes passed but coverage failed
-    And  the coverage failure is repaired without changing the scopes' relevant inputs
+    Given  an unproven archive candidate whose test levels passed but coverage failed
+    And  the coverage failure is repaired without changing the test levels' relevant inputs
     When  the developer runs `givn archive --change cov-repair`
     Then  coverage is measured again and fresh valid reports allow the archive to become proven
-    And  the passed verification scopes are reused without another suite execution
+    And  the passed test levels are reused without another suite execution
 
   @extract-coverage-gate
-  Scenario: Equal coverage from honest scope executions does not block proof
+  Scenario: Equal coverage from honest test level executions does not block proof
     Given  a completed change is ready to archive with coverage enabled
     And  configured regular and end-to-end coverage executions each write fresh valid reports covering identical source lines
     When  the developer runs `givn archive --change cov-demo`

@@ -65,7 +65,4 @@ addons:
   readme: true
   coverage: true
   domain_modeling: true
-  dev_principles: true
-  architecture_principles: true
-  challenge: true
   outline: true

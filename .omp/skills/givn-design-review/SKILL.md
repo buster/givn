@@ -1,6 +1,6 @@
 ---
 name: givn-design-review
-description: Stress-test the plan before tasks are written — grill the design question by question, harden the artifacts, then sign off.
+description: Stress-test the plan before tasks are written — review the design question by question, apply design updates, then sign off.
 ---
 
 # givn-design-review

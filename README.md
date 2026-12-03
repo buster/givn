@@ -5,7 +5,7 @@
 
 [![Crates.io Version](https://img.shields.io/crates/v/givn)](https://crates.io/crates/givn)
 
-```
+```text
   ________  .__
  /  _____/  |__|__  __ ____
 /   \  ___  |  \  \/ //    \
@@ -16,22 +16,33 @@
   from Given to done.
 ```
 
-**Givn** is a Rust CLI that enforces strict, Gherkin-based TDD for AI coding agents.
+**Givn** is an spec driven workflow tool that ensures your specs are actually implemented by making them executable Gherkin-based scenarios.
 
-Instead of letting agents jump straight from a prompt to unverified code, Givn structures every change into a gated workflow (`propose` → `spec` → `design` → `tasks` → `implement` → `review` → `archive`) backed by executable `.feature` files and hard CLI checks.
+## What Givn does
+
+You discuss and describe the behavior you want. Givn turns those requirements into executable scenarios that fail first, then guides the agent until the code passes. Hard checks at each step make sure that the agent follows the workflow.
+
+```gherkin
+Scenario: Reject a row with a missing amount
+  Given a CSV file with a row that has no amount
+  When the validator runs
+  Then the row is reported as invalid
+```
+
+Instead of letting agents jump straight from a prompt to unverified code, Givn structures every change into a gated workflow (`propose` → `spec` → `design` → `design-review` → `tasks` → `implement` → `review` → `archive`) backed by executable `.feature` files and hard CLI checks.
 
 ## Why Givn?
 
 - **Specs are executable tests, not dead docs.** Changes are defined as Gherkin `.feature` deltas. Your test runner executes them directly, and `givn archive` merges passing deltas into your permanent specification under `givn/specs/`.
 - **Enforced Red-Green-Refactor.** Agents implement behavior in small batches: observe a failing test (RED), write minimal code to pass (GREEN), refactor, and commit via `givn commit` with explicit file paths.
 - **Hard CLI gates.** Agents cannot mark work done on their own. `givn check tasks`, `givn check review`, and `givn archive` verify test receipts, scenario coverage, and review sign-off before a change can land.
-- **File-based state.** Workflow state lives entirely in plain files inside your repository (Git or Fossil)—no external database or daemon.
-- **Thin agent skills.** `givn skills sync` generates slash commands/skills for Claude Code, OpenCode, OMP, Maki, or generic `AGENTS.md` setups. Rules are served dynamically via `givn instructions <id>` and customized in `givn/config.yaml`.
+- **File-based state.** Workflow state lives entirely in plain files inside your repository (Git or Fossil), with no external database or daemon.
+- **Thin agent skills.** `givn skills sync` generates skills for Claude Code, OpenCode, OMP, Maki, or generic `AGENTS.md` setups. Rules are served dynamically via `givn instructions <id>` and customized in `givn/config.yaml`.
+- **Clear tool/agent boundary.** The agent authors the `.feature` specs, design, and code. Givn enforces local CLI gates and writes receipts for verification, review, and archive. CI runs `givn check` and `givn lint` on the merged tree to block merges.
 - **Built-in architecture & code health addons:**
   - `arc42`: Keeps architecture docs (`docs/arc42/`) and ADRs in sync with design changes.
   - `domain_modeling`: Maintains the standalone `docs/glossary.md` and `docs/domain-model.md`; independent of arc42.
   - `outline`: Generates advisory call-tree and coupling/cohesion reports for Rust, Python, Java, TypeScript, and JavaScript that make changed units readable from their declarations, names, and call order, so REFACTOR and review judge comprehension rather than only metrics.
-  - `history` / `timeline`: Logs local agent activity (tool calls, turns, token usage) to `givn/history/` and exports self-contained HTML timelines.
 
 ## Install
 
@@ -49,6 +60,8 @@ cd givn
 cargo install --path . --locked
 ```
 
+Before `givn init`, install Rust with [rustup](https://rustup.rs) if `cargo` is missing, and initialize version control in the project with `git init` (or `fossil init`).
+
 ## Quick Start
 
 ### 1. Initialize your repository
@@ -57,11 +70,11 @@ cargo install --path . --locked
 givn init
 ```
 
-`givn init` creates `givn/config.yaml` and `givn/commands.yaml`, generates skills for your chosen coding agent, sets up doc scaffolds, and installs commit-attribution hooks. (To disable local activity logging in `givn/history/`, set `record.mode: off` in `givn/config.yaml`.)
+`givn init` creates `givn/config.yaml` and `givn/commands.yaml`, generates skills for your chosen coding agent, sets up doc scaffolds, installs commit-attribution hooks, and enables the six default addons. `ise` is the one opt-in addon and stays off unless you enable it. To opt out of every addon, use `givn init --no-addons`; it writes an explicit `false` for all seven addons. (To disable local activity logging in `givn/history/`, set `record.mode: off` in `givn/config.yaml`.)
 
 ### 2. Start a change from your agent
 
-Invoke the start skill in your coding agent and describe the problem, question, or improvement:
+Everyday work starts with the start skill: Givn installs 16 skills so the agent can follow each step, and `/givn-start` chooses the right one for your task. Invoke it in your coding agent and describe the problem, question, or improvement:
 
 | Agent Harness | Command |
 |---|---|
@@ -75,7 +88,7 @@ Invoke the start skill in your coding agent and describe the problem, question, 
 - **`givn-start`** investigates without writing files and recommends a proportionate outcome: answer and stop, direct work without a Givn change, **ideation** for durable domain work, or **`givn-propose`** for a formal change.
 - For a change whose goal and scope are already clear, run `givn new <change-id>` directly.
 - **`givn-propose`** scaffolds the change and guides the agent through writing `.feature` specs, design, tasks, and TDD implementation batches.
-- On your first change, the agent wires up your project's Gherkin test runner and coverage commands in `givn/commands.yaml` (see the [runner contract](docs/reference.md#runner-contract)).
+- On your first change, the agent wires up your project's Gherkin test runner and coverage commands in `givn/commands.yaml` (see `givn instructions testrunner` for the contract).
 
 ### Adopting Givn in an existing codebase
 
@@ -83,17 +96,11 @@ You don't need to write tests for every legacy feature up front. Run an initial 
 
 ## Projects using Givn
 
-- [`duty2cal`](https://github.com/duty2cal/duty2cal) — Converts a crew duty plan PDF into a calendar file.
-- [`passuff`](https://github.com/buster/passuff) — Multi-account GitHub PR inbox and desktop notifier for the terminal.
-- [`watn`](https://github.com/buster/watn) — Turns plain-language questions into shell commands or text.
+- [`duty2cal`](https://github.com/duty2cal/duty2cal): Converts a crew duty plan PDF into a calendar file.
+- [`passuff`](https://github.com/buster/passuff): Multi-account GitHub PR inbox and desktop notifier for the terminal.
+- [`watn`](https://github.com/buster/watn): Turns plain-language questions into shell commands or text.
 
 ## Configuration
-
-Add-on configuration is operator-owned. A new change records the effective add-ons in
-`givn/changes/<id>/config-lock.yaml`; `givn addons enable|disable` and a changing
-`givn init --force` are refused while that change is active. Review and archive
-fail if the project configuration drifts from the record. An operator can use
-`--operator --reason "<reason>"` on an interactive terminal.
 
 | File / Command | Purpose |
 |---|---|
@@ -102,16 +109,24 @@ fail if the project configuration drifts from the record. An operator can use
 | `givn skills sync` | Regenerate agent skill files after changing config. |
 | `givn commit -m "<msg>" <paths...>` | Commit explicit paths for a behavior batch without sweeping in unrelated working-tree edits. |
 
+### Opt-in addons
+
+Ise Addon
+: Adds support for guided rebuilding of code to harden the spec, see the [Ise addon guide](docs/ise.md).
+
 ## Documentation
 
-- [`docs/INDEX.md`](docs/INDEX.md) — Full documentation index
-- [`docs/workflow.md`](docs/workflow.md) — Lifecycle phases and blocking gates
-- [`docs/reference.md`](docs/reference.md) — CLI commands, configuration, and runner contracts
-- [`docs/outline.md`](docs/outline.md) — Static code structure reports (Rust, Python, Java, TypeScript, JavaScript)
-- [`docs/development-report.md`](docs/development-report.md) — Local activity recording and HTML timelines
-- [`docs/use-case-model.md`](docs/use-case-model.md) — Use-case scoping and review criteria
-- [`docs/arc42/README.md`](docs/arc42/README.md) — Givn's own architecture and ADR log
-- [`CHANGELOG.md`](CHANGELOG.md) · [`docs/migrations/README.md`](docs/migrations/README.md) — Release history and migration guides
+- [`docs/INDEX.md`](docs/INDEX.md): Full documentation index
+- [`docs/workflow.md`](docs/workflow.md): Lifecycle phases and blocking gates
+- [`docs/reference.md`](docs/reference.md): CLI commands, configuration, and the testrunner protocol
+- [`docs/java-quickstart.md`](docs/java-quickstart.md): Cucumber-JVM, Maven, `givn test-result`, and JaCoCo coverage
+- [`docs/ise.md`](docs/ise.md): The Ise Principle, the declared Specification, and worktree rebuilds; setup starts with `givn instructions ise`
+- [`docs/outline.md`](docs/outline.md): Static code structure reports (Rust, Python, Java, TypeScript, JavaScript)
+- [`docs/development-report.md`](docs/development-report.md): Local activity recording and HTML timelines
+- [`docs/use-case-model.md`](docs/use-case-model.md): Use-case scoping and review criteria
+- [`docs/arc42/README.md`](docs/arc42/README.md): Givn's own architecture and ADR log
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): Repository acceptance package, development scripts, and self-dogfood
+- [`CHANGELOG.md`](CHANGELOG.md) · [`docs/migrations/README.md`](docs/migrations/README.md): Release history and migration guides
 
 ### Workflow Overview
 
@@ -121,14 +136,14 @@ fail if the project configuration drifts from the record. An operator can use
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).
 
-As a special exception under section 7 of the GNU General Public License, version 3, text that `givn` generates, writes, or emits — the managed blocks it maintains in files such as `AGENTS.md` and `README.md`, the generated skills, integrations, and hooks, the instruction text it prints, and the scaffolds it instantiates such as `commands.yaml` and the `run` block — is not subject to the conditions of this license. You may use, modify, and distribute that text under terms of your choice, and it does not affect the license of the project it appears in. The exception covers `givn`'s output, not `givn` itself. It does not apply when that text, or a modified version of it, is used as the rules, skills, or instructions of another spec-driven workflow tool; in that use, the text remains subject to the conditions of this license.
+As a special exception under section 7 of the GNU General Public License, version 3, text that `givn` generates, writes, or emits (the managed blocks it maintains in files such as `AGENTS.md` and `README.md`, the generated skills, integrations, and hooks, the instruction text it prints, and the scaffolds it instantiates such as `commands.yaml` and the `run` block) is not subject to the conditions of this license. You may use, modify, and distribute that text under terms of your choice, and it does not affect the license of the project it appears in. The exception covers `givn`'s output, not `givn` itself. It does not apply when that text, or a modified version of it, is used as the rules, skills, or instructions of another spec-driven workflow tool; in that use, the text remains subject to the conditions of this license.
 
 <!-- givn:begin:coverage -->
 ## Coverage
 
 Merged report: [coverage/cobertura-coverage.xml](coverage/cobertura-coverage.xml)
 
-Line coverage: 85% (19090/22414)
+Line coverage: 85% (21284/24967)
 Branch coverage: n/a (0/0)
 
 Reproduce the result:

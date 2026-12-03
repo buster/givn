@@ -1,7 +1,7 @@
 Feature: Strict qualification and canonical routing of architecture decisions
 
   @adr-qualification-gate
-  Scenario: The guidance defines strict qualification as an all-gates contract
+  Scenario: The guidance defines qualification as three questions with a route
     Given  the ADR qualification guidance is available
     When  an author reads the qualification gate
     Then  an ADR requires an architectural commitment with real alternatives and a lasting boundary or consequence
@@ -89,7 +89,7 @@ Feature: Strict qualification and canonical routing of architecture decisions
     And  a configured project override remains effective
 
   @adr-qualification-gate
-  Scenario: The ADR guidance requires an adversarial qualification record
+  Scenario: The ADR guidance requires one concise three-question record
     Given  the ADR qualification guidance is available
     When  an author prepares an ADR candidate
     Then  the guidance requires one concise assessment of the commitment real alternatives durable consequence and existing decisions
@@ -97,7 +97,7 @@ Feature: Strict qualification and canonical routing of architecture decisions
     And  neither the ADR nor design-review repeats the assessment as another qualification worksheet
 
   @e2e @adr-qualification-gate
-  Scenario: An author requests the strict ADR guidance through the Givn CLI
+  Scenario: An author requests the three-question ADR guidance through the Givn CLI
     Given  an initialized ADR qualification project with active change `adr-qualification-gate`
     When  the author requests the Arc42 ADR guidance through the Givn CLI
     Then  the CLI exits with status 0
@@ -115,37 +115,16 @@ Feature: Strict qualification and canonical routing of architecture decisions
     And  the output does not demand a duplicate qualification worksheet
     And  the output distinguishes authoring policy from runtime enforcement
 
-  Scenario: The migration preserves independent architecture history across three proposed decisions
-    Given  the remediation case carries the distinguishing marker "harness jib mandrel nozzle oboe yacht yarn zither"
-    Given  the consolidated ADR register and canonical sources are available
-    When  a maintainer compares the register with the canonical sources
-    Then  the final register has 28 accepted decisions and no proposed decisions
-    And  the change's migration manifest gives every assigned identifier exactly one disposition
-    And  reserved identifiers `ADR-050` and `ADR-051` have no record
-    And  non-ADR records are removed from the active register and ADR archive
-    And  absorbed records are absent and their refinements remain readable
-    And  superseded architectural records `ADR-019`, `ADR-042`, and `ADR-053` remain archived with replacement links
-    And  `ADR-043` and `ADR-049` are absent because their behavior is owned by permanent specifications
-    And  the superseded semantic-engine records remain archived with replacement links to their replacement record
-
-  @adr-qualification-gate
-  Scenario: The guidance carries the three falsification tests
-    Given  the ADR qualification guidance is available
-    When  an author reads the qualification examples
-    Then  reversible implementation choices and workflow-only changes without architectural consequence remain non-ADR examples
-    And  a genuine lasting boundary decision with real alternatives may qualify
-    And  examples explain the concise qualification rather than require three additional recorded tests
-    And  qualification is by kind rather than a numeric ADR cap
-
   @adr-qualification-gate
   Scenario: The design template keeps decision justification in the design
     Given  the design template is available
     When  an author reads the Technology Decisions guidance
     Then  ordinary technical justification remains in the design
     And  ADR candidates refer to the concise change assessment instead of repeating qualification tests
+    And  the template forbids ADR candidacy unless the three qualification questions pass
 
   @adr-qualification-gate
-  Scenario: The impact assessment records the verdict before drafting
+  Scenario: The impact assessment records the qualification and route before drafting
     Given  the change-level Arc42 assessment template is available
     When  a maintainer reads the verdict placement rule
     Then  the assessment records the concise qualification and chosen route before ADR drafting

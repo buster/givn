@@ -27,8 +27,8 @@ Feature: Enforce Post-Merge E2E Gate
     And  a completed change "configured-e2e" whose delta contains an @e2e-tagged scenario and is ready to archive
     When  the user runs `givn archive --change configured-e2e`
     Then  the command exits 0
-    And  stdout contains "Running e2e verification"
-    And  the verification receipt records the end-to-end scope scenario counts
+    And  stdout contains "Running e2e test level"
+    And  the verification receipt records the e2e test level scenario counts
 
   @e2e
   Scenario: Consumer archives a delta that adds e2e scenarios and is blocked without a configured runner
@@ -42,11 +42,11 @@ Feature: Enforce Post-Merge E2E Gate
     And  the change directory still exists under givn/changes/
     And  no archive candidate exists for "real-e2e-merge"
 
-  Scenario: A failing end-to-end scope leaves the candidate unproven
+  Scenario: A failing e2e test level leaves the candidate unproven
     Given  a givn project with the e2e_command set to "false"
     And  a completed change "failing-e2e" whose delta contains an @e2e-tagged scenario and is ready to archive
     When  the user runs `givn archive --change failing-e2e`
     Then  the command exits non-zero
-    And  stderr mentions the e2e scope
+    And  stderr mentions the e2e test level
     And  the archive at givn/archive/failing-e2e/ is unproven
     And  the merged permanent specs preserve the delta scenarios

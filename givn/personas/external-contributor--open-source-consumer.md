@@ -27,7 +27,7 @@ Promoted 2026-09-23 from the `local-only-integrations` topic.
 
 - 2026-09-23 — Need: the project builds, runs, and tests with no Givn
   installed. (local-only-integrations frame)
-- 2026-09-23 — Need: no generated Givn rule files, markers, or history
+- 2026-09-23 — Need: no generated Givn files, markers, or history
   entries in the published repository. (local-only-integrations frame)
 - 2026-09-23 — Need: hand-written rules and files are never ignored,
   untracked, or deleted by Givn. (local-only-integrations frame, gap G8)

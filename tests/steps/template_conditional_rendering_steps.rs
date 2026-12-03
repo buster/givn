@@ -25,6 +25,13 @@ fn assert_synced_successfully(world: &GivnWorld) {
 
 // --- Given ------------------------------------------------------------------
 
+#[given("a Givn project with the skills synchronized")]
+fn givn_project_skills_synchronized(world: &mut GivnWorld) {
+    world.env = Some(common::make_init_root());
+    support::sync(world);
+    assert_synced_successfully(world);
+}
+
 #[given(
     regex = r"^a Givn project with the (.+) and (.+) addons enabled and the skills synchronized$"
 )]
@@ -431,39 +438,41 @@ fn consumer_enables_addon(world: &mut GivnWorld, addon: String) {
     world.last_output = Some(out);
 }
 
-#[then("the served design instruction omits the Contracts and components section")]
-fn served_design_omits_contracts_section(world: &mut GivnWorld) {
+#[then("the served design instruction omits the Component interfaces and Components section")]
+fn served_design_omits_component_interfaces_section(world: &mut GivnWorld) {
     let content = support::served_artifact_instruction(world, "design");
     assert!(
-        !content.contains("## Contracts and components (mandatory)"),
-        "the served design instruction still carries the Contracts and components section:\n{content}",
+        !content.contains("## Component interfaces and Components (mandatory)"),
+        "the served design instruction still carries the Component interfaces and Components section:\n{content}",
     );
 }
 
-#[then("the served design instruction contains the Contracts and components section")]
-fn served_design_contains_contracts_section(world: &mut GivnWorld) {
+#[then("the served design instruction contains the Component interfaces and Components section")]
+fn served_design_contains_component_interfaces_section(world: &mut GivnWorld) {
     let content = support::served_artifact_instruction(world, "design");
     assert!(
-        content.contains("## Contracts and components (mandatory)"),
-        "the served design instruction is missing the Contracts and components section:\n{content}",
+        content.contains("## Component interfaces and Components (mandatory)"),
+        "the served design instruction is missing the Component interfaces and Components section:\n{content}",
     );
 }
 
-#[then("the served design-review instruction omits the Contracts and components branch")]
-fn served_design_review_omits_contracts_branch(world: &mut GivnWorld) {
+#[then("the served design-review instruction omits the Component interfaces and Components branch")]
+fn served_design_review_omits_component_interfaces_branch(world: &mut GivnWorld) {
     let content = support::served_artifact_instruction(world, "design-review");
     assert!(
-        !content.contains("Contracts and components"),
-        "the served design-review instruction still carries the Contracts and components branch:\n{content}",
+        !content.contains("Component interfaces and Components"),
+        "the served design-review instruction still carries the Component interfaces and Components branch:\n{content}",
     );
 }
 
-#[then("the served design-review instruction contains the Contracts and components branch")]
-fn served_design_review_contains_contracts_branch(world: &mut GivnWorld) {
+#[then(
+    "the served design-review instruction contains the Component interfaces and Components branch"
+)]
+fn served_design_review_contains_component_interfaces_branch(world: &mut GivnWorld) {
     let content = support::served_artifact_instruction(world, "design-review");
     assert!(
-        content.contains("Contracts and components"),
-        "the served design-review instruction is missing the Contracts and components branch:\n{content}",
+        content.contains("Component interfaces and Components"),
+        "the served design-review instruction is missing the Component interfaces and Components branch:\n{content}",
     );
 }
 
@@ -596,5 +605,30 @@ fn failure_names_template_and_directive(world: &mut GivnWorld) {
     assert!(
         combined.contains("bogus_addon") || combined.contains("{{/if}}"),
         "failure must name the invalid directive, got: {combined}",
+    );
+}
+
+#[when(regex = r"^a consumer disables the ([a-z0-9-]+) addon through the Givn CLI$")]
+fn consumer_disable_addon(world: &mut GivnWorld, addon: String) {
+    let cli_id = addon.replace('-', "_");
+    let out = common::run_givn(support::env(world), &["addons", "disable", &cli_id]);
+    world.last_output = Some(out);
+}
+
+#[then("the served review instruction contains the Ubiquitous language conformance section")]
+fn served_review_instruction_contains_ubiquitous_language(world: &mut GivnWorld) {
+    let content = support::served_artifact_instruction(world, "review");
+    assert!(
+        content.contains("Ubiquitous language conformance"),
+        "the served review instruction is missing the ubiquitous-language section:\n{content}"
+    );
+}
+
+#[then("the served review instruction omits the Ubiquitous language conformance section")]
+fn served_review_instruction_omits_ubiquitous_language(world: &mut GivnWorld) {
+    let content = support::served_artifact_instruction(world, "review");
+    assert!(
+        !content.contains("Ubiquitous language conformance"),
+        "the served review instruction carries the ubiquitous-language section:\n{content}"
     );
 }

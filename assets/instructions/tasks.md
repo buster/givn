@@ -20,13 +20,20 @@ record TDD order, RED proofs, or test-first evidence in the task list.
 ## Setup task (first task, always)
 
 Before writing scenario tasks, read the owning `usecase.md`, its guarantees and
-rules, confirmed Persona references, and any ideation seed. Copy relevant domain
-constraints into every scenario task so implementation cannot lose use-case
-context between artifacts.
+rules, confirmed Persona references, and any ideation seed. The use-case
+document stays the authoritative context: each scenario task names its owning
+`usecase.md` instead of copying the guarantees or rules verbatim.
 
 - Install/configure the Gherkin runner from design.md. It MUST execute
-  `.feature` files under `givn/specs/` and the change's `specs/` — a bare
-  unit-test runner is not sufficient.
+  `.feature` files under `givn/specs/` and the change's `specs/`; a bare
+  unit-test runner is not sufficient. The runner protocol is owned by
+  `givn instructions testrunner`.
+{{#if addons.ise}}
+  A change with `Behavior change: none` and a `.givn-skip` entry for `specs`
+  still installs and runs the retained component corpus when it replaces a
+  source root that owns its step definitions or fakes.
+  The skip removes the change's delta scenario batch, not the permanent corpus runner.
+{{/if}}
 - Configure strict mode: undefined/pending steps FAIL the build, never
   silently pass or skip.
 - Set `verify.command` in `givn/commands.yaml` to the exact runner invocation.
@@ -34,42 +41,40 @@ context between artifacts.
   capability** (e.g. `CompanyOnboardingSteps`). Never one file for everything.
 - Run the proof-of-strictness check (below). Do not proceed until it passes.
 - **End state**: after the proof, remove or fix the probe and re-run the runner
-  so it exits 0 again — back to a passing baseline with the real scenarios
+  so it exits 0 again, back to a passing baseline with the real scenarios
   still `@wip`.
+
+{{#if addons.ise}}
+## Rule: the rebuild batch starts with the fresh context
+
+When the design records `Rebuild execution: fresh context`, the first task of
+the rebuild batch is starting the fresh context with the handover rule from
+`givn instructions ise`.
+{{/if}}
 
 ## Rule: prove strict mode once, with evidence
 
 Empty/undefined steps silently reporting PASS is the failure mode that makes
 GREEN meaningless. Prove the runner rejects them before writing any scenario:
+`givn instructions steps` maps the project's runner to the stack instruction
+that carries the stub and the strict mechanism.
 
-1. Write one step using the not-implemented stub (table below) or leave it
-   undefined.
+1. Write one step using the not-implemented stub the stack instruction names,
+   or leave it undefined.
 2. Run the runner.
 3. Confirm non-zero exit.
-4. If it exits 0, enable the runner's strict flag:
-   - `cucumber-rs`: `.fail_on_skipped()` on the builder.
-   - `cucumber-js`: `--strict` (pin explicitly; do not rely on defaults).
-   - `cucumber-jvm` CLI: `--strict`.
-   - `cucumber-jvm` JUnit Platform Suite: no native strict flag — enforcement
-     is 100% step-body discipline (never empty) plus a listener/plugin that
-     fails the build on UNDEFINED/PENDING results.
-   - `behave`: steps must `raise` explicitly; a bare `pass` is a silent PASS.
-   - `godog`: `godog.ErrPending` fails by default.
+4. If it exits 0, enable the strict flag or mechanism the stack instruction
+   names for the project's runner. If that runner cannot fail on
+   undefined/pending via config alone, the step-body discipline below is the
+   enforcement mechanism and a mechanical check catches empty bodies.
 5. Paste the command and non-zero-exit output into the setup task.
 
 ## Rule: step body is never empty
 
 `{}`, bare `pass`, bare `return` — all indistinguishable from PASS. Banned
-at every phase, not just RED. Unimplemented steps use:
-
-| Language / framework | Stub |
-|---|---|
-| Rust (`cucumber-rs`) | `unimplemented!()` or `todo!()` |
-| Java (`cucumber-jvm`) | `throw new io.cucumber.java.PendingException("TODO");` |
-| Python (`behave`) | `raise NotImplementedError("TODO")` |
-| JS/TS (`cucumber-js`) | `return "pending";` or `throw new Error("TODO")` |
-| Go (`godog`) | `return godog.ErrPending` |
-| Ruby (`cucumber-ruby`) | `pending("TODO")` |
+at every phase, not just RED. Unimplemented steps use the stub the stack
+instruction names for the project's runner; never `{}`, a bare `pass`, or a
+bare `return`.
 
 A step body is exempt only once it has a real assertion (GREEN) or performs
 a real reused setup action. Reuse is never an excuse for a new step to be empty.
@@ -81,7 +86,7 @@ The managed project-start block (`AGENTS.md`) renders the section between the
 so the text has exactly one home.
 
 <!-- givn:resident-rules:begin -->
-- Tick off each scenario task when its batch is complete — not when the code
+- Tick off each scenario task when its batch is complete, not when the code
   merely compiles. Never batch-check boxes at the end.
 - One atomic `givn commit` per coherent behavior batch, not per scenario. The
   revision message carries the release note as its message subject and names the batch
@@ -116,9 +121,9 @@ issuance and its refusals). Work the batch, not one scenario at a time.
 
 ## Rule: @e2e tags are never removed to evade verification
 
-Do not remove an `@e2e` tag merely to bypass a gate. The `verify-e2e` hook at
-review time and `givn lint --change <id>` independently detect unexplained tag
-removal by cross-referencing tasks.md content. If e2e is blocked by
+Do not remove an `@e2e` tag merely to bypass a gate. `givn lint --change <id>`
+detects unexplained tag removal by cross-referencing tasks.md content, and
+review checks the same evidence. If e2e is blocked by
 infrastructure, configure `verify.e2e_command` instead. A justified
 reclassification is allowed only when the scenario is shown to be a variant
 rather than a distinct user action: record the reason and align the interaction
@@ -147,21 +152,19 @@ Before the first `@e2e` scenario:
   location(s) design.md's "Step Definition Locations" section names — one
   file per capability, separate from non-@e2e steps. If design.md names
   distinct files (e.g. `foo_steps.rs` vs `e2e_steps.rs`) and reality ends up
-  with one shared file instead, that is a deviation from design.md — see
-  "Rule: never silently deviate from design.md" below, not a shortcut to take.
+  with one shared file instead, record the adjusted path in design.md under
+  "Rule: small technical adjustments" below; a substantive plan change still
+  needs design-review again.
 - Configure and prove strict mode for the e2e runner (same procedure as
   above), set `verify.e2e_command` using the exact command design.md names
-  in its "E2E Test Infrastructure" section (e.g. the base runner plus its
-  tag-filter flag/env var — `-- --tags @e2e`, `CUCUMBER_FILTER_TAGS`,
-  `--strict --tags @e2e`, etc., depending on the runner from
-  `design.md`/arc42 ch.4).
-- **Rule: the E2E execution must select its scope explicitly.** When regular
-  and E2E verification share one runner command, an explicit scope selection
-  such as `GIVN_RESULT_SCOPE` must distinguish the executions. Equal test
-  counts or identical command strings do not by themselves invalidate honestly
-  isolated scopes. Both required executions must still exit zero with no
-  failed or skipped tests; record their evidence without adding an extra
-  isolation run.
+  in its "E2E Test Infrastructure" section: the stack instruction's runner
+  command plus the e2e tag filter or env var (`--tags @e2e`,
+  `GIVN_CUCUMBER_TAGS`, etc., from `design.md`/arc42 ch.4).
+- **Two test levels.** `verify.command` runs `non_e2e` and excludes `@e2e`;
+  `verify.e2e_command` runs only `@e2e`; both receive the same
+  `GIVN_FEATURES` path. Record each level's execution evidence with zero
+  failed or skipped tests. The result-file and isolation contract is owned by
+  `givn instructions testrunner`.
 - Confirm the e2e runner can reach the running local environment (health
   check, or a trivial smoke request) before writing any scenario steps.
 
@@ -175,55 +178,55 @@ the closeout check catches the gap while the tasks are still open, and it never
 replaces the archive gate. A delta step copy is history — the definitions are
 merged into the permanent per-capability step file, never moved by archive.
 
-## Rule: never silently deviate from design.md
+## Rule: small technical adjustments stay in design.md
 
-Tasks execute what design.md decided — they do not re-decide it. If, while
-implementing, the exact command, file layout, framework, or approach
-design.md names turns out to be wrong, impractical, or an easier
-alternative appears (e.g. reusing one step file instead of the two
-design.md named, or dropping the explicit `GIVN_RESULT_SCOPE` selection
-because it is inconvenient),
-that is a design gap or a design.md error — not something tasks may work
-around unilaterally:
+Tasks execute what design.md decided — they do not re-decide it. A small
+technical detail adjustment during implementation may be applied directly when
+it leaves observable behavior, external contracts, and component interfaces
+unchanged. Examples: a changed step-definition file path, a renamed internal
+helper, or an equivalent runner flag.
 
-1. STOP. Do not implement the deviation.
-2. Update `design.md` to reflect the corrected decision, with the same
-   rigor as the original section (name the exact mechanism/command/file,
-   not "TBD" or "similar to below").
-3. Because `design.md` changed, `design-review` un-gates and must be
-   re-run (and, if the change plausibly affects any arc42 chapter — most
-   commonly ch.05/06/08/09 for a structural or infrastructure decision —
-   the arc42 addon's chapter table must be reassessed against the new
-   design.md, not left stale).
-4. Only after design-review re-passes does the task resume, now
-   implementing what the corrected design.md says.
+1. Update `design.md` with the corrected decision, naming the exact
+   mechanism/command/file, not "TBD" or "similar to below".
+2. Update any scenario task's Design constraints block that referenced the old
+   detail, so the implementer still sees the corrected decision.
+3. Continue implementation against the corrected `design.md`.
+4. The final review checks the adjustment. See review.md implementation
+   evidence.
 
-A tasks-phase shortcut that never touches design.md is not a faster path —
-it is an unreviewed, unrecorded design decision made by the wrong artifact.
-Reviewers (see review.md implementation evidence check) diff actual implementation
-against design.md's stated commands/files/approach specifically to catch
-this.
+A full `design-review` restart is required only when the plan changes in
+substance: observable behavior, external contracts, component interfaces,
+architecture boundaries, or the test framework or strategy. For those, stop,
+update `design.md`, re-run `design-review` (and reassess the arc42 chapters the
+change affects), then resume the task against the corrected design.md.
+
+An unrecorded shortcut that never touches design.md remains an unreviewed
+design decision made by the wrong artifact. Reviewers (see review.md
+implementation evidence check) diff actual implementation against design.md's
+stated commands/files/approach specifically to catch that.
 
 ## Distinctions
 
 - `givn lint`: static check, no tests.
 - `verify.command`: confirms GREEN for non-@e2e — only once strict mode is proven.
 - `verify.e2e_command`: confirms GREEN for @e2e, scoped down to `@e2e`
-  scenarios only via the runner's own tag-filter mechanism — never the same
-  string as `verify.command`. See "Rule" above.
+  scenarios only via the runner's own tag-filter mechanism. It may share the
+  runner with `verify.command`, but never its unfiltered invocation. See
+  "Rule" above.
 - Never conflate the three.
 
 ## Tasks file format
 
 - `[ ]`/`[x]` checkboxes. One section per scenario, grouped into behavior
   batches. Do not add TEST-FIRST, RED, or test-order fields.
+- Every scenario task names the owning `usecase.md`; its guarantees and rules
+  stay there and are not copied verbatim into the task.
 - Every scenario task carries a populated **Design constraints** block copied
   from `design.md` — the implementer may not read design.md, so the task must
   carry every decision it needs. Never leave the block empty or generic.
-{{#if addons.architecture_principles}}
-  When the scenario touches a component, the block names the contract it uses;
-  the implementer never imports the component's implementation.
-{{/if}}
+  When the scenario touches a Component, the block names the Component
+  interface it uses; the implementer never imports the Component's
+  implementation.
 - Each scenario records the batch `COMMIT:` revision with a `Batch: <name>`
   label. A shared batch revision is allowed.
 - Before generating many task sections, validate one through the real parser.
@@ -241,8 +244,9 @@ this.
   prohibited.
 - Done when: all boxes checked, every scenario records its batch commit, both
   `verify.command` and `verify.e2e_command` exit 0 on the full suite, and the
-  e2e setup task's scenario-count proof (e2e count strictly less than full
-  count, or an explicit "all scenarios are @e2e" statement) is pasted.
+  e2e setup task's test-level proof is pasted: the `non_e2e` command reports the
+  non-`@e2e` units and the `e2e` command reports the `@e2e` units against the
+  same `GIVN_FEATURES` path, or an explicit "all scenarios are @e2e" statement.
 
 ## Step orchestration (implement)
 

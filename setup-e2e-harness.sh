@@ -2,7 +2,7 @@
 # One-time setup for the @e2e harness tier's Maki binary: download the pinned
 # maki v0.7.0 musl release, verify its checksum, and extract it into a local bin
 # directory the suite resolves (`$GIVN_E2E_BIN`, defaulting to
-# `~/.cache/givn-e2e/bin`; `tests/steps/development_timeline_support.rs`
+# `~/.cache/givn-e2e/bin`; `e2e/tests/steps/development_timeline_support.rs`
 # resolves the same path, and `PATH` is the last fallback).
 #
 # This is one of the two steps that touch the network (the other is

@@ -4,11 +4,13 @@
 #  This file is the SINGLE source of truth for configurable commands.
 #  `givn check`, `givn archive`, `givn run`, `givn upgrade`, and `givn status`
 #  read from here.
-#  `givn/config.yaml` stores project structure config; test commands live HERE.
+#  `givn/config.yaml` stores addon and policy settings; test commands live HERE.
 #
-#  The shipped defaults are sentinels that print setup guidance and exit
-#  non-zero — nothing ever falsely reports GREEN until you configure real
-#  runners.
+#  The shipped defaults print setup guidance and exit non-zero, so nothing
+#  ever falsely reports GREEN until you configure real runners. `verify` and
+#  `run` default to the `givn missing-*` sentinels; `coverage` defaults to the
+#  project scripts `./measure-coverage.sh` and `./merge-coverages.sh`, which
+#  you must create before the archive coverage gate can run.
 # ============================================================================
 
 # --- Test runner -------------------------------------------------------------
@@ -16,23 +18,24 @@
 # in a project script so this file and the README describe the same workflow.
 #
 # During the first product change, adapt or create the project's Gherkin runner.
-# The adapter must execute GIVN_FEATURES, handle GIVN_RESULT_SCOPE, remove/write
-# a fresh GIVN_RESULT_FILE, and report actual total, passed, failed, and skipped
-# counts. `change` executes every delta scenario, including @e2e; regular
-# excludes @e2e from permanent specs; e2e selects only @e2e from permanent specs.
+# The adapter must execute GIVN_FEATURES, remove/write a fresh GIVN_RESULT_FILE,
+# and report actual total, passed, failed, and skipped counts.
+# verify.command runs the `non_e2e` test level: scenarios not tagged @e2e.
+# verify.e2e_command runs only @e2e scenarios. Both receive the same GIVN_FEATURES path;
+# each command selects its test level with its own tag filter.
 # A failed, undefined, pending, ambiguous, or skipped scenario must fail the
 # command. Run the default sentinel for runner/tooling choices and see
-# docs/reference.md#runner-contract for the complete contract.
+# `givn instructions testrunner` for the complete contract.
 #
 # The coverage commands below are separate archive inputs. They must produce
-# distinct regular and E2E Cobertura reports; selecting a coverage-instrumented
+# distinct `non_e2e` and `e2e` test-level Cobertura reports; selecting a coverage-instrumented
 # runner alone is not a complete coverage setup.
 verify:
   command: "givn missing-testrunner"   # unconfigured sentinel: prints setup guidance and exits nonzero
 
   # --- E2E test runner --------------------------------------------------------
-  # Command to run @e2e-tagged scenarios. If unconfigured, the review gate and
-  # archive gate will reject any change whose specs include @e2e scenarios.
+  # Command to run @e2e-tagged scenarios. If unconfigured, `givn check tasks`
+  # and `givn archive` will reject any change whose specs include @e2e scenarios.
   e2e_command: "givn missing-e2e-runner"  # unconfigured sentinel
 
 # --- Coverage gate (requires addons.coverage: true) ---------------------------

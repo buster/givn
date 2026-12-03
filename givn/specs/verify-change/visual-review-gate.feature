@@ -84,7 +84,7 @@ Feature: Visual Review Gate
   Scenario: A change that declares no visual interface is exempt
     Given  a givn project with a change that has passed design-review
     And  the change's design.md declares the visual interface "none"
-    And  the change's review.md names a confirmed persona without a visual verdict
+    And  the change's review.md declares no persona disposition
     And  the project declares a complete run declaration
     When  the user runs `givn check review --change test-change`
     Then  the command exits 0
@@ -139,10 +139,10 @@ Feature: Visual Review Gate
     And  stdout contains "operator decision"
     And  stdout contains "fails the review"
 
-  Scenario: Review guidance records the persona disposition
+  Scenario: Review guidance records the persona review
     Given  a givn project
     When  the user runs `givn instructions review --change visual-review-gate`
-    Then  stdout contains "disposition for every confirmed Persona"
+    Then  stdout contains "Persona review for every confirmed Persona"
     And  stdout contains "at least one confirmed Persona"
     And  stdout contains "record the reason"
 
@@ -281,26 +281,16 @@ Feature: Visual Review Gate
     And  the project declares a complete run declaration
     When  the user runs `givn check review --change test-change`
     Then  the command exits 0
-  Scenario: A change that declares the interface none without a persona disposition fails review
-    Given  a givn project with a change that has passed design-review
-    And  the change's design.md declares the visual interface "none"
-    And  the change's review.md declares no persona disposition
-    And  the project declares a complete run declaration
-    When  the user runs `givn check review --change test-change`
-    Then  the command exits non-zero
-    And  stderr contains "PERSONAS"
-
-  Scenario: A change that declares the interface none with a reasoned none fails review
+  Scenario: A change that declares the interface none passes with a reasoned none
     Given  a givn project with a change that has passed design-review
     And  the change's design.md declares the visual interface "none"
     And  the change's review.md declares the persona disposition "none — operator confirmed"
     And  the project declares a complete run declaration
     When  the user runs `givn check review --change test-change`
-    Then  the command exits non-zero
-    And  stderr contains "none — operator confirmed"
+    Then  the command exits 0
 
-  Scenario: Review guidance requires a persona for a declared interface none contract
+  Scenario: Review guidance exempts Interface none from the persona gate
     Given  a givn project
     When  the user runs `givn instructions review --change visual-review-gate`
     Then  stdout contains "Interface: none"
-    And  stdout contains "declared visual design contract"
+    And  stdout contains "exempt"

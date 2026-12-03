@@ -27,9 +27,22 @@ Author: <author id>
 Reviewer context: <reviewer id>
 ```
 
+## Small technical adjustments after sign-off
+
+A small technical detail adjustment during implementation (a changed
+step-definition file path, a renamed internal helper, an equivalent command
+flag) that leaves observable behavior, external contracts, and component
+interfaces unchanged is updated directly in `design.md` and checked by the final
+review. It does not un-gate this review.
+
+Re-run design-review only when the plan changes in substance: observable
+behavior, external contracts, component interfaces, architecture boundaries, or
+the test framework or strategy. Update `design.md` first, then re-run this
+review (and reassess the arc42 chapters the change affects).
+
 **Two phases, both required:**
 
-### 1. Grilling — relentless interrogation of the plan
+### 1. Design review — relentless interrogation of the plan
 
 A reviewer reads the full plan and produces a ranked list of questions with
 recommended answers. The author then presents the questions to the user one at
@@ -48,6 +61,12 @@ Required branches — cover every one (or explicitly record "no issue found"):
   Does the design name a concrete strict-mode mechanism, a not-implemented stub
   pattern, and a single-scenario run command? Missing or vague on any of the
   three is a finding — it is the root cause of fabricated changes.
+- **Two-test-level runner coverage** — read the design's runner command and confirm
+  it executes the retained `givn/specs/**` component corpus, not only unit
+  tests or the frozen `@e2e` package. When a `source:` root is replaced, its
+  coupled step definitions, fakes, and fixture builders are rebuild work. A
+  design that leaves the component corpus without a runner is a finding, even
+  when the change records `Behavior change: none` and skips delta specs.
 - **E2E fidelity** — read the spec instruction served by
   `givn instructions specs --change <id>` and verify its normalized action
   scope, interface type, real driver, and primary-assertion rules are applied
@@ -61,7 +80,7 @@ Required branches — cover every one (or explicitly record "no issue found"):
   implementation? What is the mitigation?
 - **Use-case and Persona context** — confirm use-case identity, contract,
   capability ownership, typed relationships, confirmed Persona coverage, and
-  explicit dispositions. Run the use-case scope rejection criteria from the
+  explicit Persona reviews. Run the use-case scope rejection criteria from the
   review instruction (`givn instructions review`) against the use-case
   contract. Reject invented or silently promoted Personas and any use of
   Persona biographies as Gherkin actors.
@@ -69,31 +88,40 @@ Required branches — cover every one (or explicitly record "no issue found"):
   resolves in the design's `## Decisions` ledger or is explicitly carried
   with a named owner, and that a seed-sourced question keeps its seed
   reference (`D2 (seed Q5)`). An unresolved, unrecorded item is a finding.
-{{#if addons.architecture_principles}}
-- **Contracts and components** — apply `givn instructions
-  architecture-principles` and check the design's `Contracts and Components`
-  table. Every consumer use case touched by this change has a contract and
-  exactly one implementing component. One component implements one contract and
-  one named responsibility; a unit that implements more than one contract,
-  capability, or external adapter is a finding. The contract is consumer-shaped:
-  no implementation or framework types, no methods the consumer does not use,
-  no future-use-case methods. Every contract can be replaced by a separate
-  implementing component later without changing its consumers. No consumer is
-  planned to import a component's implementation; the composition root and
-  implementation tests are the only exceptions. A component with a named
-  responsibility and a consumer outside itself but no contract is a finding; an
-  internal helper with no contract is correct. When the change has an external
-  service or more than one external boundary, the design names each port and
-  adapter. A single-file implementation is accepted only for one external
-  dependency and simple business rules; a complex change implemented as one
-  unit is a finding.
+- **Component interfaces and Components** — apply `givn instructions
+  architecture-principles` and check the design's `Component interfaces and
+  Components` table. Every consumer use case touched by this change has a
+  Component interface and exactly one implementing Component. One Component
+  implements one Component interface and one named responsibility; a unit that
+  implements more than one Component interface, capability, or external
+  adapter is a finding. The Component interface is consumer-shaped: no
+  implementation or framework types, no methods the consumer does not use, no
+  future-use-case methods. Every Component interface can be replaced by a
+  separate implementing Component later without changing its consumers. No
+  consumer is planned to import a Component's implementation; the composition
+  root and implementation tests are the only exceptions. A Component with a
+  named responsibility and a consumer outside itself but no Component interface
+  is a finding; an internal helper with no Component interface is correct. When
+  the change has an external service or more than one external boundary, the
+  design names each Component interface and adapter. A single-file
+  implementation is accepted only for one external dependency and simple
+  business rules; a complex change implemented as one unit is a finding.
 - **Decision timing** — apply `givn instructions architecture-principles` to
   the change's open questions. A foundational question answered by usage
   is a finding. A carried question without default, trigger, switch cost, and
   owner is a finding. A scenario that depends on a carried answer is a finding.
   A speculative abstraction built for a carried or out-of-scope question is a
-  finding. Contracts are current requirements and are never carried; a contract
-  treated as an open question is a finding.
+  finding. Component interfaces are current requirements and are never carried;
+  a Component interface treated as an open question is a finding.
+{{#if addons.ise}}
+- **Ise rebuild decision** — with `ise` effective, verify that a rebuilding
+  change records exactly one `Ise rebuild decision` as a `Decides D<n>` entry
+  with one value on each axis: `Rebuild scope`, `Rebuild access`, and
+  `Rebuild outcome`. An unresolved or unrecorded decision is a finding. A
+  rebuilding change with a missing axis line is a finding, and a change that
+  records a rebuild axis without rebuilding is a finding. With `ise` effective,
+  while the served guidance requires a fresh context, a rebuilding change
+  without a `Rebuild execution` value is a finding.
 {{/if}}
 - **Visual design contract** — for a change that introduces or visibly changes
   a screen, `design.md` must contain the `## Visual Design Contract` section
@@ -103,11 +131,11 @@ Required branches — cover every one (or explicitly record "no issue found"):
   direction is recorded in `design.md`. Without an approved contract,
   design-review does not sign off.
 - **Deferrals** — a mandatory check may be deferred only after an operator question; record the operator's decision, otherwise do not sign off.
-- **Persona disposition** — record, per persona, the relevance and evidence; a declared visual design contract, including `Interface: none`, requires at least one confirmed Persona, and when no persona is confirmed record the reason and the operator confirmation only for a change that declares no visual design contract. A user-visible surface requires at least one confirmed Persona.
+- **Persona review** — record, per persona, the relevance and evidence. A web or terminal visual design contract requires at least one confirmed Persona; `Interface: none` is exempt from the `PERSONAS:` gate. When no persona is confirmed, record the reason. A change with visible user or CLI text output names relevant Personas when they inform the design, without an artificial `PERSONAS:` entry for `Interface: none`.
 - **Interface classification** — test the opposite classification before accepting a non-browser interface: a screen rendered in a browser is a Web UI, so a design that declares no browser driver must say why the opposite does not hold.
 - **ADR qualification** — use the concise qualification recorded once in the
   change assessment (`arc42.md`) and delegate the full policy to the canonical
-  Arc42 addon instruction (`givn instructions arc42-docs --change <id>`). Check
+  Arc42 addon instruction (`givn instructions arc42-docs`). Check
   whether the recorded architectural commitment, real alternatives, durable
   consequence, and existing-decision search belong in an ADR or in an existing
   lower-level artifact. For every proposed `NEW_ADR`, require the explicit
@@ -122,36 +150,32 @@ Required branches — cover every one (or explicitly record "no issue found"):
   This policy is authoring guidance, not runtime enforcement, and this artifact
   must not copy the complete procedure.
 {{#if addons.arc42}}
-- **Architecture documentation (arc42)** — do not just
-  audit what `arc42.md` claims — independently re-derive the expected
-  chapter set first, then diff against the claim:
-  1. Read proposal.md/specs/design.md yourself and walk all 12 rows of the
-     arc42-docs instruction's chapter-selection table, forming your own
-     Yes/No per row, before opening `arc42.md`.
-  2. Open `arc42.md` and compare its per-row Yes/No against your own. Any
-row where you say "Yes" and `arc42.md` says "No" (or omits the row) is
-      a finding — an omission, not just a contradiction, is what
-     slips through unnoticed and must block sign-off.
-  3. For every chapter marked "Yes" (by either party): open the chapter file
-     and confirm the content actually matches design.md, not placeholder
-     text or a stale contradiction.
-  4. **Chapter file integrity check (all 12 files):** For every one of the 12
-     chapter files under `docs/arc42/`:
-     - Confirm the file exists (not absent after a scaffold).
-     - Confirm the file contains more than just the scaffolded placeholder
-       template — at least some actual content or decision-specific text.
-     - **Scan the file for ASCII art diagrams:** search for Unicode
+- **Architecture documentation (arc42)** — check the recorded assessment once
+  and open only the affected chapters:
+  1. Read `arc42.md`'s full 12-row impact assessment and the change's
+     proposal.md/specs/design.md. Confirm every row has an explicit Yes/No and
+     a reason. A missing row or a "No" with no reason is a finding. This is the
+     single assessment; do not re-derive a second 12-row table.
+  2. For every chapter marked "Yes": open the chapter file and confirm the
+     content matches design.md, not placeholder text or a stale contradiction.
+     A chapter file still byte-identical to the scaffold is a finding.
+     - **Scan each opened chapter for ASCII art diagrams:** search for Unicode
        box-drawing characters (`┌┐└┘│─├┤┬┴┼╔╗╚╝║═╠╣╦╩╬╭╮╰╯`) and for
        multi-line blocks where lines begin with `+` or `|` and contain
        `---` or `===` (non-table pseudo-diagrams). If any are found, the
-content violates the diagram policy — treat this as a
-        finding and require the diagram to be converted to Mermaid.
-   5. Confirm every qualified ADR candidate in design.md has a MADR entry in
-      chapter 09, and that any consequence of that decision (e.g. "Bad,
-      because...") is reflected in chapter 11. Absence of a MADR for a
-      non-qualifying design choice is correct when its canonical destination is
-      recorded. Do not copy the canonical qualification procedure or verdict
-      schema into this review instruction.
+       content violates the diagram policy — treat this as a finding and
+       require the diagram to be converted to Mermaid.
+  3. Confirm the design contains no architecture fact that requires a chapter
+     `arc42.md` marks "No"; an omission is a finding. Chapters marked "No" need
+     no file inspection.
+  4. Confirm every qualified ADR candidate in design.md has a MADR entry in
+     chapter 09, and that any actionable, unresolved downside of that decision
+     is reflected in chapter 11. Absence of a MADR for a non-qualifying design
+     choice is correct when its canonical destination is recorded. Do not copy
+     the canonical qualification procedure into this review instruction.
+  5. The first completed change that introduces arc42 establishes all twelve
+     chapters. Later changes verify only the affected chapters once; unchanged
+     chapters need no repeated whole-baseline approval.
   `arc42.md`'s `STATUS: DONE` is a self-report from the same agent that
   wrote the docs — not verification; treat any mismatch, including a
   missing row, as a finding.
@@ -164,7 +188,7 @@ content violates the diagram policy — treat this as a
 If a question can be answered by exploring the existing codebase, explore it
 and record the finding — do not burden the user with it.
 
-### 2. Hardening — fix what grilling found
+### 2. Design updates — fix what design review found
 
 After all questions are answered, the author applies the decisions:
 
@@ -177,22 +201,18 @@ After all questions are answered, the author applies the decisions:
   `@e2e` scenario with an unconfigured runner is an unenforced gap; tag
   removal only hides it.
 - Do not write `tasks.md` — that is the next artifact.
-- Do not change the proposal unless grilling revealed a fundamental scope
+- Do not change the proposal unless design review revealed a fundamental scope
   mismatch and the user decided to fix it — flag that as a blocker instead.
 
 **Rules:**
 - Do not rubber-stamp. If the plan looks clean on first read, look harder.
-- Grilling is complete only when every branch has been walked and every question
-  answered or flagged as a blocker.
+- Design review is complete only when every branch has been walked and every
+  question answered or flagged as a blocker.
 - Sign off by writing `DESIGN-REVIEW: PASS` at the end of `design-review.md`
-  only when every grilling question is resolved, the review context is
-  recorded, and all hardening edits are applied.
-{{#if addons.architecture_principles}}
-  With this addon enabled, also require every carried decision to record its
-  default, trigger, switch cost, and owner, and every declared contract to pass
-  the component checks. Write `DESIGN-REVIEW: FAIL` if any grilling question
-  remains unresolved, any carried decision is unrecorded, or any contract fails
-  the component checks.
-{{else}}
-  Write `DESIGN-REVIEW: FAIL` if any grilling question remains unresolved.
-{{/if}}
+  only when every plan-review question is resolved, the review context is
+  recorded, and all design updates are applied.
+  Also require every carried decision to record its default, trigger, switch
+  cost, and owner, and every declared Component interface to pass the
+  Component checks. Write `DESIGN-REVIEW: FAIL` if any plan-review question
+  remains unresolved, any carried decision is unrecorded, or any Component
+  interface fails the Component checks.

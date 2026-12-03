@@ -183,9 +183,9 @@ ROWS = [
         ],
         checks=[
             Card(
-                "givn spec duplicates &#183; givn spec coverage",
+                "givn spec duplicates",
                 [
-                    "deterministic duplicate and coverage reports",
+                    "deterministic duplicate report",
                     "over the permanent corpus",
                 ],
                 blocking=False,
@@ -240,8 +240,8 @@ ROWS = [
         subs=["skill givn-design-review"],
         art_title=["design-review.md"],
         art_lines=[
-            "plan grilled one question at a time,",
-            "hardened, signed; review context and",
+            "design reviewed one question at a time,",
+            "updated, signed; review context and",
             "sign-off marker recorded",
         ],
         checks=[
@@ -350,7 +350,7 @@ ROWS = [
             Card(
                 "post-merge proof",
                 [
-                    "merged candidate: regular + E2E scopes + coverage gate;",
+                    "merged candidate: non_e2e + e2e test levels + coverage gate;",
                     "HEAD guard; proven receipt; evidence-only finalization;",
                     "failure leaves the candidate unproven, repairable forward",
                 ],

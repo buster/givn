@@ -1,125 +1,93 @@
 # 5. Building Block View
 
-## 5.1 Level 0 — System
+## 5.1 Level 0: System
 
-`givn` is one Rust CLI crate. It reads embedded defaults and project-local
+`givn` is one Rust CLI crate. It reads embedded defaults and project
 configuration, changes lifecycle artifacts, invokes configured commands at gate
-points, generates skills for selected agent targets, and produces deterministic
+points, generates skills for selected agent targets, and produces
 specification, archive, record, and advisory structure evidence.
 
-## 5.2 Level 1 — Crate Structure
+## 5.2 Level 1: Layers
 
 ```mermaid
-flowchart TD
-    G[givn CLI crate] --> CLI[cli modules]
-    G --> CFG[config modules]
-    G --> GH[gherkin modules]
-    G --> O[overlap modules]
-    G --> HOOK[hooks and integrity]
-    G --> STATE[state]
-    G --> SCM[scm backend selection]
-    G --> GIT[git worktree wrapper]
-    G --> FOSSIL[fossil checkout wrapper]
-    G --> PROOF[proof receipts and runner results]
-    G --> HIST[development record and report]
-    G --> SKILL[skills renderer and targets]
-    G --> ASSET[embedded assets]
-    G --> TEST[repository acceptance tests]
-    G --> SPEC[spec inventory, ownership, routing]
-    G --> READ[outline analysis and report]
-    READ --> PORT[SourceAnalyzer port and neutral model]
-    PORT --> SYN[syn adapter]
-    PORT --> PYA[python ast adapter]
-    CLI --> CHECK[mandatory check and archive gates]
-    CLI --> RUNBLK[run-declaration validation and run executor]
-    CFG --> GRAPH[manifest overlay, commands schema, facet cascade]
-    GH --> MERGE[delta parsing and merge]
-    O --> FINGER[Fingerprint evidence]
-    GH --> UC[use-case and fragment parser]
-    CLI --> UC
+flowchart TB
+    subgraph CLI[CLI]
+        MAIN[main, lib]
+        SCAFFOLD[init, new, eject, upgrade]
+        GATES[check, archive, status, commit]
+        RUNNERS[ise, run, readme, test_result]
+        REPORTS[history, timeline, outline]
+        GUIDE[instructions, skills, addons]
+    end
+    subgraph LIFE[Lifecycle and State]
+        STATE[state, change lock]
+        CONFIG[manifest, overlay, cascade, extensions, render, ise]
+    end
+    subgraph SPEC[Specification and Gherkin]
+        GHERKIN[parse, content, delta, merge, usecase_md, interaction]
+        SPECS[corpus, projection, merge_plan, owner, route, tree]
+        OVERLAP[fingerprint, analysis, disposition]
+    end
+    subgraph PROOF[SCM, Proof, Ise]
+        SCM[backend interface, git, fossil]
+        PROOFS[proof, hooks, integrity_hook, review_context]
+        ISE[ise, rebuild decision, spec_paths]
+    end
+    subgraph OUT[Reporting and Addons]
+        RECORD[history, timeline, outline, analyzer adapters]
+        SKILLS[render, targets, rules]
+    end
+    subgraph ASSETS[Embedded Assets]
+        EMBEDDED[instructions, skills, templates, hooks]
+    end
+    CLI --> LIFE
+    CLI --> SPEC
+    CLI --> PROOF
+    CLI --> OUT
+    LIFE --> SPEC
+    PROOF --> SPEC
+    OUT --> SPEC
+    ASSETS --> CLI
 ```
 
-## 5.3 Production Responsibilities
+## 5.3 Module Responsibilities
 
-| Building block | Responsibility |
-|---|---|
-| `main.rs` | Parse `clap` commands, dispatch, install the development recorder, and map results to process exit. |
-| `lib.rs` | Re-export the CLI and history modules for the binary and tests. |
-| `cli::init` | Create `givn/{specs,changes,archive}`, write config and commands scaffolds, enable every registered addon unless `--no-addons`, prompt/parse agent targets, scaffold addon files, sync, and report `givn-start` as the entry point. A sync failure exits non-zero with the failed destination and leaves the scaffold for retry. |
-| `cli::new` | Validate change id, create a change directory, scaffold proposal unless skipped, and write `.givn-skip` when requested. |
-| `cli::instructions` | Resolve artifact instructions and non-artifact policy/step instructions through the project-overrides-first cascade; render addon conditionals; append project extensions; return text or JSON; provide context-aware state and request-routing guidance without an id. The no-active path recommends `givn-start` and names `givn new` as the direct alternative. Domain-skill routing depends only on the `domain_modeling` addon. |
-| `cli::lint` | Parse features, report WIP/PENDING, run the default overlap scan with exit precedence 1, 3, 2, 0, project the accepted corpus for `--change` and report interaction-inventory findings, report advisory seed and persona findings, and classify every finding as `advisory`, `finding`, or `blocking`. Runs no tests. |
-| `cli::check` | Run explicit mandatory checks for tasks/review and configured post hooks. Review runs integrity, the run declaration, change-scoped lint, overlap, retirement, routing, receipt, and scenario-commit checks; it executes no suite. Tasks runs change verification and writes the receipt. Also serves `check migration` and `check rules`. |
-| `cli::test_result` | Write the four-count runner result to `GIVN_RESULT_FILE` for simple runners. |
-| `proof` (with the check/archive adapters) | Capture stable verification inputs, validate fresh runner results, persist change and archive receipts, and classify archive provenance. |
-| `cli::archive` | Check preconditions and receipt freshness; run structural gates; project and check the interaction inventory before mutation; publish the merged candidate; move the change with one rename; recheck the merged permanent inventory before verification; run regular/E2E scopes and the optional coverage gate; refresh managed README blocks; guard finalization; publish the proven receipt. Persists successful scope evidence for reuse. |
-| `cli::status` and `cli::graph` | Render manifest-aware filesystem state, dependencies, optional flags, gates, hooks, and unproven archive candidates with the resume command. |
-| `cli::history` | Read one scope's record; serve `history settings` as a non-recorded query; own the intake contract and its bounds/mode enforcement; map Claude's process-per-hook payloads into record events. |
-| `cli::timeline` | Build the report model for one change/topic/project and render one self-contained HTML file; omit the recorder's own command entries; enforce the 8 MiB content budget. |
-| `cli::eject` | Materialize an embedded facet, skill, or manifest into project-owned `givn/` content. |
-| `cli::commit` | Reject an empty or unsafe explicit path selection, select the backend, stamp optional attribution, and create one revision with exactly the selected paths. |
-| `cli::readme` | Scaffold the README from the marked template with development and run managed blocks; run the deterministic completeness check; parse and refresh unique ordered managed marker pairs while preserving surrounding bytes. |
-| `config::lock` | Record the effective add-on values when a change starts, compare them at review/archive, and record an operator override. A missing lock means an older change and is skipped. |
-| `cli::addons` | Toggle addon flags from an all-enabled registry; each registry entry declares its addon materialization (scaffolded paths, a managed block, and the generated skill name); scaffold fixed `docs/arc42/` files plus the standalone `docs/glossary.md` and `docs/domain-model.md` without overwriting existing files; report effective defaults together with the observed materialization state and one literal suggestion per difference, writing nothing. |
-| `cli::skills` | `sync` regenerates selected skills, integrations, `AGENTS.md` blocks, and ignore state, then reconciles old commands and disabled addon skills; `targets add` edits only the targets line and syncs. |
-| `cli::agents_block` | Append/replace/remove one named fenced block in `AGENTS.md` while preserving all surrounding content. |
-| `cli::project_hint` | Keep the unconditional `givn-project` block current. |
-| `cli::attribution` | Stamp commit messages from optional runtime attribution, format Claude Bash hook responses, and install the checked-in Git hook with a local dispatcher. |
-| `cli::upgrade` | Refresh managed config comments, preserve uncommented overrides, validate retired/misplaced settings, and dispatch the managed upgrade. |
-| `cli::migration` | Load and validate the release migration catalog; resolve ordered future routes; enforce the clean-checkout checkpoint; calculate the managed-path allowlist; create the managed revision and an aggregate plan when a route exists; report partial publication honestly. |
-| `cli::run_block` | Validate the `run:` declaration with deterministic rules R1–R10 and produce labeled findings for review and archive. |
-| `cli::run` | Resolve the start plan, execute the declared command, probe readiness over `std::net`, print the ready line, forward child exit codes, and forward SIGINT/SIGTERM on unix. |
-| `cli::outline` | Gate `givn outline report` on the outline addon at runtime, resolve the production roots, run the neutral analysis, and select human/JSON output or the explicit `--out` path. |
-| `outline` | Orchestrate production-source discovery, neutral analysis, call-shape resolution, per-component call-tree rendering, shared metric hints, classification, and human/JSON rendering. No action, recommendation, verdict, or gate. |
-| `outline::resolve` | Resolve every call against the callee's call shape. A candidate is accepted only when its owner matches the evidence; an unknown receiver stays `name_only`, multiple compatible methods are `ambiguous`, and a contradictory qualifier is `external`. Only resolved same-unit edges join methods for LCOM4. |
-| `outline::analyzer` and adapters | Define the `SourceAnalyzer` port and neutral `Analysis` contract; `syn_adapter` parses Rust in-process; `python_adapter` starts a standard-library `python3` `ast` extractor only when a `.py` file is in scope; `tree_sitter_adapter` parses Java, TypeScript/TSX, and JavaScript in-process with bundled grammars. Parser types stay inside each adapter; per-file failures are diagnostics. |
-| `config::manifest` | Define artifact, apply, verify, coverage, addon, hook, run, and retirement data structures. |
-| `config::overlay` | Apply `givn/config.yaml` policy/graph overlays and the dedicated `commands.yaml` schema; expand Arc42; validate graph references/cycles; resolve targets, rules policy, and record mode. |
-| `config::cascade` | Resolve project override assets before embedded core or addon assets. |
-| `config::extensions` | Load the `extensions:` map, warn and drop unknown ids or malformed entries, and append the marked project-extension section. |
-| `config::render` | Render the managed `config.yaml` scaffold. |
-| `skills::render` | Render skill templates and addon-conditional sections from one known-addon map. |
-| `skills::targets` | Resolve selected targets; write skills; install per-target attribution/reporter integrations and merged Claude/Maki configuration; reconcile legacy commands, disabled addon skills, retired generated explore skills, managed paths, and AGENTS blocks. Retired exploration output is removed only when recognizable; project content is preserved with a manual notice. |
-| `skills::rules` | Resolve the generated-rules policy, write file-precise ignore entries in both destinations, transition tracked rules to local-only without deleting files, and report tracked/reachable-history occurrences. |
-| `gherkin::parse` | Parse feature files, collect WIP and E2E tags, and recursively collect `.feature` paths. |
-| `gherkin::content` | Encode executable feature content for preservation and duplicate comparisons. |
-| `gherkin::usecase_md` | Parse strict `usecase.md` and `fragment.md` documents, identities, goals, interactions, Personas, and typed relationships; collect schema diagnostics in one pass. |
-| `gherkin::interaction` | Validate interaction inventories against capabilities and feature files against the declared capability list on a `SpecCorpus`, including a projected in-memory corpus. |
-| `gherkin::delta` | Interpret delta tags, operation defaults, and capability identity. |
-| `gherkin::merge` | Validate delta preconditions and merge scenario blocks into permanent specs. |
-| `overlap::fingerprint` | Produce masked assertion sequences and best-effort exit/contains/table/DONE/TTY facts. |
-| `overlap::analysis` | Find title duplicates, shape matches, subsets, long scenarios, dispositions, and net-delta receipts. |
-| `overlap::disposition` | Validate review dispositions for deterministic overlap findings. |
-| `hooks` | Execute configured hooks with `GIVN_FEATURES`; built-in hook names are resolved and cannot be made allow-failure. |
-| `integrity_hook` | Check revision-identifier/task evidence, promised step files, Arc42 affected-file edits, coverage configuration, the README impact decision, and the visual review contract. |
-| `review_context` | Parse `Review kind`, `Author`, and `Reviewer context`; reject an independent proposal satisfied by a self-review, a reviewer equal to the author, and disagreeing design-review/review contexts. |
-| `scm::Backend` | Select Git or Fossil at the project root; expose revision identity, clean-state witness, content paths, selected-path publication, revision content, and history/revision operations used by tests and future adapters. |
-| `git` | Git backend: root-bound worktree checks, clean-state witness, HEAD resolution, selected-path commit (`git commit --only`), allowlist staging for managed upgrades, and revision-content checks. |
-| `fossil` | Fossil backend: revision identity, clean-state witness including `EXTRA`, witness-bounded publication, allowlist staging, revision-content checks, and explicit selected paths for `givn commit`. |
-| `proof` | Change and archive receipt schemas, fail-closed runner-result parsing, tested-content binding, evidence-path predicate, freshness classification, archive provenance, and reusable scope evidence. |
-| `history` / `cli::history` | Own the record entry schema, the append-only local store, scope resolution, capture modes and bounds, the recorder, ignore entries, and the intake. |
-| `state` | Derive status from artifact paths, markers, skip files, and the manifest graph; expose archive provenance. |
-| `spec::coverage` | Emit behavior-hash specification inventories and compare migration baselines. |
-| `spec::merge_plan` | Build the ordered delta-to-permanent plan, produce merged feature text through one shared merge function, write it through the thin file writer, and delegate narrative overlay and retirement to `SpecCorpus`. Shared by publication and projection. |
-| `spec::corpus` | Read the direct use-case/fragments documents and feature files into an in-memory `SpecCorpus` with project-relative paths; own narrative overlay and capability removal. |
-| `spec::projection` | Read the permanent specifications into a `SpecCorpus`, overlay a change's accepted deltas and narratives, run the interaction-inventory and undeclared-capability gates, and return findings with project-relative paths. No temporary directory. |
-| `spec::owner` | Resolve capability ownership across use cases and fragments. |
-| `spec::routing_table` | Parse referenced and delta narratives once, collect routing errors, and group the report by document. |
-| `spec::route` | Rank advisory capability-routing candidates with ownership-weighted evidence and an explicit no-signal verdict. |
-| `spec::tree` | Walk the permanent corpus by group and capability. |
-| Embedded attribution assets | Provide `.githooks/commit-msg` and the generated OpenCode/Claude/omp/Maki integrations. |
-| Embedded reporter assets | Provide one reporter per supported harness: omp, opencode, Claude Code, and Maki. |
-| Embedded workflow report asset | Provide the self-contained report document with inline CSS, JavaScript, and SVG; no third-party JavaScript, CDN, build step, or remote resource. |
+| Module | Responsibility | Chapter |
+|---|---|---|
+| `main.rs`, `lib.rs` | Parse commands, dispatch, install the recorder, map results to exit. | [6](06-runtime-view.md) |
+| `cli::init`, `cli::new`, `cli::eject` | Scaffold the project, create changes, materialize embedded facets. | [6.1](06-runtime-view.md#61-givn-init) |
+| `cli::upgrade`, `cli::migration` | Refresh the managed scaffold; resolve release-owned migration routes. | [7.5](07-deployment-view.md#75-upgrade) |
+| `cli::addons`, `config::addons`, `config::lock` | Registry, declared defaults, materialization report, per-change lock. | [8.11](08-crosscutting-concepts.md#811-addons-and-the-arc42-documentation-artifact) |
+| `cli::instructions` | Resolve artifact, policy, and stack instructions through the cascade. | [8.3b](08-crosscutting-concepts.md#83b-machine-readable-instruction-contract) |
+| `cli::skills`, `skills::render`, `skills::targets`, `skills::rules` | Render skills and integrations, merge `AGENTS.md` fences, write ignore state. | [8.7](08-crosscutting-concepts.md#87-skill-and-agent-file-generation) |
+| `cli::agents_block`, `cli::project_hint`, `cli::attribution` | Maintain one fenced block, the project block, and optional attribution. | [8.7](08-crosscutting-concepts.md#87-skill-and-agent-file-generation) |
+| `cli::lint` | Static Gherkin, overlap, seed, persona, and Ise findings; runs no tests. | [6.4](06-runtime-view.md#64-givn-lint) |
+| `cli::check` | Mandatory task and review checks; writes the change receipt. | [6.6](06-runtime-view.md#66-givn-check) |
+| `cli::archive`, `cli::status`, `cli::test_result` | Archive stages, state rendering, four-count runner result. | [6.7](06-runtime-view.md#67-givn-archive---change-id) |
+| `cli::run`, `cli::run_block`, `cli::readme` | Run declaration validation and execution; README scaffold and check. | [8.16](08-crosscutting-concepts.md#816-the-run-declaration-and-givn-run) |
+| `cli::ise`, `ise`, `ise::adopt` | Working-tree clean and check; rebuild decision resolution. | [8.29](08-crosscutting-concepts.md#829-the-working-tree-rebuild-and-the-frozen-specification) |
+| `cli::history`, `cli::timeline`, `history` | Record schema, intake, local store, one self-contained report. | [8.25](08-crosscutting-concepts.md#825-the-development-record-and-the-development-report) |
+| `cli::outline`, `outline`, `outline::resolve`, `outline::analyzer` | Discovery, neutral analysis, call trees, metric hints, output. | [8.26](08-crosscutting-concepts.md#826-the-outline-report-and-the-source-analysis-boundary) |
+| `config::manifest`, `config::overlay`, `config::cascade`, `config::extensions`, `config::render`, `config::ise` | Schemas, overlay, cascade, extensions, scaffold, strict Ise loader. | [8.1](08-crosscutting-concepts.md#81-the-cascade-engine-override-files), [8.2](08-crosscutting-concepts.md#82-manifest-and-overlaypatch) |
+| `gherkin::parse`, `gherkin::content`, `gherkin::delta`, `gherkin::merge` | Parse features, encode executable content, interpret deltas, merge. | [8.3](08-crosscutting-concepts.md#83-the-gherkin-delta-model) |
+| `gherkin::usecase_md`, `gherkin::interaction` | Parse use cases and fragments; check interaction inventories. | [8.21](08-crosscutting-concepts.md#821-use-case-model-discipline) |
+| `spec::merge_plan`, `spec::corpus`, `spec::projection` | One merge-text path, in-memory corpus, pre-acceptance projection. | [8.3c](08-crosscutting-concepts.md#83c-projected-interaction-integrity) |
+| `spec::owner`, `spec::route`, `spec::tree`, `spec::routing_table` | Ownership, advisory routing, permanent tree, grouped diagnostics. | [6.17](06-runtime-view.md#617-givn-spec-route) |
+| `spec_paths` | Bounded project walk, glob and parent matcher, `e2e`/`source:` overlap. | [8.29](08-crosscutting-concepts.md#829-the-working-tree-rebuild-and-the-frozen-specification) |
+| `overlap::fingerprint`, `overlap::analysis`, `overlap::disposition` | Masked assertion sequences and deterministic overlap findings. | [ADR-037](adr/ADR-037-deterministic-overlap-fingerprint.md) |
+| `scm::Backend`, `git`, `fossil` | Backend selection, revision reads, clean witness, publication. | [8.18](08-crosscutting-concepts.md#818-scm-backend-selection) |
+| `proof`, `hooks`, `integrity_hook`, `review_context` | Receipts, freshness, configured hooks, mandatory evidence checks. | [8.12](08-crosscutting-concepts.md#812-hooks-command-execution-and-mandatory-checks) |
+| `state` | Derive status from paths, markers, skip files, and the manifest graph. | [8.6](08-crosscutting-concepts.md#86-filesystem-derived-state) |
 
 ## 5.4 Repository-Owned Acceptance Blocks
 
-The Cucumber test binary contains regular step modules and separate compiled-CLI
-E2E step modules. They invoke the public binary in temporary project roots. They
-are test building blocks, not production modules, and are intentionally owned by
-this repository. The `ready_fixture` harness-false test target is a test-only
-child process that binds a port, answers a readiness path, and can self-exit or
-trap signals; it exists so `givn run` scenarios exercise a real HTTP-ready
-product without shipping any test surface in the binary.
+All `@e2e` step definitions, the runner, and its fixtures live in the
+standalone `e2e` package. The root Cucumber binary holds the regular step
+modules and invokes the compiled CLI in temporary project roots. The
+`ready_fixture` harness-false target is a test-only child process that binds a
+port, answers a readiness path, and can self-exit or trap signals. These are
+test building blocks, not production modules; the installed binary ships none
+of them.
 
 ## 5.5 Dependencies
 
@@ -129,12 +97,13 @@ product without shipping any test surface in the binary.
 | `dialoguer` | Interactive agent-target selection in `givn init` |
 | `serde`, `serde_yaml_ng`, `serde_json` | Manifest, config, record, and machine-readable output |
 | `gherkin` | Feature parsing and AST access |
-| `syn` | Rust source parsing in the first `SourceAnalyzer` adapter; parser types confined to `syn_adapter/` |
+| `syn`, `proc-macro2` | Rust parsing in the `syn` adapter; `proc-macro2` supplies span locations |
+| `tree-sitter`, `tree-sitter-java`, `tree-sitter-typescript`, `tree-sitter-javascript` | In-process Java, TypeScript/TSX, and JavaScript parsing |
 | `anyhow`, `thiserror` | Application context and typed errors |
 | `rust-embed` | Embedded defaults and addon assets |
 | `quick-xml` | Cobertura coverage parsing |
 | `sha2` | Tested-content and verification digests |
 | `libc` (unix) | Signal forwarding and process-group control in `givn run` |
-| `tempfile` | Test fixtures and temporary test directories; no production archive gate depends on it |
+| `tempfile` | Declared under `[dependencies]` because unit tests in `src/` use it; test fixtures and temporary directories |
 
 *[Architecture documentation index](README.md)*

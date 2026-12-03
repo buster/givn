@@ -30,9 +30,9 @@ Feature: Validate Change ID Input
     Then  the command exits non-zero
     And  stderr contains "kebab-case"
 
-  Scenario: Path traversal id is rejected by graph
+  Scenario: Path traversal id is rejected by status
     Given  a project root with givn/ initialised
-    When  the user runs `givn graph --change "../../escape"`
+    When  the user runs `givn status --change "../../escape"`
     Then  the command exits non-zero
     And  stderr contains "kebab-case"
 

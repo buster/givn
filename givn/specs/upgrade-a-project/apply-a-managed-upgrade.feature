@@ -205,3 +205,117 @@ Feature: Managed upgrade and legacy project migration
     Then  recognizable generated legacy commands are removed without generating new command files
     And  selected targets receive thin skills directing authors to served instructions
     And  customized commands remain byte-for-byte unchanged and are reported for manual transition
+
+  @apply-a-managed-upgrade
+  Scenario: An upgrade writes and stages the Ise configuration when ise is effective and it is absent
+    Given  a clean Git project with a committed checkpoint and ise effective and no Ise configuration
+    When  the consumer runs `givn upgrade`
+    Then  the command exits successfully and reports the managed upgrade revision
+    And  exactly one allowlist-only managed revision exists and no migration change is created
+    And  the revision contains the path "givn/ise.yaml"
+    And  the Ise configuration names keep, e2e, source, and default guidance
+    And  the report names the Ise configuration as written
+
+  @apply-a-managed-upgrade
+  Scenario: An upgrade preserves an edited Ise configuration
+    Given  a clean Git project with a committed checkpoint and ise effective and a project-edited Ise configuration declaring guidance and default rebuild whose bytes are recorded
+    When  the consumer runs `givn upgrade`
+    Then  the command exits successfully and reports the managed upgrade revision
+    And  the revision carries no diff for the path "givn/ise.yaml"
+    And  the Ise configuration bytes equal the recorded bytes
+    And  the report names the Ise configuration as project-owned
+
+  @apply-a-managed-upgrade
+  Scenario: An upgrade writes no Ise configuration when ise is not effective
+    Given  a clean Git project with a committed checkpoint and ise disabled and a leftover Ise configuration whose bytes are recorded
+    When  the consumer runs `givn upgrade`
+    Then  the command exits successfully and reports the managed upgrade revision
+    And  the revision contains no path "givn/ise.yaml"
+    And  the Ise configuration bytes equal the recorded bytes
+
+  @apply-a-managed-upgrade
+  Scenario: Repeating an upgrade after the Ise configuration scaffold creates no second revision
+    Given  a clean Git project with a committed checkpoint and ise effective and an upgrade-written Ise configuration with default guidance
+    When  the consumer runs `givn upgrade`
+    Then  the command reports the project is current
+    And  no second managed revision is created
+    And  the Ise configuration bytes are unchanged
+
+  @apply-a-managed-upgrade
+  Scenario: An Ise configuration scaffold write failure reports the path and the completed writes
+    Given  a clean Git project with a committed checkpoint and ise effective and the path "givn/ise.yaml" is a directory
+    When  the consumer runs `givn upgrade`
+    Then  the command exits nonzero and names "givn/ise.yaml"
+    And  the report identifies the completed writes and the checkpoint
+    And  no complete rollback is promised
+
+  @apply-a-managed-upgrade
+  Scenario: An upgrade names the remaining built-in-core keys and the runner contract
+    Given  a clean project whose configuration declares built-in-core addon keys
+    When  the consumer runs `givn upgrade`
+    Then  the command exits successfully and reports the managed upgrade revision
+    And  the report names each built-in-core key as built-in core and removable
+    And  the report names the two-level runner contract and `givn instructions testrunner`
+
+  @apply-a-managed-upgrade
+  Scenario Outline: An upgrade without built-in-core keys adds no transition report
+    Given  a clean project whose configuration declares no built-in-core addon keys
+    And  the configuration version marker is "<marker>"
+    When  the consumer runs `givn upgrade`
+    Then  the command exits successfully and reports the managed upgrade revision
+    And  the report carries no manual 1.0 transition section
+    Examples:
+      | marker |
+      | 0.9.20 |
+      | 0.7.0 |
+
+  @apply-a-managed-upgrade
+  Scenario: A repeated upgrade still reports the remaining transition work
+    Given  a clean project whose configuration declares built-in-core addon keys
+    And  the managed files are already current
+    When  the consumer runs `givn upgrade`
+    Then  the command reports that the managed files are already up to date
+    And  the report still names each built-in-core key as built-in core and removable
+
+  @e2e @apply-a-managed-upgrade
+  Scenario Outline: Instructions surface an unfinished 1.0 transition
+    Given  a project whose configuration declares built-in-core addon keys
+    And  the project has <active changes> active changes
+    When  the user invokes `givn instructions`
+    Then  the instructions name the built-in-core keys and the removal action
+    And  the instructions name the two-level runner contract and `givn instructions testrunner`
+    And  the terminal transcript is captured for this scenario
+    Examples:
+      | active changes |
+      | 0 |
+      | 2 |
+
+  @apply-a-managed-upgrade
+  Scenario: Instructions stay silent when no built-in-core key remains
+    Given  a project whose configuration declares no built-in-core addon keys
+    When  the user invokes `givn instructions`
+    Then  the instructions carry no manual 1.0 transition advisory
+
+  @apply-a-managed-upgrade
+  Scenario: The machine-readable instructions path carries no transition advisory
+    Given  a project whose configuration declares built-in-core addon keys
+    When  the user invokes `givn instructions` as machine-readable output
+    Then  the machine-readable report carries no manual 1.0 transition advisory
+
+  @apply-a-managed-upgrade
+  Scenario: An upgrade backfills default guidance into an existing Ise configuration without guidance
+    Given  a clean Git project with a committed checkpoint and ise effective and a project-edited Ise configuration without guidance
+    When  the consumer runs `givn upgrade`
+    Then  the command exits successfully and reports the managed upgrade revision
+    And  the revision contains the path "givn/ise.yaml"
+    And  the Ise configuration preserves the edited keep, e2e, and source entries and adds default guidance with comments
+    And  the report names the Ise configuration as updated with default guidance
+
+  @apply-a-managed-upgrade
+  Scenario: An upgrade backfills the default rebuild setting into an existing guidance block
+    Given  a clean Git project with a committed checkpoint and ise effective and a project-edited Ise configuration declaring guidance without default rebuild
+    When  the consumer runs `givn upgrade`
+    Then  the command exits successfully and reports the managed upgrade revision
+    And  the revision contains the path "givn/ise.yaml"
+    And  the Ise configuration preserves the declared guidance values and adds the default rebuild setting with false
+    And  the report names the Ise configuration as updated with default guidance

@@ -9,8 +9,9 @@ worksheet or structured verdict.
 
 Before writing or modifying an ADR, read the resolved Arc42 addon instruction
 (`givn instructions arc42-docs`) and the concise assessment in the change's
-`arc42.md`. A candidate whose architectural commitment, real alternatives,
-durable consequence, or existing-decision search does not qualify is not an ADR.
+`arc42.md`. A candidate that fails any of the three qualification questions
+(architectural commitment, real alternatives, durable consequence) is not an
+ADR; the existing-decision search chooses its route.
 
 <!-- ========================================================================
      Copy everything below this banner into the new ADR file, then replace

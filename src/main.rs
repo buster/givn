@@ -97,20 +97,9 @@ enum Commands {
         #[arg(long)]
         json: bool,
     },
-    /// Show the artifact workflow graph: nodes, dependency edges, optional/
-    /// gates-archive flags. Without --change, prints the general workflow
-    /// from the manifest. With --change, overlays live status per artifact.
-    Graph {
-        /// Change identifier (default: general workflow only).
-        #[arg(long)]
-        change: Option<String>,
-        /// Output as JSON (machine-readable, for use by commands and scripts).
-        #[arg(long)]
-        json: bool,
-    },
-    /// Read the development record (ADR-073): one scope's recorded entries —
-    /// or, with the `ingest` subcommand, the agent intake that appends one
-    /// reported payload's events.
+    /// Read the development record (ADR-073): one change's or topic's recorded
+    /// entries — or, with the `ingest` subcommand, the agent intake that
+    /// appends one reported payload's events.
     ///
     /// Reading never records: the read view and the `settings` mode query run
     /// without a recorder, so the store keeps exactly the lines it had. The
@@ -141,7 +130,7 @@ enum Commands {
         /// Ideation topic identifier — report that topic.
         #[arg(long)]
         topic: Option<String>,
-        /// Write the report here (default: `givn/history/reports/<scope>.html`).
+        /// Write the report here (default: `givn/history/reports/<change-or-topic-or-project>.html`).
         #[arg(long)]
         out: Option<PathBuf>,
     },
@@ -178,8 +167,8 @@ enum Commands {
         #[command(subcommand)]
         command: SkillsCommands,
     },
-    /// Work with the permanent spec corpus: coverage inventory, duplicate
-    /// report, tree overview, lexical scenario search, and proposal routing.
+    /// Work with the permanent spec corpus: duplicate report, tree overview,
+    /// lexical scenario search, and proposal routing.
     Spec {
         #[command(subcommand)]
         command: SpecCommands,
@@ -200,25 +189,37 @@ enum Commands {
         #[arg(long)]
         print: bool,
     },
+    /// Remove replaceable source and confirm the frozen Specification.
+    Ise {
+        #[command(subcommand)]
+        command: IseCommands,
+    },
     /// Sentinel default verify.command: prints setup guidance and exits non-zero.
-    #[command(name = "missing-testrunner", hide = true)]
+    #[command(name = "missing-testrunner", alias = "missing-e2e-runner", hide = true)]
     MissingTestrunner,
 
     /// Write the four-count runner result to `GIVN_RESULT_FILE`.
     #[command(name = "test-result")]
     TestResult {
+        /// Cucumber JSON report to read scenario outcomes from.
+        #[arg(
+            long,
+            value_name = "PATH",
+            conflicts_with_all = ["total", "passed", "failed", "skipped"]
+        )]
+        cucumber_json: Option<PathBuf>,
         /// Total scenarios executed.
-        #[arg(long)]
-        total: u64,
+        #[arg(long, required_unless_present = "cucumber_json")]
+        total: Option<u64>,
         /// Passed scenarios.
-        #[arg(long)]
-        passed: u64,
+        #[arg(long, required_unless_present = "cucumber_json")]
+        passed: Option<u64>,
         /// Failed scenarios.
-        #[arg(long)]
-        failed: u64,
+        #[arg(long, required_unless_present = "cucumber_json")]
+        failed: Option<u64>,
         /// Skipped scenarios.
-        #[arg(long)]
-        skipped: u64,
+        #[arg(long, required_unless_present = "cucumber_json")]
+        skipped: Option<u64>,
     },
 
     /// Sentinel default run.command: prints setup guidance and exits non-zero.
@@ -253,6 +254,27 @@ enum AttributionCommands {
     },
     /// Convert a Claude Code Bash hook payload into an optional command update.
     ClaudePreToolUse,
+}
+
+#[derive(Subcommand)]
+enum IseCommands {
+    /// Remove the replaceable source from the working tree.
+    Clean {
+        /// Component paths: a tracked file or a directory's tracked files.
+        paths: Vec<String>,
+        /// Report the removal count without deleting anything.
+        #[arg(long)]
+        dry_run: bool,
+    },
+    /// Confirm the Specification stayed unchanged since a base revision.
+    Check {
+        /// The base revision the rebuild started from.
+        #[arg(long)]
+        since: String,
+        /// Component paths that define the rebuild scope; omit for the whole
+        /// system.
+        paths: Vec<String>,
+    },
 }
 
 /// The `history` command's subcommands: the read view is the command itself.
@@ -376,15 +398,6 @@ enum ReadmeCommands {
 
 #[derive(Subcommand)]
 enum SpecCommands {
-    /// Emit the machine-readable specification coverage inventory.
-    Coverage {
-        /// Compare the current inventory against a prior JSON snapshot.
-        #[arg(long)]
-        baseline: Option<PathBuf>,
-        /// Output JSON instead of a summary.
-        #[arg(long)]
-        format: Option<String>,
-    },
     /// Report duplicate and related permanent scenarios.
     Duplicates {
         /// Output format.
@@ -529,13 +542,12 @@ fn dispatch(cli: Cli) -> anyhow::Result<()> {
         Commands::Timeline { change, topic, out } => {
             cli::timeline::run(change.as_deref(), topic.as_deref(), out.as_deref()).map(|_| ())
         }
-        Commands::Graph { change, json } => cli::graph::run(change.as_deref(), json),
         Commands::Archive { change, verbose } => cli::archive::run(&change, verbose),
         Commands::Eject { target, force } => cli::eject::run(&target, force),
         Commands::Addons { command } => match command {
             AddonsCommands::List => {
                 // A broken enabled addon exits 1 without being an error: the
-                // listing itself succeeded (ADR-076).
+                // listing itself succeeded (ADR-080).
                 if cli::addons::run_list()? {
                     std::process::exit(1);
                 }
@@ -570,9 +582,6 @@ fn dispatch(cli: Cli) -> anyhow::Result<()> {
             } => cli::skills::run_targets_add(&agents),
         },
         Commands::Spec { command } => match command {
-            SpecCommands::Coverage { baseline, format } => {
-                cli::spec::run_coverage(baseline.as_deref(), format.as_deref() == Some("json"))
-            }
             SpecCommands::Duplicates { format } => {
                 cli::spec::run_duplicates(matches!(format, SpecFormat::Json))
             }
@@ -591,13 +600,40 @@ fn dispatch(cli: Cli) -> anyhow::Result<()> {
             }
         },
         Commands::Run { port, print } => std::process::exit(cli::run::execute(port, print)),
+        Commands::Ise { command } => {
+            let project_root = std::env::current_dir()?;
+            let exit_code = match command {
+                IseCommands::Clean { paths, dry_run } => {
+                    cli::ise::clean(&project_root, &paths, dry_run)
+                }
+                IseCommands::Check { since, paths } => {
+                    cli::ise::check(&project_root, &since, &paths)
+                }
+            };
+            if exit_code != 0 {
+                std::process::exit(exit_code);
+            }
+            Ok(())
+        }
         Commands::MissingTestrunner => cli::missing_testrunner::run(),
         Commands::TestResult {
+            cucumber_json,
             total,
             passed,
             failed,
             skipped,
-        } => cli::test_result::run(total, passed, failed, skipped),
+        } => {
+            if let Some(path) = cucumber_json {
+                cli::test_result::run_cucumber_json(&path)
+            } else {
+                cli::test_result::run(
+                    total.expect("clap requires --total without --cucumber-json"),
+                    passed.expect("clap requires --passed without --cucumber-json"),
+                    failed.expect("clap requires --failed without --cucumber-json"),
+                    skipped.expect("clap requires --skipped without --cucumber-json"),
+                )
+            }
+        }
         Commands::MissingRunCommand => cli::missing_run_command::run(),
         Commands::Completions { shell } => {
             let mut cmd = Cli::command();

@@ -21,12 +21,13 @@ const BANNER: &str = r#"
 const DEFAULT_PROMPT_TARGET: AgentTarget = AgentTarget::Opencode;
 
 /// Scaffold `givn/{specs,changes,archive}` and write the documented,
-/// versioned `givn/config.yaml`. A fresh project enables every addon; an
-/// existing project keeps its explicit choices, and `--no-addons` opts every
-/// addon out. Generates skills. Idempotent. `AGENTS.md` is otherwise
-/// user-owned: givn writes to it only inside its own fenced
-/// `<!-- givn:begin:* -->` blocks (for example the `communication_policy`
-/// addon), and only when the corresponding addon is enabled.
+/// versioned `givn/config.yaml`. A fresh project enables every addon whose
+/// `default_enabled` is true; an existing project keeps its explicit choices,
+/// and `--no-addons` opts every addon out. Generates skills. Idempotent.
+/// `AGENTS.md` is otherwise user-owned: givn writes to it only inside its own
+/// fenced `<!-- givn:begin:* -->` blocks (for example the
+/// `communication_policy` addon), and only when the corresponding addon is
+/// enabled.
 pub fn run(force: bool, no_addons: bool, agents: &[String]) -> Result<()> {
     let project_root = std::env::current_dir()?;
 
@@ -127,9 +128,10 @@ pub fn run(force: bool, no_addons: bool, agents: &[String]) -> Result<()> {
         println!("  wrote    givn/commands.yaml");
     }
 
-    // Resolve addons exactly once. A fresh scaffold enables every addon; a
-    // re-rendered existing scaffold scaffolds only the choices restored from
-    // the project. A plain re-init leaves the stored choices untouched.
+    // Resolve addons exactly once. A fresh scaffold enables every
+    // default-enabled addon; a re-rendered existing scaffold scaffolds only
+    // the choices restored from the project. A plain re-init leaves the
+    // stored choices untouched.
     if no_addons {
         crate::cli::addons::disable_all(&project_root)?;
         println!("\nDisabling addons...\n");
@@ -138,7 +140,7 @@ pub fn run(force: bool, no_addons: bool, agents: &[String]) -> Result<()> {
         println!("\nEnabling addons...\n");
         if preserved_addons.is_some() {
             let manifest = crate::config::overlay::load_effective()?;
-            for addon in crate::cli::addons::KNOWN_ADDONS {
+            for addon in crate::config::addons::KNOWN_ADDONS {
                 if manifest
                     .addons
                     .get(addon.id)
@@ -148,7 +150,7 @@ pub fn run(force: bool, no_addons: bool, agents: &[String]) -> Result<()> {
                 }
             }
         } else {
-            for addon in crate::cli::addons::KNOWN_ADDONS {
+            for addon in crate::config::addons::KNOWN_ADDONS {
                 if addon.default_enabled {
                     crate::cli::addons::enable_scaffold(addon.id)?;
                 }
@@ -228,41 +230,10 @@ pub fn run(force: bool, no_addons: bool, agents: &[String]) -> Result<()> {
             }
         }
     }
-    if no_addons {
-        println!("  addons:  disabled (--no-addons)");
-        println!("           explicit false written for every addon");
-    } else {
-        let manifest = crate::config::overlay::load_effective()?;
-        let states: Vec<(&str, bool)> = crate::cli::addons::KNOWN_ADDONS
-            .iter()
-            .map(|addon| {
-                (
-                    addon.id,
-                    manifest
-                        .addons
-                        .get(addon.id)
-                        .unwrap_or(addon.default_enabled),
-                )
-            })
-            .collect();
-        let enabled = states.iter().filter(|(_, enabled)| *enabled).count();
-        if enabled == states.len() {
-            println!("  addons:  enabled");
-        } else if enabled == 0 {
-            println!("  addons:  disabled");
-        } else {
-            println!("  addons:  effective selection");
-        }
-        for (id, enabled) in states {
-            println!(
-                "    - {id}: {}",
-                if enabled { "enabled" } else { "disabled" }
-            );
-        }
-    }
+    print_addon_summary(no_addons)?;
 
     println!("\n{}", "─".repeat(52));
-    println!("\nInitialized. Next:\n");
+    println!("\nInitialized.\n");
     println!(
         "  1. In your selected agent, load givn-start and describe the problem, question, or improvement."
     );
@@ -274,8 +245,99 @@ pub fn run(force: bool, no_addons: bool, agents: &[String]) -> Result<()> {
     );
     println!("  3. The first product change establishes executable verification before archive.");
     println!();
+    println!("{}", next_step_line(&project_root));
+    println!();
 
     Ok(())
+}
+
+/// Print the effective addon selection. The compact default line appears only
+/// when every addon resolves to its declared default; a user deviation keeps
+/// the per-addon list, and `--no-addons` reports the empty selection.
+fn print_addon_summary(no_addons: bool) -> Result<()> {
+    if no_addons {
+        println!("  addons:  none (--no-addons)");
+        println!("           explicit false written for every addon");
+        return Ok(());
+    }
+
+    let manifest = crate::config::overlay::load_effective()?;
+    let states: Vec<(&str, bool)> = crate::config::addons::KNOWN_ADDONS
+        .iter()
+        .map(|addon| {
+            (
+                addon.id,
+                manifest
+                    .addons
+                    .get(addon.id)
+                    .unwrap_or(addon.default_enabled),
+            )
+        })
+        .collect();
+    let at_defaults = crate::config::addons::KNOWN_ADDONS.iter().all(|addon| {
+        manifest
+            .addons
+            .get(addon.id)
+            .unwrap_or(addon.default_enabled)
+            == addon.default_enabled
+    });
+    if at_defaults {
+        let default_enabled = crate::config::addons::KNOWN_ADDONS
+            .iter()
+            .filter(|addon| addon.default_enabled)
+            .count();
+        let opt_in_disabled = crate::config::addons::KNOWN_ADDONS
+            .iter()
+            .filter(|addon| !addon.default_enabled)
+            .count();
+        println!(
+            "  addons:  {default_enabled} default enabled, {opt_in_disabled} opt-in disabled (run 'givn addons list' for details)"
+        );
+        return Ok(());
+    }
+
+    let enabled = states.iter().filter(|(_, enabled)| *enabled).count();
+    if enabled == states.len() {
+        println!("  addons:  enabled");
+    } else if enabled == 0 {
+        println!("  addons:  disabled");
+    } else {
+        println!("  addons:  effective selection");
+    }
+    for (id, enabled) in states {
+        println!(
+            "    - {id}: {}",
+            if enabled { "enabled" } else { "disabled" }
+        );
+    }
+    Ok(())
+}
+
+/// The final instruction: how to start in the selected agent target.
+fn next_step_line(project_root: &Path) -> String {
+    let targets: Vec<AgentTarget> = crate::config::overlay::load_skills_targets(project_root)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|name| AgentTarget::from_name(name))
+        .collect();
+    match targets.as_slice() {
+        [AgentTarget::Opencode] => {
+            "Next: open OpenCode in this directory and run /givn-start".to_string()
+        }
+        [AgentTarget::Claude] => {
+            "Next: open Claude Code in this directory and run /givn-start".to_string()
+        }
+        [AgentTarget::Omp] => {
+            "Next: open OMP in this directory and run /skill:givn-start".to_string()
+        }
+        [AgentTarget::Maki] => {
+            "Next: open Maki in this directory and load the givn-start skill".to_string()
+        }
+        _ => {
+            "Next: open your agent in this directory and run /givn-start (or run `givn instructions`)"
+                .to_string()
+        }
+    }
 }
 
 /// Name the selected skill destination that is obviously unwritable (for
@@ -546,26 +608,23 @@ mod tests {
         std::env::set_current_dir(directory.path()).unwrap();
 
         run(false, true, &["opencode".to_string()]).unwrap();
-        append_addons(
-            directory.path(),
-            &[("outline", false), ("challenge", false)],
-        );
+        append_addons(directory.path(), &[("outline", false), ("readme", false)]);
 
         run(false, false, &[]).unwrap();
         let after_plain =
             std::fs::read_to_string(directory.path().join("givn/config.yaml")).unwrap();
         assert!(after_plain.contains("  outline: false"), "{after_plain}");
-        assert!(after_plain.contains("  challenge: false"), "{after_plain}");
+        assert!(after_plain.contains("  readme: false"), "{after_plain}");
 
         run(true, false, &["opencode".to_string()]).unwrap();
         let after_force =
             std::fs::read_to_string(directory.path().join("givn/config.yaml")).unwrap();
         assert!(after_force.contains("  outline: false"), "{after_force}");
-        assert!(after_force.contains("  challenge: false"), "{after_force}");
+        assert!(after_force.contains("  readme: false"), "{after_force}");
         assert_eq!(after_force.matches("\naddons:").count(), 1, "{after_force}");
         let manifest = crate::config::overlay::load_effective().unwrap();
         assert!(!manifest.addons.outline);
-        assert!(!manifest.addons.challenge);
+        assert!(!manifest.addons.readme);
         assert!(manifest.addons.communication_policy);
     }
 
@@ -581,7 +640,7 @@ mod tests {
         run(false, true, &["opencode".to_string()]).unwrap();
         let config = std::fs::read_to_string(directory.path().join("givn/config.yaml")).unwrap();
         assert!(config.contains("  communication_policy: false"), "{config}");
-        assert!(config.contains("  challenge: false"), "{config}");
+        assert!(config.contains("  outline: false"), "{config}");
         assert!(
             !config.contains("absolute_mode") && !config.contains("grill_"),
             "{config}"

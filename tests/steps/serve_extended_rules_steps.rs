@@ -74,6 +74,25 @@ pub(crate) fn served_instruction(env: &common::TestEnv, id: &str) -> String {
     String::from_utf8_lossy(&output.stdout).into_owned()
 }
 
+/// Run `givn instructions <id> --change <change>` against a fixture, creating
+/// the `guidance-amendments` change when the synced fixture has none. Manifest
+/// artifact instructions need a real change context.
+pub(crate) fn request_change_guidance(env: &common::TestEnv, id: &str) -> Output {
+    let change = match single_active_change(env) {
+        Some(change) => change,
+        None => {
+            let output = common::run_givn(env, &["new", "guidance-amendments"]);
+            assert!(
+                output.status.success(),
+                "create the guidance fixture change failed: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            "guidance-amendments".to_string()
+        }
+    };
+    common::run_givn(env, &["instructions", id, "--change", &change])
+}
+
 /// The default fixture for the ideation guidance scenarios: a Givn project
 /// with every addon enabled, so the addon-gated instruction fragments render.
 #[given("a Givn project")]
@@ -265,7 +284,7 @@ fn every_builtin_rule_remains(world: &mut GivnWorld) {
     );
 }
 
-#[then("the built-in rules appear before the marked extension section")]
+#[then("the built-in guidance appears before the marked extension section")]
 fn builtin_rules_appear_before_the_extension_section(world: &mut GivnWorld) {
     let env = world
         .env
@@ -275,11 +294,11 @@ fn builtin_rules_appear_before_the_extension_section(world: &mut GivnWorld) {
     let content = without_skill_route(&recorded_stdout(env, "proposal"));
     let (_, marker_at) = marked_extension_section("proposal", &content);
     let builtin_at = content.find(&builtin).unwrap_or_else(|| {
-        panic!("the served proposal content does not carry the built-in rules: {content}")
+        panic!("the served proposal content does not carry the built-in guidance: {content}")
     });
     assert!(
         builtin_at < marker_at,
-        "the built-in rules appear after the marked extension section: {content}"
+        "the built-in guidance appears after the marked extension section: {content}"
     );
 }
 
@@ -533,7 +552,15 @@ fn agent_requests_every_served_step(world: &mut GivnWorld) {
     ids.sort();
     assert!(!ids.is_empty(), "no served instruction assets found");
 
+    // An addon-bound instruction is refused by name while its addon is off, so
+    // the corpus-wide request covers only the ids this fixture can serve.
+    let listing = common::run_givn(env, &["addons", "list"]);
+    let listing = String::from_utf8_lossy(&listing.stdout).into_owned();
+
     for id in &ids {
+        if listing.contains(&format!("[disabled]  {id}")) {
+            continue;
+        }
         let mut args = vec!["instructions", id.as_str()];
         let change;
         if MANIFEST_ARTIFACT_IDS.contains(&id.as_str()) {
@@ -750,7 +777,7 @@ fn served_content_carries_the_changed_rule(world: &mut GivnWorld) {
     );
 }
 
-#[then("the served content is the built-in rules alone")]
+#[then("the served content is the built-in guidance alone")]
 fn served_content_is_the_builtin_rules_alone(world: &mut GivnWorld) {
     let env = world
         .env
@@ -950,12 +977,12 @@ fn observed_red_is_behavioral(world: &mut GivnWorld) {
 }
 
 #[then(
-    "the actual command and short observed failure are recorded compactly in the batch task as they occur"
+    "the actual command and short observed failure are recorded compactly as batch implementation evidence"
 )]
 fn red_evidence_recorded_compactly(world: &mut GivnWorld) {
     assert!(
         normalized_guidance(world).contains(
-            "Record the actual command and a short observed failure compactly in the batch task as they occur"
+            "Record the actual command and a short observed failure compactly as batch implementation evidence"
         ),
         "guidance does not require contemporaneous compact RED evidence"
     );
@@ -1402,13 +1429,13 @@ fn author_requests_development_principles(world: &mut GivnWorld) {
 }
 
 #[then(
-    "the guidance requires cohesive responsibility modules narrow consumer contracts external adapters separate composition and explicit dependency direction"
+    "the guidance requires cohesive responsibility modules narrow Component interfaces external adapters separate composition and explicit dependency direction"
 )]
 fn development_guidance_requires_modular_boundaries(world: &mut GivnWorld) {
     let content = normalized_guidance(world);
     for marker in [
         "cohesive responsibility modules",
-        "narrow consumer contracts",
+        "narrow Component interfaces",
         "external adapters separate",
         "compose them in one explicit root",
         "dependency direction",
@@ -1440,6 +1467,708 @@ fn no_hypothetical_providers(world: &mut GivnWorld) {
     );
 }
 
+// --- ise instruction --------------------------------------------------------
+
+/// An initialized project with `ise` effective. Enabling the addon scaffolds
+/// `givn/ise.yaml`; the serving scenarios do not read it.
+#[given("an ise-enabled project")]
+fn ise_enabled_project(world: &mut GivnWorld) {
+    let env = common::make_init_root();
+    let output = common::run_givn(&env, &["addons", "enable", "ise"]);
+    assert!(
+        output.status.success(),
+        "givn addons enable ise failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    world.env = Some(env);
+}
+
+#[given("an initialized project with ise disabled")]
+fn initialized_project_with_ise_disabled(world: &mut GivnWorld) {
+    world.env = Some(common::make_init_root());
+}
+
+#[when("the user requests the `ise` instruction")]
+fn user_requests_ise(world: &mut GivnWorld) {
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    world.last_output = Some(common::run_givn(env, &["instructions", "ise"]));
+}
+
+#[when("the user requests the `ise` instruction as machine-readable output")]
+fn user_requests_ise_as_json(world: &mut GivnWorld) {
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    world.previous_output = Some(common::run_givn(env, &["instructions", "ise"]));
+    world.last_output = Some(common::run_givn(env, &["instructions", "ise", "--json"]));
+}
+
+#[then("the served instruction names the six rebuild obligations")]
+fn served_instruction_names_five_obligations(world: &mut GivnWorld) {
+    let content = crate::steps::stdout(world);
+    for label in [
+        "Specification completeness",
+        "Two-layer test boundary",
+        "Persisted-state continuity",
+        "Ise rebuild decision",
+        "Implementation freedom",
+        "Rebuild finding",
+    ] {
+        assert!(
+            content.contains(label),
+            "the served ise instruction is missing {label:?}: {content}"
+        );
+    }
+}
+
+/// The served `ise` text with wrapped lines joined.
+fn served_ise_text(world: &GivnWorld) -> String {
+    let content = world
+        .additional_output
+        .clone()
+        .unwrap_or_else(|| crate::steps::stdout(world));
+    content.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn assert_served_ise_contains(world: &GivnWorld, needles: &[&str]) {
+    let content = served_ise_text(world);
+    for needle in needles {
+        assert!(
+            content.contains(needle),
+            "the served ise guidance is missing {needle:?}: {content}"
+        );
+    }
+}
+
+#[then("the guidance names \"givn ise clean\" as the command that removes the replaceable source")]
+fn guidance_names_ise_clean(world: &mut GivnWorld) {
+    assert_served_ise_contains(world, &["`givn ise clean`"]);
+}
+
+#[then("the guidance names \"givn ise check --since\" as the read-only frozen-Specification check")]
+fn guidance_names_ise_check(world: &mut GivnWorld) {
+    assert_served_ise_contains(
+        world,
+        &[
+            "`givn ise check --since <base-revision>`",
+            "It is read-only",
+        ],
+    );
+}
+
+#[then("the guidance carries no rebuild-directory command")]
+fn guidance_carries_no_rebuild_directory_command(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    for retired in [
+        "givn ise rebuild-all",
+        "givn ise rebuild-component",
+        "givn ise compare",
+        "givn ise verify-rebuild",
+    ] {
+        assert!(
+            !content.contains(retired),
+            "the served ise guidance still names {retired:?}: {content}"
+        );
+    }
+}
+
+#[then(
+    "the guidance requires the component command \"verify.command\" and the End-to-end command \"verify.e2e_command\""
+)]
+fn guidance_requires_both_commands(world: &mut GivnWorld) {
+    assert_served_ise_contains(
+        world,
+        &[
+            "component command (`verify.command`)",
+            "End-to-end command (`verify.e2e_command`)",
+        ],
+    );
+}
+
+#[then(
+    "the guidance states that a green End-to-end suite or a coverage number never substitutes for the component corpus"
+)]
+fn guidance_coverage_never_substitutes(world: &mut GivnWorld) {
+    assert_served_ise_contains(
+        world,
+        &[
+            "A green End-to-end suite or a coverage number never substitutes for the component corpus",
+        ],
+    );
+}
+
+#[then("the guidance names \"git archive\" and \"fossil tarball\" as the manual export")]
+fn guidance_names_manual_export(world: &mut GivnWorld) {
+    assert_served_ise_contains(world, &["`git archive", "`fossil tarball"]);
+}
+
+#[then("the guidance states that the export is an optional manual audit outside Givn's commands")]
+fn guidance_export_is_optional(world: &mut GivnWorld) {
+    assert_served_ise_contains(world, &["optional manual audit outside Givn's commands"]);
+}
+
+#[then("the guidance states that Givn writes no record for the export")]
+fn guidance_export_writes_no_record(world: &mut GivnWorld) {
+    assert_served_ise_contains(world, &["Givn writes no record and enforces nothing"]);
+}
+
+#[then("the guidance names \"Rebuild scope\", \"Rebuild access\", and \"Rebuild outcome\"")]
+fn guidance_names_the_three_axes(world: &mut GivnWorld) {
+    assert_served_ise_contains(
+        world,
+        &["`Rebuild scope`", "`Rebuild access`", "`Rebuild outcome`"],
+    );
+}
+
+#[then(
+    "the guidance records \"component\" or \"system\", \"working-tree\" or \"clean-room\", and \"adopt\" or \"discard\""
+)]
+fn guidance_records_axis_values(world: &mut GivnWorld) {
+    assert_served_ise_contains(
+        world,
+        &[
+            "`component`",
+            "`system`",
+            "`working-tree`",
+            "`clean-room`",
+            "`adopt`",
+            "`discard`",
+        ],
+    );
+}
+
+#[then("the guidance states that a change that does not rebuild records no Ise rebuild decision")]
+fn guidance_non_rebuild_records_no_decision(world: &mut GivnWorld) {
+    assert_served_ise_contains(
+        world,
+        &["A change that does not rebuild records no Ise rebuild decision"],
+    );
+}
+
+#[then("the guidance requires the base revision to be committed before the rebuild")]
+fn guidance_requires_committed_base(world: &mut GivnWorld) {
+    assert_served_ise_contains(
+        world,
+        &[
+            "Commit the base",
+            "The resulting revision is the `<base-revision>`",
+        ],
+    );
+}
+
+#[then(
+    "the guidance requires the replacement to be rebuilt without consulting version-control history"
+)]
+fn guidance_requires_no_history(world: &mut GivnWorld) {
+    assert_served_ise_contains(world, &["without consulting version-control history"]);
+}
+
+#[then("the guidance requires \"givn ise check --since <base-revision>\" before adopt or discard")]
+fn guidance_requires_check_before_outcome(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    assert!(
+        content.contains("Run `givn ise check --since <base-revision>`")
+            && content
+                .find("givn ise check --since <base-revision>")
+                .unwrap()
+                < content.find("Adopt or discard").unwrap(),
+        "the served ise guidance does not place the check before adopt or discard: {content}"
+    );
+}
+
+#[then("the guidance names \"git clean -fd\" as the Git discard cleanup")]
+fn guidance_names_git_clean(world: &mut GivnWorld) {
+    assert_served_ise_contains(world, &["git clean -fd"]);
+}
+
+#[then("the guidance names \"fossil clean\" as the Fossil discard cleanup")]
+fn guidance_names_fossil_clean(world: &mut GivnWorld) {
+    assert_served_ise_contains(world, &["fossil clean"]);
+}
+
+#[then("the guidance states that untracked files block the next clean")]
+fn guidance_states_untracked_files_block_clean(world: &mut GivnWorld) {
+    assert_served_ise_contains(world, &["untracked files block the next `givn ise clean`"]);
+}
+
+#[then(
+    "the guidance names \"givn check tasks --change <id>\" as the delta and component execution"
+)]
+fn guidance_names_check_tasks(world: &mut GivnWorld) {
+    assert_served_ise_contains(
+        world,
+        &["`givn check tasks --change <id>` executes the delta"],
+    );
+}
+
+#[then("the guidance names \"givn check review --change <id>\" as the evidence check")]
+fn guidance_names_check_review(world: &mut GivnWorld) {
+    assert_served_ise_contains(
+        world,
+        &["`givn check review --change <id>` checks the receipt"],
+    );
+}
+
+#[then("the guidance states that \"givn ise check --since\" compares the base Specification")]
+fn guidance_states_ise_check_compares_base(world: &mut GivnWorld) {
+    assert_served_ise_contains(world, &["`givn ise check --since <base-revision>`"]);
+}
+
+#[then("the guidance names \"givn ise clean src/parser tests/parser\" as several paths")]
+fn guidance_names_multi_path_clean(world: &mut GivnWorld) {
+    assert_served_ise_contains(world, &["`givn ise clean src/parser tests/parser`"]);
+}
+
+#[then("the guidance states that the named paths may include coupled unit tests")]
+fn guidance_states_paths_include_coupled_tests(world: &mut GivnWorld) {
+    assert_served_ise_contains(world, &["including coupled unit tests"]);
+}
+
+#[then("the guidance names the design's Decisions ledger as the home of the Ise rebuild decision")]
+fn guidance_names_design_ledger(world: &mut GivnWorld) {
+    assert_served_ise_contains(world, &["the design's `## Decisions` ledger"]);
+}
+
+#[then("the guidance names the corrective change's proposal as the home of the Rebuild finding")]
+fn guidance_names_proposal_as_rebuild_finding_home(world: &mut GivnWorld) {
+    assert_served_ise_contains(world, &["the corrective change's proposal"]);
+}
+
+#[then("the guidance states that \"git restore\" restores discarded code under Git")]
+fn guidance_names_git_restore(world: &mut GivnWorld) {
+    assert_served_ise_contains(
+        world,
+        &["`git restore --staged --worktree -- . && git clean -fd`"],
+    );
+}
+
+#[then("the guidance states that \"fossil revert\" restores discarded code under Fossil")]
+fn guidance_names_fossil_revert(world: &mut GivnWorld) {
+    assert_served_ise_contains(world, &["`fossil revert . && fossil clean`"]);
+}
+
+#[then(
+    "the guidance requires every finding from a discard to be classified as a \"Rebuild finding\""
+)]
+fn guidance_requires_rebuild_finding_on_discard(world: &mut GivnWorld) {
+    assert_served_ise_contains(
+        world,
+        &["classify every finding as a `Rebuild finding` before the next attempt"],
+    );
+}
+
+#[then("the guidance names \"Ise rebuild decision\" and \"Rebuild finding\"")]
+fn guidance_names_two_records(world: &mut GivnWorld) {
+    assert_served_ise_contains(world, &["`Ise rebuild decision`", "`Rebuild finding`"]);
+}
+
+#[then("the guidance keeps one home for each record")]
+fn guidance_records_have_homes(world: &mut GivnWorld) {
+    assert_served_ise_contains(
+        world,
+        &[
+            "the design's `## Decisions` ledger",
+            "the corrective change's proposal",
+        ],
+    );
+}
+
+#[then("the guidance names \"keep\", \"e2e\", and \"source\"")]
+fn guidance_names_three_keys(world: &mut GivnWorld) {
+    assert_served_ise_contains(world, &["`keep:`", "`e2e:`", "`source:`"]);
+}
+
+#[then("the guidance defines \"Component\", \"Component interface\", and \"Source code\"")]
+fn guidance_defines_the_ise_terms(world: &mut GivnWorld) {
+    assert_served_ise_contains(
+        world,
+        &[
+            "**Component**",
+            "**Component interface**",
+            "**Source code**",
+        ],
+    );
+}
+
+#[then("the guidance states that \"source:\" names the replaceable roots")]
+fn guidance_names_source_roots(world: &mut GivnWorld) {
+    assert_served_ise_contains(world, &["`source:` names the replaceable roots"]);
+}
+
+#[then("the guidance states that the Ise configuration is an implicit Specification entry")]
+fn guidance_ise_config_is_implicit(world: &mut GivnWorld) {
+    assert_served_ise_contains(world, &["implicit Specification entry"]);
+}
+
+#[then("the guidance states that a passing worktree verification proves tested behaviour")]
+fn guidance_worktree_proves_behaviour(world: &mut GivnWorld) {
+    assert_served_ise_contains(
+        world,
+        &["A passing working-tree verification proves the replacement's tested behaviour"],
+    );
+}
+
+#[then("the guidance states that the previous implementation stays accessible in history")]
+fn guidance_history_stays_accessible(world: &mut GivnWorld) {
+    assert_served_ise_contains(
+        world,
+        &["the previous implementation stays accessible in history"],
+    );
+}
+
+#[then("the guidance states that the worktree rebuild makes no clean-room claim")]
+fn guidance_worktree_makes_no_claim(world: &mut GivnWorld) {
+    assert_served_ise_contains(
+        world,
+        &["The working-tree rebuild makes no clean-room claim"],
+    );
+}
+
+#[then("no served instruction content is printed")]
+fn no_served_instruction_content_printed(world: &mut GivnWorld) {
+    let out = crate::steps::stdout(world);
+    assert!(
+        out.trim().is_empty(),
+        "the refusal printed instruction content: {out}"
+    );
+}
+
+#[then("the machine-readable instruction field equals the served text")]
+fn machine_readable_instruction_equals_served_text(world: &mut GivnWorld) {
+    let text = world
+        .previous_output
+        .as_ref()
+        .expect("the text path was not requested")
+        .stdout
+        .clone();
+    let text = String::from_utf8_lossy(&text);
+    // The text path appends the optional skill route after one newline.
+    let text = text
+        .find("\nSkill to load now: ")
+        .map_or(text.as_ref(), |index| &text[..index]);
+    let json: serde_json::Value = serde_json::from_str(&crate::steps::stdout(world))
+        .expect("the machine-readable path did not emit JSON");
+    assert_eq!(
+        json["instruction"].as_str(),
+        Some(text),
+        "the machine-readable instruction differs from the served text"
+    );
+}
+
+// --- configured Ise rebuild guidance ---------------------------------------
+
+/// The heading the configured guidance section carries.
+pub(crate) const CONFIGURED_GUIDANCE_HEADING: &str = "## Configured Ise guidance";
+
+/// The advisory sentence that marks the configured axes as guidance rather than
+/// an enforced gate.
+pub(crate) const CONFIGURED_GUIDANCE_ADVISORY: &str = "This is the project's advisory guidance for the `Ise rebuild decision` of a new change. It is not a runtime guarantee: `givn check` and `givn archive` do not enforce it.";
+
+/// The fresh-context rebuild instruction.
+pub(crate) const FRESH_SUBAGENT_GUIDANCE: &str = "Run the rebuild in a fresh context that holds no prior implementation detail. Pass only the change id, the Specification paths, the test commands, and the reference to `givn instructions ise`; pass neither the deleted code, nor design notes about the previous implementation, nor the producing conversation. A harness that cannot start a fresh context records `Rebuild execution: same context` with the reason and continues.";
+
+/// The fresh-subagent bullet.
+pub(crate) const FRESH_SUBAGENT_BULLET: &str = "- Fresh subagent rebuild guidance: `true`";
+
+/// Write an Ise configuration with a complete `guidance:` section. The three
+/// required keys carry no retained entries, so the served guidance section is
+/// the only content these scenarios read.
+pub(crate) fn write_guidance_config(
+    env: &common::TestEnv,
+    scope: &str,
+    access: &str,
+    outcome: &str,
+    fresh_subagent: bool,
+) {
+    let config = format!(
+        "keep: []\ne2e: []\nsource: [\"src/**\"]\n\nguidance:\n  scope: {scope}\n  access: {access}\n  outcome: {outcome}\n  fresh_subagent: {fresh_subagent}\n"
+    );
+    fs::write(env.path("givn/ise.yaml"), config)
+        .expect("write the Ise configuration guidance fixture");
+}
+
+/// Write an Ise configuration whose `guidance:` section states the default
+/// rebuild setting, so a configured `true` is distinguishable from the default
+/// `false`.
+pub(crate) fn write_default_rebuild_config(env: &common::TestEnv, default_rebuild: bool) {
+    let config = format!(
+        "keep: []\ne2e: []\nsource: [\"src/**\"]\n\nguidance:\n  scope: component\n  access: working-tree\n  outcome: adopt\n  fresh_subagent: false\n  default_rebuild: {default_rebuild}\n"
+    );
+    fs::write(env.path("givn/ise.yaml"), config)
+        .expect("write the Ise configuration default-rebuild fixture");
+}
+
+/// The sentence served when `default_rebuild` is false.
+pub(crate) const DEFAULT_REBUILD_FALSE_GUIDANCE: &str =
+    "A new change rebuilds only when it explicitly records a rebuild decision.";
+
+/// The sentence served when `default_rebuild` is true.
+pub(crate) const DEFAULT_REBUILD_TRUE_GUIDANCE: &str =
+    "A new change is expected to rebuild by default.";
+
+/// Assert the configured rebuild-axis bullets of a whitespace-normalized
+/// served text.
+pub(crate) fn assert_configured_rebuild_guidance(
+    content: &str,
+    scope: &str,
+    access: &str,
+    outcome: &str,
+) {
+    assert!(
+        content.contains(CONFIGURED_GUIDANCE_HEADING),
+        "the served content carries no configured guidance section: {content}"
+    );
+    for (label, value) in [
+        ("Rebuild scope", scope),
+        ("Rebuild access", access),
+        ("Rebuild outcome", outcome),
+    ] {
+        let bullet = format!("- {label}: `{value}`");
+        assert!(
+            content.contains(&bullet),
+            "the served content does not state {bullet:?}: {content}"
+        );
+    }
+}
+
+/// Assert the fresh-subagent bullet and paragraph of a whitespace-normalized
+/// served text.
+pub(crate) fn assert_fresh_subagent_guidance(content: &str) {
+    assert!(
+        content.contains(FRESH_SUBAGENT_BULLET),
+        "the served content is missing the fresh-subagent bullet: {content}"
+    );
+    assert!(
+        content.contains(FRESH_SUBAGENT_GUIDANCE),
+        "the served content is missing the fresh-subagent paragraph: {content}"
+    );
+}
+
+#[given(
+    regex = r#"^an ise-enabled project whose Ise configuration sets guidance scope "([^"]+)", access "([^"]+)", outcome "([^"]+)", and fresh_subagent (true|false)$"#
+)]
+fn ise_enabled_project_with_configured_guidance(
+    world: &mut GivnWorld,
+    scope: String,
+    access: String,
+    outcome: String,
+    fresh_subagent: String,
+) {
+    ise_enabled_project(world);
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    write_guidance_config(env, &scope, &access, &outcome, fresh_subagent == "true");
+}
+
+#[given(
+    regex = r"^an ise-enabled project whose Ise configuration sets guidance default_rebuild (true|false)$"
+)]
+fn ise_enabled_project_with_default_rebuild(world: &mut GivnWorld, default_rebuild: String) {
+    ise_enabled_project(world);
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    write_default_rebuild_config(env, default_rebuild == "true");
+}
+
+#[given(
+    "an ise-enabled project with an active change whose Ise configuration sets fresh_subagent true"
+)]
+fn ise_enabled_project_with_active_change_and_fresh_subagent(world: &mut GivnWorld) {
+    ise_enabled_project(world);
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    write_guidance_config(env, "component", "working-tree", "adopt", true);
+    let output = common::run_givn(env, &["new", "guidance-rendering"]);
+    assert!(
+        output.status.success(),
+        "givn new guidance-rendering failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[given("an ise-enabled project whose Ise configuration sets guidance fresh_subagent true")]
+fn ise_enabled_project_with_fresh_subagent(world: &mut GivnWorld) {
+    ise_enabled_project(world);
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    write_guidance_config(env, "component", "working-tree", "adopt", true);
+}
+
+#[given("an ise-enabled project with a malformed Ise configuration")]
+fn ise_enabled_project_with_malformed_configuration(world: &mut GivnWorld) {
+    ise_enabled_project(world);
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    let config = "keep: []\ne2e: []\nsource: [\"src/**\"]\n\nguidance:\n  access: clean-room\n";
+    fs::write(env.path("givn/ise.yaml"), config)
+        .expect("write the malformed Ise configuration fixture");
+}
+
+#[then(
+    regex = r#"^the served instruction states the configured rebuild guidance with scope "([^"]+)", access "([^"]+)", and outcome "([^"]+)"$"#
+)]
+fn served_instruction_states_configured_rebuild_guidance(
+    world: &mut GivnWorld,
+    scope: String,
+    access: String,
+    outcome: String,
+) {
+    assert_configured_rebuild_guidance(&served_ise_text(world), &scope, &access, &outcome);
+}
+
+#[then(
+    "the served instruction clarifies that the configured rebuild settings are guidance and not a runtime guarantee"
+)]
+fn served_instruction_clarifies_configured_guidance(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    assert!(
+        content.contains(CONFIGURED_GUIDANCE_ADVISORY),
+        "the served content does not clarify that the configured settings are advisory: {content}"
+    );
+}
+
+#[then("the served instruction includes fresh subagent rebuild guidance")]
+fn served_instruction_includes_fresh_subagent_guidance(world: &mut GivnWorld) {
+    assert_fresh_subagent_guidance(&served_ise_text(world));
+}
+
+#[then(
+    "the served instruction states that the fresh context receives the change id, the Specification paths, the test commands, and the instruction reference"
+)]
+fn served_instruction_states_fresh_context_inputs(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    assert!(
+        content.contains(
+            "Pass only the change id, the Specification paths, the test commands, and the reference to `givn instructions ise`"
+        ),
+        "the served instruction does not hand the change id, the Specification paths, the test commands, and the instruction reference to the fresh context: {content}"
+    );
+}
+
+#[then(
+    "the served instruction states that the fresh context receives neither the deleted code, design notes about the previous implementation, nor the producing conversation"
+)]
+fn served_instruction_states_fresh_context_exclusions(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    assert!(
+        content.contains(
+            "pass neither the deleted code, nor design notes about the previous implementation, nor the producing conversation"
+        ),
+        "the served instruction does not exclude the deleted code, previous-implementation design notes, and the producing conversation: {content}"
+    );
+}
+
+#[then(
+    "the served instruction names `same context` with a reason when the harness cannot start a fresh context"
+)]
+fn served_instruction_names_same_context_fallback(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    assert!(
+        content.contains(
+            "cannot start a fresh context records `Rebuild execution: same context` with the reason"
+        ),
+        "the served instruction names no `same context` fallback with a reason: {content}"
+    );
+}
+
+#[then(
+    "the served instruction states that a new change rebuilds only when it explicitly records a rebuild decision"
+)]
+fn served_instruction_states_the_explicit_rebuild_decision(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    assert!(
+        content.contains(DEFAULT_REBUILD_FALSE_GUIDANCE),
+        "the served instruction does not state that a new change rebuilds only when it explicitly records a rebuild decision: {content}"
+    );
+}
+
+#[then("the served instruction does not state that new changes rebuild by default")]
+fn served_instruction_omits_the_default_rebuild_statement(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    assert!(
+        !content.contains(DEFAULT_REBUILD_TRUE_GUIDANCE),
+        "the served instruction states that new changes rebuild by default: {content}"
+    );
+}
+
+#[then("the served instruction states that a new change is expected to rebuild by default")]
+fn served_instruction_states_the_default_rebuild(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    assert!(
+        content.contains(DEFAULT_REBUILD_TRUE_GUIDANCE),
+        "the served instruction does not state that a new change is expected to rebuild by default: {content}"
+    );
+}
+
+#[then("the served instruction does not include fresh subagent rebuild guidance")]
+fn served_instruction_omits_fresh_subagent_guidance(world: &mut GivnWorld) {
+    let content = served_ise_text(world);
+    assert!(
+        !content.contains(FRESH_SUBAGENT_BULLET),
+        "the served content carries the fresh-subagent bullet: {content}"
+    );
+    assert!(
+        !content.contains("Run the rebuild in a fresh context"),
+        "the served content carries the fresh-context paragraph: {content}"
+    );
+}
+
+#[then("the served text includes fresh subagent rebuild guidance")]
+fn served_steps_text_includes_fresh_subagent_guidance(world: &mut GivnWorld) {
+    let content = served_text(world);
+    let normalized = content.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert_fresh_subagent_guidance(&normalized);
+    let section = normalized
+        .split(CONFIGURED_GUIDANCE_HEADING)
+        .nth(1)
+        .unwrap_or_else(|| {
+            panic!("the served steps text carries no configured guidance section: {content}")
+        });
+    for axis in [
+        "- Rebuild scope:",
+        "- Rebuild access:",
+        "- Rebuild outcome:",
+    ] {
+        assert!(
+            !section.contains(axis),
+            "the served steps section carries the design-only axis {axis:?}: {content}"
+        );
+    }
+}
+
+#[then("stderr warns about the malformed Ise configuration")]
+fn stderr_warns_about_malformed_ise_configuration(world: &mut GivnWorld) {
+    let output = world
+        .last_output
+        .as_ref()
+        .expect("the ise instruction was not requested");
+    let warning = String::from_utf8_lossy(&output.stderr);
+    for needle in [
+        "warning: givn/ise.yaml:",
+        "'guidance.access' value 'clean-room' is not supported",
+        "serving the built-in Ise guidance with defaults",
+    ] {
+        assert!(
+            warning.contains(needle),
+            "the stderr warning does not name {needle:?}: {warning}"
+        );
+    }
+}
+
 // --- start entry point ------------------------------------------------------
 
 #[given("a Givn project with a project-owned explore instruction override")]
@@ -1450,4 +2179,444 @@ fn project_with_explore_override(world: &mut GivnWorld) {
     std::fs::write(dir.join("instructions.md"), "# Project explore override\n")
         .expect("write explore override");
     world.env = Some(env);
+}
+
+// --- stack-instruction load conditions --------------------------------------
+
+/// The stack instruction ids the core instructions name.
+pub(crate) const STACK_IDS: [&str; 6] = [
+    "steps-rust",
+    "steps-python",
+    "steps-node",
+    "steps-java",
+    "steps-go",
+    "steps-ruby",
+];
+
+/// The runners the stack instructions serve, in `STACK_IDS` order.
+pub(crate) const RUNNERS: [&str; 6] = [
+    "cucumber-rs",
+    "behave",
+    "cucumber-js",
+    "cucumber-jvm",
+    "godog",
+    "cucumber-ruby",
+];
+
+/// Per-runner strict-mode mechanisms: a stack body, never core text.
+pub(crate) const STRICT_MECHANISMS: [&str; 5] = [
+    ".fail_on_skipped()",
+    "--strict",
+    "godog.ErrPending",
+    "fail on pending",
+    "PendingException",
+];
+
+/// Per-stack single-scenario run commands: a stack body, never core text.
+pub(crate) const RUN_COMMANDS: [&str; 6] = [
+    "cargo test --test features_runner -- --name",
+    "behave -n",
+    "cucumber-js --name",
+    "mvn test -Dcucumber.filter.name",
+    "go test ./... -run TestFeatures",
+    "cucumber --name",
+];
+
+/// The served text of the last request, asserting it succeeded.
+fn served_text(world: &GivnWorld) -> String {
+    let output = world
+        .last_output
+        .as_ref()
+        .expect("no instruction was requested");
+    assert!(
+        output.status.success(),
+        "the instruction request failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8_lossy(&output.stdout).into_owned()
+}
+
+#[when("the author requests the steps instructions through the Givn CLI")]
+fn author_requests_steps_instructions(world: &mut GivnWorld) {
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    world.last_output = Some(common::run_givn(env, &["instructions", "steps"]));
+}
+
+#[then(
+    "the served text names `givn instructions steps-<stack>` for rust, python, node, java, go, and ruby"
+)]
+fn served_text_names_stack_instruction_pattern(world: &mut GivnWorld) {
+    let content = served_text(world);
+    let normalized = content.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        normalized.contains("`givn instructions steps-<stack>`"),
+        "the served text does not name the stack instruction pattern: {content}"
+    );
+    for stack in ["`rust`", "`python`", "`node`", "`java`", "`go`", "`ruby`"] {
+        assert!(
+            normalized.contains(stack),
+            "the served text does not name the stack {stack}: {content}"
+        );
+    }
+}
+
+#[then("the served text carries no per-runner strict-mode mechanism")]
+fn served_text_carries_no_strict_mechanism(world: &mut GivnWorld) {
+    let content = served_text(world);
+    for mechanism in STRICT_MECHANISMS {
+        assert!(
+            !content.contains(mechanism),
+            "the served text carries the per-runner strict-mode mechanism {mechanism:?}: {content}"
+        );
+    }
+}
+
+#[then("the served text carries no per-stack single-scenario run command")]
+fn served_text_carries_no_run_command(world: &mut GivnWorld) {
+    let content = served_text(world);
+    for command in RUN_COMMANDS {
+        assert!(
+            !content.contains(command),
+            "the served text carries the per-stack run command {command:?}: {content}"
+        );
+    }
+}
+
+#[then("the served text still requires the runner's strict-mode proof")]
+fn served_text_requires_strict_proof(world: &mut GivnWorld) {
+    let content = served_text(world);
+    assert!(
+        content.contains("strict-mode config must be proven"),
+        "the served text dropped the requirement to prove the runner's strict-mode config: {content}"
+    );
+}
+
+// --- stack-instruction bodies -----------------------------------------------
+
+/// Per-runner not-implemented stub forms: a stack body, never core text.
+pub(crate) const STUB_FORMS: [&str; 7] = [
+    "unimplemented!()",
+    "todo!()",
+    "NotImplementedError",
+    "return \"pending\";",
+    "godog.ErrPending",
+    "pending(\"TODO\")",
+    "PendingException",
+];
+
+/// The stack-file bullet labels that carry a runner's binding mechanics.
+pub(crate) const BINDING_BULLETS: [&str; 3] = [
+    "Step definition file:",
+    "Binding form:",
+    "Unimplemented body:",
+];
+
+#[given("the author has requested the steps instructions")]
+fn author_has_requested_steps_instructions(world: &mut GivnWorld) {
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    world.previous_output = Some(common::run_givn(env, &["instructions", "steps"]));
+}
+
+#[when(regex = r#"^the author requests "(.+)"$"#)]
+fn author_requests_id(world: &mut GivnWorld, id: String) {
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    world.last_output = Some(common::run_givn(env, &["instructions", &id]));
+}
+
+#[then(regex = r#"^the served text carries "(.+)"$"#)]
+fn served_text_carries(world: &mut GivnWorld, text: String) {
+    let content = served_text(world);
+    assert!(
+        content.contains(&text),
+        "the served text does not carry {text:?}: {content}"
+    );
+}
+
+#[then(
+    "the previously served steps text carries none of the stub, strict mechanism, or run command"
+)]
+fn previous_steps_carries_no_stack_body(world: &mut GivnWorld) {
+    let content = previous_served_text(world);
+    for text in STUB_FORMS
+        .iter()
+        .chain(STRICT_MECHANISMS.iter())
+        .chain(RUN_COMMANDS.iter())
+    {
+        assert!(
+            !content.contains(text),
+            "the served steps text carries the per-runner body token {text:?}: {content}"
+        );
+    }
+}
+
+#[then("the previously served steps text carries no per-runner binding instruction")]
+fn previous_steps_carries_no_binding_instruction(world: &mut GivnWorld) {
+    let content = previous_served_text(world);
+    for bullet in BINDING_BULLETS {
+        assert!(
+            !content.contains(bullet),
+            "the served steps text carries the per-runner binding bullet {bullet:?}: {content}"
+        );
+    }
+}
+
+/// The served text of the request recorded before the last one.
+fn previous_served_text(world: &GivnWorld) -> String {
+    let output = world
+        .previous_output
+        .as_ref()
+        .expect("the steps instructions were not requested first");
+    assert!(
+        output.status.success(),
+        "the preceding steps request failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8_lossy(&output.stdout).into_owned()
+}
+
+// --- core-instruction absence -----------------------------------------------
+
+/// Per-runner step-definition paths: a stack body, never core text.
+pub(crate) const STEP_PATHS: [&str; 3] = ["tests/steps/", "features/steps/", "src/test/java"];
+
+/// The archive binding tokens `steps` keeps for every runner.
+const ARCHIVE_BINDING_TOKENS: [&str; 23] = [
+    "#[given(", "#[when(", "#[then(", "@given(", "@when(", "@then(", "@step(", "@Given(", "@When(",
+    "@Then(", "@And(", "@But(", "@Step(", "Given(", "When(", "Then(", "And(", "But(", "Step(",
+    ".Given(", ".When(", ".Then(", ".Step(",
+];
+
+/// The served texts of a request pair: the first is recorded in
+/// `additional_output`, the second is the last request.
+fn served_pair(
+    world: &GivnWorld,
+    first: &'static str,
+    second: &'static str,
+) -> [(&'static str, String); 2] {
+    let first_text = world
+        .additional_output
+        .as_deref()
+        .unwrap_or_else(|| panic!("the {first} guidance was not requested"));
+    let second_output = world
+        .last_output
+        .as_ref()
+        .unwrap_or_else(|| panic!("the {second} guidance was not requested"));
+    assert!(
+        second_output.status.success(),
+        "the {second} request failed: {}",
+        String::from_utf8_lossy(&second_output.stderr)
+    );
+    [
+        (first, first_text.to_string()),
+        (
+            second,
+            String::from_utf8_lossy(&second_output.stdout).into_owned(),
+        ),
+    ]
+}
+
+#[then("the served text carries no per-runner step-definition path")]
+fn served_text_carries_no_step_path(world: &mut GivnWorld) {
+    let content = served_text(world);
+    for path in STEP_PATHS {
+        assert!(
+            !content.contains(path),
+            "the served text carries the per-runner step-definition path {path:?}: {content}"
+        );
+    }
+}
+
+#[then("the served text carries no empty-body stub form")]
+fn served_text_carries_no_stub_form(world: &mut GivnWorld) {
+    let content = served_text(world);
+    for stub in STUB_FORMS {
+        assert!(
+            !content.contains(stub),
+            "the served text carries the per-runner stub form {stub:?}: {content}"
+        );
+    }
+}
+
+#[then("the served text carries no per-runner binding instruction")]
+fn served_text_carries_no_binding_instruction(world: &mut GivnWorld) {
+    let content = served_text(world);
+    for bullet in BINDING_BULLETS {
+        assert!(
+            !content.contains(bullet),
+            "the served text carries the per-runner binding bullet {bullet:?}: {content}"
+        );
+    }
+}
+
+#[then("the served text still requires one step definition file per capability")]
+fn served_text_requires_one_file_per_capability(world: &mut GivnWorld) {
+    let content = served_text(world);
+    assert!(
+        content.contains("One file per capability"),
+        "the served text dropped the one-file-per-capability rule: {content}"
+    );
+}
+
+#[then("the served text keeps the archive binding-token list for every runner")]
+fn served_text_keeps_archive_tokens(world: &mut GivnWorld) {
+    let content = served_text(world);
+    assert!(
+        content.contains("Archive reads these") && content.contains("binding tokens:"),
+        "the served text dropped the archive binding-token paragraph: {content}"
+    );
+    for token in ARCHIVE_BINDING_TOKENS {
+        assert!(
+            content.contains(token),
+            "the served text dropped the archive binding token {token:?}: {content}"
+        );
+    }
+}
+
+#[when("the author requests the specs and review instructions through the Givn CLI")]
+fn author_requests_specs_and_review(world: &mut GivnWorld) {
+    let specs = request_change_guidance(
+        world
+            .env
+            .as_ref()
+            .expect("a project root is required first"),
+        "specs",
+    );
+    assert!(
+        specs.status.success(),
+        "the specs request failed: {}",
+        String::from_utf8_lossy(&specs.stderr)
+    );
+    world.additional_output = Some(String::from_utf8_lossy(&specs.stdout).into_owned());
+    let review = request_change_guidance(
+        world
+            .env
+            .as_ref()
+            .expect("a project root is required first"),
+        "review",
+    );
+    world.last_output = Some(review);
+}
+
+#[then("neither served text names a stack instruction")]
+fn neither_text_names_stack_instruction(world: &mut GivnWorld) {
+    for (label, content) in served_pair(world, "specs", "review") {
+        for id in STACK_IDS {
+            assert!(
+                !content.contains(id),
+                "the served {label} text names the stack instruction {id:?}: {content}"
+            );
+        }
+    }
+}
+
+#[then("neither served text carries a per-runner mechanism")]
+fn neither_text_carries_per_runner_mechanism(world: &mut GivnWorld) {
+    for (label, content) in served_pair(world, "specs", "review") {
+        for token in RUNNERS
+            .iter()
+            .chain(STUB_FORMS.iter())
+            .chain(STRICT_MECHANISMS.iter())
+            .chain(RUN_COMMANDS.iter())
+            .chain(BINDING_BULLETS.iter())
+        {
+            assert!(
+                !content.contains(token),
+                "the served {label} text carries the per-runner mechanism {token:?}: {content}"
+            );
+        }
+    }
+}
+
+// --- tasks guidance ---------------------------------------------------------
+
+#[when(
+    "the author requests the tasks and reverse-engineering tasks instructions through the Givn CLI"
+)]
+fn author_requests_tasks_and_reverse_tasks(world: &mut GivnWorld) {
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    let tasks = request_change_guidance(env, "tasks");
+    assert!(
+        tasks.status.success(),
+        "the tasks request failed: {}",
+        String::from_utf8_lossy(&tasks.stderr)
+    );
+    world.additional_output = Some(String::from_utf8_lossy(&tasks.stdout).into_owned());
+    world.last_output = Some(request_change_guidance(env, "tasks-reverse"));
+}
+
+#[then("the tasks text names \"steps\" as the stack mapping")]
+fn tasks_text_names_steps_mapping(world: &mut GivnWorld) {
+    let mapping = "`givn instructions steps` maps the project's runner to the stack instruction";
+    for (label, content) in served_pair(world, "tasks", "tasks-reverse") {
+        assert!(
+            content.contains(mapping),
+            "the served {label} text does not name `steps` as the stack mapping ({mapping:?}): {content}"
+        );
+    }
+}
+
+#[then("neither served text carries a per-runner step path, stub, or strict mechanism")]
+fn neither_text_carries_per_runner_body(world: &mut GivnWorld) {
+    for (label, content) in served_pair(world, "tasks", "tasks-reverse") {
+        for token in STEP_PATHS
+            .iter()
+            .chain(STUB_FORMS.iter())
+            .chain(STRICT_MECHANISMS.iter())
+            .chain(RUN_COMMANDS.iter())
+            .chain(BINDING_BULLETS.iter())
+        {
+            assert!(
+                !content.contains(token),
+                "the served {label} text carries the per-runner token {token:?}: {content}"
+            );
+        }
+    }
+}
+
+#[then("both served texts still require the strict-mode proof")]
+fn both_texts_require_strict_proof(world: &mut GivnWorld) {
+    for (label, content) in served_pair(world, "tasks", "tasks-reverse") {
+        assert!(
+            content.contains("proof-of-strictness"),
+            "the served {label} text dropped the proof-of-strictness requirement: {content}"
+        );
+    }
+}
+
+// --- stack instruction id registration --------------------------------------
+
+#[then(regex = r#"^stderr lists the known instruction ids including "(.+)"$"#)]
+fn stderr_lists_known_ids_including(world: &mut GivnWorld, id: String) {
+    let stderr = crate::steps::stderr(world);
+    let list = stderr
+        .split_once("Known artifacts: ")
+        .map(|(_, list)| list)
+        .unwrap_or_else(|| panic!("the refusal carries no known-id list: {stderr}"));
+    let known: Vec<&str> = list.split(", ").map(str::trim).collect();
+    assert!(
+        known.contains(&id.as_str()),
+        "the known-id list does not carry `{id}`: {known:?}"
+    );
+}
+
+#[when(regex = r#"^the author requests "(.+)" as machine-readable output$"#)]
+fn author_requests_machine_readable(world: &mut GivnWorld, id: String) {
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    world.previous_output = Some(common::run_givn(env, &["instructions", &id]));
+    world.last_output = Some(common::run_givn(env, &["instructions", &id, "--json"]));
 }

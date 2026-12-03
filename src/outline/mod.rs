@@ -12,9 +12,6 @@ mod resolve;
 mod syn_adapter;
 mod tree_sitter_adapter;
 
-#[cfg(test)]
-mod tree_sitter_eval;
-
 use anyhow::Result;
 
 pub use analyzer::{SourceAnalyzer, outline_analyzer};

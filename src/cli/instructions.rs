@@ -1,3 +1,4 @@
+use crate::config::ise::{IseConfig, IseGuidance};
 use crate::config::overlay::load_effective;
 use crate::state::{ChangeState, list_archived, list_changes};
 use anyhow::{Result, bail};
@@ -16,7 +17,20 @@ const POLICY_INSTRUCTION_IDS: &[&str] = &[
     "review-reverse",
     "specs-reverse",
     "tasks-reverse",
+    "ise",
+    "steps-rust",
+    "steps-python",
+    "steps-node",
+    "steps-java",
+    "steps-go",
+    "steps-ruby",
+    "testrunner",
 ];
+
+/// Policy instruction ids served only while a named addon is effective. The
+/// pair is (instruction id, addon id); an effective-off addon refuses the
+/// request by name before the cascade runs.
+const ADDON_BOUND_INSTRUCTION_IDS: &[(&str, &str)] = &[("ise", "ise")];
 
 /// Instruction ids retired from the callable surface. They are refused before
 /// the cascade so a project-owned override cannot restore an old entry point.
@@ -60,6 +74,15 @@ fn run_artifact(
         );
     }
     let manifest = load_effective()?;
+    if let Some((_, addon)) = ADDON_BOUND_INSTRUCTION_IDS
+        .iter()
+        .find(|(id, _)| *id == artifact)
+        && !crate::skills::render::manifest_addon_enabled(&manifest, addon)
+    {
+        bail!(
+            "instruction '{artifact}' requires the '{addon}' addon; enable it with `givn addons enable {addon}`"
+        );
+    }
     let artifact_definition = manifest.artifacts.iter().find(|a| a.id == artifact);
     let extension_rules = extension_rules(project_root, artifact);
     let addons = addon_flags(&manifest);
@@ -80,6 +103,8 @@ fn run_artifact(
         })?;
         let content = crate::skills::render::render_conditionals(&content, &addons)?;
         let content = crate::config::extensions::append(&content, &extension_rules);
+        let content =
+            with_configured_guidance(content, artifact, manifest.addons.ise, project_root);
         let skill_to_load = domain_skill_to_load(manifest.addons.domain_modeling);
         if json {
             let mut out = serde_json::json!({
@@ -120,6 +145,7 @@ fn run_artifact(
     let content = crate::config::cascade::resolve_instruction(artifact)?;
     let content = crate::skills::render::render_conditionals(&content, &addons)?;
     let content = crate::config::extensions::append(&content, &extension_rules);
+    let content = with_configured_guidance(content, artifact, manifest.addons.ise, project_root);
     let skill_to_load = domain_skill_to_load(manifest.addons.domain_modeling);
 
     if json {
@@ -151,6 +177,109 @@ fn extension_rules(project_root: &std::path::Path, artifact: &str) -> Vec<String
         .find(|(id, _)| id == artifact)
         .map(|(_, rules)| rules)
         .unwrap_or_default()
+}
+
+/// Instruction ids whose served content carries the project's configured Ise
+/// rebuild guidance.
+const GUIDANCE_INSTRUCTION_IDS: &[&str] = &["design", "ise", "steps"];
+
+/// The heading of the appended configured-guidance section.
+const CONFIGURED_GUIDANCE_HEADING: &str = "## Configured Ise guidance";
+
+/// The sentence that marks the configured axes as advisory input.
+const CONFIGURED_GUIDANCE_ADVISORY: &str = "This is the project's advisory guidance for the \
+     `Ise rebuild decision` of a new change. It is not a runtime guarantee: `givn check` and \
+     `givn archive` do not enforce it.";
+
+/// The fresh-context rebuild instruction.
+const FRESH_SUBAGENT_GUIDANCE: &str = "Run the rebuild in a fresh context that holds no prior \
+     implementation detail. Pass only the change id, the Specification paths, the test commands, \
+     and the reference to `givn instructions ise`; pass neither the deleted code, nor design \
+     notes about the previous implementation, nor the producing conversation. A harness \
+     that cannot start a fresh context records `Rebuild execution: same context` with the \
+     reason and continues.";
+
+/// The default-rebuild sentence served while a new change records its own
+/// rebuild decision.
+const DEFAULT_REBUILD_FALSE_GUIDANCE: &str =
+    "A new change rebuilds only when it explicitly records a rebuild decision.";
+
+/// The default-rebuild sentence served while a new change is expected to
+/// rebuild.
+const DEFAULT_REBUILD_TRUE_GUIDANCE: &str = "A new change is expected to rebuild by default.";
+
+/// Append the project's configured Ise rebuild guidance to a served
+/// instruction. Only `design`, `ise`, and `steps` carry it, and only while the
+/// `ise` addon is effective; every other request is served unchanged.
+fn with_configured_guidance(
+    content: String,
+    artifact: &str,
+    ise_effective: bool,
+    project_root: &Path,
+) -> String {
+    if !ise_effective || !GUIDANCE_INSTRUCTION_IDS.contains(&artifact) {
+        return content;
+    }
+    let guidance = effective_guidance(project_root);
+    let Some(section) = configured_guidance_section(artifact, guidance) else {
+        return content;
+    };
+    format!("{}\n\n{}", content.trim_end(), section)
+}
+
+/// The project's advisory guidance. An absent file resolves to the defaults
+/// silently; a malformed file warns and falls back to the same defaults, so a
+/// request never fails on configuration the serving path does not enforce.
+fn effective_guidance(project_root: &Path) -> IseGuidance {
+    match IseConfig::load(project_root) {
+        Ok(Some(config)) => config.guidance(),
+        Ok(None) => IseGuidance::default(),
+        Err(error) => {
+            eprintln!("warning: {error}; serving the built-in Ise guidance with defaults");
+            IseGuidance::default()
+        }
+    }
+}
+
+/// The configured-guidance section for `artifact`, or `None` when that id
+/// carries no configured guidance. `design` and `ise` state the three rebuild
+/// axes, the default rebuild stance, and the fresh-subagent instruction;
+/// `steps` carries the fresh-subagent instruction alone.
+fn configured_guidance_section(artifact: &str, guidance: IseGuidance) -> Option<String> {
+    let fresh_subagent = guidance.fresh_subagent();
+    match artifact {
+        "design" | "ise" => {
+            let default_rebuild = guidance.default_rebuild();
+            let mut section = format!(
+                "{CONFIGURED_GUIDANCE_HEADING}\n\n- Rebuild scope: `{}`\n- Rebuild access: \
+                 `{}`\n- Rebuild outcome: `{}`\n- Default rebuild: `{default_rebuild}`",
+                guidance.scope().as_str(),
+                guidance.access().as_str(),
+                guidance.outcome().as_str(),
+            );
+            if fresh_subagent {
+                section.push_str("\n- Fresh subagent rebuild guidance: `true`");
+            }
+            section.push_str("\n\n");
+            section.push_str(CONFIGURED_GUIDANCE_ADVISORY);
+            section.push_str("\n\n");
+            section.push_str(if default_rebuild {
+                DEFAULT_REBUILD_TRUE_GUIDANCE
+            } else {
+                DEFAULT_REBUILD_FALSE_GUIDANCE
+            });
+            if fresh_subagent {
+                section.push_str("\n\n");
+                section.push_str(FRESH_SUBAGENT_GUIDANCE);
+            }
+            Some(section)
+        }
+        "steps" if fresh_subagent => Some(format!(
+            "{CONFIGURED_GUIDANCE_HEADING}\n\n- Fresh subagent rebuild guidance: `true`\n\n\
+             {FRESH_SUBAGENT_GUIDANCE}"
+        )),
+        _ => None,
+    }
 }
 
 /// The addon-name/enabled map the instruction renderer resolves conditional
@@ -190,7 +319,14 @@ fn run_generic(change: Option<&str>, json: bool) -> Result<()> {
         }
         let state = ChangeState::from_manifest(&change_dir, &manifest);
         let readme_hint = readme_nudge(&project_root, &manifest);
-        return report_change(&state, manifest.addons.domain_modeling, json, readme_hint);
+        let transition_hint = transition_nudge(&project_root);
+        return report_change(
+            &state,
+            manifest.addons.domain_modeling,
+            json,
+            readme_hint,
+            transition_hint,
+        );
     }
 
     // No change named: derive from current project state.
@@ -198,6 +334,7 @@ fn run_generic(change: Option<&str>, json: bool) -> Result<()> {
     let archived = list_archived(&project_root);
     let unproven = crate::state::list_unproven_archives(&project_root);
     let readme_hint = readme_nudge(&project_root, &manifest);
+    let transition_hint = transition_nudge(&project_root);
 
     match changes.len() {
         0 => report_no_active_changes(
@@ -206,14 +343,16 @@ fn run_generic(change: Option<&str>, json: bool) -> Result<()> {
             capability_state(&project_root),
             json,
             readme_hint,
+            transition_hint,
         ),
         1 => report_change(
             &changes[0],
             manifest.addons.domain_modeling,
             json,
             readme_hint,
+            transition_hint,
         ),
-        _ => report_multiple_changes(&changes, json),
+        _ => report_multiple_changes(&changes, json, transition_hint),
     }
 }
 
@@ -233,6 +372,27 @@ fn readme_nudge(
     Some(format!(
         "README: {} finding(s) — run `givn readme check` to see them.",
         findings.len()
+    ))
+}
+
+/// The unfinished 1.0 transition advisory, when `givn/config.yaml` still
+/// declares a built-in-core addon key. Text-only: the JSON report shape is
+/// unchanged. A read or parse failure yields no advisory; the manifest load
+/// already reported a configuration error before this point.
+fn transition_nudge(project_root: &std::path::Path) -> Option<String> {
+    let yaml = std::fs::read_to_string(project_root.join("givn/config.yaml")).ok()?;
+    let keys = crate::config::manifest::declared_builtin_keys(&yaml).ok()?;
+    if keys.is_empty() {
+        return None;
+    }
+    let names = keys
+        .iter()
+        .map(|key| format!("addons.{key}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    Some(format!(
+        "1.0 transition: built-in-core keys remain in givn/config.yaml: {names}. Remove them \
+         and verify the two-level runner contract with `givn instructions testrunner`."
     ))
 }
 
@@ -327,6 +487,7 @@ fn report_no_active_changes(
     capabilities: (usize, usize),
     json: bool,
     readme_hint: Option<String>,
+    transition_hint: Option<String>,
 ) -> Result<()> {
     let next_command = if let Some(id) = unproven.first() {
         format!("givn archive --change {id}")
@@ -382,6 +543,10 @@ fn report_no_active_changes(
             println!("{hint}");
             println!();
         }
+        if let Some(hint) = transition_hint {
+            println!("{hint}");
+            println!();
+        }
         if unproven.is_empty() {
             println!(
                 "Next: for new or unclassified work, load the `givn-start` skill (OMP: `/skill:givn-start`) to investigate and choose the next action."
@@ -398,7 +563,11 @@ fn report_no_active_changes(
     }
 }
 
-fn report_multiple_changes(changes: &[ChangeState], json: bool) -> Result<()> {
+fn report_multiple_changes(
+    changes: &[ChangeState],
+    json: bool,
+    transition_hint: Option<String>,
+) -> Result<()> {
     let summary = format!("{} active changes — pick one to continue.", changes.len());
 
     if json {
@@ -430,6 +599,10 @@ fn report_multiple_changes(changes: &[ChangeState], json: bool) -> Result<()> {
             println!("  {}  [{}]  next: {}", c.id, c.stage_label(), next);
         }
         println!();
+        if let Some(hint) = transition_hint {
+            println!("{hint}");
+            println!();
+        }
         println!("Next: run `givn instructions --change <id>` for the one you want to continue.");
     }
     Ok(())
@@ -490,6 +663,7 @@ fn report_change(
     domain_modeling: bool,
     json: bool,
     readme_hint: Option<String>,
+    transition_hint: Option<String>,
 ) -> Result<()> {
     let (summary, next_command, next_skill) = describe_next_step(state);
     let skill_to_load = if state.next_required().is_some() {
@@ -519,6 +693,10 @@ fn report_change(
         println!("Status: {summary}");
         println!();
         if let Some(hint) = readme_hint {
+            println!("{hint}");
+            println!();
+        }
+        if let Some(hint) = transition_hint {
             println!("{hint}");
             println!();
         }
@@ -671,6 +849,33 @@ fn print_json(
 mod tests {
     use super::*;
     use crate::config::manifest::Manifest;
+
+    #[test]
+    fn testrunner_instruction_resolves_with_the_offline_contract() {
+        assert!(POLICY_INSTRUCTION_IDS.contains(&"testrunner"));
+        let content = crate::config::cascade::resolve_instruction("testrunner")
+            .expect("testrunner instruction resolves");
+        for required in [
+            "GIVN_FEATURES",
+            "GIVN_RESULT_FILE",
+            r#"{"total": 3, "passed": 3, "failed": 0, "skipped": 0}"#,
+            "passed + failed + skipped == total",
+            "givn test-result",
+            "--cucumber-json",
+            "verify.command",
+            "verify.e2e_command",
+            "undefined, pending, ambiguous",
+            "scenario is failed",
+            "GIVN_COVERAGE_NON_E2E_PATH",
+            "GIVN_COVERAGE_E2E_PATH",
+            "GIVN_COVERAGE_OUTPUT_PATH",
+        ] {
+            assert!(
+                content.contains(required),
+                "testrunner instruction is missing {required:?}"
+            );
+        }
+    }
 
     #[test]
     fn artifact_to_skill_maps_proposal_and_specs_specially() {

@@ -1,6 +1,6 @@
 //! Step definitions for the ADR qualification guidance capability.
 
-use std::{collections::HashSet, fs, path::Path};
+use std::fs;
 
 use cucumber::{given, then, when};
 
@@ -391,8 +391,11 @@ fn maintainer_reads_adr_disposition_marker(world: &mut GivnWorld) {
 
 #[then("the marker distinguishes chapter impact from ADR action")]
 fn marker_distinguishes_impact_and_action(world: &mut GivnWorld) {
-    let content = guidance(world);
-    assert!(content.contains("A change may affect chapter 09 without qualifying"));
+    let content = normalized_guidance(world);
+    assert!(
+        content.contains("A change may affect chapter 09 without qualifying"),
+        "Arc42 template does not separate chapter impact from ADR action"
+    );
     assert!(content.contains("ADR action:"));
 }
 
@@ -458,244 +461,6 @@ fn adr_retains_rationale_and_links(world: &mut GivnWorld) {
     let content = guidance(world);
     assert!(content.contains("Individual ADRs preserve decision rationale and links"));
     assert!(content.contains("not a second copy of those facts"));
-}
-
-#[when("a maintainer compares the register with the canonical sources")]
-fn maintainer_compares_register_and_sources(world: &mut GivnWorld) {
-    assert!(!guidance(world).is_empty(), "migration sources are empty");
-}
-
-#[given("the consolidated ADR register and canonical sources are available")]
-fn consolidated_register_and_sources_are_available(world: &mut GivnWorld) {
-    let register = fs::read_to_string(crate::common::repo_path("docs/arc42/adr/README.md"))
-        .expect("read consolidated ADR register");
-    let design = [
-        "givn/changes/adr-qualification-gate/design.md",
-        "givn/archive/adr-qualification-gate/design.md",
-    ]
-    .iter()
-    .find_map(|path| fs::read_to_string(path).ok())
-    .expect("read migration manifest");
-    world.additional_output = Some(format!("{register}\n{design}"));
-}
-
-fn active_adr_path(id: &str) -> String {
-    adr_path("docs/arc42/adr", id)
-}
-
-fn archived_adr_path(id: &str) -> String {
-    adr_path("docs/arc42/adr/archive", id)
-}
-
-fn adr_path(directory: &str, id: &str) -> String {
-    let prefix = format!("{id}-");
-    if let Ok(entries) = fs::read_dir(directory) {
-        for entry in entries.flatten() {
-            let path = entry.path();
-            let Some(name) = path.file_name().and_then(|value| value.to_str()) else {
-                continue;
-            };
-            if name == format!("{id}.md") || name.starts_with(&prefix) {
-                return path.to_string_lossy().into_owned();
-            }
-        }
-    }
-    format!("{directory}/{id}.md")
-}
-
-fn file_exists(path: &str) -> bool {
-    Path::new(path).is_file()
-}
-
-fn migration_ids(content: &str) -> HashSet<String> {
-    content
-        .lines()
-        .filter_map(|line| {
-            let id = line.split('|').nth(1)?.trim();
-            id.strip_prefix("ADR-")
-                .filter(|value| value.len() == 3 && value.chars().all(|ch| ch.is_ascii_digit()))
-                .map(|value| format!("ADR-{value}"))
-        })
-        .collect()
-}
-
-#[then("the final register has 35 accepted decisions and two proposed decisions")]
-fn final_register_has_expected_count(world: &mut GivnWorld) {
-    let register = guidance(world);
-    let accepted = register
-        .lines()
-        .filter(|line| line.contains("| accepted |"))
-        .count();
-    let proposed = register
-        .lines()
-        .filter(|line| line.contains("| proposed |"))
-        .count();
-    assert_eq!(accepted, 35, "unexpected accepted ADR count");
-    assert_eq!(proposed, 2, "unexpected proposed ADR count");
-}
-
-#[then("the final register has 36 accepted decisions and three proposed decisions")]
-fn final_register_has_three_proposed(world: &mut GivnWorld) {
-    let register = guidance(world);
-    let accepted = register
-        .lines()
-        .filter(|line| line.contains("| accepted |"))
-        .count();
-    let proposed = register
-        .lines()
-        .filter(|line| line.contains("| proposed |"))
-        .count();
-    assert_eq!(accepted, 36, "unexpected accepted ADR count");
-    assert_eq!(proposed, 3, "unexpected proposed ADR count");
-}
-
-#[then("the final register has 36 accepted decisions and four proposed decisions")]
-fn final_register_has_four_proposed(world: &mut GivnWorld) {
-    let register = guidance(world);
-    let accepted = register
-        .lines()
-        .filter(|line| line.contains("| accepted |"))
-        .count();
-    let proposed = register
-        .lines()
-        .filter(|line| line.contains("| proposed |"))
-        .count();
-    assert_eq!(accepted, 36, "unexpected accepted ADR count");
-    assert_eq!(proposed, 4, "unexpected proposed ADR count");
-}
-
-#[then("the change's migration manifest gives every assigned identifier exactly one disposition")]
-fn migration_manifest_covers_all_identifiers(world: &mut GivnWorld) {
-    let design = guidance(world);
-    let ids = migration_ids(design);
-    assert_eq!(
-        ids.len(),
-        65,
-        "migration manifest must contain 65 unique ids"
-    );
-    for number in 1..=65 {
-        assert!(
-            ids.contains(&format!("ADR-{number:03}")),
-            "missing ADR-{number:03}"
-        );
-    }
-}
-
-#[then("reserved identifiers `ADR-050` and `ADR-051` have no record")]
-fn reserved_ids_have_no_record(world: &mut GivnWorld) {
-    let register = guidance(world);
-    for id in ["ADR-050", "ADR-051"] {
-        assert!(!file_exists(&active_adr_path(id)));
-        assert!(!file_exists(&archived_adr_path(id)));
-        assert!(!register.contains(&format!("[{}]", id)));
-    }
-}
-
-#[then("non-ADR records are removed from the active register and ADR archive")]
-fn non_adr_records_are_removed(world: &mut GivnWorld) {
-    let register = guidance(world);
-    for id in [
-        "ADR-003", "ADR-006", "ADR-007", "ADR-012", "ADR-016", "ADR-018", "ADR-022", "ADR-029",
-        "ADR-030", "ADR-031", "ADR-032", "ADR-033", "ADR-034", "ADR-035", "ADR-038", "ADR-040",
-        "ADR-043", "ADR-049", "ADR-065",
-    ] {
-        assert!(
-            !file_exists(&active_adr_path(id)),
-            "active record remains: {id}"
-        );
-        assert!(
-            !file_exists(&archived_adr_path(id)),
-            "archived record remains: {id}"
-        );
-        assert!(
-            !register.contains(&format!("[{id}]")),
-            "register link remains: {id}"
-        );
-    }
-}
-
-#[then("absorbed records are absent and their refinements are in the target ADRs")]
-fn absorbed_records_are_in_targets(world: &mut GivnWorld) {
-    let register = guidance(world);
-    for id in ["ADR-021", "ADR-025", "ADR-036", "ADR-062"] {
-        assert!(
-            !file_exists(&active_adr_path(id)),
-            "absorbed record remains: {id}"
-        );
-        assert!(
-            !register.contains(&format!("[{id}]")),
-            "register link remains: {id}"
-        );
-    }
-
-    let runner = fs::read_to_string(active_adr_path("ADR-015")).expect("read ADR-015");
-    assert!(runner.contains("missing-testrunner"));
-    let specification = fs::read_to_string(active_adr_path("ADR-011")).expect("read ADR-011");
-    assert!(specification.contains("implementation-independent"));
-    let agent = fs::read_to_string(active_adr_path("ADR-013")).expect("read ADR-013");
-    assert!(agent.contains("Target selection") || agent.contains("target selection"));
-    let serializer = fs::read_to_string(active_adr_path("ADR-059")).expect("read ADR-059");
-    assert!(serializer.contains("Synthetic markers"));
-}
-
-#[then(
-    "superseded architectural records `ADR-019`, `ADR-042`, and `ADR-053` remain archived with replacement links"
-)]
-fn superseded_records_remain_archived(world: &mut GivnWorld) {
-    let _ = world;
-    for (id, replacement) in [
-        ("ADR-019", "ADR-027"),
-        ("ADR-042", "ADR-052"),
-        ("ADR-053", "ADR-063"),
-    ] {
-        let path = archived_adr_path(id);
-        let content =
-            fs::read_to_string(&path).unwrap_or_else(|error| panic!("read {path}: {error}"));
-        assert!(content.contains(&format!("status: superseded by {replacement}")));
-        assert!(content.contains(replacement));
-    }
-}
-
-#[then(
-    "`ADR-043` and `ADR-049` are absent because their behavior is owned by permanent specifications"
-)]
-fn explore_and_audit_adrs_are_spec_owned(world: &mut GivnWorld) {
-    let _ = world;
-    assert!(!file_exists(&active_adr_path("ADR-043")));
-    assert!(!file_exists(&active_adr_path("ADR-049")));
-    assert!(file_exists(
-        "givn/specs/fragments/find-existing-scenarios.feature"
-    ));
-    assert!(file_exists(
-        "givn/specs/discover-specifications/spec-duplicates.feature"
-    ));
-}
-
-#[then("independent architecture decisions remain separate")]
-fn independent_adrs_remain_separate(world: &mut GivnWorld) {
-    let _ = world;
-    for id in [
-        "ADR-005", "ADR-008", "ADR-009", "ADR-010", "ADR-024", "ADR-039", "ADR-052", "ADR-059",
-    ] {
-        assert!(
-            file_exists(&active_adr_path(id)),
-            "independent ADR missing: {id}"
-        );
-    }
-}
-
-#[then("`ADR-063` remains proposed and owned by its active change")]
-fn proposed_budget_adr_remains_owned(world: &mut GivnWorld) {
-    let content = fs::read_to_string(active_adr_path("ADR-063")).expect("read ADR-063");
-    assert!(content.contains("status: proposed"));
-    let owned = [
-        "givn/changes/semantic-reranker-budget/design.md",
-        "givn/archive/semantic-reranker-budget/design.md",
-    ]
-    .iter()
-    .any(|path| file_exists(path));
-    assert!(owned, "semantic-reranker-budget design.md must exist");
-    assert!(guidance(world).contains("ADR-063"));
 }
 
 fn guidance_sources() -> String {
@@ -870,164 +635,7 @@ fn madr_checklist_is_evidence_not_escape(world: &mut GivnWorld) {
     assert!(content.contains("not an at-least-one escape"));
 }
 
-// Step retained from the retired semantic-remediation fixture set: the ADR
-// migration scenario reuses it to carry a distinguishing marker through the
-// register fixtures. Validation-only — no fixture state.
-#[given(regex = r#"^the remediation case carries the distinguishing marker "([^"]+)"$"#)]
-fn remediation_case_marker(_world: &mut GivnWorld, marker: String) {
-    assert!(!marker.trim().is_empty());
-}
-
-#[then("the final register has 28 accepted decisions and no proposed decisions")]
-fn final_register_has_witness_publication_adr(world: &mut GivnWorld) {
-    let register = guidance(world);
-    let accepted = register
-        .lines()
-        .filter(|line| line.contains("| accepted |"))
-        .count();
-    let proposed = register
-        .lines()
-        .filter(|line| line.contains("| proposed |"))
-        .count();
-    assert_eq!(accepted, 28, "unexpected accepted ADR count");
-    assert_eq!(proposed, 0, "unexpected proposed ADR count");
-}
-
-#[then("the final register has 24 accepted decisions and no proposed decisions")]
-fn final_register_has_retired_lint_adr(world: &mut GivnWorld) {
-    let register = guidance(world);
-    let accepted = register
-        .lines()
-        .filter(|line| line.contains("| accepted |"))
-        .count();
-    let proposed = register
-        .lines()
-        .filter(|line| line.contains("| proposed |"))
-        .count();
-    assert_eq!(accepted, 24, "unexpected accepted ADR count");
-    assert_eq!(proposed, 0, "unexpected proposed ADR count");
-}
-
-#[then("absorbed records are absent and their refinements remain readable")]
-fn absorbed_records_remain_readable(world: &mut GivnWorld) {
-    let register = guidance(world);
-    for id in ["ADR-021", "ADR-025", "ADR-036", "ADR-062"] {
-        assert!(
-            !file_exists(&active_adr_path(id)),
-            "absorbed record remains: {id}"
-        );
-        assert!(
-            !register.contains(&format!("[{id}]")),
-            "register link remains: {id}"
-        );
-    }
-
-    let runner = fs::read_to_string(active_adr_path("ADR-015")).expect("read ADR-015");
-    assert!(runner.contains("missing-testrunner"));
-    let specification = fs::read_to_string(active_adr_path("ADR-011")).expect("read ADR-011");
-    assert!(specification.contains("implementation-independent"));
-    let agent = fs::read_to_string(active_adr_path("ADR-013")).expect("read ADR-013");
-    assert!(agent.contains("Target selection") || agent.contains("target selection"));
-    let serializer = fs::read_to_string(archived_adr_path("ADR-059")).expect("read ADR-059");
-    assert!(serializer.contains("Synthetic markers"));
-}
-
-#[then(
-    "the superseded semantic-engine records remain archived with replacement links to their replacement record"
-)]
-fn engine_records_remain_archived(world: &mut GivnWorld) {
-    let _ = world;
-    for id in [
-        "ADR-039", "ADR-041", "ADR-046", "ADR-047", "ADR-052", "ADR-055", "ADR-056", "ADR-057",
-        "ADR-058", "ADR-059", "ADR-060", "ADR-061", "ADR-063", "ADR-064", "ADR-066", "ADR-068",
-    ] {
-        let path = archived_adr_path(id);
-        let content =
-            fs::read_to_string(&path).unwrap_or_else(|error| panic!("read {path}: {error}"));
-        assert!(content.contains("status: superseded by ADR-069"), "{id}");
-        assert!(content.contains("ADR-069"), "{id}");
-        assert!(
-            !file_exists(&active_adr_path(id)),
-            "active record remains: {id}"
-        );
-    }
-    assert!(file_exists(&active_adr_path("ADR-069")));
-}
-
-// --- adr-qualification-hardening: falsification and verdict steps ----------
-
-#[when("an author reads the falsification tests")]
-fn author_reads_falsification_tests(world: &mut GivnWorld) {
-    assert!(
-        !guidance(world).is_empty(),
-        "qualification guidance is empty"
-    );
-}
-
-#[then("the guidance fails a single-change reversible decision")]
-fn guidance_fails_single_change_reversible(world: &mut GivnWorld) {
-    assert!(
-        guidance(world).contains("Single-change reversibility"),
-        "guidance does not carry the single-change reversibility test"
-    );
-}
-
-#[then("the guidance fails a decision that constrains no future change")]
-fn guidance_fails_no_multi_change_constraint(world: &mut GivnWorld) {
-    assert!(
-        guidance(world).contains("No multi-change constraint"),
-        "guidance does not carry the multi-change constraint test"
-    );
-}
-
-#[then("the guidance fails workflow behavior unless it also moves a boundary")]
-fn guidance_fails_product_behavior(world: &mut GivnWorld) {
-    assert!(
-        guidance(world).contains("Product-behavior exclusion"),
-        "guidance does not carry the product-behavior exclusion test"
-    );
-}
-
-#[then("the guidance names the misplaced-decision non-examples")]
-fn guidance_names_non_examples(world: &mut GivnWorld) {
-    let content = guidance(world);
-    for marker in [
-        "project identity key split",
-        "terminal state value",
-        "assumption-and-go-ahead gate",
-        "human evaluation gate",
-        "change-request entity",
-    ] {
-        assert!(
-            content.contains(marker),
-            "guidance is missing the non-example {marker:?}"
-        );
-    }
-}
-
-#[then("the guidance still qualifies a genuine boundary decision")]
-fn guidance_still_qualifies_boundary(world: &mut GivnWorld) {
-    assert!(
-        guidance(world).contains("still qualifies"),
-        "guidance does not state that a genuine boundary decision still qualifies"
-    );
-}
-
-#[then("the guidance classifies by kind rather than count")]
-fn guidance_classifies_by_kind(world: &mut GivnWorld) {
-    assert!(
-        guidance(world).contains("classify by kind, not count"),
-        "guidance does not classify by kind rather than count"
-    );
-}
-
-#[then("the guidance states there is no numeric ADR cap")]
-fn guidance_states_no_numeric_cap(world: &mut GivnWorld) {
-    assert!(
-        guidance(world).contains("no numeric ADR cap"),
-        "guidance does not state that there is no numeric ADR cap"
-    );
-}
+// --- adr-qualification-hardening: verdict steps ---------------------------
 
 #[given("the design template is available")]
 fn design_template_is_available(world: &mut GivnWorld) {
@@ -1049,11 +657,11 @@ fn template_says_justification_belongs_in_design(world: &mut GivnWorld) {
     );
 }
 
-#[then("the template forbids ADR candidacy unless the falsification tests pass")]
+#[then("the template forbids ADR candidacy unless the three qualification questions pass")]
 fn template_forbids_adr_candidacy(world: &mut GivnWorld) {
     assert!(
-        guidance(world).contains("falsification tests pass"),
-        "design template does not gate ADR candidacy on the falsification tests"
+        guidance(world).contains("all three qualification questions pass"),
+        "design template does not gate ADR candidacy on the three qualification questions"
     );
 }
 
@@ -1239,56 +847,6 @@ fn author_reads_qualification_examples(world: &mut GivnWorld) {
     assert!(
         !normalized_guidance(world).is_empty(),
         "qualification examples are empty"
-    );
-}
-
-#[then(
-    "reversible implementation choices and workflow-only changes without architectural consequence remain non-ADR examples"
-)]
-fn reversible_and_workflow_changes_remain_non_adr_examples(world: &mut GivnWorld) {
-    let content = normalized_guidance(world);
-    for marker in [
-        "Single-change reversibility",
-        "Product-behavior exclusion",
-        "workflow behavior",
-        "not an ADR",
-    ] {
-        assert!(
-            content.contains(marker),
-            "qualification examples are missing {marker:?}"
-        );
-    }
-}
-
-#[then("a genuine lasting boundary decision with real alternatives may qualify")]
-fn genuine_boundary_decision_may_qualify(world: &mut GivnWorld) {
-    assert!(
-        normalized_guidance(world).contains("genuine lasting boundary")
-            && normalized_guidance(world).contains("may still qualify"),
-        "guidance does not preserve the genuine boundary example"
-    );
-}
-
-#[then(
-    "examples explain the concise qualification rather than require three additional recorded tests"
-)]
-fn examples_do_not_require_extra_recorded_tests(world: &mut GivnWorld) {
-    assert!(
-        normalized_guidance(world).contains("not three additional records"),
-        "guidance turns the examples into three extra recorded tests"
-    );
-}
-
-#[then("qualification is by kind rather than a numeric ADR cap")]
-fn qualification_is_by_kind_not_cap(world: &mut GivnWorld) {
-    let content = normalized_guidance(world);
-    assert!(
-        content.contains("Classify by kind, not count"),
-        "guidance does not classify by kind rather than count"
-    );
-    assert!(
-        content.contains("no numeric ADR cap"),
-        "guidance does not state that there is no numeric ADR cap"
     );
 }
 
@@ -1516,8 +1074,7 @@ fn assessment_records_qualification_before_drafting(world: &mut GivnWorld) {
 fn second_structured_verdict_not_required(world: &mut GivnWorld) {
     let content = normalized_guidance(world);
     assert!(
-        content.contains("not a second schema")
-            || content.contains("not a second structured verdict"),
+        content.contains("do not repeat this assessment as another qualification worksheet"),
         "impact assessment still asks for a second structured verdict"
     );
 }
@@ -1825,4 +1382,104 @@ fn guidance_requires_one_complete_home(world: &mut GivnWorld) {
         flat_guidance(world).contains("If one of those is the complete home, do not create an ADR"),
         "guidance does not require one complete home for the decision"
     );
+}
+
+#[given("an initialized ADR qualification project with active change `adr-qualification-gate`")]
+fn initialized_adr_qualification_project(world: &mut GivnWorld) {
+    let env = crate::common::make_init_root();
+    let output = crate::common::run_givn(&env, &["new", "adr-qualification-gate"]);
+    assert!(
+        output.status.success(),
+        "create ADR qualification change failed"
+    );
+    world.env = Some(env);
+}
+
+fn project(world: &GivnWorld) -> &crate::common::TestEnv {
+    world
+        .env
+        .as_ref()
+        .expect("ADR qualification E2E project is missing")
+}
+
+#[when("the reviewer requests the `design-review` guidance through the Givn CLI")]
+fn reviewer_requests_design_review_guidance(world: &mut GivnWorld) {
+    let output = crate::common::run_givn(
+        project(world),
+        &[
+            "instructions",
+            "design-review",
+            "--change",
+            "adr-qualification-gate",
+        ],
+    );
+    world.last_output = Some(output);
+}
+
+#[then("the CLI exits with status 0")]
+fn cli_exits_with_status_zero(world: &mut GivnWorld) {
+    let output = world
+        .last_output
+        .as_ref()
+        .expect("no CLI output was captured");
+    assert!(output.status.success());
+}
+
+fn stdout(world: &GivnWorld) -> String {
+    let output = world
+        .last_output
+        .as_ref()
+        .expect("no ADR qualification CLI output was captured");
+    assert!(output.status.success(), "CLI command failed");
+    String::from_utf8_lossy(&output.stdout).into_owned()
+}
+
+#[then("the output directs the reviewer to the recorded qualification and existing-ADR search")]
+fn output_directs_reviewer_to_recorded_qualification(world: &mut GivnWorld) {
+    let content = stdout(world);
+    assert!(
+        content.contains("concise qualification recorded once"),
+        "design-review guidance does not point to the recorded qualification: {content}"
+    );
+    assert!(
+        content.contains("existing-decision search"),
+        "design-review guidance does not require the existing-decision search: {content}"
+    );
+}
+
+#[then("the output does not demand a duplicate qualification worksheet")]
+fn output_does_not_demand_duplicate_worksheet(world: &mut GivnWorld) {
+    let content = stdout(world);
+    assert!(
+        content.contains("Do not demand a duplicate qualification worksheet"),
+        "design-review guidance does not reject a duplicate worksheet: {content}"
+    );
+    assert!(
+        !content.contains("qualification = alternatives"),
+        "design-review guidance still demands the old gate formula: {content}"
+    );
+}
+
+#[then("the output distinguishes authoring policy from runtime enforcement")]
+fn output_distinguishes_policy_from_runtime(world: &mut GivnWorld) {
+    let content = stdout(world);
+    assert!(
+        content.contains("authoring guidance, not runtime enforcement")
+            || content.contains("not runtime enforcement"),
+        "design-review guidance does not distinguish policy from runtime enforcement: {content}"
+    );
+}
+
+#[when("the author requests the Arc42 ADR guidance through the Givn CLI")]
+fn author_requests_arc42_adr_guidance(world: &mut GivnWorld) {
+    let output = crate::common::run_givn(
+        project(world),
+        &[
+            "instructions",
+            "arc42-docs",
+            "--change",
+            "adr-qualification-gate",
+        ],
+    );
+    world.last_output = Some(output);
 }

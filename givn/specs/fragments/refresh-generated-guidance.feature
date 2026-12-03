@@ -13,7 +13,7 @@ Feature: Refresh generated guidance
     And  the terminal transcript is captured for this scenario
 
   @refresh-generated-guidance
-  Scenario: Review instructions require deterministic gate dispositions
+  Scenario: Review instructions require deterministic gate classifications
     Given  a givn project
     When  the user runs `givn instructions review --change skill-rewrites`
     Then  the guidance requires split-or-keep and a brief reason for keeping a long scenario

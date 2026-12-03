@@ -111,12 +111,11 @@ actual `@e2e` titles and reports missing or unlisted mappings per use case.
 
 ## Executable-spec invariant
 
-The `.feature` file is the executable specification. The chosen
-`verify.command` (see `design.md`) MUST execute these `.feature` files via a
-Gherkin/Cucumber runner — never a parallel hand-maintained test file. Step
-text is the contract; step definitions are shared glue that the runner binds
-to the scenarios. If a scenario's steps change, the test surface changes
-automatically.
+The `.feature` file is the executable specification. `verify.command` and
+`verify.e2e_command` execute these files through a Gherkin/Cucumber runner,
+never a parallel hand-maintained test file; step text is the contract and step
+definitions are the shared glue. The runner boundary is owned by
+`givn instructions testrunner` and its commands by the design.
 
 ## End-to-end smoke tests (`@e2e`)
 
@@ -134,14 +133,29 @@ run via `verify.e2e_command` (configured in `givn/commands.yaml`), not
 **What makes a scenario `@e2e`:**
 - It interacts through the real external boundary: a browser (via Playwright,
   Selenium, etc.), a real CLI invocation, a real HTTP client, a public library
-  API, or a real message producer/consumer — whatever the system exposes. A
-  library consumer's real public API calls may run in process; do not require
+  API, or a real message producer/consumer — whatever the system exposes.
+{{#if addons.ise}}
+  A library consumer's real public API calls may run in process only from the
+  declared `e2e` package, which links no production source; a call that needs
+  production source becomes a component scenario. Do not require artificial
+  services, containers, or browser infrastructure the product does not have.
+{{else}}
+  A library consumer's real public API calls may run in process; do not require
   artificial services, containers, or browser infrastructure the product does
   not have.
+{{/if}}
 - It may require local test infrastructure: a running application server,
   a test database, fake containers (Testcontainers), stub services.
 - It covers the critical happy path: "can a consumer actually do the thing
   through the real interface?"
+
+{{#if addons.ise}}
+**Declared E2E package.** The declared `e2e:` entry names the package that
+holds the E2E runner and every `@e2e` step definition. The package links no
+production source, and `verify.e2e_command` runs it. An unbound or skipped
+step fails the E2E run. Feature files stay shared: the package boundary, not
+the file, selects what the E2E runner executes.
+{{/if}}
 
 **Primary assertion rule:** each `@e2e` scenario's primary assertion is on what
 the named real interface returned, displayed, acknowledged, or made visible.
@@ -161,12 +175,17 @@ rendered page. An HTTP request to a backend route, or `fetch()`/
 is not a valid browser E2E substitute. For an API-only capability, a real HTTP
 client is the correct interface.
 
-**Verification scope is explicit, not inferred from command shape.** When
-regular and E2E verification share one runner command, an explicit scope
-selection such as `GIVN_RESULT_SCOPE` distinguishes the executions. Equal test
-counts or identical command strings do not invalidate honestly isolated scopes,
-and no extra isolation run is required; both required executions still must
-report zero failed or skipped tests.
+**Test levels are separate commands.** `verify.command` runs the `non_e2e`
+test level and `verify.e2e_command` runs only `@e2e`; both receive the same
+`GIVN_FEATURES` path and write their own result. Equal test counts or identical
+command strings do not invalidate honestly isolated test levels, and no extra
+isolation run is required; both required executions must report zero failed or
+skipped tests. The result-file contract is owned by
+`givn instructions testrunner`.
+{{#if addons.ise}}
+The E2E execution runs the declared `e2e` package, which links no production
+source; a shared runner that links production source is not a valid E2E target.
+{{/if}}
 
 **Justified E2E reclassification.** Moving an existing scenario out of `@e2e` is
 allowed only when it is shown to be a variant rather than a distinct user
@@ -192,28 +211,23 @@ request is not by itself browser evidence.
 
 **Canonical scope: one E2E evidence scenario per distinct real user action.**
 Each normalized inventory entry has exactly one matching `@e2e` scenario that
-exercises that action through the real interface. A capability gets one
-`@e2e` scenario for each distinct action a consumer performs end-to-end (for
-example, submitting a registration form, clicking Add, or deleting an item).
-Input variants, error cases, validation rules, enum values, and output-affecting
-flag combinations of the same action are regular scenarios. Before adding a
-second `@e2e` scenario, ask whether it is a genuinely different action or only
-a variant. Under-covering and over-covering are both defects.
+exercises that action through the real interface. Input variants, error cases,
+validation rules, enum values, and output-affecting flag combinations of the
+same action are regular scenarios. Before adding a second `@e2e` scenario, ask
+whether it is a genuinely different action or only a variant. Under-covering
+and over-covering are both defects.
 
-**Non-e2e scenarios must differ from their action's `@e2e` scenario.** Every
-normalized inventory action has exactly one `@e2e` scenario. A regular
-(non-e2e) scenario must assert an invariant distinct from that `@e2e`
-scenario — a variant rule, edge precondition, or genuinely different end
-state. A regular scenario that only re-asserts the `@e2e` outcome (the same
-observable result asserted against the module instead of through the browser)
-is a duplicate: the layer is a driver, not an invariant. The overlap review
-flags it — distinguish it or delete it.
+**Non-e2e scenarios must differ from their action's `@e2e` scenario.** A
+regular scenario asserts an invariant distinct from that `@e2e` scenario: a
+variant rule, edge precondition, or genuinely different end state. A regular
+scenario that only re-asserts the `@e2e` outcome (the same observable result
+against the module instead of through the browser) is a duplicate: the layer is a driver, not an invariant. The overlap review flags it; distinguish it or
+delete it.
 
 Scenarios are derived from the rules already present in the owning use case
-and its authoritative requirements. If the rules are clear, the scenarios
-follow: one scenario for each distinct outcome, boundary, refusal, or
-precedence case. Do not create a second rule catalogue or a rule-to-scenario
-ratio.
+and its authoritative requirements. One scenario covers each distinct outcome,
+boundary, refusal, or precedence case; do not create a second rule catalogue or
+a rule-to-scenario ratio.
 
 Data-only variations belong in one `Scenario Outline` with `Examples`. A test
 that passes against the current implementation is valid when it protects a
@@ -225,7 +239,6 @@ path produce the same assertion and observable state, and removing one loses no
 distinct failure detection. The same expected error, status, or value is not
 enough: unrelated rules may share an outcome and must stay separate. Merge
 data-only cases; delete only a scenario that is genuinely redundant.
-
 Do not narrow correct production code merely to force a failure, and do not use
 `CHARACTERIZATION` to avoid writing tests.
 
@@ -305,46 +318,6 @@ response is their interface, and its assertions already cover it.
 The design's `## Visual Design Contract` names the viewports and the evidence
 kind. This policy owns the evidence rule, not the design's format: see
 `givn instructions design` for the contract and capture mechanics.
-
-<example caption="Use-case inventory (in usecase.md), unit scenarios, and one @e2e per inventory entry">
-<!-- givn/specs/<usecase-id>/usecase.md — ## Interactions section -->
-| Capability | Consumer action | E2E scenario |
-|---|---|---|
-| user-registration | submit registration form | Consumer submits the registration form |
-| user-registration | navigate to login | Consumer navigates to login and signs in |
-
-<!-- givn/changes/<id>/specs/<usecase-id>/user-registration.feature -->
-@givn.delta @user-registration
-
-Feature: User Registration
-
-  @givn.added @wip
-  Scenario: Valid email and password creates an account
-    Given a registration form
-    When the user submits email "test@example.com" and a valid password
-    Then an account is created for "test@example.com"
-
-  @givn.added @wip
-  Scenario: Registered user can log in again
-    Given an account for "test@example.com"
-    When the user submits email "test@example.com" and a valid password on the login page
-    Then the dashboard is shown
-
-  @givn.added @e2e @wip
-  Scenario: Consumer submits the registration form
-    Given a browser on the registration page
-    When the user fills in email "test@example.com" and a valid password
-    And clicks the "Register" button
-    Then the browser shows the welcome page
-
-  @givn.added @e2e @wip
-  Scenario: Consumer navigates to login and signs in
-    Given a browser on the welcome page
-    When the user clicks the "Log in" link
-    And fills in email "test@example.com" and the password used at registration
-    And clicks the "Sign in" button
-    Then the browser shows the dashboard
-</example>
 
 **Merge semantics:**
 - `@givn.added`: appended to the permanent spec (error if title already exists).

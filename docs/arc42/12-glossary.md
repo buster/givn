@@ -1,6 +1,6 @@
 # 12. Glossary
 
-The project's vocabulary lives in [the standalone glossary](../glossary.md).
-This chapter links to that single authority and does not repeat its terms.
+Domain vocabulary: [glossary](../glossary.md). CLI, harness, and report terms:
+[internals glossary](../internals-glossary.md), a technical reference that is not a second domain authority.
 
-The former chapter-12 term table was moved to the standalone glossary during the 0.9.12 domain-model change; no term table remains here.
+*[Architecture documentation index](README.md)*

@@ -15,6 +15,7 @@ categories = ["command-line-utilities", "development-tools"]
 license = "GPL-3.0-or-later"
 repository = "https://github.com/buster/givn"
 exclude = [
+    "e2e/**",
     "harness/**",
     "reports/**",
     "test-corpus/**",
@@ -37,6 +38,7 @@ exclude = [
     "flake.lock",
     "flake.nix",
     "paseo.json",
+    "rust-toolchain.toml",
     "merge-coverages.sh",
     "measure-coverage.sh",
     "run-tests.sh",
@@ -76,8 +78,6 @@ default = []
 tempfile = "3"
 cucumber = "0.23"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
-tree-sitter-rust = "0.24.2"
-tree-sitter-python = "0.25.0"
 
 # Cucumber test binary: runs the .feature files under givn/specs/ as the
 # executable spec (harness=false so cucumber owns the output, not libtest).

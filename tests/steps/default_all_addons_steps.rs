@@ -3,9 +3,8 @@
 use crate::common;
 use crate::steps::{GivnWorld, stdout};
 use cucumber::{given, then, when};
-use givn::cli::addons::KNOWN_ADDONS;
+use givn::config::addons::KNOWN_ADDONS;
 use givn::config::manifest::Manifest;
-use givn::config::overlay::{apply_commands, apply_config};
 
 fn env(world: &GivnWorld) -> &common::TestEnv {
     world
@@ -15,19 +14,7 @@ fn env(world: &GivnWorld) -> &common::TestEnv {
 }
 
 fn effective_manifest(world: &GivnWorld) -> Manifest {
-    let environment = env(world);
-    let mut manifest = Manifest::load_embedded().expect("load embedded manifest");
-    let config = environment.path("givn/config.yaml");
-    if config.exists() {
-        let yaml = std::fs::read_to_string(&config).expect("read givn/config.yaml");
-        manifest = apply_config(manifest, &yaml).expect("apply givn/config.yaml");
-    }
-    let commands = environment.path("givn/commands.yaml");
-    if commands.exists() {
-        let yaml = std::fs::read_to_string(&commands).expect("read givn/commands.yaml");
-        manifest = apply_commands(manifest, &yaml).expect("apply givn/commands.yaml");
-    }
-    manifest
+    common::effective_manifest(env(world))
 }
 
 fn replace_addons(world: &GivnWorld, block: &str) {
@@ -63,13 +50,13 @@ fn user_writes_addons_block(world: &mut GivnWorld, block: String) {
     replace_addons(world, &block.replace("\\n", "\n"));
 }
 
-fn assert_all_addons(world: &GivnWorld, expected: bool) {
+fn assert_all_addons_disabled(world: &GivnWorld) {
     let manifest = effective_manifest(world);
     for addon in KNOWN_ADDONS {
         assert_eq!(
             manifest.addons.get(addon.id),
-            Some(expected),
-            "addon '{}' did not resolve to {expected}",
+            Some(false),
+            "addon '{}' did not resolve to false",
             addon.id
         );
     }
@@ -99,7 +86,7 @@ fn initialized_addon_free_project_default(world: &mut GivnWorld) {
 #[given("an initialized addon-free project with outline disabled")]
 fn initialized_addon_free_project_outline_disabled(world: &mut GivnWorld) {
     addon_free(world, "opencode");
-    replace_addons(world, "addons:\n  outline: false\n  challenge: false");
+    replace_addons(world, "addons:\n  outline: false");
 }
 
 #[given("an initialized project without an addons block")]
@@ -130,49 +117,31 @@ fn initialized_project_with_only_outline_disabled(world: &mut GivnWorld) {
     replace_addons(world, "addons:\n  outline: false");
 }
 
-#[given("an initialized project with challenge enabled")]
-fn initialized_project_with_challenge_enabled(world: &mut GivnWorld) {
+#[given("an initialized project with domain_modeling enabled")]
+fn initialized_project_with_domain_modeling_enabled(world: &mut GivnWorld) {
     world.env = Some(common::make_init_root());
-    replace_addons(world, "addons:\n  challenge: true");
 }
 
-#[given("a project with challenge enabled")]
-fn project_with_challenge_enabled(world: &mut GivnWorld) {
+#[given("a project with challenge guidance available")]
+fn project_with_challenge_guidance_available(world: &mut GivnWorld) {
     world.env = Some(common::make_init_root());
-    replace_addons(world, "addons:\n  challenge: true");
 }
 
-#[given("a project with challenge enabled and dev_principles and architecture_principles disabled")]
-fn project_with_principle_addons_disabled(world: &mut GivnWorld) {
+#[given("an initialized project")]
+fn initialized_project(world: &mut GivnWorld) {
     world.env = Some(common::make_init_root());
-    replace_addons(
-        world,
-        "addons:\n  challenge: true\n  dev_principles: false\n  architecture_principles: false",
-    );
 }
 
-#[given("a project with challenge explicitly disabled")]
-fn project_with_challenge_disabled(world: &mut GivnWorld) {
-    world.env = Some(common::make_init_root());
-    replace_addons(world, "addons:\n  challenge: false");
-}
-
-#[given("a project with domain_modeling, arc42, dev_principles, and challenge enabled")]
+#[given("a project with domain_modeling and arc42 enabled")]
 fn project_with_skill_addons_enabled(world: &mut GivnWorld) {
     world.env = Some(common::make_init_root());
-    replace_addons(
-        world,
-        "addons:\n  arc42: true\n  domain_modeling: true\n  dev_principles: true\n  challenge: true",
-    );
+    replace_addons(world, "addons:\n  arc42: true\n  domain_modeling: true");
 }
 
-#[given("a project with domain_modeling and challenge disabled")]
+#[given("a project with domain_modeling disabled")]
 fn project_with_skill_addons_disabled(world: &mut GivnWorld) {
     world.env = Some(common::make_init_root());
-    replace_addons(
-        world,
-        "addons:\n  arc42: true\n  domain_modeling: false\n  challenge: false",
-    );
+    replace_addons(world, "addons:\n  arc42: true\n  domain_modeling: false");
 }
 
 #[given("an initialized project without legacy addon settings")]
@@ -186,11 +155,11 @@ fn project_with_addon_yaml_presentation(world: &mut GivnWorld, presentation: Str
     let base = "givn_config_version: \"0.9.10\"\ncustom:\n  keep: value\n";
     let content = match presentation.as_str() {
         "block mapping with comments" => {
-            format!("{base}addons:\n  challenge: true # keep project choice\n  outline: true\n")
+            format!("{base}addons:\n  outline: true # keep project choice\n  readme: true\n")
         }
-        "flow mapping" => format!("{base}addons: {{challenge: true, outline: true}}\n"),
+        "flow mapping" => format!("{base}addons: {{outline: true, readme: true}}\n"),
         "anchors and aliases" => {
-            format!("{base}addons: &defaults\n  challenge: true\n  outline: true\n")
+            format!("{base}addons: &defaults\n  outline: true\n  readme: true\n")
         }
         other => panic!("unknown YAML presentation: {other}"),
     };
@@ -253,9 +222,9 @@ fn requests_effective_addon_state(world: &mut GivnWorld) {
     world.last_output = Some(output);
 }
 
-#[then("all optional addons including communication_policy and challenge are explicitly disabled")]
+#[then("every configured addon including communication_policy and outline is explicitly disabled")]
 fn all_addons_explicitly_disabled(world: &mut GivnWorld) {
-    assert_all_addons(world, false);
+    assert_all_addons_disabled(world);
     let config = std::fs::read_to_string(env(world).path("givn/config.yaml"))
         .expect("read givn/config.yaml");
     for addon in KNOWN_ADDONS {
@@ -270,11 +239,6 @@ fn all_addons_explicitly_disabled(world: &mut GivnWorld) {
 #[then("every current addon has an explicit false setting")]
 fn every_addon_has_explicit_false(world: &mut GivnWorld) {
     all_addons_explicitly_disabled(world);
-}
-
-#[then("every current addon including communication_policy and challenge is effectively enabled")]
-fn every_addon_effectively_enabled(world: &mut GivnWorld) {
-    assert_all_addons(world, true);
 }
 
 #[then("`givn addons list` reports every addon disabled")]
@@ -295,30 +259,6 @@ fn addons_list_reports_every_addon_disabled(world: &mut GivnWorld) {
     }
 }
 
-#[then("every current addon including communication_policy and challenge is reported enabled")]
-fn every_addon_reported_enabled(world: &mut GivnWorld) {
-    let output = common::run_givn(env(world), &["addons", "list"]);
-    assert!(
-        output.status.success(),
-        "givn addons list failed: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    for addon in KNOWN_ADDONS {
-        assert!(
-            stdout.contains(&format!("[enabled ]  {}", addon.id)),
-            "addons list does not report {} enabled:\n{stdout}",
-            addon.id
-        );
-    }
-    for retired in ["absolute_mode", "grill_me", "grill_with_docs"] {
-        assert!(
-            !stdout.contains(retired),
-            "addons list still names retired addon {retired}:\n{stdout}"
-        );
-    }
-}
-
 #[then("the effective outline state is enabled")]
 fn effective_outline_enabled(world: &mut GivnWorld) {
     let output = common::run_givn(env(world), &["addons", "list"]);
@@ -332,7 +272,7 @@ fn effective_outline_enabled(world: &mut GivnWorld) {
 #[then("unrelated addon opt-outs remain unchanged")]
 fn unrelated_addon_opt_outs_remain(world: &mut GivnWorld) {
     let manifest = effective_manifest(world);
-    assert_eq!(manifest.addons.get("challenge"), Some(false));
+    assert_eq!(manifest.addons.get("readme"), Some(false));
     assert_eq!(manifest.addons.get("outline"), Some(true));
 }
 
@@ -346,11 +286,11 @@ fn outline_disabled_everywhere(world: &mut GivnWorld) {
 }
 
 #[then(
-    "omitted addons including challenge and communication_policy use the same enabled defaults everywhere"
+    "omitted addons including arc42 and communication_policy use the same enabled defaults everywhere"
 )]
 fn omitted_addons_use_enabled_defaults(world: &mut GivnWorld) {
     let manifest = effective_manifest(world);
-    assert_eq!(manifest.addons.get("challenge"), Some(true));
+    assert_eq!(manifest.addons.get("arc42"), Some(true));
     assert_eq!(manifest.addons.get("communication_policy"), Some(true));
 }
 
@@ -372,12 +312,12 @@ fn command_refuses_unknown_addon_before_writing(world: &mut GivnWorld) {
 }
 
 #[then(
-    "the diagnostic names challenge as the manual replacement without enabling it automatically"
+    "the diagnostic names challenge as the built-in replacement without enabling it automatically"
 )]
-fn diagnostic_names_manual_challenge(world: &mut GivnWorld) {
+fn diagnostic_names_built_in_challenge(world: &mut GivnWorld) {
     let error = crate::steps::stderr(world);
     assert!(error.contains("challenge"), "{error}");
-    assert!(error.contains("manual"), "{error}");
+    assert!(error.contains("built-in core"), "{error}");
     let config = std::fs::read_to_string(env(world).path("givn/config.yaml"))
         .expect("read givn/config.yaml");
     assert!(
@@ -398,15 +338,15 @@ fn absolute_mode_alias_refused(world: &mut GivnWorld) {
     assert!(error.contains("manual"), "{error}");
 }
 
-#[then("only challenge is disabled or unsupported YAML is refused before any write")]
-fn only_challenge_disabled_or_refused(world: &mut GivnWorld) {
+#[then("only outline is disabled or unsupported YAML is refused before any write")]
+fn only_outline_disabled_or_refused(world: &mut GivnWorld) {
     let config = std::fs::read_to_string(env(world).path("givn/config.yaml")).expect("read config");
     let output = world
         .last_output
         .as_ref()
         .expect("a command output is required");
     if output.status.success() {
-        assert!(config.contains("challenge: false"), "{config}");
+        assert!(config.contains("outline: false"), "{config}");
         assert!(config.contains("custom:\n  keep: value"), "{config}");
     } else {
         let original = world
@@ -499,11 +439,13 @@ fn normal_workflow_available(world: &mut GivnWorld) {
     assert!(!instruction.trim().is_empty(), "{instruction}");
 }
 
-#[then("no givn-challenge skill is installed")]
-fn no_challenge_skill_installed(world: &mut GivnWorld) {
+#[then("the givn-challenge skill is installed")]
+fn challenge_skill_installed(world: &mut GivnWorld) {
     assert!(
-        !env(world).path(".opencode/skills/givn-challenge").exists(),
-        "the givn-challenge skill must not be installed while the addon is disabled"
+        env(world)
+            .path(".opencode/skills/givn-challenge/SKILL.md")
+            .is_file(),
+        "the built-in givn-challenge skill is missing"
     );
 }
 
@@ -634,20 +576,6 @@ fn challenge_requires_quality_lenses(world: &mut GivnWorld) {
     }
 }
 
-#[then("the challenge instruction omits the disabled engineering principles")]
-fn challenge_omits_disabled_principles(world: &mut GivnWorld) {
-    let text = challenge_guidance(world);
-    for needle in [
-        "Correctness first; optimize for next maintainer.",
-        "Answer decisions at last responsible moment.",
-    ] {
-        assert!(
-            !text.contains(needle),
-            "challenge guidance unexpectedly contains {needle}: {text}"
-        );
-    }
-}
-
 #[then(
     "accepted modularity and fix-forward choices are not overridden by blanket compatibility or rollback rules"
 )]
@@ -680,12 +608,16 @@ fn legacy_grill_commands_beside_custom(world: &mut GivnWorld) {
         .expect("write custom command");
 }
 
-#[then("the generated givn-challenge skill and recognizable generated legacy commands are removed")]
-fn challenge_skill_and_legacy_commands_removed(world: &mut GivnWorld) {
+#[then(
+    "the generated givn-domain-modeling skill and recognizable generated legacy commands are removed"
+)]
+fn domain_skill_and_legacy_commands_removed(world: &mut GivnWorld) {
     let environment = env(world);
     assert!(
-        !environment.path(".opencode/skills/givn-challenge").exists(),
-        "the givn-challenge skill was not removed"
+        !environment
+            .path(".opencode/skills/givn-domain-modeling")
+            .exists(),
+        "the givn-domain-modeling skill was not removed"
     );
     for name in ["grill-me", "grill-with-docs"] {
         assert!(
@@ -770,17 +702,13 @@ fn no_grill_guidance(world: &mut GivnWorld) {
     }
 }
 
-#[then("no generated domain-modeling or givn-challenge skill remains")]
+#[then("no generated domain-modeling skill remains")]
 fn no_disabled_addon_skills(world: &mut GivnWorld) {
-    for path in [
-        ".opencode/skills/givn-domain-modeling",
-        ".opencode/skills/givn-challenge",
-    ] {
-        assert!(
-            !env(world).path(path).exists(),
-            "disabled skill remains: {path}"
-        );
-    }
+    let path = ".opencode/skills/givn-domain-modeling";
+    assert!(
+        !env(world).path(path).exists(),
+        "disabled skill remains: {path}"
+    );
 }
 
 #[then("no addon command is generated or reported as synchronized")]
@@ -887,20 +815,15 @@ fn dialog_policy_independent(world: &mut GivnWorld) {
     assert!(agents.contains("effective dialog policy"), "{agents}");
 }
 
-#[then("no addon skills or generated commands exist")]
+#[then("no optional addon skills or generated commands exist")]
 fn no_addon_skills_or_commands(world: &mut GivnWorld) {
-    for name in [
-        "givn-domain-modeling",
-        "givn-dev-principles",
-        "givn-challenge",
-    ] {
-        assert!(
-            !env(world)
-                .path(&format!(".opencode/skills/{name}"))
-                .exists(),
-            "addon skill {name} must not exist"
-        );
-    }
+    let name = "givn-domain-modeling";
+    assert!(
+        !env(world)
+            .path(&format!(".opencode/skills/{name}"))
+            .exists(),
+        "optional addon skill {name} must not exist"
+    );
     let commands = env(world).path(".opencode/commands");
     assert!(
         !commands.exists() || std::fs::read_dir(&commands).unwrap().next().is_none(),

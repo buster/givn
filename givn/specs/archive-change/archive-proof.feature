@@ -32,15 +32,15 @@ Feature: Archive Proof
       | Git |
       | Fossil |
 
-  Scenario: Each verification scope runs once against the merged permanent specs
+  Scenario: Each test level runs once against the merged permanent specs
     Given  a givn project with a completed change "proof-demo" whose delta adds an @e2e scenario
-    And  the runner records every invocation with its scope and features path
+    And  the runner records every invocation with its test level and features path
     When  the user runs `givn archive --change proof-demo`
     Then  the command exits 0
-    And  the runner was invoked once for the regular scope with features path "givn/specs"
-    And  the runner was invoked once for the e2e scope with features path "givn/specs"
+    And  the runner was invoked once for the non_e2e test level with features path "givn/specs"
+    And  the runner was invoked once for the e2e test level with features path "givn/specs"
 
-  Scenario Outline: A scope result that does not prove the suite blocks proof
+  Scenario Outline: A test-level result that does not prove the suite blocks proof
     Given  a givn project with a completed change "proof-demo" ready to archive
     And  the full suite passes but its runner result is <result>
     When  the user runs `givn archive --change proof-demo`
@@ -56,25 +56,42 @@ Feature: Archive Proof
       | declaring skipped scenarios |
       | whose counts do not reconcile |
       | declaring zero scenarios |
-      | declaring the wrong scope |
 
-  Scenario: The end-to-end scope is not applicable when no end-to-end scenario is merged
+  Scenario: The e2e test level is not applicable when no end-to-end scenario is merged
     Given  a givn project with a completed change "proof-demo" ready to archive
     And  the full suite passes against the merged permanent specs
     When  the user runs `givn archive --change proof-demo`
     Then  the command exits 0
-    And  the verification receipt records the end-to-end scope as not applicable
+    And  the verification receipt records the e2e test level as not applicable
+
+  @archive-proof
+  Scenario: The non_e2e test level is not applicable when the merged corpus has only @e2e scenarios
+    Given  a givn project with a completed change "e2e-only" whose delta adds only an @e2e scenario
+    When  the user runs `givn archive --change e2e-only`
+    Then  the command exits 0
+    And  the verification receipt records the non_e2e test level as not applicable
+    And  the verification receipt records the e2e test level scenario counts
+
+  @archive-proof
+  Scenario: A no-behavior-change archive with no scenarios records both test levels as not applicable
+    Given  a completed change declares "Behavior change: none" with an empty permanent corpus
+    And  changed-scenario verification is recorded as not applicable
+    And  applicable identity, integrity and review checks pass
+    When  the developer runs `givn archive --change maintenance-demo`
+    Then  the command exits 0
+    And  the verification receipt records the non_e2e test level as not applicable
+    And  the verification receipt records the e2e test level as not applicable
 
   @archive-proof
   Scenario Outline: Repairing a failed candidate forward proves it without repeating the merge
     Given  an unproven archive candidate "proof-demo" in a <backend> project
-    And  its regular scope passed but its end-to-end scope failed
-    And  the developer commits a repair changing only inputs relevant to the end-to-end scope
+    And  its non_e2e test level passed but its e2e test level failed
+    And  the developer commits a repair changing only inputs relevant to the e2e test level
     When  the developer runs `givn archive --change proof-demo`
     Then  the archive becomes proven after fresh passing end-to-end verification
-    And  the unchanged regular scope result is reused without another execution
+    And  the unchanged non_e2e test level result is reused without another execution
     And  each merged scenario appears exactly once in the permanent specs
-    And  the receipt names the repaired revision and the reused scope evidence
+    And  the receipt names the repaired revision and the reused test-level evidence
     Examples:
       | backend |
       | Git |
@@ -124,7 +141,7 @@ Feature: Archive Proof
   @e2e
   Scenario Outline: Consumer archives a completed change and receives a proven archive
     Given  a committed <backend> project with a completed change "proof-real" ready to archive
-    And  the project reports scenario counts for every verification scope
+    And  the project reports scenario counts for every test level
     When  the user invokes `givn archive --change proof-real`
     Then  the command succeeds
     And  the archive at givn/archive/proof-real/ carries a proven verification receipt
@@ -135,11 +152,11 @@ Feature: Archive Proof
 
   @e2e @archive-proof
   Scenario: Consumer repairs a blocked archive and the rerun proves it
-    Given  a committed givn project with an unproven candidate whose scopes passed but finalization publication failed
+    Given  a committed givn project with an unproven candidate whose test levels passed but finalization publication failed
     And  the publication blocker is repaired without changing relevant verification inputs
     When  the user invokes `givn archive --change proof-repair`
     Then  the command succeeds and terminal output reports a proven archive
-    And  the archive carries a proven receipt reusing its passed scope evidence
+    And  the archive carries a proven receipt reusing its passed test-level evidence
     And  no verification suite runs again
     And  the terminal transcript is captured for this scenario
 
@@ -157,7 +174,7 @@ Feature: Archive Proof
     Then  the command exits 0
     And  the archive candidate is proven
     And  the verification receipt names the tested revision
-    And  the verification receipt records the regular scope scenario counts
+    And  the verification receipt records the non_e2e test level scenario counts
     And  the history has a finalization revision after the tested revision
     And  the finalization revision contains only the resolved evidence paths
     Examples:
@@ -309,13 +326,13 @@ Feature: Archive Proof
 
   @archive-proof
   Scenario: A rejected finalization publication leaves the archive unproven
-    Given  an archive candidate has passed every applicable verification scope and coverage measurement
+    Given  an archive candidate has passed every applicable test level and coverage measurement
     And  a commit hook rejects the evidence-only finalization publication
     When  the developer runs `givn archive --change proof-demo`
     Then  the command exits non-zero and names the finalization rejection
     And  the candidate remains unproven and repairable in place
     When  the hook accepts publication and the developer retries with unchanged relevant inputs
-    Then  the archive becomes proven using the recorded scope results and coverage
+    Then  the archive becomes proven using the recorded test-level results and coverage
     And  no verification suite or coverage measurement runs again
 
   Scenario: An interrupted archive move is surfaced by project status
@@ -336,11 +353,11 @@ Feature: Archive Proof
 
   Scenario: Archive reuses the change receipt and runs only the merged suite
     Given  a clean committed givn project with a change whose delta specs pass
-    And  the runner records every invocation with its scope and features path
+    And  the runner records every invocation with its test level and features path
     When  the user runs `givn archive --change verify-demo`
     Then  the command exits 0
     And  the archive candidate is proven
-    And  the runner was invoked once for the regular scope with features path "givn/specs"
+    And  the runner was invoked once for the non_e2e test level with features path "givn/specs"
     And  the runner was never invoked with a change features path
 
   Scenario: CLI interaction transcripts are declared evidence
@@ -356,19 +373,19 @@ Feature: Archive Proof
   Scenario: Consumer archives a change after documentation-only review edits and the proof is reused
     Given  a clean committed change with a green change verification receipt recorded at an earlier revision
     And  the developer commits only proposal, design, design-review, tasks, review, arc42, use-case narrative, README, and evidence edits after that revision
-    And  the verify command records every invocation with its scope and features path
+    And  the verify command records every invocation with its test level and features path
     When  the developer runs `givn archive --change review-proof-demo`
     Then  the command exits 0
     And  the archive is proven
     And  the change suite was not invoked again
-    And  the merged regular scope ran once with features path "givn/specs"
+    And  the merged non_e2e test level ran once with features path "givn/specs"
     And  stdout says the change verification receipt was reused
     And  the archive terminal transcript is captured for this scenario
 
   Scenario: Archive reuses a proof committed with its receipt
     Given  a clean committed change with a green change verification receipt recorded at an earlier revision
     And  the developer commits only the verification receipt after that revision
-    And  the verify command records every invocation with its scope and features path
+    And  the verify command records every invocation with its test level and features path
     When  the developer runs `givn archive --change review-proof-demo`
     Then  the command exits 0
     And  the archive is proven
@@ -390,22 +407,22 @@ Feature: Archive Proof
       | source code |
 
   @archive-proof
-  Scenario: Evidence-only recovery reuses successful scopes and runs only the failed scope
-    Given  an unproven candidate has a passed regular scope and a failed end-to-end scope
+  Scenario: Evidence-only recovery reuses successful test levels and runs only the failed test level
+    Given  an unproven candidate has a passed non_e2e test level and a failed e2e test level
     And  only archive evidence has changed since those executions
     And  the end-to-end runner now produces a fresh valid passing result
     When  the developer retries `givn archive --change proof-demo`
     Then  the archive becomes proven
-    And  the regular scope is not executed again
-    And  only the failed end-to-end scope executes
+    And  the non_e2e test level is not executed again
+    And  only the failed e2e test level executes
 
   @archive-proof
-  Scenario: A changed relevant input invalidates each affected scope before reuse
-    Given  an unproven candidate has passed regular and end-to-end scope results
-    And  a committed source repair changes relevant inputs shared by both scopes
+  Scenario: A changed relevant input invalidates each affected test level before reuse
+    Given  an unproven candidate has passed regular and e2e test level results
+    And  a committed source repair changes relevant inputs shared by both test levels
     When  the developer retries `givn archive --change proof-demo`
-    Then  neither stale scope result is reused as proof
-    And  each affected scope executes once against the repaired candidate
+    Then  neither stale test-level result is reused as proof
+    And  each affected test level executes once against the repaired candidate
     And  proof requires fresh valid passing results for the repaired inputs
 
   @archive-proof
@@ -423,25 +440,25 @@ Feature: Archive Proof
     Given  an unproven candidate has valid passed verification results
     And  only files within the exempt archive directory have changed
     When  the developer retries `givn archive --change proof-demo`
-    Then  those changes do not invalidate the recorded scope results
+    Then  those changes do not invalidate the recorded test-level results
     And  proof reuse does not require an evidence-output allowlist
     And  the command reports that executable changes inside exempt paths may escape cheap input checks
 
   @archive-proof
-  Scenario: A stale passing scope result cannot prove a new archive execution
-    Given  a merged archive candidate has an old passing regular result file
-    And  regular verification is required and its runner exits successfully without writing output
+  Scenario: A stale passing result cannot prove a new archive execution
+    Given  a merged archive candidate has an old passing non_e2e result file
+    And  the non_e2e test level is required and its runner exits successfully without writing output
     When  the developer runs `givn archive --change proof-demo`
     Then  the old result was removed before execution
     And  the candidate remains unproven because fresh output is missing
 
   @archive-proof
   Scenario: Scope inputs are captured before archive verification and checked afterward
-    Given  a merged archive candidate is ready for regular verification
+    Given  a merged archive candidate is ready for non_e2e test level
     And  the runner writes fresh valid passing output but changes a relevant source file during execution
     When  the developer runs `givn archive --change proof-demo`
     Then  the candidate remains unproven because relevant inputs changed during execution
-    And  no passing scope evidence is rebound to the modified inputs
+    And  no passing test-level evidence is rebound to the modified inputs
 
   @archive-proof
   Scenario: No-behavior-change archive retains merged-candidate verification
@@ -489,7 +506,7 @@ Feature: Archive Proof
 
   @archive-proof
   Scenario: Archive refuses a merged candidate whose interaction inventory is inconsistent
-    Given  an unproven archive candidate "archive-projection" with a merged corpus and no verification scopes
+    Given  an unproven archive candidate "archive-projection" with a merged corpus and no test levels
     And  the permanent interaction inventory does not declare an E2E scenario that the merged corpus contains
     When  the user runs `givn archive --change archive-projection`
     Then  the command exits non-zero
@@ -497,4 +514,4 @@ Feature: Archive Proof
     And  stderr contains "use case 'demo-cap'"
     And  stderr contains "capability 'demo-cap'"
     And  the candidate remains unproven and repairable in place
-    And  no verification scope ran for the candidate
+    And  no test level ran for the candidate

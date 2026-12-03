@@ -23,6 +23,17 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check harness Python
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m compileall -q harness/src harness/tests
+          python3 -m venv /tmp/givn-harness-venv
+          /tmp/givn-harness-venv/bin/pip install \
+            --disable-pip-version-check --quiet 'click==8.1.8'
+          PYTHONPATH=harness/src /tmp/givn-harness-venv/bin/python -m unittest \
+            discover -s harness/tests -t harness -q
+
       - name: Cache Cargo dependencies and build artifacts
         if: github.event_name != 'pull_request'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -51,6 +62,9 @@ jobs:
       - name: Run library tests
         run: cargo nextest run --locked --lib --no-tests=warn
 
+      - name: Run ADR frontmatter test
+        run: cargo nextest run --locked --test adr_frontmatter
+
       - name: Install the pinned Fossil build
         shell: bash
         run: |
@@ -65,6 +79,9 @@ jobs:
           tar -xzf /tmp/fossil.tar.gz -C /tmp/fossil
           sudo install -m 0755 /tmp/fossil/fossil /usr/local/bin/fossil
           fossil version
+
+      - name: Run retired-delta and commit-hook tests
+        run: cargo nextest run --locked --test retired_delta_verification --test commit_hooks
 
       - name: Cache pinned test tools
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

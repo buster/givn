@@ -49,6 +49,7 @@ const WORKFLOW_CREATED: &[(&[&str], &[&[&str]])] = &[
             &["arc42.md"],
             &["specs", "**"],
             &["evidence", "**"],
+            &["verification", "**"],
         ],
     ),
     (
@@ -63,6 +64,9 @@ const WORKFLOW_CREATED: &[(&[&str], &[&[&str]])] = &[
             &["arc42.md"],
             &["specs", "**"],
             &["evidence", "**"],
+            &["verification", "**"],
+            &["results", "**"],
+            &["verification.json"],
         ],
     ),
     (
