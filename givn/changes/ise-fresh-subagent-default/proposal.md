@@ -37,11 +37,11 @@ Route reported one recommendation from the current proposal template: `EXTEND gi
 
 | Proposed capability | Route's recommendation | Decision | Rationale (if you deviated from route) |
 |---|---|---|---|
-| serve-extended-rules (obtain-effective-guidance) | none | `EXTEND serve-extended-rules` | Configured guidance serving changes for `true` and `false`. |
-| ise-rebuild-decision (create-change) | none | `EXTEND ise-rebuild-decision` | The design and design-review guidance change the `Rebuild execution` rule and the override. |
-| prose-consolidation (create-change) | none | `EXTEND prose-consolidation` | The served Ise working-tree sequence and subagent wording change. |
-| instruction-integrity (fragments) | none | `EXTEND instruction-integrity` | The Ise instruction obligations pin the rebuild execution rule. |
-| givn-workflow-enforcement (verify-change) | EXTEND givn-workflow-enforcement | `EXTEND givn-workflow-enforcement` | The guidance scan must permit the rebuild subagent in the Ise instruction. |
+| serve-extended-rules | none | `EXTEND serve-extended-rules` | obtain-effective-guidance: configured guidance serving changes for `true` and `false`. |
+| ise-rebuild-decision | none | `EXTEND ise-rebuild-decision` | create-change: the design and design-review guidance change the `Rebuild execution` rule and the override. |
+| prose-consolidation | none | `EXTEND prose-consolidation` | create-change: the served Ise working-tree sequence and subagent wording change. |
+| instruction-integrity | none | `EXTEND instruction-integrity` | fragments: the Ise instruction obligations pin the rebuild execution rule. |
+| givn-workflow-enforcement | EXTEND givn-workflow-enforcement | `EXTEND givn-workflow-enforcement` | verify-change: the guidance scan must permit the rebuild subagent in the Ise instruction. |
 
 ## Out of Scope
 
