@@ -21,6 +21,8 @@ source:                         deleted by givn ise clean, then rebuilt
 
 The Specification is exactly `keep:` + `e2e:` + `givn/ise.yaml`. `givn/ise.yaml` is an implicit Specification entry, so a clean never removes it; at least one `keep:` or `e2e:` entry is required before a clean, and `e2e:` stays disjoint from `source:`. A file the rebuild needs but the configuration leaves undeclared is a `missing ise.yaml entry`, not a `spec gap`: `spec gap` is only a `Rebuild finding` outcome. A declared retained path must survive `givn archive`, so name the archived path or another durable path. Key shapes, loader rules, and refusal cases are in [the reference](reference.md#givniseyaml).
 
+The first effective enable of `ise`, and a managed upgrade that finds `ise` effective without the file, writes `keep:` with the durable Specification paths that already exist: behavior specifications, personas, domain vocabulary, reference documentation, architecture constraints, the context and scope, the design system, and the command and configuration contracts. An absent durable path is not named, generated and historical paths are never named, and `e2e:` and `source:` stay empty for the project to declare. The seed is a starting point; the project may edit the list.
+
 ## Configured rebuild guidance
 
 `givn/ise.yaml` accepts an optional `guidance:` mapping. The values are advisory input to the `Ise rebuild decision` a change records: `givn instructions design` and `givn instructions ise` append them under `## Configured Ise guidance`, `givn instructions steps` appends the default and override rule without the axes, and no gate enforces them.

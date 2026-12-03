@@ -36,7 +36,7 @@ enables or disables an optional addon.
 3. The system reconciles recognizable generated guidance, removes recognizable generated legacy commands and disabled-addon skills, preserves project-owned replacements and custom commands byte-for-byte, and reports custom commands requiring manual transition.
 4. The system refreshes one managed project-start block beside untouched human-authored instructions. Bootstrap owns loading the effective dialog policy before the first question once per context, reloading if lost, independently of addons and named skills.
 5. The developer initializes a fresh project or accepts the resolved defaults; the system resolves each addon's declared default, writes explicit choices, and preserves existing explicit opt-outs on repeated initialization. A fresh initialization writes an explicit `true` for every addon whose declared default is on and writes no key for `ise`.
-6. The developer enables or disables an optional addon; the system applies the setting, runs that addon's one-time materialization, and reports the files it scaffolded. The first effective enable of `ise` leaves the project with the documented Ise configuration when the project has none.
+6. The developer enables or disables an optional addon; the system applies the setting, runs that addon's one-time materialization, and reports the files it scaffolded. The first effective enable of `ise` leaves the project with the Ise configuration scaffolded from the documented shape and the durable Specification paths that already exist, when the project has none.
 7. The system reports the detected version-control system, installs supported attribution plumbing safely, and names installed or skipped integrations and limitations.
 8. Only after required skill generation succeeds does the system report initialization complete. No initialization or synchronization action implicitly commits project work.
 
@@ -68,7 +68,7 @@ enables or disables an optional addon.
 - No fresh-initialization flag makes `ise` effective: `--no-addons` only disables. `ise` becomes effective through `givn addons enable ise` or a forced re-initialization that restores an explicit `ise: true` from the project's own settings.
 - `ise` is independent of every other addon: enabling it needs no other addon, and disabling any other addon leaves its flag unchanged.
 - A forced re-initialization proposes each addon's declared default, so a locked project is never proposed an `ise` change it did not record.
-- The first effective enable of `ise` materializes `givn/ise.yaml` from its documented shape when the file is absent, preserves an existing Ise configuration byte-for-byte, and reports the scaffold it wrote. The scaffold content is the documented shape, not a project decision. A path occupied by a directory is not an existing Ise configuration: the write is attempted, its failure is reported by name with the reason and the setting already written, and no completion is claimed.
+- The first effective enable of `ise` materializes `givn/ise.yaml` from its documented shape and a seed of the durable Specification paths that already exist, when the file is absent; it preserves an existing Ise configuration byte-for-byte and reports the scaffold it wrote. The seed is derived from the project, not a final boundary: the project may edit it. A durable path that is absent is not seeded; generated and historical paths are never seeded; `e2e:` and `source:` stay empty. A path occupied by a directory is not an existing Ise configuration: the write is attempted, its failure is reported by name with the reason and the setting already written, and no completion is claimed.
 - `givn addons disable ise` leaves an existing Ise configuration in place and reports it as project-owned; it removes no file.
 - A change lock written before `ise` existed omits its key, and the lock comparison reads only recorded keys, so enabling `ise` afterwards is not reported as drift.
 - The Ise configuration scaffold follows the same one-time materialization as the other addon documents, so the initialization path and the explicit enable path produce the same file and a repeated enable changes nothing.
@@ -93,7 +93,7 @@ enables or disables an optional addon.
 ## Examples
 
 - Fresh project: `givn init --agents opencode` writes the six explicit `true` keys, omits `ise:`, writes no `givn/ise.yaml`, and `givn addons list` prints `[disabled]  ise`.
-- First enable: `givn addons enable ise` on that project writes `addons.ise: true` and creates `givn/ise.yaml` with the documented `keep:`, `e2e:`, and `source:` lists.
+- First enable: `givn addons enable ise` on that project writes `addons.ise: true` and creates `givn/ise.yaml` with the documented keys, a `keep:` seed naming the durable Specification paths that exist, and empty `e2e:` and `source:` lists.
 - Repeated enable: a second `givn addons enable ise` reports the existing file and leaves an edited `source:` list byte-for-byte unchanged.
 - Disable: on a project holding `ise: true` and an edited Ise configuration, `givn addons disable ise` exits 0, reports `givn/ise.yaml` as project-owned, and leaves its bytes unchanged.
 - Forced re-initialization: `givn init --force --agents opencode` on an `ise`-enabled project restores the preserved `ise: true` and preserves the Ise configuration byte-for-byte.
@@ -123,7 +123,7 @@ implicit commit or rollback claim.
 
 The project has the selected discoverable thin skills, one managed dialog
 bootstrap, consistent effective addon choices in which `ise` is effective only
-where the developer enabled it, the declared Specification created at the
+where the developer enabled it, the declared Specification seeded at the
 first effective enable of `ise` and left project-owned afterwards, truthful
 attribution reporting, and explicit unconfigured runner declarations where
 newly scaffolded; required generation has succeeded without duplicated

@@ -43,7 +43,7 @@ Patches key on `id`: merge field by field, append new, `remove: true` drops;
 graph, and a key in the wrong authority is refused by name.
 
 `ise.yaml` is not an overlay: one read, strict keys, no write except a
-missing-file scaffold and the one-time guidance backfill. Archive refuses a
+seeded missing-file scaffold and the one-time guidance backfill. Archive refuses a
 missing file, an `e2e:`/`source:` overlap, and an entry that would match nothing
 after the move ([details](../reference.md#givniseyaml)). `addons.arc42` adds a
 required `arc42-docs` artifact after `design`.
@@ -565,6 +565,12 @@ A `keep:` match retains a file inside a source root; an `e2e:`/`source:` overlap
 refuses the command. A base path is `missing`, `changed`, or `added`; the rest is
 an advisory `Changed outside scope` count. Version control protects the previous
 state: no rebuild directory, lockfile, or plan exists.
+
+The first effective enable, and a managed upgrade that finds `ise` effective
+without the file, seeds `keep:` with the durable Specification paths that
+already exist. The seed names explicit paths, omits absent, generated, and
+historical paths, and leaves `e2e:` and `source:` empty; the project may edit
+the seeded list.
 
 The rebuild context is a decision, not a permission. `guidance.fresh_subagent`
 sets the default: `false` rebuilds in the current context, `true` starts a fresh

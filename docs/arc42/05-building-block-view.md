@@ -31,7 +31,7 @@ flowchart TB
     subgraph PROOF[SCM, Proof, Ise]
         SCM[backend interface, git, fossil]
         PROOFS[proof, hooks, integrity_hook, review_context]
-        ISE[ise, rebuild decision, spec_paths]
+        ISE[ise, scaffold, rebuild decision, spec_paths]
     end
     subgraph OUT[Reporting and Addons]
         RECORD[history, timeline, outline, analyzer adapters]
@@ -65,7 +65,7 @@ flowchart TB
 | `cli::check` | Mandatory task and review checks; writes the change receipt. | [6.6](06-runtime-view.md#66-givn-check) |
 | `cli::archive`, `cli::status`, `cli::test_result` | Archive stages, state rendering, four-count runner result. | [6.7](06-runtime-view.md#67-givn-archive---change-id) |
 | `cli::run`, `cli::run_block`, `cli::readme` | Run declaration validation and execution; README scaffold and check. | [8.16](08-crosscutting-concepts.md#816-the-run-declaration-and-givn-run) |
-| `cli::ise`, `ise`, `ise::adopt` | Working-tree clean and check; rebuild decision resolution. | [8.29](08-crosscutting-concepts.md#829-the-working-tree-rebuild-and-the-frozen-specification) |
+| `cli::ise`, `ise`, `ise::scaffold`, `ise::adopt` | Working-tree clean and check; Ise configuration scaffold seed; rebuild decision resolution. | [8.29](08-crosscutting-concepts.md#829-the-working-tree-rebuild-and-the-frozen-specification) |
 | `cli::history`, `cli::timeline`, `history` | Record schema, intake, local store, one self-contained report. | [8.25](08-crosscutting-concepts.md#825-the-development-record-and-the-development-report) |
 | `cli::outline`, `outline`, `outline::resolve`, `outline::analyzer` | Discovery, neutral analysis, call trees, metric hints, output. | [8.26](08-crosscutting-concepts.md#826-the-outline-report-and-the-source-analysis-boundary) |
 | `config::manifest`, `config::overlay`, `config::cascade`, `config::extensions`, `config::render`, `config::ise` | Schemas, overlay, cascade, extensions, scaffold, strict Ise loader. | [8.1](08-crosscutting-concepts.md#81-the-cascade-engine-override-files), [8.2](08-crosscutting-concepts.md#82-manifest-and-overlaypatch) |

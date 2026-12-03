@@ -34,7 +34,7 @@ The maintainer upgrades Givn.
 
 1. The maintainer requests an upgrade; the system records the committed checkpoint and refuses before writes for dirty projects or missing version control.
 2. The system detects the project version and validates configuration ownership. Pre-1.0 projects receive manual transition guidance, not embedded old migration bundles or compatibility aliases; unsupported old keys refuse before writes.
-3. For a supported project, the system synchronizes the managed scaffold and thin skills, removes only recognizable generated legacy commands, and leaves project-owned content authoritative. When `ise` is effective and the Ise configuration file is absent, the system writes the documented Ise-configuration scaffold and reports the write; an existing Ise configuration is left byte-for-byte and reported as project-owned.
+3. For a supported project, the system synchronizes the managed scaffold and thin skills, removes only recognizable generated legacy commands, and leaves project-owned content authoritative. When `ise` is effective and the Ise configuration file is absent, the system writes the documented Ise-configuration scaffold seeded with the durable Specification paths that already exist and reports the write; an existing Ise configuration is left byte-for-byte and reported as project-owned.
 4. The system publishes the calculated allowlist-only managed revision, excluding project extensions and custom replacements; improved built-in rules are available at the next instruction request. The revision contains the Ise configuration this upgrade wrote and never an existing one.
 5. An applicable future supported migration route produces a reviewable plan recording the actual managed upgrade revision. An existing plan is preserved and reported.
 6. The system reports completed writes and revisions, pending work, and any removed commands or manual transitions accurately, naming whether the Ise configuration was written or preserved.
@@ -60,7 +60,7 @@ The maintainer upgrades Givn.
 - Version detection and the future migration mechanism remain available for applicable supported routes; historical migration rationale remains reviewable.
 - Managed upgrades use a clean committed checkpoint on both Git and Fossil. Ignored managed paths are staged only through the calculated allowlist.
 - The managed revision refreshes thin skills and managed integration only; it never stages, merges, rewrites, or injects into project extensions or custom replacements and never destroys specifications or user-owned files.
-- `givn/ise.yaml` is written only when `ise` is effective and the file is absent. Its content is the documented shape, not a project decision; the next Ise-configuration edit owns the content.
+- `givn/ise.yaml` is written only when `ise` is effective and the file is absent. Its content is the documented shape plus a seed of the durable Specification paths that already exist; the next Ise-configuration edit owns the content. The seed names no absent, generated, or historical path and leaves `e2e:` and `source:` empty.
 - An existing Ise configuration is project-owned: byte-for-byte, never rewritten, never staged as a modification, and reported as project-owned. An Ise configuration left behind after `ise` was disabled is preserved and never read.
 - The write and the staged set extend together. An Ise configuration this upgrade wrote joins the calculated allowlist and the failure snapshot, so the published revision and the failure report both name it; an existing Ise configuration joins neither. The revision is never empty of a file the upgrade wrote.
 - The upgrade reads the effective addon set and changes no addon state; `ise` depends on no other addon.
@@ -77,7 +77,7 @@ The maintainer upgrades Givn.
 
 ## Examples
 
-- Absent Ise configuration, `ise: true`: `givn upgrade` writes `givn/ise.yaml` with `keep:`, `e2e:`, and `source:` lists, then publishes one allowlist-only revision containing it; `givn lint` afterwards reports any declared path missing from the tree as advisory.
+- Absent Ise configuration, `ise: true`: `givn upgrade` writes `givn/ise.yaml` with a `keep:` seed of the durable Specification paths that exist and empty `e2e:` and `source:` lists, then publishes one allowlist-only revision containing it; `givn lint` afterwards reports any declared path missing from the tree as advisory.
 - Edited Ise configuration: a project that added `docs/reference.md` to `keep:` and its crate roots to `source:` receives a revision with no diff for `givn/ise.yaml`, and the report calls it project-owned.
 - Ise configuration deleted on a current project: the upgrade writes and publishes it as the one managed revision; running the upgrade again produces no diff and no revision.
 - `ise` disabled with a leftover Ise configuration: the upgrade preserves the file untouched and writes nothing; `givn addons enable ise` is the next step and also preserves it.
@@ -102,8 +102,8 @@ effective and never rewrites one that exists.
 Supported upgrade work is explicit in version history, future migration plans
 are reviewable and revision-bound, and thin skills reach current effective
 rules while user-owned content remains unchanged; the project receives the
-Ise configuration of the Specification when `ise` is effective and it was absent,
-with an existing Ise configuration unchanged; pre-1.0 transitions are explicitly manual,
+seeded Ise configuration of the Specification when `ise` is effective and it was
+absent, with an existing Ise configuration unchanged; pre-1.0 transitions are explicitly manual,
 and remaining manual transition work is named at the next upgrade or instruction request.
 
 ## Personas
