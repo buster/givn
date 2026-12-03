@@ -98,26 +98,26 @@ Owning use case: `givn/specs/create-change/usecase.md`.
 - [x] **Scenario: The design guidance records the rebuild execution mode for every rebuild**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
-  - [x] COMMIT: `<hash>` -- Batch: rebuild-execution-record
+  - [x] COMMIT: `d325cc7ed6` -- Batch: rebuild-execution-record
 
 - [x] **Scenario: The design guidance lets an explicit human request override the fresh-subagent default**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
-  - [x] COMMIT: `<hash>` -- Batch: rebuild-execution-record
+  - [x] COMMIT: `d325cc7ed6` -- Batch: rebuild-execution-record
 
 - [x] **Scenario: The design-review guidance keeps a missing rebuild execution value a finding**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
-  - [x] COMMIT: `<hash>` -- Batch: rebuild-execution-record
+  - [x] COMMIT: `d325cc7ed6` -- Batch: rebuild-execution-record
 
-  Batch commit: `COMMIT: <hash> -- Batch: rebuild-execution-record`
+  Batch commit: `COMMIT: d325cc7ed6 -- Batch: rebuild-execution-record`
 
 ## Batch: documentation
 
 Owning use cases: `givn/specs/create-change/usecase.md`, `givn/specs/obtain-effective-guidance/usecase.md`, and `givn/specs/verify-change/usecase.md`.
 
-- [ ] **Task: record the durable guidance documentation**
+- [x] **Task: record the durable guidance documentation**
 
   Update `docs/ise.md`, `docs/reference.md`, `docs/glossary.md`, `docs/arc42/06-runtime-view.md`, `docs/arc42/08-crosscutting-concepts.md`, `docs/arc42/11-risks-and-technical-debt.md`, and the ADR-010 amendment to match design.md.
 
-  Batch commit: `COMMIT: <hash> -- Batch: documentation`
+  Batch commit: `COMMIT: 020dca1ec0 -- Batch: documentation`
