@@ -7,6 +7,8 @@
 
 use cucumber::{given, then};
 
+use givn::config::ise::IseConfig;
+
 use crate::common;
 use crate::steps::{GivnWorld, stdout};
 
@@ -155,6 +157,48 @@ fn initialized_project_selecting_opencode(world: &mut GivnWorld) {
     world.env = Some(common::make_init_root());
 }
 
+fn write_fixture(env: &common::TestEnv, path: &str) {
+    let path = env.path(path);
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).expect("create the fixture parent");
+    }
+    std::fs::write(path, "fixture\n").expect("write the fixture file");
+}
+
+#[given(
+    "an initialized project selecting opencode holding behavior specifications, personas, reference documentation, and a design system"
+)]
+fn initialized_project_with_durable_paths(world: &mut GivnWorld) {
+    let env = common::make_init_root();
+    for path in [
+        "givn/specs/demo/demo.feature",
+        "givn/personas/developer--primary-user.md",
+        "docs/reference.md",
+        "docs/design/design-system.md",
+    ] {
+        write_fixture(&env, path);
+    }
+    world.env = Some(env);
+}
+
+#[given(
+    "an initialized project selecting opencode holding generated integrations, change artifacts, archived changes, trials, ideation records, and documentation screenshots"
+)]
+fn initialized_project_with_generated_paths(world: &mut GivnWorld) {
+    let env = common::make_init_root();
+    for path in [
+        ".claude/skills/givn-propose/SKILL.md",
+        "givn/changes/active-change/tasks.md",
+        "givn/archive/old-change/proposal.md",
+        "givn/trials/2026-12-03/report.md",
+        "givn/ideation/topic/frame.md",
+        "docs/screenshots/home.png",
+    ] {
+        write_fixture(&env, path);
+    }
+    world.env = Some(env);
+}
+
 #[given("an ise-enabled project selecting opencode")]
 fn ise_enabled_project_selecting_opencode(world: &mut GivnWorld) {
     world.env = Some(ise_enabled_project());
@@ -224,57 +268,93 @@ fn stdout_names(world: &mut GivnWorld, needle: String) {
 }
 
 /// The four top-level keys and the guidance defaults of a scaffolded Ise
-/// configuration. The phrase retained below predates the optional fourth key;
-/// the assertion covers the current scaffold.
+/// configuration. The production loader is the single reader, so a block-style
+/// `keep:` list and empty `e2e:`/`source:` lists are asserted without a second
+/// parser.
 fn assert_scaffolded_ise_config(world: &GivnWorld) {
-    let content = std::fs::read_to_string(env(world).path(ISE_CONFIG_PATH))
-        .expect("read the scaffolded Ise configuration");
-    let mut keys = Vec::new();
-    let mut guidance = Vec::new();
-    for line in content.lines() {
-        let trimmed = line.trim();
-        if trimmed.is_empty() || trimmed.starts_with('#') {
-            continue;
-        }
-        let (key, value) = trimmed
-            .split_once(':')
-            .unwrap_or_else(|| panic!("the Ise configuration line carries no key: {trimmed}"));
-        let value = value.trim();
-        if line.starts_with(char::is_whitespace) {
-            guidance.push((key.to_string(), value.to_string()));
-            continue;
-        }
-        if key == "guidance" {
-            assert!(
-                value.is_empty(),
-                "the Ise configuration guidance section is not a mapping: {trimmed}"
-            );
-        } else {
-            assert!(
-                value.starts_with('[') && value.ends_with(']'),
-                "the Ise configuration value for '{key}' is not a list: {value}"
-            );
-        }
-        keys.push(key.to_string());
-    }
-    assert_eq!(
-        keys,
-        ["keep", "e2e", "source", "guidance"],
-        "the Ise configuration does not name keep, e2e, source, and guidance"
+    let config = loaded_ise_config(world);
+    assert!(
+        !config.keep_entries().is_empty(),
+        "the scaffolded Ise configuration carries an empty keep seed"
     );
-    let expected: Vec<(String, String)> = [
-        ("scope", "component"),
-        ("access", "working-tree"),
-        ("outcome", "adopt"),
-        ("fresh_subagent", "false"),
-        ("default_rebuild", "false"),
-    ]
-    .iter()
-    .map(|(key, value)| (key.to_string(), value.to_string()))
-    .collect();
+    assert!(
+        config.e2e_entries().is_empty(),
+        "the scaffolded Ise configuration declares an e2e entry: {:?}",
+        config.e2e_entries()
+    );
+    assert!(
+        config.source_roots().is_empty(),
+        "the scaffolded Ise configuration declares a source entry: {:?}",
+        config.source_roots()
+    );
+    let guidance = config.guidance();
+    assert_eq!(guidance.scope().as_str(), "component");
+    assert_eq!(guidance.access().as_str(), "working-tree");
+    assert_eq!(guidance.outcome().as_str(), "adopt");
+    assert!(!guidance.fresh_subagent());
+    assert!(!guidance.default_rebuild());
+}
+
+fn loaded_ise_config(world: &GivnWorld) -> IseConfig {
+    IseConfig::load(&env(world).root())
+        .expect("the scaffolded Ise configuration loads")
+        .expect("the scaffolded Ise configuration exists")
+}
+
+#[then(regex = r"^the Ise configuration keeps exactly (\d+) paths$")]
+fn ise_config_keeps_exactly(world: &mut GivnWorld, count: usize) {
+    let config = loaded_ise_config(world);
     assert_eq!(
-        guidance, expected,
-        "the Ise configuration does not name the default guidance values"
+        config.keep_entries().len(),
+        count,
+        "unexpected keep seed: {:?}",
+        config.keep_entries()
+    );
+}
+
+#[then(regex = r#"^the Ise configuration keeps "(.*)"$"#)]
+fn ise_config_keeps(world: &mut GivnWorld, entry: String) {
+    let config = loaded_ise_config(world);
+    assert!(
+        config
+            .keep_entries()
+            .iter()
+            .any(|candidate| candidate == &entry),
+        "the keep seed does not name {entry:?}: {:?}",
+        config.keep_entries()
+    );
+}
+
+#[then(regex = r#"^the Ise configuration does not keep "(.*)"$"#)]
+fn ise_config_does_not_keep(world: &mut GivnWorld, entry: String) {
+    let config = loaded_ise_config(world);
+    assert!(
+        !config
+            .keep_entries()
+            .iter()
+            .any(|candidate| candidate == &entry),
+        "the keep seed unexpectedly names {entry:?}: {:?}",
+        config.keep_entries()
+    );
+}
+
+#[then("the Ise configuration declares no e2e entry")]
+fn ise_config_has_no_e2e(world: &mut GivnWorld) {
+    let config = loaded_ise_config(world);
+    assert!(
+        config.e2e_entries().is_empty(),
+        "the Ise configuration declares an e2e entry: {:?}",
+        config.e2e_entries()
+    );
+}
+
+#[then("the Ise configuration declares no source entry")]
+fn ise_config_has_no_source(world: &mut GivnWorld) {
+    let config = loaded_ise_config(world);
+    assert!(
+        config.source_roots().is_empty(),
+        "the Ise configuration declares a source entry: {:?}",
+        config.source_roots()
     );
 }
 

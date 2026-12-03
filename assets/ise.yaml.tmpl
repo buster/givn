@@ -8,14 +8,15 @@
 # names the replaceable roots. `givn/ise.yaml` is an implicit retained entry
 # and is never removed by `givn ise clean`.
 #
-# Each list starts empty; declare the project's own entries before the first
+# `keep:` is seeded with the durable Specification paths that already exist in
+# the project. `e2e:` and `source:` start empty; declare them before the first
 # rebuild, which refuses until at least one `keep:` or `e2e:` entry is declared.
 
 # keep: the retained Specification entries.
 # example:
 #   - "givn/specs/**"
 #   - "docs/glossary.md"
-keep: []
+{{KEEP_BLOCK}}
 
 # e2e: the End-to-end package the rebuild keeps.
 # example:

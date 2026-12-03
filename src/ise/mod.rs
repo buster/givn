@@ -18,6 +18,7 @@ use crate::spec_paths::{Glob, glob_matches_path_or_parent};
 pub(crate) mod adopt;
 mod check;
 mod clean;
+pub(crate) mod scaffold;
 mod units;
 
 pub use check::{CheckReport, Drift, DriftKind, check_since};

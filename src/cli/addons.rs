@@ -264,10 +264,7 @@ fn scaffold_ise_config() -> Result<()> {
         println!("  exists   {relative_path}  (content preserved)");
         return Ok(());
     }
-    let asset_key = "ise.yaml.tmpl";
-    let content = crate::config::embedded::Assets::get_str(asset_key).ok_or_else(|| {
-        anyhow::anyhow!("embedded Ise configuration template missing: {asset_key}")
-    })?;
+    let content = crate::ise::scaffold::render(&project_root)?;
     if let Some(parent) = destination.parent() {
         std::fs::create_dir_all(parent)?;
     }
