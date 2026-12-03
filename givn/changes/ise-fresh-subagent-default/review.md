@@ -194,7 +194,6 @@ No dead code, missing test coverage, or legitimately hard-to-test gap was found 
   "schema": 4,
   "change": "ise-fresh-subagent-default",
   "status": "passed",
-  "head": "c7a1d4c535024b4f6ffe204604979e0a0a0cafcb",
   "command": "./run-tests.sh --non-e2e",
   "runner_exit": 0,
   "result": { "total": 12, "passed": 12, "failed": 0, "skipped": 0 },
