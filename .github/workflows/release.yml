@@ -279,8 +279,24 @@ jobs:
           fi
 
           generated_changelog="$RUNNER_TEMP/generated-changelog.md"
-          git-cliff "$changelog_range" --tag "$RELEASE_TAG" \
-            --output "$generated_changelog"
+          release_notes="release-notes/${RELEASE_TAG}.md"
+          if [[ -f "$release_notes" ]]; then
+            # The curated file holds the release-section body. Add the heading,
+            # date, and compare link so the checked-in changelog keeps its shape.
+            awk '/^## \[Unreleased\]/{exit} {print}' CHANGELOG.md \
+              > "$generated_changelog"
+            printf '## [%s] - %s\n\n' "$RELEASE_VERSION" "$(date -u +%F)" \
+              >> "$generated_changelog"
+            cat "$release_notes" >> "$generated_changelog"
+            if [[ -n "$latest_tag" ]]; then
+              printf '\n\n[%s]: https://github.com/buster/givn/compare/%s...%s\n' \
+                "$RELEASE_VERSION" "$latest_tag" "$RELEASE_TAG" \
+                >> "$generated_changelog"
+            fi
+          else
+            git-cliff "$changelog_range" --tag "$RELEASE_TAG" \
+              --output "$generated_changelog"
+          fi
 
           python3 - "$generated_changelog" <<'PY'
           from pathlib import Path

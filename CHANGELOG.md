@@ -2,7 +2,7 @@
 
 All notable changes to Givn are documented in this file.
 
-The release sections are generated with [git-cliff](https://git-cliff.org/).
+Release sections are generated with [git-cliff](https://git-cliff.org/), or taken from `release-notes/vX.Y.Z.md` when that file exists.
 Versions are selected manually and use annotated `vX.Y.Z` Git tags.
 ## [Unreleased]
 

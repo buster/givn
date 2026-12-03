@@ -18,6 +18,7 @@ exclude = [
     "e2e/**",
     "harness/**",
     "reports/**",
+    "release-notes/**",
     "test-corpus/**",
     "givn/**",
     "docs/**",
