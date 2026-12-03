@@ -1,7 +1,7 @@
 @givn.delta @instruction-integrity
 Feature: instruction-integrity
 
-  @givn.modified @wip
+  @givn.modified
   Scenario: The ise instruction carries the rebuild execution obligation
     Given  a Givn project with the ise addon enabled and the skills synchronized
     When  the consumer requests the `ise` instruction

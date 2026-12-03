@@ -1,7 +1,7 @@
 @givn.delta @givn-workflow-enforcement
 Feature: givn-workflow-enforcement
 
-  @givn.modified @wip
+  @givn.modified
   Scenario: Guidance assets stop prescribing subagent orchestration
     When  the guidance assets are scanned for subagent vocabulary
     Then  only the review instruction names a review subagent
