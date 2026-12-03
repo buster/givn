@@ -606,10 +606,7 @@ fn apply_managed_upgrade(
     let mut ise_config_written = false;
     if ise_effective {
         if ise_config_absent {
-            let asset_key = "ise.yaml.tmpl";
-            let content = crate::config::embedded::Assets::get_str(asset_key).ok_or_else(|| {
-                anyhow::anyhow!("embedded Ise configuration template missing: {asset_key}")
-            })?;
+            let content = crate::ise::scaffold::render(project_root)?;
             std::fs::write(ise_config_path, content).with_context(|| {
                 format!(
                     "write the Ise configuration '{}'",
