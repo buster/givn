@@ -6,7 +6,7 @@ All scenarios in this change are non-`@e2e`. No `@e2e` scenario is added or remo
 
 ## Setup
 
-- [ ] **Task: re-prove runner strict mode**
+- [x] **Task: re-prove runner strict mode**
 
   **Design constraints**
   - Runner `./run-tests.sh --non-e2e`; strict mode `fail_on_skipped` in `tests/features_runner.rs:58`.
@@ -29,9 +29,9 @@ Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
 - The change declares no Component interface; no adapter or composition root changes.
 - Durable documentation in `givn/specs/rebuild-in-working-tree/usecase.md`, `docs/reference.md`, and `docs/arc42/08-crosscutting-concepts.md` is committed with this batch.
 
-- [ ] **Scenario: Dry run leaves the Git index byte-identical**
+- [x] **Scenario: Dry run leaves the Git index byte-identical**
 
   Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
-  - [ ] COMMIT: pending -- Batch: read-only-witness
+  - [x] COMMIT: `55a2fb12cf1a` -- Batch: read-only-witness
 
-  Batch commit: `COMMIT: pending -- Batch: read-only-witness`
+  Batch commit: `COMMIT: 55a2fb12cf1a -- Batch: read-only-witness`
