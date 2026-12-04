@@ -368,7 +368,10 @@ flowchart TD
 One interface (`src/scm.rs::select`) probes, decides, and returns before any write;
 no config key declares the backend (ADR-071). Order is Git, then Fossil, and an
 ancestor Fossil marker is ignored. Both publish only a witness-bounded dirty set
-(ADR-072).
+(ADR-072). The Git clean-state witness is read-only: Givn runs status with
+`GIT_OPTIONAL_LOCKS=0` and compares revisions through a temporary index copy, so
+the real `.git/index` is not refreshed or rewritten. Required locks for staging
+and committing remain.
 
 ## 8.19 The Change Seed Lifecycle
 

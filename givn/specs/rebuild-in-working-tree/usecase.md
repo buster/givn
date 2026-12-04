@@ -71,6 +71,7 @@ The developer starts a working-tree rebuild.
 - A deletion candidate must match the base revision: regular-file bytes and executable bit, or a symlink's target. A changed file is refused even when the backend's dirty check hides it (for example Git `assume-unchanged`). A symlinked parent directory is refused, and a failed unlink names the paths already removed and the paths still present.
 - The report prints `Backend: <git|fossil>`, `Base revision: <revision>`, `Removed: <n>` or `Would remove: <n>`, `Kept specification: <n>`, and a `Next:` line that names the base revision for `givn ise check --since`, in that order. `Kept specification` counts the tracked Specification files, `givn/ise.yaml` included.
 - A successful clean exits 0, a refusal exits 1, and a usage error exits 2.
+- The clean-state check is read-only on the version-control backend: it reports dirty paths without rewriting the index or taking an optional lock, so a checkout whose index cannot be written still reaches the report.
 - Empty parent directories left by the deletion are removed up to, but never including, the project root. A directory that still holds files stays.
 - `givn ise check --since <revision> [<path>...]` reads the Ise configuration and the tracked paths at the base revision, never the working-tree Ise configuration, so an Ise configuration edited during the rebuild cannot redefine the frozen set.
 - Without paths the rebuild scope is every declared `source:` entry; with paths it is each named path and its descendants, normalized relative to the project root.
@@ -89,6 +90,7 @@ The developer starts a working-tree rebuild.
 - A Python project declares `keep: ["givn/specs/**", "docs/glossary.md"]`, `e2e: ["tests/e2e"]`, and `source: ["src/**"]`, and commits `src/keys/parser.py`, `src/keys/mod.py`, and `docs/glossary.md`. `givn ise clean` prints `Removed: 2` and `Kept specification: 3`, leaves `docs/glossary.md` and `givn/specs/**`, and removes `src/keys/parser.py` and `src/keys/mod.py`; the empty `src/` directory leaves with them.
 - The same project runs `givn ise clean src/keys`; only `src/keys/parser.py` and `src/keys/mod.py` are removed, and `src/tui.py` stays.
 - The developer runs `givn ise clean --dry-run`; the report says `Would remove: 2`, and both files remain.
+- A read-only checkout runs `givn ise clean --dry-run`; the report names the removal count and the version-control index is unchanged.
 - The developer leaves an edit in `src/keys/parser.py` and adds `notes.md`; `givn ise clean` refuses and names both paths.
 - The developer runs `givn ise clean docs/glossary.md`; the refusal names the path and `keep`.
 - The developer runs `givn ise clean docs/reference.md` when `docs/reference.md` is outside `src/**`; the refusal names the path and `src/**`.

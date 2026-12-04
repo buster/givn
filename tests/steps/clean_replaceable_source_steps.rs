@@ -106,6 +106,39 @@ fn developer_adds_untracked(world: &mut GivnWorld, path: String) {
     ise_worktree_support::write_file(env, &path, "untracked\n");
 }
 
+#[given(regex = r#"^the developer records the Git index and touches "([^"]+)"$"#)]
+fn records_index_and_touches(world: &mut GivnWorld, path: String) {
+    let (index, target) = {
+        let env = ise_worktree_support::project_env(world);
+        (env.path(".git/index"), env.path(&path))
+    };
+    let before = std::fs::read(&index).expect("read the Git index");
+    let file = std::fs::OpenOptions::new()
+        .write(true)
+        .open(&target)
+        .expect("open the tracked file");
+    let when = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000);
+    file.set_times(std::fs::FileTimes::new().set_modified(when))
+        .expect("change the tracked file's modification time");
+    world.recorded_git_index = Some(before);
+}
+
+#[then("the Git index is unchanged")]
+fn git_index_unchanged(world: &mut GivnWorld) {
+    let after = {
+        let env = ise_worktree_support::project_env(world);
+        std::fs::read(env.path(".git/index")).expect("read the Git index")
+    };
+    let before = world
+        .recorded_git_index
+        .as_ref()
+        .expect("the Given step records the Git index");
+    assert_eq!(
+        &after, before,
+        "the clean-state check rewrote the Git index"
+    );
+}
+
 #[then(regex = r#"^the clean report prints (.+)$"#)]
 fn report_prints(world: &mut GivnWorld, list: String) {
     let text = stdout(world);

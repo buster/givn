@@ -113,6 +113,8 @@ pub struct GivnWorld {
     pub(crate) maki_attribution: Option<llm_attribution_e2e_steps::MakiAttributionState>,
     /// Captured stdout/stderr/exit of the last `givn` invocation.
     last_output: Option<Output>,
+    /// Git index bytes recorded before a read-only clean-state check.
+    pub(crate) recorded_git_index: Option<Vec<u8>>,
     /// Output from the previous command in a parity scenario.
     pub(crate) previous_output: Option<Output>,
     /// The change id parsed from the last `givn new <id>` command, for steps

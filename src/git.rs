@@ -483,10 +483,25 @@ impl Worktree {
 
     /// Paths whose content differs from `revision`: changes committed after
     /// it, working-tree edits and deletions, and untracked non-ignored files.
+    /// The comparison runs against a temporary copy of the index, so the real
+    /// index is never refreshed or rewritten.
     pub fn changed_since(&self, revision: &str) -> Result<Vec<String>> {
-        let output = run_git(
+        let index = self.index_path()?;
+        let temporary =
+            tempfile::TempDir::new().context("create a temporary Git index directory")?;
+        let temporary_index = temporary.path().join("index");
+        let bytes = std::fs::read(&index)
+            .with_context(|| format!("read the Git index at '{}'", index.display()))?;
+        std::fs::write(&temporary_index, bytes).with_context(|| {
+            format!(
+                "write the temporary Git index at '{}'",
+                temporary_index.display()
+            )
+        })?;
+        let output = run_git_with_index(
             &self.root,
             &["diff", "--name-only", "--no-renames", "-z", revision],
+            &temporary_index,
         )?;
         if !output.status.success() {
             bail!(
@@ -496,14 +511,35 @@ impl Worktree {
             );
         }
         let mut paths = parse_nul_paths(&output.stdout)?;
-        let untracked = run_git(
+        let untracked = run_git_with_index(
             &self.root,
             &["ls-files", "--others", "--exclude-standard", "-z"],
+            &temporary_index,
         )?;
         paths.extend(parse_nul_paths(&untracked.stdout)?);
         paths.sort();
         paths.dedup();
         Ok(paths)
+    }
+
+    /// The resolved index path, relative to the worktree root when Git reports
+    /// it relative.
+    fn index_path(&self) -> Result<PathBuf> {
+        let output = run_git(&self.root, &["rev-parse", "--git-path", "index"])?;
+        if !output.status.success() {
+            bail!(
+                "cannot resolve the Git index path in '{}': {}",
+                self.root.display(),
+                String::from_utf8_lossy(&output.stderr).trim()
+            );
+        }
+        let raw = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        let path = PathBuf::from(raw);
+        Ok(if path.is_absolute() {
+            path
+        } else {
+            self.root.join(path)
+        })
     }
 
     /// Changed paths under `root` from `base` to the current revision.
@@ -574,9 +610,26 @@ fn parse_nul_paths(bytes: &[u8]) -> Result<Vec<String>> {
 }
 
 fn run_git(root: &Path, args: &[&str]) -> Result<Output> {
-    Command::new("git")
+    run_git_command(root, args, None)
+}
+
+fn run_git_with_index(root: &Path, args: &[&str], index: &Path) -> Result<Output> {
+    run_git_command(root, args, Some(index))
+}
+
+fn run_git_command(root: &Path, args: &[&str], index: Option<&Path>) -> Result<Output> {
+    // Git queries must not take optional locks: `git status` and `git diff`
+    // otherwise refresh and rewrite `.git/index`. Required locks for staging,
+    // committing, and index removal remain available.
+    let mut command = Command::new("git");
+    command
         .args(args)
         .current_dir(root)
+        .env("GIT_OPTIONAL_LOCKS", "0");
+    if let Some(index) = index {
+        command.env("GIT_INDEX_FILE", index);
+    }
+    command
         .output()
         .with_context(|| format!("failed to run `git {}`", args.join(" ")))
 }
@@ -642,6 +695,59 @@ mod tests {
         assert_eq!(
             paths,
             vec![PathBuf::from("new.md"), PathBuf::from("old.md")]
+        );
+    }
+
+    #[test]
+    fn read_only_queries_do_not_rewrite_the_index() {
+        let root = tempfile::TempDir::new().unwrap();
+        let run = |args: &[&str]| {
+            let out = Command::new("git")
+                .args(args)
+                .current_dir(root.path())
+                .output()
+                .unwrap();
+            assert!(
+                out.status.success(),
+                "git {} failed: {}",
+                args.join(" "),
+                String::from_utf8_lossy(&out.stderr)
+            );
+        };
+        run(&["init", "-q"]);
+        run(&["config", "user.email", "t@example.com"]);
+        run(&["config", "user.name", "T"]);
+        std::fs::write(root.path().join("tracked.txt"), "one\n").unwrap();
+        run(&["add", "tracked.txt"]);
+        run(&["commit", "-q", "-m", "init"]);
+
+        let index = root.path().join(".git/index");
+        let before = std::fs::read(&index).unwrap();
+        let file = std::fs::OpenOptions::new()
+            .write(true)
+            .open(root.path().join("tracked.txt"))
+            .unwrap();
+        let when = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000);
+        file.set_times(std::fs::FileTimes::new().set_modified(when))
+            .unwrap();
+        drop(file);
+
+        let worktree = Worktree::at(root.path());
+        let revision = worktree.head().unwrap();
+        assert!(worktree.dirty_entries().unwrap().is_empty());
+        assert!(worktree.changed_since(&revision).unwrap().is_empty());
+        let after = std::fs::read(&index).unwrap();
+        assert_eq!(before, after, "a read-only query rewrote .git/index");
+
+        std::fs::write(root.path().join("tracked.txt"), "two\n").unwrap();
+        assert_eq!(
+            worktree.changed_since(&revision).unwrap(),
+            vec!["tracked.txt".to_string()]
+        );
+        let after_content_change = std::fs::read(&index).unwrap();
+        assert_eq!(
+            after, after_content_change,
+            "the changed-since query rewrote .git/index"
         );
     }
 

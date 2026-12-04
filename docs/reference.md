@@ -322,7 +322,11 @@ The command reports the backend, base revision, removed count, and kept
 specification count. `Base revision` is where the removal set was read; `Kept
 specification` is the union of `keep:`, `e2e:`, and `givn/ise.yaml`.
 `--dry-run` prints `Would remove: <n>` and deletes nothing. A refusal exits `1`
-and leaves the tree unchanged.
+and leaves the tree unchanged. The clean-state check is read-only: Givn runs status with optional locks
+disabled and compares revisions through a temporary index copy, so the real
+`.git/index` is not refreshed or rewritten. A checkout whose index is not
+writable can reach the report; archive staging and commit remain write
+operations.
 
 **`givn ise check`.** The base revision must exist; it loads that revision's
 `givn/ise.yaml` and tracked paths. The Specification is `keep:` + `e2e:` +
