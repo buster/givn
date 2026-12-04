@@ -1,6 +1,6 @@
 # ============================================================================
 #  givn configuration  —  https://github.com/buster/givn
-#  See arc42 chapter 8 (cross-cutting concepts) for detailed explanations.
+#  Each section below documents the setting it controls.
 #
 #  How this file works:
 #    - Commented lines (# ...) are the givn-managed documentation scaffold.
@@ -38,8 +38,8 @@ givn_config_version: "1.0.0"
 # --- Development record --------------------------------------------------------
 # Givn records every lifecycle command and its inner steps, plus the activity
 # its agent reporters (omp, opencode, Claude Code, Maki) report, under
-# givn/history/ — an ignored local store, never repository content. See arc42
-# ch.8.25. The mode is a project-owned value (this key survives `givn upgrade`):
+# givn/history/ — an ignored local store, never repository content. The mode is
+# a project-owned value (this key survives `givn upgrade`):
 #   off  — writes nothing new: no entry, no pending state, no ignore write.
 #          `off` is absolute; `givn history ingest --with-full-content` is
 #          ignored with one warning and exit 0.
@@ -60,7 +60,7 @@ givn_config_version: "1.0.0"
 # --- Artifact graph overlay --------------------------------------------------
 # Patch the embedded default artifact graph without replacing it. Declare only
 # the additions, modifications, or removals you want. Everything else keeps its
-# default. See arc42 ch.8.2 for examples and full semantics.
+# default. The examples below show the accepted shapes.
 #
 # Examples:
 #
@@ -112,10 +112,10 @@ givn_config_version: "1.0.0"
 #
 # A `post:` list is purely additive — it adds user hooks and never replaces
 # the mandatory checks the binary owns:
-#   `givn check tasks`  -> WIP protection and the test runner
+#   `givn check tasks`  -> WIP protection and the test runner (verify)
 #   `givn check review` -> integrity, the run-declaration check, and (for a
-#                          named change) the overlap dispositions
-#   `givn archive`      -> both verification scopes (regular and e2e) and the
+#                          named change) the overlap classification check
+#   `givn archive`      -> both test levels (`non_e2e` and `e2e`) and the
 #                          coverage gate when enabled
 #
 # Additive examples:
@@ -127,7 +127,7 @@ givn_config_version: "1.0.0"
 #       - { run: "scripts/extra-check.sh", allow_failure: true }
 
 # --- Addons ------------------------------------------------------------------
-# Pre-packaged artifact sets. See arc42 ch.8.11.
+# Pre-packaged artifact sets.
 # Each addon declares its own default. Every addon except an Opt-in addon is
 # enabled by default; a missing key in a partial `addons:` block resolves that
 # addon's declared default, and only an explicit `false` disables a default-on
@@ -176,13 +176,15 @@ givn_config_version: "1.0.0"
 # without this addon. Toggle with: givn addons enable|disable communication_policy.
 #
 
-# --- Tool-integration policy ---------------------------------------------------
-# Whether Givn's generated rules (skills, plugins, hooks, and the attribution
-# plumbing) are repository content or stay on this machine.
-#   local-only  (default) - the rules are written locally and kept out of the
-#                           repository; a tracked rule is removed from the
-#                           current revision without deleting its file.
-#   versioned             - the rules are repository content, staged and
+# --- Tool-integration policy --------------------------------------------------
+# Whether Givn's generated agent files and tool integrations (skills, plugins,
+# hooks, and the attribution plumbing) are repository content or stay on this
+# machine. The YAML key remains `rules:` for compatibility, and it controls only
+# these generated agent files; it does not gate the `givn check rules` command.
+#   local-only  (default) - the files are written locally and kept out of the
+#                           repository; a tracked file is removed from the
+#                           current revision without deleting it.
+#   versioned             - the files are repository content, staged and
 #                           committed like source.
 # An absent key resolves to local-only. An unrecognized value warns and
 # continues as local-only. AGENTS.md is never staged by Givn under either
@@ -207,11 +209,11 @@ givn_config_version: "1.0.0"
 # (`givn instructions <id>`). The extension lives in this project-owned
 # configuration: it is effective at the next request, and synchronization and
 # upgrades never touch it. Ids name an artifact, policy, or step instruction;
-# a rule is a non-empty string. An unknown id or a malformed entry warns and
-# is skipped, and the built-in rules are served alone.
+# an addition is a non-empty string. An unknown id or a malformed entry warns
+# and is skipped, and the built-in instruction is served alone.
 #
-# Example — two instructions, two project rules each. A rule listed under
-# several ids extends each of those instructions:
+# Example — two instructions, two project additions each. An addition listed
+# under several ids extends each of those instructions:
 #
 # extensions:
 #   ideation:

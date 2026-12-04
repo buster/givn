@@ -38,3 +38,7 @@ benchmark-verification/
 reports/
 .givn-harness-run.json
 givn/history/
+
+# givn:begin:history
+givn/history/
+# givn:end:history
