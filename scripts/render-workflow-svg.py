@@ -109,7 +109,7 @@ def render_card(card, x, y, w):
         f'rx="{TAG_H / 2}" fill="{fill}"/>'
     )
     parts.append(
-        f'<text x="{x + w - PAD - tw / 2}" y="{y + PAD + TAG_H / 2 - 4}" text-anchor="middle" '
+        f'<text x="{x + w - PAD - tw / 2}" y="{y + PAD + TAG_H / 2 + 0.5}" text-anchor="middle" '
         f'font-size="{FS_TAG}" font-weight="700" letter-spacing=".06em" fill="#ffffff">{label}</text>'
     )
     ly = ty + 15
@@ -458,7 +458,7 @@ def render_artifact(x, y, w, h, row):
             f'height="{TAG_H}" rx="{TAG_H / 2}" fill="{C_TAG_ADV}"/>'
         )
         parts.append(
-            f'<text x="{x + w - PAD - tw / 2}" y="{y + PAD + TAG_H / 2 - 4}" '
+            f'<text x="{x + w - PAD - tw / 2}" y="{y + PAD + TAG_H / 2 + 0.5}" '
             f'text-anchor="middle" font-size="{FS_TAG}" font-weight="700" '
             f'letter-spacing=".06em" fill="#ffffff">OPTIONAL</text>'
         )
