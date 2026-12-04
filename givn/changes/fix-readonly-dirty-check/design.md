@@ -43,11 +43,11 @@ None. No schema, configuration key, persisted record, or domain-model relationsh
 
 ## Step Definitions
 
-| Feature | New phrases | Step definition file | Permanent merge target |
-|---|---|---|---|
-| `clean-replaceable-source` | `the developer records the Git index and touches "<path>"`; `the Git index is unchanged` | `tests/steps/clean_replaceable_source_steps.rs` | `tests/steps/clean_replaceable_source_steps.rs` |
+| Feature | Step definition file | Permanent merge target |
+|---|---|---|
+| `clean-replaceable-source` | `tests/steps/clean_replaceable_source_steps.rs` | `tests/steps/clean_replaceable_source_steps.rs` |
 
-The new scenario reuses the existing Git, clean-report, working-tree, and success steps. The new Given step reads `.git/index` into `GivnWorld`, then changes only the modification time of the named tracked file with `std::fs::FileTimes`. The new Then step reads `.git/index` again and compares it byte for byte.
+The new scenario reuses the existing Git, clean-report, working-tree, and success steps. The new phrases `the developer records the Git index and touches "<path>"` and `the Git index is unchanged` bind in `tests/steps/clean_replaceable_source_steps.rs`. The Given step reads `.git/index` into `GivnWorld`, then changes only the modification time of the named tracked file with `std::fs::FileTimes`. The Then step reads `.git/index` again and compares it byte for byte.
 
 ## Test Strategy
 

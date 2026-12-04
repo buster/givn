@@ -1,6 +1,6 @@
 Review kind: self-review
 Author: maki (deepseek/deepseek-flash)
-Reviewer context: maki (deepseek/deepseek-flash), same context
+Reviewer context: maki (deepseek/deepseek-flash)
 
 # Design review: fix-readonly-dirty-check
 
