@@ -427,6 +427,54 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
+- [x] **Scenario: Check review refuses targeted evidence without a matching command**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
+
+  - [x] COMMIT: fb9749259ab3f47073ff1adeecba6950aaf2730c -- Batch: enforcement-review-evidence
+
+- [x] **Scenario: Check review refuses a session record from another change**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
+
+  - [x] COMMIT: fb9749259ab3f47073ff1adeecba6950aaf2730c -- Batch: enforcement-review-evidence
+
+- [x] **Scenario: Check review refuses a subagent record from another change**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
+
+  - [x] COMMIT: fb9749259ab3f47073ff1adeecba6950aaf2730c -- Batch: enforcement-review-evidence
+
+- [x] **Scenario: Check review refuses a name-only session record**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
+
+  - [x] COMMIT: fb9749259ab3f47073ff1adeecba6950aaf2730c -- Batch: enforcement-review-evidence
+
+- [x] **Scenario: Check review refuses check evidence with different declared targets**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
+
+  - [x] COMMIT: fb9749259ab3f47073ff1adeecba6950aaf2730c -- Batch: enforcement-review-evidence
+
+- [x] **Scenario: Check review refuses check evidence with empty declared targets against a non-empty clean**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
+
+  - [x] COMMIT: fb9749259ab3f47073ff1adeecba6950aaf2730c -- Batch: enforcement-review-evidence
+
 - [x] **Scenario: Check review refuses missing evidence when recording is off**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
@@ -436,7 +484,6 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
   - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
   Batch commit: `COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence`
-
 ## Batch: instruction-serving
 
 Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`
@@ -648,7 +695,7 @@ Owning use cases: `givn/specs/rebuild-in-working-tree/usecase.md`
 
   Design constraints: see batch `evidence-recording`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/rebuild-in-working-tree/clean-replaceable-source.feature`.
 
-  - [x] COMMIT: 5584d35e5e87e9957b7805d778c3636af8af9dc9 -- Batch: evidence-recording
+  - [x] COMMIT: fb9749259ab3f47073ff1adeecba6950aaf2730c -- Batch: evidence-recording
 
 - [x] **Scenario: A dry-run clean records no evidence entry**
 
@@ -699,7 +746,6 @@ Owning use cases: `givn/specs/rebuild-in-working-tree/usecase.md`
   - [x] COMMIT: 5584d35e5e87e9957b7805d778c3636af8af9dc9 -- Batch: evidence-recording
 
   Batch commit: `COMMIT: 5584d35e5e87e9957b7805d778c3636af8af9dc9 -- Batch: evidence-recording`
-
 ## Batch: archive-gate
 
 Owning use cases: `givn/specs/archive-change/usecase.md`
