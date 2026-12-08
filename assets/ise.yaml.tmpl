@@ -9,8 +9,12 @@
 # and is never removed by `givn ise clean`.
 #
 # `keep:` is seeded with the durable Specification paths that already exist in
-# the project. `e2e:` and `source:` start empty; declare them before the first
-# rebuild, which refuses until at least one `keep:` or `e2e:` entry is declared.
+# the project. `e2e:` and `source:` start empty. With
+# `guidance.default_rebuild: true`, declare `source:` before the first rebuild
+# decision: `givn check` refuses the decision while `source:` is empty. With
+# `default_rebuild: false`, declare `source:` before the first rebuild. The
+# first `givn ise clean` also refuses until at least one `keep:` or `e2e:` entry
+# is declared.
 
 # keep: the retained Specification entries.
 # example:
@@ -24,6 +28,8 @@
 e2e: []
 
 # source: the replaceable roots.
+# With `guidance.default_rebuild: true`, declare at least one entry before the
+# first rebuild decision; otherwise declare them before the first rebuild.
 # example:
 #   - "src/**"
 source: []

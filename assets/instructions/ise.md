@@ -18,6 +18,12 @@ The `ise` addon applies [The Ise Principle](https://iseprinciple.org) to a Givn 
 
 `source:` names the replaceable roots. `givn/ise.yaml` itself is an implicit Specification entry; `givn ise clean` never removes it. At least one `keep:` or `e2e:` entry must be declared before a clean. A file the rebuild needs that the Ise configuration leaves undeclared is a `missing ise.yaml entry`, not a `spec gap`; `spec gap` is only a `Rebuild finding` outcome. A declared `keep:` or `e2e:` entry must survive `givn archive`: a change's artifacts move from `givn/changes/<id>/` to `givn/archive/<id>/`, so name the archived path or another durable path. `givn archive` refuses such an entry before moving the change.
 
+{{#if ise.default_rebuild}}
+**Source before the first rebuild decision.** With `default_rebuild: true`, declare at least one `source:` entry before the first `Rebuild decision`. A new change must record `rebuild` or `skip`: a rebuild needs targets under `source:`, and a skip is only valid against a declared replaceable boundary. The change preflight refuses either `Rebuild decision` shape while `source:` is empty and runs on `givn check design`, `givn check tasks`, `givn check review`, and a fresh `givn archive`; declaring `source:` only before the rebuild starts is too late. This refusal is a declaration check only: the skip source rule below remains a manual path review.
+{{else}}
+**Source before the first rebuild.** Declare the replaceable roots in `source:` before the first rebuild. A rebuild replaces only code under a declared `source:` entry, and `givn ise clean` refuses a named path outside every `source:` entry.
+{{/if}}
+
 **Advisory guidance.** `guidance:` is optional and is not part of the Specification set. It states the `Rebuild scope`, `Rebuild access`, and `Rebuild outcome` a new change should prefer, the default rebuild context, and whether a new change rebuilds without an explicit decision (`default_rebuild: false` by default). `givn instructions design` and `givn instructions ise` append the resolved values under `## Configured Ise guidance`;
 {{#if ise.default_rebuild}}
 the enforced `Rebuild decision` gate reads `default_rebuild`; the three axes remain advisory.

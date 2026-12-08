@@ -239,11 +239,20 @@ fn field_line(line: &str) -> Option<(&'static str, String)> {
 
 /// Validate the declaration and target scope. This intentionally does not
 /// check whether a target currently exists in the working tree.
+///
+/// A decision is only meaningful against a declared replaceable boundary, so
+/// an empty `source:` is refused here for both `rebuild` and `skip`, before any
+/// target path is compared.
 fn validate_decision(
     project_root: &Path,
     config: &IseConfig,
     decision: &RebuildDecision,
 ) -> Result<()> {
+    if config.source_roots().is_empty() {
+        bail!(
+            "Ise: `source` is empty. Declare the replaceable paths in `{ISE_CONFIG_PATH}` before making a Rebuild decision."
+        );
+    }
     let RebuildDecision::Rebuild { targets, .. } = decision else {
         return Ok(());
     };

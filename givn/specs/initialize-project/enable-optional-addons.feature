@@ -349,6 +349,7 @@ Feature: enable-optional-addons
     When  the user runs `givn addons enable ise`
     Then  the command exits 0
     And  stdout names "givn/ise.yaml"
+    And  stdout contains "before the first rebuild decision"
     And  the active addon settings keep "ise" enabled
     And  the file "givn/ise.yaml" exists
     And  the Ise configuration names keep, e2e, source, and default guidance

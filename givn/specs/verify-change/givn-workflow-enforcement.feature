@@ -837,12 +837,28 @@ Feature: givn Workflow Enforcement
     And  stderr contains "Rebuild skip reason"
 
   @givn-workflow-enforcement
+  Scenario: Check design refuses a skip when the replaceable source is empty
+    Given  an ise-enabled change whose design records `Rebuild decision: skip` and `Rebuild skip reason: isolated fixture project` and whose Ise configuration sets default_rebuild true and declares no source entries
+    When  the user runs `givn check design --change enforced-change`
+    Then  the command exits non-zero
+    And  stderr contains "Ise: `source` is empty. Declare the replaceable paths in `givn/ise.yaml` before making a Rebuild decision."
+
+  @givn-workflow-enforcement
   Scenario: Check tasks applies the rebuild decision preflight before verification
     Given  an ise-enabled change whose design has no Ise rebuild decision and whose Ise configuration sets default_rebuild true
     And  the project records every verification command invocation
     When  the user runs `givn check tasks --change enforced-change`
     Then  the command exits non-zero
     And  stderr contains "Rebuild decision"
+    And  no verification suite executes
+
+  @givn-workflow-enforcement
+  Scenario: Check tasks refuses a skip when the replaceable source is empty
+    Given  an ise-enabled change whose design records `Rebuild decision: skip` and `Rebuild skip reason: isolated fixture project` and whose Ise configuration sets default_rebuild true and declares no source entries
+    And  the project records every verification command invocation
+    When  the user runs `givn check tasks --change enforced-change`
+    Then  the command exits non-zero
+    And  stderr contains "Ise: `source` is empty. Declare the replaceable paths in `givn/ise.yaml` before making a Rebuild decision."
     And  no verification suite executes
 
   @givn-workflow-enforcement

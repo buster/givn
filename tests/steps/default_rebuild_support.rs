@@ -287,6 +287,7 @@ fn write_ise_config(
         fs::write(path, "keep: [\n").unwrap();
         return;
     }
+    let empty_source = phrase.contains("no source entries") || phrase.contains("empty source list");
     let source = extract_quoted_after(phrase, "source \"")
         .or_else(|| extract_quoted_after(phrase, "replaces \""))
         .unwrap_or_else(|| "src/**".to_string());
@@ -325,11 +326,14 @@ fn write_ise_config(
     {
         guidance.push_str(&format!("  default_rebuild: {value}\n"));
     }
+    let source_block = if empty_source {
+        "source: []".to_string()
+    } else {
+        format!("source:\n  - \"{source}\"")
+    };
     fs::write(
         path,
-        format!(
-            "keep:\n  - {keep}\ne2e:\n  - \"{e2e}\"\nsource:\n  - \"{source}\"\nguidance:\n{guidance}"
-        ),
+        format!("keep:\n  - {keep}\ne2e:\n  - \"{e2e}\"\n{source_block}\nguidance:\n{guidance}"),
     )
     .unwrap();
 }

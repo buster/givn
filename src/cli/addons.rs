@@ -171,6 +171,14 @@ pub(crate) fn scaffold_enabled(name: &str) -> Result<()> {
         println!("  and coverage.merge_command to use your project scripts.");
     } else if name == "ise" {
         materialize(name)?;
+        println!();
+        println!("Next steps:");
+        println!("  Edit givn/ise.yaml to declare `source:` before the first rebuild.");
+        println!(
+            "  With guidance.default_rebuild: true, declare `source:` before the first rebuild \
+             decision."
+        );
+        println!("  Read `givn instructions ise` for the canonical obligations.");
     }
 
     Ok(())
