@@ -153,6 +153,7 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
             change,
             &change_dir,
         )?;
+        crate::ise::enforcement::require_review_gate(&project_root, &change_dir, &manifest)?;
         println!(
             "[{}] Archiving change '{change}'...",
             crate::subprocess::local_timestamp()
