@@ -1,6 +1,6 @@
 Scenario: The design guidance requires one Ise rebuild decision for a rebuilding change
 argv: givn instructions
-cwd (fixture project root): /tmp/.tmpwAHdYq
+cwd (fixture project root): /tmp/.tmpI4zja0
 exit code: 0
 --- stdout ---
 # Instruction: design
