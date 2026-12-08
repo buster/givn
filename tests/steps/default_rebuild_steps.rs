@@ -37,7 +37,9 @@ fn ise_enabled_change(world: &mut GivnWorld, phrase: String) {
     support::ensure(world, &phrase);
 }
 
-#[given(regex = r"^(a Git project with ise .+)$")]
+#[given(
+    regex = r"^(a Git project with ise (?:enabled|disabled),? (?:recording enabled|a change lock|and an invalid Ise configuration committed).*)$"
+)]
 fn git_ise_project(world: &mut GivnWorld, phrase: String) {
     support::ensure(world, &phrase);
 }
@@ -47,7 +49,7 @@ fn ise_disabled_change(world: &mut GivnWorld, phrase: String) {
     support::ensure(world, &phrase);
 }
 
-#[given(regex = r"^(a project with .+)$")]
+#[given(regex = r"^(a project with (?:ise disabled|ise enabled), .+)$")]
 fn project(world: &mut GivnWorld, phrase: String) {
     support::ensure(world, &phrase);
 }
@@ -57,9 +59,14 @@ fn completed_change(world: &mut GivnWorld, phrase: String) {
     support::ensure(world, &phrase);
 }
 
-#[given(regex = r"^(an archived change .+)$")]
-fn archived_change(world: &mut GivnWorld, phrase: String) {
-    support::ensure(world, &phrase);
+#[given(
+    "an archived change \"enforced-change\" carrying old clean and check evidence with instance token \"old\""
+)]
+fn archived_change(world: &mut GivnWorld) {
+    support::ensure(
+        world,
+        "an archived change \"enforced-change\" carrying old clean and check evidence with instance token \"old\"",
+    );
 }
 
 #[given(regex = r"^(a new active change .+)$")]
@@ -81,7 +88,9 @@ fn ise_project_skills(world: &mut GivnWorld, phrase: String) {
     support::ensure(world, &phrase);
 }
 
-#[given(regex = r"^(an ise-enabled project with an active change whose Ise configuration .+)$")]
+#[given(
+    regex = r"^(an ise-enabled project with an active change whose Ise configuration (?:sets guidance default_rebuild true|sets guidance default_rebuild false|omits the default rebuild setting))$"
+)]
 fn ise_project_active_change(world: &mut GivnWorld, phrase: String) {
     if phrase.contains("sets fresh_subagent") {
         return;
@@ -308,7 +317,7 @@ fn developer_runs_then_checks(world: &mut GivnWorld, command: String) {
     support::run_clean_then_check(world, &paths);
 }
 
-#[when(regex = r#"^the developer runs "([^"]+)"$"#)]
+#[when(regex = r#"^the developer runs "(givn ise [^"]+)"$"#)]
 fn developer_runs(world: &mut GivnWorld, command: String) {
     let args = split_command(&command);
     let refs: Vec<&str> = args.iter().map(String::as_str).collect();
