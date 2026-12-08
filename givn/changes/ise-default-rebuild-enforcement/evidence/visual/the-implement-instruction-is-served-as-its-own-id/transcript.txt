@@ -1,6 +1,6 @@
 Scenario: The implement instruction is served as its own id
 argv: givn instructions
-cwd (fixture project root): /tmp/.tmpdJy4EG
+cwd (fixture project root): /tmp/.tmpIiRZyF
 exit code: 0
 --- stdout ---
 # Instruction: tasks

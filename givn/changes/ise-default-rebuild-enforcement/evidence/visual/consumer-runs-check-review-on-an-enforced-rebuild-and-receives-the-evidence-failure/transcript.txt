@@ -1,6 +1,6 @@
 Scenario: Consumer runs check review on an enforced rebuild and receives the evidence failure
 argv: givn check
-cwd (fixture project root): /tmp/.tmpBf3Fgx
+cwd (fixture project root): /tmp/.tmptTCE8g
 exit code: 1
 --- stdout ---
 Mandatory checks for 'review':

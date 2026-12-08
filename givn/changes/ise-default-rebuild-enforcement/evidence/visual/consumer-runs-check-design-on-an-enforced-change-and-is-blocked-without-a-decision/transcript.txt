@@ -1,6 +1,6 @@
 Scenario: Consumer runs check design on an enforced change and is blocked without a decision
 argv: givn check
-cwd (fixture project root): /tmp/.tmpt65zqk
+cwd (fixture project root): /tmp/.tmpo51Vn0
 exit code: 1
 --- stdout ---
 Mandatory checks for 'design':
