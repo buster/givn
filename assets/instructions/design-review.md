@@ -114,15 +114,38 @@ Required branches — cover every one (or explicitly record "no issue found"):
   finding. Component interfaces are current requirements and are never carried;
   a Component interface treated as an open question is a finding.
 {{#if addons.ise}}
-- **Ise rebuild decision** — with `ise` effective, verify that a rebuilding
-  change records exactly one `Ise rebuild decision` as a `Decides D<n>` entry
-  with one value on each axis: `Rebuild scope`, `Rebuild access`, and
-  `Rebuild outcome`. An unresolved or unrecorded decision is a finding. A
-  rebuilding change with a missing axis line is a finding, and a change that
-  records a rebuild axis without rebuilding is a finding. With `ise` effective,
-  a rebuilding change without a `Rebuild execution` value is a finding, and a
-  change that edits the configured fresh-context default to record a one-off
-  rebuild request is a finding.
+- **Ise rebuild decision** — run `givn instructions ise --change <CHANGE>` and
+  apply its rules to these checks:
+  {{#if ise.default_rebuild}}
+  - **Skip source policy** — verify that a skip is valid only when the change
+    has no planned and no actual path under `source:`. Inspect the planned
+    paths in `proposal.md` and `design.md` and the actual change paths:
+    committed, pending, and untracked changes; added, edited, and deleted
+    paths; and both the old and the new path of a rename. A path is under
+    `source:` when the
+    existing `source:` matching in `givn/ise.yaml` covers it. The path name,
+    the file extension, and the way the path is presented do not decide, and
+    this rule adds no exception to that matching. An empty diff before
+    implementation is no evidence, and a previous rebuild, green tests, or a
+    rationale is not an exception. A concrete hit names the hit and forbids the
+    skip. Unclear or contradictory evidence names the missing evidence and
+    forbids the skip. Only a traceable no-hit finding permits the reviewed skip
+    confirmation. Record the inspected paths and the concrete hit or the
+    missing evidence in `design-review.md` as prose on a line separate from the
+    exact `Rebuild skip confirmed: <reason>` marker line, and record the path
+    finding in `design.md` under the enforced `Rebuild decision` record as
+    prose separate from the `Rebuild skip reason:` line. Do not write
+    `DESIGN-REVIEW: PASS` while this rule is open.
+  {{/if}}
+  - With `ise` effective, verify that a rebuilding change records exactly one
+    `Ise rebuild decision` as a `Decides D<n>` entry with one value on each
+    axis: `Rebuild scope`, `Rebuild access`, and `Rebuild outcome`. An
+    unresolved or unrecorded decision is a finding. A rebuilding change with a
+    missing axis line is a finding, and a change that records a rebuild axis
+    without rebuilding is a finding.
+  - With `ise` effective, a rebuilding change without a `Rebuild execution`
+    value is a finding, and a change that edits the configured fresh-context
+    default to record a one-off rebuild request is a finding.
 {{/if}}
 - **Visual design contract** — for a change that introduces or visibly changes
   a screen, `design.md` must contain the `## Visual Design Contract` section

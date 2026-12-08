@@ -2,9 +2,12 @@
 //!
 //! Two layers:
 //! 1. Conditional blocks — `{{#if addons.<name>}}` … `{{else}}` … `{{/if}}`
-//!    resolved against the project's enabled addon set. Fail-closed: an
-//!    unknown addon name or an unbalanced conditional is an error that aborts
-//!    the whole sync.
+//!    resolved against the project's enabled addon set. Served instructions
+//!    additionally resolve the instruction-only
+//!    `{{#if ise.default_rebuild}}` condition against the effective rebuild
+//!    opt-in. Fail-closed: an unknown condition name, an unavailable
+//!    instruction condition, or an unbalanced conditional is an error that
+//!    aborts the whole sync.
 //! 2. Variable substitution — the four `{{CHANGE_ID}}`, `{{VERIFY_COMMAND}}`,
 //!    `{{FEATURES_PATH}}`, `{{GIVN_VERSION}}` slots.
 //!
@@ -44,6 +47,9 @@ const CLOSE_CONDITION: &str = "{{/if}}";
 const ELSE_CONDITION: &str = "{{else}}";
 const CLOSE_BRACES: &str = "}}";
 
+/// The instruction-only condition for the effective rebuild opt-in.
+const ISE_DEFAULT_REBUILD_CONDITION: &str = "ise.default_rebuild";
+
 /// Context variables injected into skill templates.
 pub struct SkillContext<'a> {
     pub change_id: &'a str,
@@ -65,12 +71,32 @@ pub fn render_template(
 
 /// Resolve `{{#if addons.<name>}}` … `{{else}}` … `{{/if}}` blocks against
 /// `addons` and return the selected branches. Fail-closed: an unknown addon
-/// name or an unbalanced conditional is an error. This is the request-path
-/// entry point — the served instruction carries the same conditional format
-/// as the skill templates, without the context-variable substitution step.
+/// name or an unbalanced conditional is an error. This is the skill-template
+/// and addon-only entry point; `render_instruction_conditionals` adds the
+/// served-instruction condition.
 pub fn render_conditionals(template: &str, addons: &[(&str, bool)]) -> Result<String> {
+    render_conditionals_with(template, addons, None)
+}
+
+/// Resolve an instruction template, including the instruction-only
+/// `{{#if ise.default_rebuild}}` condition. `ise_default_rebuild` is the
+/// effective opt-in for the selected change. Skill templates reject the
+/// condition because they carry no change context.
+pub fn render_instruction_conditionals(
+    template: &str,
+    addons: &[(&str, bool)],
+    ise_default_rebuild: bool,
+) -> Result<String> {
+    render_conditionals_with(template, addons, Some(ise_default_rebuild))
+}
+
+fn render_conditionals_with(
+    template: &str,
+    addons: &[(&str, bool)],
+    ise_default_rebuild: Option<bool>,
+) -> Result<String> {
     let lines: Vec<&str> = template.lines().collect();
-    render_lines(&lines, addons)
+    render_lines(&lines, addons, ise_default_rebuild)
 }
 
 /// Replace the four template variables. Plain string substitution, same as the
@@ -114,25 +140,32 @@ pub fn default_skill_names() -> Vec<&'static str> {
 }
 
 /// Recursively render a slice of template lines, resolving conditional blocks.
-fn render_lines(lines: &[&str], addons: &[(&str, bool)]) -> Result<String> {
+fn render_lines(
+    lines: &[&str],
+    addons: &[(&str, bool)],
+    ise_default_rebuild: Option<bool>,
+) -> Result<String> {
     let mut out = String::new();
     let mut i = 0;
     while i < lines.len() {
         let line = lines[i];
         let trimmed = line.trim();
-        if let Some(key) = parse_open_condition(trimmed) {
-            if !KNOWN_ADDON_KEYS.contains(&key) {
-                bail!("unknown addon '{key}' in conditional directive {{#if addons.{key}}}");
-            }
+        if is_open_condition(trimmed) {
+            let key = parse_open_condition(trimmed)
+                .ok_or_else(|| anyhow::anyhow!("malformed conditional directive '{trimmed}'"))?;
+            let enabled = condition_enabled(key, addons, ise_default_rebuild)?;
             let (close_idx, else_idx) = find_block_end(lines, i)?;
-            let enabled = addon_enabled(addons, key);
             let (branch_start, branch_end) = if enabled {
                 (i + 1, else_idx.unwrap_or(close_idx))
             } else {
                 let start = else_idx.map_or(close_idx, |e| e + 1);
                 (start, close_idx)
             };
-            let inner = render_lines(&lines[branch_start..branch_end], addons)?;
+            let inner = render_lines(
+                &lines[branch_start..branch_end],
+                addons,
+                ise_default_rebuild,
+            )?;
             out.push_str(&inner);
             i = close_idx + 1;
         } else if is_else_condition(trimmed) || is_close_condition(trimmed) {
@@ -144,6 +177,27 @@ fn render_lines(lines: &[&str], addons: &[(&str, bool)]) -> Result<String> {
         }
     }
     Ok(out)
+}
+
+fn condition_enabled(
+    key: &str,
+    addons: &[(&str, bool)],
+    ise_default_rebuild: Option<bool>,
+) -> Result<bool> {
+    if let Some(name) = key.strip_prefix("addons.") {
+        if !KNOWN_ADDON_KEYS.contains(&name) {
+            bail!("unknown addon '{name}' in conditional directive {{#if addons.{name}}}");
+        }
+        return Ok(addon_enabled(addons, name));
+    }
+    if key == ISE_DEFAULT_REBUILD_CONDITION {
+        return ise_default_rebuild.ok_or_else(|| {
+            anyhow::anyhow!(
+                "conditional directive {{#if {ISE_DEFAULT_REBUILD_CONDITION}}} is only available to served instructions"
+            )
+        });
+    }
+    bail!("unknown condition '{key}' in conditional directive {{#if {key}}}");
 }
 
 fn addon_enabled(addons: &[(&str, bool)], key: &str) -> bool {
@@ -166,12 +220,12 @@ fn is_else_condition(trimmed: &str) -> bool {
     trimmed == ELSE_CONDITION
 }
 
-/// Parse `{{#if addons.<name>}}` (trimmed) into the addon key.
+/// Parse `{{#if <condition>}}` (trimmed) into the condition key.
 fn parse_open_condition(trimmed: &str) -> Option<&str> {
     let inner = trimmed.strip_prefix(OPEN_CONDITION)?;
     let inner = inner.strip_suffix(CLOSE_BRACES)?;
     let key = inner.trim();
-    key.strip_prefix("addons.")
+    (!key.is_empty()).then_some(key)
 }
 
 /// Find the matching `{{/if}}` for the `{{#if …}}` at `open_idx`, tracking
@@ -267,6 +321,69 @@ mod tests {
         // arc42 off → whole block dropped
         let out = render(template, &[("arc42", false), ("domain_modeling", true)]).unwrap();
         assert!(!out.contains("both"), "block should be dropped: {out:?}");
+    }
+
+    #[test]
+    fn instruction_condition_selects_the_default_rebuild_branch() {
+        let template = "{{#if ise.default_rebuild}}
+direct
+{{else}}
+loader
+{{/if}}
+";
+        assert_eq!(
+            render_instruction_conditionals(template, &[], true).unwrap(),
+            "direct\n"
+        );
+        assert_eq!(
+            render_instruction_conditionals(template, &[], false).unwrap(),
+            "loader\n"
+        );
+    }
+
+    #[test]
+    fn nested_ise_blocks_require_both_conditions() {
+        let template = "{{#if addons.ise}}\n{{#if ise.default_rebuild}}\ndirect\n{{else}}\nloader\n{{/if}}\n{{/if}}\n";
+        assert_eq!(
+            render_instruction_conditionals(template, &[("ise", true)], true).unwrap(),
+            "direct\n"
+        );
+        assert_eq!(
+            render_instruction_conditionals(template, &[("ise", true)], false).unwrap(),
+            "loader\n"
+        );
+        assert_eq!(
+            render_instruction_conditionals(template, &[("ise", false)], true).unwrap(),
+            ""
+        );
+        assert_eq!(
+            render_instruction_conditionals(template, &[("ise", false)], false).unwrap(),
+            ""
+        );
+    }
+
+    #[test]
+    fn instruction_condition_is_unavailable_to_skill_templates() {
+        let err = render("{{#if ise.default_rebuild}}\nx\n{{/if}}\n", &[]);
+        let message = err.unwrap_err().to_string();
+        assert!(
+            message.contains("only available to served instructions"),
+            "{message}"
+        );
+    }
+
+    #[test]
+    fn unknown_non_addon_condition_is_error() {
+        let err = render("{{#if ise.default_rebuilds}}\nx\n{{/if}}\n", &[]);
+        let message = err.unwrap_err().to_string();
+        assert!(message.contains("unknown condition"), "{message}");
+    }
+
+    #[test]
+    fn instruction_path_still_rejects_an_unknown_addon() {
+        let err = render_instruction_conditionals("{{#if addons.nope}}\nx\n{{/if}}\n", &[], false);
+        let message = err.unwrap_err().to_string();
+        assert!(message.contains("unknown addon"), "{message}");
     }
 
     #[test]

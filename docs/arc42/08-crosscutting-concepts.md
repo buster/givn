@@ -613,9 +613,10 @@ later frozen-set match; it does not prove implementation provenance, a rebuild r
 restored old implementation, or passing tests, and the session/subagent record
 is not proof that the rebuild ran there or that the context was uncontaminated.
 
-The enforced instruction prose is served only by the active `## Configured Ise
-guidance` section; static instruction assets stay unchanged. With the project
-off or the lock false the new code returns before reading or
+The appended enforcement prose is served only by the active `## Configured Ise
+guidance` section; the instruction assets carry active and inactive branches,
+and the active branch renders only when `default_rebuild` is true. With the
+project off or the lock false the new code returns before reading or
 validating `givn/ise.yaml`; with the guards passed and `default_rebuild` false,
 absent, missing, or invalid, the enforcement gate stays inactive and the
 current surfaces and history remain. The old locked ISE functions keep their

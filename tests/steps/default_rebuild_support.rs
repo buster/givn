@@ -226,6 +226,20 @@ fn write_project_config(world: &GivnWorld, ise: bool, recording_off: bool) {
     fs::write(path, content).unwrap();
 }
 
+/// Create a second active change and give it a lock with `ise` off. The
+/// explicit `--change` serving path selects this change's lock instead of the
+/// fixture change's lock.
+pub(crate) fn add_second_change_locked_off(world: &mut GivnWorld, change: &str) {
+    let env = world.env.as_ref().expect("a fixture project");
+    let output = common::run_givn(env, &["new", change]);
+    assert!(
+        output.status.success(),
+        "givn new {change} failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    write_lock(world, change, false);
+}
+
 fn write_lock(world: &GivnWorld, change: &str, ise: bool) {
     let path = project_root(world)
         .join("givn/changes")

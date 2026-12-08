@@ -99,10 +99,15 @@ fn ise_project_active_change(world: &mut GivnWorld, phrase: String) {
 }
 
 #[given(
-    regex = r"^(an ise-enabled project with an active change whose change lock records ise true .+)$"
+    regex = r"^(an ise-enabled project with an active change whose change lock records ise (?:true|false) .+)$"
 )]
 fn ise_project_lock(world: &mut GivnWorld, phrase: String) {
     support::ensure(world, &phrase);
+}
+
+#[given(regex = r#"^a second active change "([^"]+)" whose change lock records ise false$"#)]
+fn second_change_locked_off(world: &mut GivnWorld, change: String) {
+    support::add_second_change_locked_off(world, &change);
 }
 
 #[given(regex = r"^(an ise-enabled project with an active change whose design .+)$")]
@@ -367,11 +372,12 @@ fn agent_requests_implement(world: &mut GivnWorld) {
 
 #[when(regex = r#"^the author requests the "([^"]+)" instructions through the Givn CLI$"#)]
 fn author_requests(world: &mut GivnWorld, id: String) {
-    if id == "ise" {
-        support::run_givn(world, &["instructions", "ise"]);
-    } else {
-        support::run_givn(world, &["instructions", &id, "--change", support::CHANGE]);
-    }
+    support::run_givn(world, &["instructions", &id, "--change", support::CHANGE]);
+}
+
+#[when(regex = r"^the agent requests `givn instructions ise --change ([^`]+)`$")]
+fn agent_requests_ise_for_change(world: &mut GivnWorld, change: String) {
+    support::run_givn(world, &["instructions", "ise", "--change", &change]);
 }
 
 // --- Then ------------------------------------------------------------------
@@ -875,7 +881,16 @@ fn served_commands(world: &mut GivnWorld) {
     }
 }
 
-#[then("the served text does not name `Rebuild decision: rebuild`")]
+#[then("the served text does not carry the enforced rebuild section")]
+fn served_no_enforced_section(world: &mut GivnWorld) {
+    let text = served(world);
+    assert!(
+        !text.contains("## Enforced Rebuild decision"),
+        "served text carries the enforced rebuild section: {text}"
+    );
+}
+
+#[then("the served text does not name \"Rebuild decision: rebuild\"")]
 fn served_no_rebuild_line(world: &mut GivnWorld) {
     let text = served(world);
     assert!(
@@ -884,12 +899,174 @@ fn served_no_rebuild_line(world: &mut GivnWorld) {
     );
 }
 
-#[then("the served text does not name `Rebuild skip confirmed`")]
+#[then("the served text does not name \"Rebuild skip confirmed\"")]
 fn served_no_skip_marker(world: &mut GivnWorld) {
     let text = served(world);
     assert!(
         !text.contains("Rebuild skip confirmed"),
         "served text names the skip confirmation: {text}"
+    );
+}
+
+#[then("the served text does not name the ise loader")]
+fn served_no_loader(world: &mut GivnWorld) {
+    let text = served(world);
+    assert!(
+        !text.contains("givn instructions ise --change <CHANGE>"),
+        "served text still names the ise loader: {text}"
+    );
+}
+
+#[then("the served text does not carry the skip source policy")]
+fn served_no_skip_source_policy(world: &mut GivnWorld) {
+    let text = served(world);
+    for absent in [
+        "Skip source policy",
+        "no planned and no actual path under `source:`",
+        "## The skip source rule",
+    ] {
+        assert!(
+            !text.contains(absent),
+            "served text carries the skip source policy ({absent:?}): {text}"
+        );
+    }
+}
+
+#[then("the served text carries the skip source policy")]
+fn served_skip_source_policy(world: &mut GivnWorld) {
+    let text = served(world);
+    for required in [
+        "no planned and no actual path under `source:`",
+        "planned paths in `proposal.md` and `design.md`",
+        "A concrete hit names the hit and forbids the skip",
+    ] {
+        assert!(
+            text.contains(required),
+            "served text misses the skip source policy ({required:?}): {text}"
+        );
+    }
+}
+
+#[then("the served text names the ise loader directly before the Ise rebuild decision checks")]
+fn served_loader_before_checks(world: &mut GivnWorld) {
+    let text = served(world);
+    let load = text
+        .find("givn instructions ise --change <CHANGE>")
+        .unwrap_or_else(|| panic!("served text misses the ise loader: {text}"));
+    let checks = text
+        .find("verify that a rebuilding change records exactly one")
+        .unwrap_or_else(|| panic!("served text misses the Ise rebuild decision checks: {text}"));
+    assert!(
+        load < checks,
+        "served text places the ise loader after the checks: {text}"
+    );
+    assert!(
+        text[load..].starts_with(
+            "givn instructions ise --change <CHANGE>` and apply its rules to these checks:"
+        ),
+        "served text does not place the ise loader directly before the checks: {text}"
+    );
+}
+
+#[then("the served text names the advisory Ise rebuild decision checks")]
+fn served_advisory_checks(world: &mut GivnWorld) {
+    let text = served(world);
+    for required in [
+        "verify that a rebuilding change records exactly one `Ise rebuild decision`",
+        "An unresolved or unrecorded decision is a finding",
+        "A rebuilding change with a missing axis line is a finding",
+        "records a rebuild axis without rebuilding is a finding",
+        "a rebuilding change without a `Rebuild execution` value is a finding",
+        "edits the configured fresh-context default to record a one-off rebuild request is a finding",
+    ] {
+        assert!(
+            text.contains(required),
+            "served text misses the advisory check ({required:?}): {text}"
+        );
+    }
+}
+
+#[then("the served text requires the planned and actual source paths")]
+fn served_planned_and_actual_paths(world: &mut GivnWorld) {
+    let text = served(world);
+    for required in [
+        "no planned and no actual path under `source:`",
+        "planned paths in `proposal.md` and `design.md`",
+        "actual change paths",
+    ] {
+        assert!(
+            text.contains(required),
+            "served text misses the planned and actual source paths ({required:?}): {text}"
+        );
+    }
+}
+
+#[then("the served text names committed, pending, and untracked changes")]
+fn served_change_states(world: &mut GivnWorld) {
+    let text = served(world);
+    assert!(
+        text.contains("committed, pending, and untracked changes"),
+        "served text misses the committed, pending, and untracked changes: {text}"
+    );
+}
+
+#[then("the served text names added, edited, and deleted paths and both rename paths")]
+fn served_path_operations(world: &mut GivnWorld) {
+    let text = served(world);
+    for required in [
+        "added, edited, and deleted paths",
+        "both the old and the new path of a rename",
+    ] {
+        assert!(
+            text.contains(required),
+            "served text misses the path operation ({required:?}): {text}"
+        );
+    }
+}
+
+#[then(
+    "the served text keeps the existing `source:` matcher without an extension or previous-rebuild exception"
+)]
+fn served_matcher_without_exception(world: &mut GivnWorld) {
+    let text = served(world);
+    for required in [
+        "the existing `source:` matching in `givn/ise.yaml` covers it",
+        "the file extension, and the way the path is presented do not decide",
+        "adds no exception to that matching",
+        "a previous rebuild, green tests, or a rationale is not an exception",
+    ] {
+        assert!(
+            text.contains(required),
+            "served text misses the matcher rule ({required:?}): {text}"
+        );
+    }
+}
+
+#[then("the served text requires evidence separate from the skip marker lines")]
+fn served_evidence_separation(world: &mut GivnWorld) {
+    let text = served(world);
+    assert!(
+        text.contains(
+            "under the enforced `Rebuild decision` record as prose separate from the `Rebuild skip reason:` line"
+        ),
+        "served text does not separate the path finding from the skip reason line: {text}"
+    );
+    if text.contains("Rebuild skip confirmed: <reason>") {
+        assert!(
+            text.contains(
+                "as prose on a line separate from the exact `Rebuild skip confirmed: <reason>` marker line"
+            ),
+            "served text does not separate its evidence from the skip confirmation marker: {text}"
+        );
+    }
+}
+
+#[then("the served text does not permit `DESIGN-REVIEW: PASS` while the skip source rule is open")]
+fn served_pass_refused_while_open(world: &mut GivnWorld) {
+    let text = served(world);
+    assert!(
+        text.contains("Do not write `DESIGN-REVIEW: PASS` while this rule is open."),
+        "served text permits a PASS while the skip source rule is open: {text}"
     );
 }
 

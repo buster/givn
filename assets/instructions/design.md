@@ -59,9 +59,20 @@ design-review finding.
 
 A change that rebuilds records one `Ise rebuild decision` as a `Decides D<n>` entry. A change that does not rebuild records no Ise rebuild decision and no rebuild axis. The entry names one value on each axis (`Rebuild scope`: `component` or `system`; `Rebuild access`: `working-tree` or `clean-room`; `Rebuild outcome`: `adopt` or `discard`) plus the affected consumers, the persisted state, and the rebuild boundary. Read the axes, the two records, and the discard duty from `givn instructions ise`.
 
-A rebuilding change records one `Rebuild execution` value of `fresh context` or `same context`, with the reason when a requested fresh context cannot start. The value follows the configured rebuild-context default unless the human explicitly requests the other context; an explicit request overrides the default and never changes `givn/ise.yaml`. It sits beside the three axis lines inside the same entry; it is not a rebuild axis and no gate reads it.
+A rebuilding change records one `Rebuild execution` value of `fresh context` or `same context`, with the reason when a requested fresh context cannot start. The value follows the configured rebuild-context default unless the human explicitly requests the other context; an explicit request overrides the default and never changes `givn/ise.yaml`.
+{{#if ise.default_rebuild}}
+`Rebuild execution:` is part of the enforced `Rebuild decision` data recorded in `## Decisions`; the previous three-axis execution note remains advisory and is not a fourth axis. The gate reads valid `Rebuild execution:` lines in the `## Decisions` section and imposes no further placement rule.
+{{else}}
+It sits beside the three axis lines inside the same entry; it is not a rebuild axis and no gate reads it.
+{{/if}}
 
 A `single-component rebuild` with `Rebuild access: working-tree` and `Rebuild outcome: adopt` follows the working-tree sequence in `givn instructions ise`. A `whole-system rebuild` with `Rebuild outcome: adopt` names one step-definition file per capability, the fakes and fixture builders for every external dependency, the component runner command, both test-level commands, and each test level's declared execution-unit count; a design that leaves the retained component corpus without a runner is incomplete.
+
+{{#if ise.default_rebuild}}
+### Enforced rebuild decision
+
+The enforced `Rebuild decision` is distinct from the three-axis `Ise rebuild decision`. A skip is valid only when the change has no planned and no actual path under `source:`. Inspect the planned paths in `proposal.md` and `design.md` and the actual change paths: committed, pending, and untracked changes; added, edited, and deleted paths; and both the old and the new path of a rename. A path is under `source:` when the existing `source:` matching in `givn/ise.yaml` covers it. The path name, the file extension, and the way the path is presented do not decide, and this rule adds no exception to that matching. An empty diff before implementation is no evidence, and a previous rebuild, green tests, or a rationale is not an exception. A concrete hit names the hit and forbids the skip. Unclear or contradictory evidence names the missing evidence and forbids the skip. Record the inspected paths and the concrete hit or the missing evidence under the enforced `Rebuild decision` record as prose separate from the `Rebuild skip reason:` line.
+{{/if}}
 
 {{/if}}
 ## Component interfaces and Components (mandatory)

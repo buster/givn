@@ -544,8 +544,10 @@ Feature: The served instruction carries the built-in guidance and the project's 
     Given  an ise-enabled project with an active change whose Ise configuration <setting>
     When  the author requests the "<instruction>" instructions through the Givn CLI
     Then  the command exits 0
-    And  the served text does not name `Rebuild decision: rebuild`
-    And  the served text does not name `Rebuild skip confirmed`
+    And  the served text does not carry the enforced rebuild section
+    And  the served text does not carry the skip source policy
+    And  the served text does not name "Rebuild decision: rebuild"
+    And  the served text does not name "Rebuild skip confirmed"
     Examples:
       | setting | instruction |
       | sets guidance default_rebuild false | design |
@@ -558,6 +560,74 @@ Feature: The served instruction carries the built-in guidance and the project's 
       | omits the default rebuild setting | tasks |
       | omits the default rebuild setting | review |
       | omits the default rebuild setting | ise |
+
+  @serve-extended-rules
+  Scenario Outline: The ISE block loads the selected ise instruction in both settings
+    Given  an ise-enabled project with an active change whose Ise configuration <setting>
+    When  the author requests the "<instruction>" instructions through the Givn CLI
+    Then  the command exits 0
+    And  the served text names the ise loader directly before the Ise rebuild decision checks
+    And  the served text names the advisory Ise rebuild decision checks
+    Examples:
+      | setting | instruction |
+      | sets guidance default_rebuild true | design-review |
+      | sets guidance default_rebuild false | design-review |
+      | omits the default rebuild setting | design-review |
+
+  @serve-extended-rules
+  Scenario Outline: The active setting serves the direct skip source policy
+    Given  an ise-enabled project with an active change whose Ise configuration sets guidance default_rebuild true
+    When  the author requests the "<instruction>" instructions through the Givn CLI
+    Then  the command exits 0
+    And  the served text carries the skip source policy
+    And  the served text requires the planned and actual source paths
+    And  the served text names committed, pending, and untracked changes
+    And  the served text names added, edited, and deleted paths and both rename paths
+    And  the served text keeps the existing `source:` matcher without an extension or previous-rebuild exception
+    And  the served text requires evidence separate from the skip marker lines
+    Examples:
+      | instruction |
+      | design |
+      | design-review |
+      | ise |
+
+  @serve-extended-rules
+  Scenario: The design-review skip source policy forbids a PASS while it is open
+    Given  an ise-enabled project with an active change whose Ise configuration sets guidance default_rebuild true
+    When  the author requests the "design-review" instructions through the Givn CLI
+    Then  the command exits 0
+    And  the served text does not permit `DESIGN-REVIEW: PASS` while the skip source rule is open
+
+  @serve-extended-rules
+  Scenario: The ise instruction resolves the explicitly selected change lock
+    Given  an ise-enabled project with an active change whose Ise configuration sets guidance default_rebuild true
+    And  a second active change "locked-change" whose change lock records ise false
+    When  the agent requests `givn instructions ise --change locked-change`
+    Then  the command exits 0
+    And  the served text does not carry the skip source policy
+    And  the served text does not name the ise loader
+    When  the agent requests `givn instructions ise --change enforced-change`
+    Then  the command exits 0
+    And  the served text carries the skip source policy
+
+  @serve-extended-rules
+  Scenario: A change lock with ise false drops the ISE block from design-review
+    Given  an ise-enabled project with an active change whose change lock records ise false and whose Ise configuration sets guidance default_rebuild true
+    When  the author requests the "design-review" instructions through the Givn CLI
+    Then  the command exits 0
+    And  the served text does not name the ise loader
+    And  the served text does not carry the enforced rebuild section
+    And  the served text does not carry the skip source policy
+    And  the served text does not name "Rebuild skip confirmed"
+
+  @serve-extended-rules
+  Scenario: An ise-off project drops the ISE block from design-review
+    Given  a project with ise disabled, and an active change whose change lock records ise true
+    When  the author requests the "design-review" instructions through the Givn CLI
+    Then  the command exits 0
+    And  the served text does not name the ise loader
+    And  the served text does not carry the enforced rebuild section
+    And  the served text does not carry the skip source policy
 
   @serve-extended-rules
   Scenario: The ise instruction documents the default-rebuild enforcement

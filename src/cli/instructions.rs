@@ -83,11 +83,9 @@ fn run_artifact(
             "instruction '{artifact}' requires the '{addon}' addon; enable it with `givn addons enable {addon}`"
         );
     }
-    let extension_rules = extension_rules(project_root, artifact);
-    let addons = addon_flags(&manifest);
 
     if artifact == "implement" {
-        if let Some(content) = implement_instruction(project_root, change, &manifest, &addons)? {
+        if let Some(content) = implement_instruction(project_root, change, &manifest)? {
             let tasks_definition = manifest
                 .artifacts
                 .iter()
@@ -131,17 +129,14 @@ fn run_artifact(
                 known.join(", ")
             )
         })?;
-        let content = crate::skills::render::render_conditionals(&content, &addons)?;
-        let content = crate::config::extensions::append(&content, &extension_rules);
-        let change_dir = try_single_change_dir(project_root, &manifest);
-        let content = with_configured_guidance(
-            content,
-            artifact,
-            manifest.addons.ise,
-            change_dir.as_deref(),
-            project_root,
-            &manifest,
-        )?;
+        let change_dir = if manifest.addons.ise && GUIDANCE_INSTRUCTION_IDS.contains(&artifact) {
+            selected_change_dir(change, project_root, &manifest)?
+        } else {
+            None
+        };
+        let ise = instruction_ise(project_root, &manifest, change_dir.as_deref())?;
+        let content =
+            render_resolved_instruction(content, artifact, artifact, project_root, &manifest, ise)?;
         let skill_to_load = domain_skill_to_load(manifest.addons.domain_modeling);
         if json {
             let mut out = serde_json::json!({
@@ -167,16 +162,12 @@ fn run_artifact(
     let change_id = resolve_change_id(change, project_root, &manifest)?;
     let change_dir = crate::state::resolve_change_dir(project_root, &change_id)?;
     // --change is validated/resolved; artifact instructions are not change-specific.
-    let content = crate::config::cascade::resolve_instruction(artifact)?;
-    let content = crate::skills::render::render_conditionals(&content, &addons)?;
-    let content = crate::config::extensions::append(&content, &extension_rules);
-    let content = with_configured_guidance(
-        content,
+    let content = render_served_instruction(
         artifact,
-        manifest.addons.ise,
-        Some(&change_dir),
+        artifact,
         project_root,
         &manifest,
+        Some(&change_dir),
     )?;
     let skill_to_load = domain_skill_to_load(manifest.addons.domain_modeling);
 
@@ -250,7 +241,6 @@ fn implement_instruction(
     project_root: &std::path::Path,
     change: Option<&str>,
     manifest: &crate::config::manifest::Manifest,
-    addons: &[(&'static str, bool)],
 ) -> Result<Option<String>> {
     if !manifest.addons.ise {
         return Ok(None);
@@ -259,21 +249,13 @@ fn implement_instruction(
         return Ok(None);
     };
     let change_dir = crate::state::resolve_change_dir(project_root, &change_id)?;
-    if !crate::ise::enforcement::opt_in(project_root, &change_dir, manifest)? {
+    let ise = instruction_ise(project_root, manifest, Some(&change_dir))?;
+    if !ise.default_rebuild {
         return Ok(None);
     }
     let content = crate::config::cascade::resolve_instruction("tasks")?;
-    let content = crate::skills::render::render_conditionals(&content, addons)?;
     let content =
-        crate::config::extensions::append(&content, &extension_rules(project_root, "tasks"));
-    let content = with_configured_guidance(
-        content,
-        "implement",
-        true,
-        Some(&change_dir),
-        project_root,
-        manifest,
-    )?;
+        render_resolved_instruction(content, "tasks", "implement", project_root, manifest, ise)?;
     Ok(Some(content))
 }
 
@@ -298,6 +280,130 @@ const GUIDANCE_INSTRUCTION_IDS: &[&str] = &[
     "ise",
     "steps",
 ];
+
+/// The Ise state that governs one served instruction. Computed once per
+/// request and shared by the conditional renderer and the guidance appender.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct InstructionIse {
+    /// `ise` is effective for the selected change: the project enables the
+    /// addon and the change lock does not record `ise: false`.
+    effective: bool,
+    /// The enforced rebuild-decision opt-in is active for the selected change.
+    default_rebuild: bool,
+}
+
+/// Resolve the effective Ise state for one served instruction. A change
+/// context supplies the lock; a policy instruction without one uses the
+/// project-level opt-in.
+fn instruction_ise(
+    project_root: &Path,
+    manifest: &crate::config::manifest::Manifest,
+    change_dir: Option<&Path>,
+) -> Result<InstructionIse> {
+    let effective = match change_dir {
+        Some(change_dir) => {
+            manifest.addons.ise
+                && crate::config::lock::ise_effective_for_change(change_dir, manifest)?
+        }
+        None => manifest.addons.ise,
+    };
+    if !effective {
+        return Ok(InstructionIse {
+            effective: false,
+            default_rebuild: false,
+        });
+    }
+    let default_rebuild = match change_dir {
+        Some(change_dir) => crate::ise::enforcement::opt_in(project_root, change_dir, manifest)?,
+        None => crate::ise::enforcement::project_opt_in(project_root, manifest),
+    };
+    Ok(InstructionIse {
+        effective,
+        default_rebuild,
+    })
+}
+
+/// Select the change context for a policy instruction. An explicit `--change`
+/// wins even when several active changes exist; otherwise the single active
+/// change is used.
+fn selected_change_dir(
+    change: Option<&str>,
+    project_root: &Path,
+    manifest: &crate::config::manifest::Manifest,
+) -> Result<Option<std::path::PathBuf>> {
+    match change {
+        Some(id) => Ok(Some(crate::state::resolve_change_dir(project_root, id)?)),
+        None => Ok(try_single_change_dir(project_root, manifest)),
+    }
+}
+
+/// The addon-name/enabled map a served instruction resolves conditional blocks
+/// against. The `ise` entry is the effective value for the selected change, so
+/// a lock that records `ise: false` drops every ISE section while the project
+/// enables the addon.
+fn instruction_addon_flags(
+    manifest: &crate::config::manifest::Manifest,
+    ise_effective: bool,
+) -> Vec<(&'static str, bool)> {
+    crate::skills::render::KNOWN_ADDON_KEYS
+        .iter()
+        .map(|key| {
+            let enabled = if *key == "ise" {
+                ise_effective
+            } else {
+                crate::skills::render::manifest_addon_enabled(manifest, key)
+            };
+            (*key, enabled)
+        })
+        .collect()
+}
+
+/// Render one resolved instruction and append its extension rules and
+/// configured guidance.
+fn render_resolved_instruction(
+    content: String,
+    instruction_id: &str,
+    guidance_artifact: &str,
+    project_root: &Path,
+    manifest: &crate::config::manifest::Manifest,
+    ise: InstructionIse,
+) -> Result<String> {
+    let addons = instruction_addon_flags(manifest, ise.effective);
+    let content = crate::skills::render::render_instruction_conditionals(
+        &content,
+        &addons,
+        ise.default_rebuild,
+    )?;
+    let content =
+        crate::config::extensions::append(&content, &extension_rules(project_root, instruction_id));
+    Ok(with_configured_guidance(
+        content,
+        guidance_artifact,
+        ise,
+        project_root,
+    ))
+}
+
+/// Resolve and render a served instruction whose change context is already
+/// selected.
+fn render_served_instruction(
+    instruction_id: &str,
+    guidance_artifact: &str,
+    project_root: &Path,
+    manifest: &crate::config::manifest::Manifest,
+    change_dir: Option<&Path>,
+) -> Result<String> {
+    let content = crate::config::cascade::resolve_instruction(instruction_id)?;
+    let ise = instruction_ise(project_root, manifest, change_dir)?;
+    render_resolved_instruction(
+        content,
+        instruction_id,
+        guidance_artifact,
+        project_root,
+        manifest,
+        ise,
+    )
+}
 
 /// The heading of the appended configured-guidance section.
 const CONFIGURED_GUIDANCE_HEADING: &str = "## Configured Ise guidance";
@@ -372,53 +478,27 @@ const DEFAULT_REBUILD_TRUE_GUIDANCE: &str = "A new change is expected to rebuild
 
 /// Append the project's configured Ise rebuild guidance to a served
 /// instruction. The three axes are served for `design` and `ise` while the
-/// addon is effective. The enforced section is served only while the
-/// additional opt-in is active; `steps` keeps its baseline branch.
+/// addon is effective for the selected change. The enforced section is served
+/// only while the additional opt-in is active; `steps` keeps its baseline
+/// branch.
 fn with_configured_guidance(
     content: String,
     artifact: &str,
-    ise_effective: bool,
-    change_dir: Option<&Path>,
+    ise: InstructionIse,
     project_root: &Path,
-    manifest: &crate::config::manifest::Manifest,
-) -> Result<String> {
-    if !ise_effective || !GUIDANCE_INSTRUCTION_IDS.contains(&artifact) {
-        return Ok(content);
+) -> String {
+    if !ise.effective || !GUIDANCE_INSTRUCTION_IDS.contains(&artifact) {
+        return content;
     }
-    let active = match change_dir {
-        Some(change_dir) => crate::ise::enforcement::opt_in(project_root, change_dir, manifest)?,
-        None => crate::ise::enforcement::project_opt_in(project_root, manifest),
-    };
-    let serve_axes = matches!(artifact, "design" | "ise" | "steps") || active;
+    let serve_axes = matches!(artifact, "design" | "ise" | "steps") || ise.default_rebuild;
     if !serve_axes {
-        return Ok(content);
+        return content;
     }
     let guidance = effective_guidance(project_root);
-    let Some(section) = configured_guidance_section(artifact, guidance, active) else {
-        return Ok(content);
+    let Some(section) = configured_guidance_section(artifact, guidance, ise.default_rebuild) else {
+        return content;
     };
-    let content = if active {
-        replace_active_contradictions(content)
-    } else {
-        content
-    };
-    Ok(format!("{}\n\n{}", content.trim_end(), section))
-}
-
-/// Rewrite the baseline placement claim and the advisory-only clause in the
-/// active path only. The whole `Rebuild execution` placement sentence is
-/// replaced so the served text does not claim a distinct-record location that
-/// the parser does not enforce. Inactive bytes stay unchanged.
-fn replace_active_contradictions(content: String) -> String {
-    content
-        .replace(
-            "It sits beside the three axis lines inside the same entry; it is not a rebuild axis and no gate reads it.",
-            "`Rebuild execution:` is part of the enforced `Rebuild decision` data recorded in `## Decisions`; the previous three-axis execution note remains advisory and is not a fourth axis. The gate reads valid `Rebuild execution:` lines in the `## Decisions` section and imposes no further placement rule.",
-        )
-        .replace(
-            "no gate reads them.",
-            "the enforced `Rebuild decision` gate reads `default_rebuild`; the three axes remain advisory.",
-        )
+    format!("{}\n\n{}", content.trim_end(), section)
 }
 
 /// The project's advisory guidance. An absent file resolves to the defaults
@@ -505,21 +585,6 @@ fn configured_guidance_section(
         }
         _ => None,
     }
-}
-
-/// The addon-name/enabled map the instruction renderer resolves conditional
-/// blocks against. Mirrors the sync render path's flags; the names match
-/// `render::KNOWN_ADDON_KEYS`.
-fn addon_flags(manifest: &crate::config::manifest::Manifest) -> Vec<(&'static str, bool)> {
-    crate::skills::render::KNOWN_ADDON_KEYS
-        .iter()
-        .map(|key| {
-            (
-                *key,
-                crate::skills::render::manifest_addon_enabled(manifest, key),
-            )
-        })
-        .collect()
 }
 
 /// `givn instructions` with no artifact — the generic, context-aware entry point.
@@ -1220,6 +1285,589 @@ mod tests {
         assert!(summary.contains("in progress"));
         assert!(summary.contains("1/2"));
         assert_eq!(skill.as_deref(), Some("givn-implement"));
+    }
+
+    const ISE_DEFAULT_FALSE_CONFIG: &str = r#"
+keep: ["givn/specs/**"]
+e2e: ["e2e"]
+source: ["src/**", "tests/**"]
+guidance:
+  scope: component
+  access: working-tree
+  outcome: adopt
+  fresh_subagent: false
+  default_rebuild: false
+"#;
+
+    const ISE_CANONICAL_GUIDANCE_CONFIG: &str = r#"
+keep: ["givn/specs/**"]
+e2e: ["e2e"]
+source: ["src/**", "tests/**"]
+guidance:
+  scope: component
+  access: working-tree
+  outcome: adopt
+  fresh_subagent: true
+  default_rebuild: true
+"#;
+
+    fn normalized(text: &str) -> String {
+        text.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
+    fn served_instruction(artifact: &str, ise: bool, config: Option<&str>) -> String {
+        served_instruction_with_lock(artifact, ise, config, None)
+    }
+
+    fn served_instruction_with_lock(
+        artifact: &str,
+        ise: bool,
+        config: Option<&str>,
+        lock: Option<bool>,
+    ) -> String {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static SERVED_INSTRUCTION_SEQUENCE: AtomicUsize = AtomicUsize::new(0);
+
+        let project_root = std::env::temp_dir().join(format!(
+            "givn_instructions_serve_{}_{}",
+            std::process::id(),
+            SERVED_INSTRUCTION_SEQUENCE.fetch_add(1, Ordering::Relaxed)
+        ));
+        let _ = std::fs::remove_dir_all(&project_root);
+        std::fs::create_dir_all(&project_root).expect("create serve fixture");
+        if let Some(config) = config {
+            std::fs::create_dir_all(project_root.join("givn")).expect("create fixture givn dir");
+            std::fs::write(project_root.join("givn/ise.yaml"), config)
+                .expect("write fixture ise config");
+        }
+        let change_dir = project_root.join("givn/changes/served-instruction");
+        std::fs::create_dir_all(&change_dir).expect("create fixture change dir");
+        if let Some(lock) = lock {
+            write_instruction_lock(&project_root, "served-instruction", lock);
+        }
+        let mut manifest = Manifest::load_embedded().unwrap();
+        manifest.addons.ise = ise;
+        let content = render_served_instruction(
+            artifact,
+            artifact,
+            &project_root,
+            &manifest,
+            ise.then_some(change_dir.as_path()),
+        )
+        .unwrap_or_else(|error| panic!("{artifact} instruction serves: {error}"));
+        let _ = std::fs::remove_dir_all(&project_root);
+        content
+    }
+
+    fn instruction_fixture(name: &str) -> std::path::PathBuf {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static INSTRUCTION_FIXTURE_SEQUENCE: AtomicUsize = AtomicUsize::new(0);
+
+        let root = std::env::temp_dir().join(format!(
+            "givn_instructions_ise_{}_{}_{}",
+            std::process::id(),
+            name,
+            INSTRUCTION_FIXTURE_SEQUENCE.fetch_add(1, Ordering::Relaxed)
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("givn/changes/one")).unwrap();
+        std::fs::create_dir_all(root.join("givn/changes/two")).unwrap();
+        root
+    }
+
+    fn manifest_with_ise(ise: bool) -> Manifest {
+        let mut manifest = Manifest::load_embedded().unwrap();
+        manifest.addons.ise = ise;
+        manifest
+    }
+
+    fn write_instruction_lock(root: &Path, change: &str, ise: bool) {
+        let dir = root.join("givn/changes").join(change);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("config-lock.yaml"),
+            format!("version: 1\naddons:\n  ise: {ise}\noverrides: []\n"),
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn instruction_ise_respects_the_project_and_the_change_lock() {
+        let root = instruction_fixture("selector");
+        let change = root.join("givn/changes/one");
+        std::fs::write(root.join("givn/ise.yaml"), ISE_CANONICAL_GUIDANCE_CONFIG).unwrap();
+        let enabled = manifest_with_ise(true);
+
+        assert_eq!(
+            instruction_ise(&root, &enabled, Some(&change)).unwrap(),
+            InstructionIse {
+                effective: true,
+                default_rebuild: true,
+            }
+        );
+
+        write_instruction_lock(&root, "one", false);
+        assert_eq!(
+            instruction_ise(&root, &enabled, Some(&change)).unwrap(),
+            InstructionIse {
+                effective: false,
+                default_rebuild: false,
+            }
+        );
+
+        write_instruction_lock(&root, "one", true);
+        let disabled = manifest_with_ise(false);
+        assert_eq!(
+            instruction_ise(&root, &disabled, Some(&change)).unwrap(),
+            InstructionIse {
+                effective: false,
+                default_rebuild: false,
+            }
+        );
+    }
+
+    #[test]
+    fn instruction_ise_keeps_ise_effective_when_default_rebuild_is_false() {
+        let root = instruction_fixture("advisory");
+        std::fs::write(root.join("givn/ise.yaml"), ISE_DEFAULT_FALSE_CONFIG).unwrap();
+        let ise = instruction_ise(
+            &root,
+            &manifest_with_ise(true),
+            Some(&root.join("givn/changes/one")),
+        )
+        .unwrap();
+        assert_eq!(
+            ise,
+            InstructionIse {
+                effective: true,
+                default_rebuild: false,
+            }
+        );
+    }
+
+    #[test]
+    fn instruction_addon_flags_mask_ise_for_the_selected_change() {
+        let manifest = manifest_with_ise(true);
+        let flags = instruction_addon_flags(&manifest, false);
+        assert_eq!(
+            flags
+                .iter()
+                .find(|(name, _)| *name == "ise")
+                .map(|(_, enabled)| *enabled),
+            Some(false)
+        );
+        assert_eq!(
+            flags
+                .iter()
+                .find(|(name, _)| *name == "arc42")
+                .map(|(_, enabled)| *enabled),
+            Some(crate::skills::render::manifest_addon_enabled(
+                &manifest, "arc42"
+            ))
+        );
+    }
+
+    #[test]
+    fn explicit_change_context_wins_for_a_policy_instruction() {
+        let root = instruction_fixture("selection");
+        std::fs::write(root.join("givn/ise.yaml"), ISE_CANONICAL_GUIDANCE_CONFIG).unwrap();
+        let manifest = manifest_with_ise(true);
+        write_instruction_lock(&root, "one", false);
+        write_instruction_lock(&root, "two", true);
+
+        let selected = selected_change_dir(Some("two"), &root, &manifest)
+            .unwrap()
+            .expect("explicit change selects a directory");
+        assert_eq!(selected, root.join("givn/changes/two"));
+        assert!(
+            selected_change_dir(None, &root, &manifest)
+                .unwrap()
+                .is_none(),
+            "two active changes have no single default"
+        );
+
+        let locked = normalized(
+            &render_served_instruction(
+                "ise",
+                "ise",
+                &root,
+                &manifest,
+                Some(&root.join("givn/changes/one")),
+            )
+            .unwrap(),
+        );
+        assert!(
+            !locked.contains("## The skip source rule")
+                && !locked.contains(CONFIGURED_GUIDANCE_ADVISORY)
+                && !locked.contains("no planned and no actual path under `source:`"),
+            "the explicitly selected locked change carried an ISE section: {locked}"
+        );
+        let open = normalized(
+            &render_served_instruction(
+                "ise",
+                "ise",
+                &root,
+                &manifest,
+                Some(&root.join("givn/changes/two")),
+            )
+            .unwrap(),
+        );
+        assert!(
+            open.contains("## The skip source rule"),
+            "the explicitly selected open change lost the canonical skip rule: {open}"
+        );
+    }
+
+    #[test]
+    fn effective_off_serves_no_ise_section() {
+        let root = instruction_fixture("off");
+        let content = with_configured_guidance(
+            "base".to_string(),
+            "design",
+            InstructionIse {
+                effective: false,
+                default_rebuild: false,
+            },
+            &root,
+        );
+        assert_eq!(content, "base");
+    }
+
+    #[test]
+    fn inactive_default_rebuild_serves_the_advisory_section() {
+        let root = instruction_fixture("inactive");
+        std::fs::write(root.join("givn/ise.yaml"), ISE_DEFAULT_FALSE_CONFIG).unwrap();
+        let content = with_configured_guidance(
+            "base".to_string(),
+            "design",
+            InstructionIse {
+                effective: true,
+                default_rebuild: false,
+            },
+            &root,
+        );
+        assert!(content.contains("## Configured Ise guidance"));
+        assert!(content.contains(CONFIGURED_GUIDANCE_ADVISORY));
+        assert!(!content.contains("## Enforced Rebuild decision"));
+    }
+
+    #[test]
+    fn design_review_without_ise_has_no_ise_load_or_skip_rule() {
+        let text = normalized(&served_instruction("design-review", false, None));
+        for absent in [
+            "givn instructions ise --change <CHANGE>",
+            "Ise rebuild decision",
+            "Skip source policy",
+            "Rebuild skip confirmed",
+            "Rebuild decision: rebuild",
+            "If `guidance.default_rebuild` is true",
+            "## Enforced Rebuild decision",
+            "## Configured Ise guidance",
+            "## The skip source rule",
+            "no planned and no actual path under `source:`",
+        ] {
+            assert!(
+                !text.contains(absent),
+                "design-review without ise names {absent:?}: {text}"
+            );
+        }
+        let design = normalized(&served_instruction("design", false, None));
+        assert!(
+            !design.contains("skip source rule")
+                && !design.contains("default_rebuild")
+                && !design.contains("## Enforced Rebuild decision")
+                && !design.contains("no planned and no actual path under `source:`"),
+            "design without ise names the skip source rule: {design}"
+        );
+    }
+
+    #[test]
+    fn change_locked_ise_off_serves_no_ise_section() {
+        let design_review = normalized(&served_instruction_with_lock(
+            "design-review",
+            true,
+            Some(ISE_CANONICAL_GUIDANCE_CONFIG),
+            Some(false),
+        ));
+        for absent in [
+            "givn instructions ise --change <CHANGE>",
+            "Ise rebuild decision",
+            "Skip source policy",
+            "Rebuild skip confirmed",
+            "Rebuild decision: rebuild",
+            "## Enforced Rebuild decision",
+            "## Configured Ise guidance",
+            "## The skip source rule",
+            "no planned and no actual path under `source:`",
+        ] {
+            assert!(
+                !design_review.contains(absent),
+                "the change-locked ise off design-review names {absent:?}: {design_review}"
+            );
+        }
+
+        let ise = normalized(&served_instruction_with_lock(
+            "ise",
+            true,
+            Some(ISE_CANONICAL_GUIDANCE_CONFIG),
+            Some(false),
+        ));
+        assert!(
+            !ise.contains("## The skip source rule")
+                && !ise.contains(CONFIGURED_GUIDANCE_ADVISORY)
+                && !ise.contains("no planned and no actual path under `source:`"),
+            "the change-locked ise off ise instruction carries the canonical rule: {ise}"
+        );
+    }
+
+    #[test]
+    fn design_review_with_default_rebuild_false_keeps_the_load_without_the_active_section() {
+        let design_review = normalized(&served_instruction(
+            "design-review",
+            true,
+            Some(ISE_DEFAULT_FALSE_CONFIG),
+        ));
+        let load = design_review
+            .find("givn instructions ise --change <CHANGE>")
+            .unwrap_or_else(|| {
+                panic!(
+                    "default_rebuild false design-review misses the load request: {design_review}"
+                )
+            });
+        let check = design_review
+            .find("verify that a rebuilding change records exactly one")
+            .unwrap_or_else(|| {
+                panic!("default_rebuild false design-review misses the ISE check: {design_review}")
+            });
+        assert!(
+            load < check,
+            "default_rebuild false design-review runs the load request after the check: {design_review}"
+        );
+        for required in [
+            "verify that a rebuilding change records exactly one `Ise rebuild decision`",
+            "An unresolved or unrecorded decision is a finding",
+            "A rebuilding change with a missing axis line is a finding",
+            "records a rebuild axis without rebuilding is a finding",
+            "a rebuilding change without a `Rebuild execution` value is a finding",
+            "edits the configured fresh-context default to record a one-off rebuild request is a finding",
+        ] {
+            assert!(
+                design_review.contains(required),
+                "default_rebuild false design-review drops the advisory check {required:?}: {design_review}"
+            );
+        }
+        for absent in [
+            "If `guidance.default_rebuild` is true",
+            "Skip source policy",
+            "no planned and no actual path under `source:`",
+            "## The skip source rule",
+            "Only a traceable no-hit finding permits",
+            "## Enforced Rebuild decision",
+            "## Configured Ise guidance",
+            "A new change records a `Rebuild decision` value",
+            "no gate reads it",
+            "no gate reads them",
+        ] {
+            assert!(
+                !design_review.contains(absent),
+                "default_rebuild false design-review carries the active text {absent:?}: {design_review}"
+            );
+        }
+
+        let ise = normalized(&served_instruction(
+            "ise",
+            true,
+            Some(ISE_DEFAULT_FALSE_CONFIG),
+        ));
+        for absent in [
+            "## The skip source rule",
+            "no planned and no actual path under `source:`",
+            "## Enforced Rebuild decision",
+            "Rebuild decision: rebuild",
+            "Rebuild skip confirmed",
+        ] {
+            assert!(
+                !ise.contains(absent),
+                "default_rebuild false ise guidance carries the active text {absent:?}: {ise}"
+            );
+        }
+        assert!(
+            ise.contains("no gate reads them."),
+            "default_rebuild false ise guidance loses the advisory-only clause: {ise}"
+        );
+
+        let design = normalized(&served_instruction(
+            "design",
+            true,
+            Some(ISE_DEFAULT_FALSE_CONFIG),
+        ));
+        assert!(
+            design.contains("It sits beside the three axis lines inside the same entry; it is not a rebuild axis and no gate reads it."),
+            "default_rebuild false design guidance loses the baseline placement claim: {design}"
+        );
+        for absent in [
+            "skip source rule",
+            "While `default_rebuild` is true",
+            "no planned and no actual path under `source:`",
+            "## Enforced Rebuild decision",
+            "`Rebuild execution:` is part of the enforced `Rebuild decision` data",
+        ] {
+            assert!(
+                !design.contains(absent),
+                "default_rebuild false design guidance carries the active text {absent:?}: {design}"
+            );
+        }
+    }
+
+    #[test]
+    fn design_review_with_default_rebuild_true_serves_the_canonical_skip_rule() {
+        let text = normalized(&served_instruction(
+            "design-review",
+            true,
+            Some(ISE_CANONICAL_GUIDANCE_CONFIG),
+        ));
+        for required in [
+            "givn instructions ise --change <CHANGE>",
+            "Skip source policy",
+            "no planned and no actual path under `source:`",
+            "planned paths in `proposal.md` and `design.md`",
+            "committed, pending, and untracked changes",
+            "added, edited, and deleted paths",
+            "both the old and the new path of a rename",
+            "the existing `source:` matching in `givn/ise.yaml` covers it",
+            "the file extension, and the way the path is presented do not decide",
+            "An empty diff before implementation is no evidence",
+            "a previous rebuild, green tests, or a rationale is not an exception",
+            "A concrete hit names the hit and forbids the skip",
+            "Unclear or contradictory evidence names the missing evidence and forbids the skip",
+            "Only a traceable no-hit finding permits the reviewed skip confirmation",
+            "in `design-review.md` as prose on a line separate from the exact `Rebuild skip confirmed: <reason>` marker line",
+            "under the enforced `Rebuild decision` record as prose separate from the `Rebuild skip reason:` line",
+            "Do not write `DESIGN-REVIEW: PASS` while this rule is open",
+            "verify that a rebuilding change records exactly one `Ise rebuild decision`",
+            "An unresolved or unrecorded decision is a finding",
+            "a rebuilding change without a `Rebuild execution` value is a finding",
+            "## Enforced Rebuild decision",
+            "Rebuild scope: `component`",
+            "Rebuild access: `working-tree`",
+            "Rebuild outcome: `adopt`",
+            "Fresh subagent default: `true`",
+            "Default rebuild: `true`",
+        ] {
+            assert!(
+                text.contains(required),
+                "canonical design-review guidance misses {required:?}: {text}"
+            );
+        }
+        for absent in [
+            "If `guidance.default_rebuild` is true",
+            "no gate reads it",
+            "no gate reads them",
+            "do not enforce it",
+        ] {
+            assert!(
+                !text.contains(absent),
+                "canonical design-review guidance keeps the inactive text {absent:?}: {text}"
+            );
+        }
+
+        let design = normalized(&served_instruction(
+            "design",
+            true,
+            Some(ISE_CANONICAL_GUIDANCE_CONFIG),
+        ));
+        for required in [
+            "### Enforced rebuild decision",
+            "no planned and no actual path under `source:`",
+            "planned paths in `proposal.md` and `design.md`",
+            "committed, pending, and untracked changes",
+            "added, edited, and deleted paths",
+            "both the old and the new path of a rename",
+            "the existing `source:` matching in `givn/ise.yaml` covers it",
+            "the file extension, and the way the path is presented do not decide",
+            "An empty diff before implementation is no evidence",
+            "a previous rebuild, green tests, or a rationale is not an exception",
+            "A concrete hit names the hit and forbids the skip",
+            "Unclear or contradictory evidence names the missing evidence and forbids the skip",
+            "under the enforced `Rebuild decision` record as prose separate from the `Rebuild skip reason:` line",
+            "`Rebuild execution:` is part of the enforced `Rebuild decision` data recorded in `## Decisions`",
+        ] {
+            assert!(
+                design.contains(required),
+                "canonical design guidance misses the author true branch {required:?}: {design}"
+            );
+        }
+        for absent in [
+            "It sits beside the three axis lines inside the same entry",
+            "no gate reads it",
+            "While `default_rebuild` is true",
+        ] {
+            assert!(
+                !design.contains(absent),
+                "canonical design guidance keeps the inactive text {absent:?}: {design}"
+            );
+        }
+    }
+
+    #[test]
+    fn canonical_guidance_serves_the_same_skip_rule_to_design_review_and_ise() {
+        let design_review = normalized(&served_instruction(
+            "design-review",
+            true,
+            Some(ISE_CANONICAL_GUIDANCE_CONFIG),
+        ));
+        let ise = normalized(&served_instruction(
+            "ise",
+            true,
+            Some(ISE_CANONICAL_GUIDANCE_CONFIG),
+        ));
+        assert!(
+            ise.contains("## The skip source rule"),
+            "ise guidance misses the canonical skip section: {ise}"
+        );
+        for required in [
+            "no planned and no actual path under `source:`",
+            "planned paths in `proposal.md` and `design.md`",
+            "committed, pending, and untracked changes",
+            "added, edited, and deleted paths",
+            "both the old and the new path of a rename",
+            "the existing `source:` matching in `givn/ise.yaml` covers it",
+            "the file extension, and the way the path is presented do not decide",
+            "An empty diff before implementation is no evidence",
+            "a previous rebuild, green tests, or a rationale is not an exception",
+            "A concrete hit names the hit and forbids the skip",
+            "Unclear or contradictory evidence names the missing evidence and forbids the skip",
+            "Only a traceable no-hit finding permits the reviewed skip confirmation",
+            "under the enforced `Rebuild decision` record as prose separate from the `Rebuild skip reason:` line",
+        ] {
+            assert!(
+                design_review.contains(required),
+                "design-review guidance misses {required:?}: {design_review}"
+            );
+            assert!(
+                ise.contains(required),
+                "ise guidance misses {required:?}: {ise}"
+            );
+        }
+        assert!(
+            design_review.contains(
+                "in `design-review.md` as prose on a line separate from the exact `Rebuild skip confirmed: <reason>` marker line"
+            ),
+            "design-review guidance does not separate its evidence from the marker: {design_review}"
+        );
+        assert!(
+            ise.contains(
+                "in `design-review.md` as prose on a line separate from the exact `Rebuild skip confirmed: <reason>` marker line"
+            ),
+            "ise guidance does not separate its evidence from the marker: {ise}"
+        );
+        for text in [&design_review, &ise] {
+            assert!(
+                !text.contains("If `guidance.default_rebuild` is true")
+                    && !text.contains("While `default_rebuild` is true"),
+                "the canonical skip rule is conditional prose instead of a branch: {text}"
+            );
+        }
     }
 
     #[test]

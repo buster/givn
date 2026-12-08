@@ -18,7 +18,13 @@ The `ise` addon applies [The Ise Principle](https://iseprinciple.org) to a Givn 
 
 `source:` names the replaceable roots. `givn/ise.yaml` itself is an implicit Specification entry; `givn ise clean` never removes it. At least one `keep:` or `e2e:` entry must be declared before a clean. A file the rebuild needs that the Ise configuration leaves undeclared is a `missing ise.yaml entry`, not a `spec gap`; `spec gap` is only a `Rebuild finding` outcome. A declared `keep:` or `e2e:` entry must survive `givn archive`: a change's artifacts move from `givn/changes/<id>/` to `givn/archive/<id>/`, so name the archived path or another durable path. `givn archive` refuses such an entry before moving the change.
 
-**Advisory guidance.** `guidance:` is optional and is not part of the Specification set. It states the `Rebuild scope`, `Rebuild access`, and `Rebuild outcome` a new change should prefer, the default rebuild context, and whether a new change rebuilds without an explicit decision (`default_rebuild: false` by default). `givn instructions design` and `givn instructions ise` append the resolved values under `## Configured Ise guidance`; no gate reads them. The strict schema refuses an unsupported value by naming the field, the value, and the supported values.
+**Advisory guidance.** `guidance:` is optional and is not part of the Specification set. It states the `Rebuild scope`, `Rebuild access`, and `Rebuild outcome` a new change should prefer, the default rebuild context, and whether a new change rebuilds without an explicit decision (`default_rebuild: false` by default). `givn instructions design` and `givn instructions ise` append the resolved values under `## Configured Ise guidance`;
+{{#if ise.default_rebuild}}
+the enforced `Rebuild decision` gate reads `default_rebuild`; the three axes remain advisory.
+{{else}}
+no gate reads them.
+{{/if}}
+The strict schema refuses an unsupported value by naming the field, the value, and the supported values.
 
 **Two-layer test boundary.** The `@e2e` scenarios stay in the Specification under `keep:` with their exact titles and run from the declared `e2e` package, which holds the runner and every `@e2e` step definition. Component scenarios stay in the Specification unchanged; only their step definitions and fakes are implementation. The `e2e:` entries stay disjoint from `source:`.
 
@@ -111,6 +117,12 @@ isolation yet.
 | `Rebuild finding` | the corrective change's proposal | exactly one outcome before any fix: `spec gap`, `implementation bug`, `e2e test bug`, or `irrelevant deviation`; it names the wrong artifact, not who found it |
 
 Only `spec gap` is a gap in the Specification; an `e2e test bug` is a gap in the test, an `implementation bug` is a gap in the build, and an `irrelevant deviation` is no gap at all. A change that does not rebuild records no Ise rebuild decision.
+
+{{#if ise.default_rebuild}}
+## The skip source rule
+
+A skip is valid only when the change has no planned and no actual path under `source:`. Inspect the planned paths in `proposal.md` and `design.md` and the actual change paths: committed, pending, and untracked changes; added, edited, and deleted paths; and both the old and the new path of a rename. A path is under `source:` when the existing `source:` matching in `givn/ise.yaml` covers it. The path name, the file extension, and the way the path is presented do not decide, and this rule adds no exception to that matching. An empty diff before implementation is no evidence, and a previous rebuild, green tests, or a rationale is not an exception. A concrete hit names the hit and forbids the skip. Unclear or contradictory evidence names the missing evidence and forbids the skip. Only a traceable no-hit finding permits the reviewed skip confirmation. Record the inspected paths and the concrete hit or the missing evidence in `design-review.md` as prose on a line separate from the exact `Rebuild skip confirmed: <reason>` marker line, and record the path finding in `design.md` under the enforced `Rebuild decision` record as prose separate from the `Rebuild skip reason:` line. Design review does not write `DESIGN-REVIEW: PASS` while the rule is open.
+{{/if}}
 
 `givn instructions steps` maps the runner to its stack instruction; `steps-rust` is one worked id.
 
