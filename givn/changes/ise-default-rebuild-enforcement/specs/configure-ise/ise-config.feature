@@ -1,14 +1,14 @@
 @givn.delta @ise-config
 Feature: Ise configuration
 
-  @givn.added @wip
+  @givn.added
   Scenario: The default rebuild setting activates enforcement while ise is effective
     Given  an ise-enabled change whose design has no Ise rebuild decision, whose change lock records ise true, and whose Ise configuration sets default_rebuild true
     When   the user runs `givn check design --change enforced-change`
     Then   the command exits non-zero
     And    stderr contains "Rebuild decision"
 
-  @givn.added @wip
+  @givn.added
   Scenario Outline: An inactive default rebuild setting leaves check design unchanged
     Given  an ise-enabled change whose design has no Ise rebuild decision, whose change lock records <lock>, and whose Ise configuration <setting>
     When   the user runs `givn check design --change enforced-change`
@@ -27,7 +27,7 @@ Feature: Ise configuration
       | absent | sets default_rebuild false |
       | absent | omits default_rebuild |
 
-  @givn.added @wip
+  @givn.added
   Scenario Outline: An ise-off project ignores a leftover configuration
     Given  a change with ise disabled, a change lock that records <lock>, and whose <leftover>
     When   the user runs `givn check design --change enforced-change`

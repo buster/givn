@@ -1,7 +1,7 @@
 @givn.delta @check-frozen-specification
 Feature: Check frozen specification
 
-  @givn.added @wip
+  @givn.added
   Scenario: An invalid base configuration keeps the existing check error
     Given  a Git project with ise enabled and an invalid Ise configuration committed at the base revision
     And    the committed revision holds "givn/specs/demo.feature", "docs/glossary.md", "tests/e2e/run.py", and "src/one.py"

@@ -1,7 +1,7 @@
 @givn.delta @instruction-integrity
 Feature: Instruction reference integrity
 
-  @givn.modified @wip
+  @givn.modified
   Scenario: The ise instruction carries the rebuild execution obligation
     Given  an ise-enabled project with the skills synchronized and the Ise configuration setting guidance default_rebuild true
     When  the consumer requests the `ise` instruction
@@ -14,7 +14,7 @@ Feature: Instruction reference integrity
     And  the served instruction names `givn check design`, `givn check tasks`, `givn check review`, and `givn archive`
     And  the served instruction still names Specification completeness and the two-layer test boundary
 
-  @givn.added @wip
+  @givn.added
   Scenario: The ise instruction states the clean and check evidence limits
     Given  an ise-enabled project whose Ise configuration sets guidance default_rebuild true
     When   the user requests the `ise` instruction

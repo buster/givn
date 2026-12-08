@@ -1,7 +1,7 @@
 @givn.delta @serve-extended-rules
 Feature: The served instruction carries the built-in guidance and the project's extension
 
-  @givn.modified @wip
+  @givn.modified
   Scenario: The ise instruction reflects configured rebuild guidance and fresh subagent setting
     Given  an ise-enabled project with the skills synchronized and the Ise configuration setting guidance scope "system", access "working-tree", outcome "adopt", fresh_subagent true, and default_rebuild true
     When  the user requests the `ise` instruction
@@ -12,7 +12,7 @@ Feature: The served instruction carries the built-in guidance and the project's 
     And  the served instruction states that fresh subagents are the default rebuild context
     And  the served text does not describe the enforced record as unenforced
 
-  @givn.added @wip
+  @givn.added
   Scenario Outline: The enforced rebuild section is served for the design and downstream guidance
     Given  an ise-enabled project with an active change whose Ise configuration sets guidance default_rebuild true
     When  the author requests the "<instruction>" instructions through the Givn CLI
@@ -31,7 +31,7 @@ Feature: The served instruction carries the built-in guidance and the project's 
       | implement |
       | review |
 
-  @givn.added @wip
+  @givn.added
   Scenario: The active design guidance rewrites the execution placement claim
     Given  an ise-enabled project with the skills synchronized and the Ise configuration setting guidance default_rebuild true
     When   the consumer requests the design guidance for an active change
@@ -39,21 +39,21 @@ Feature: The served instruction carries the built-in guidance and the project's 
     And    the served design text carries the active execution placement rule
     And    the served design text does not carry the baseline execution placement claim
 
-  @givn.added @wip
+  @givn.added
   Scenario: The inactive design guidance keeps the advisory-only sentence
     Given  an ise-enabled project with the skills synchronized and the Ise configuration setting guidance default_rebuild false
     When   the consumer requests the design guidance for an active change
     Then   the command exits 0
     And    the served text states that check and archive do not enforce the configured guidance
 
-  @givn.added @wip
+  @givn.added
   Scenario: The inactive ise guidance keeps the advisory-only sentence
     Given  an ise-enabled project with default_rebuild false
     When   the user requests the `ise` instruction
     Then   the command exits 0
     And    the served text states that check and archive do not enforce the configured guidance
 
-  @givn.added @e2e @wip
+  @givn.added @e2e
   Scenario: The implement instruction is served as its own id
     Given  an ise-enabled project with an active change whose change lock records ise true and whose Ise configuration sets guidance default_rebuild true
     When  the agent requests `givn instructions implement --change enforced-change`
@@ -62,7 +62,7 @@ Feature: The served instruction carries the built-in guidance and the project's 
     And  the served content carries the enforced rebuild section
     And  the terminal transcript is captured for this scenario
 
-  @givn.added @wip
+  @givn.added
   Scenario Outline: The enforced rebuild section is omitted for an inactive setting
     Given  an ise-enabled project with an active change whose Ise configuration <setting>
     When   the author requests the "<instruction>" instructions through the Givn CLI
@@ -83,7 +83,7 @@ Feature: The served instruction carries the built-in guidance and the project's 
       | omits the default rebuild setting | review |
       | omits the default rebuild setting | ise |
 
-  @givn.added @wip
+  @givn.added
   Scenario: The ise instruction documents the default-rebuild enforcement
     Given  an ise-enabled project whose Ise configuration sets guidance default_rebuild true
     When  the user requests the `ise` instruction
@@ -94,7 +94,7 @@ Feature: The served instruction carries the built-in guidance and the project's 
     And  the served instruction names `givn check design`, `givn check tasks`, `givn check review`, and `givn archive`
     And  the served instruction states that the enforcement applies only while `ise` is effective and `default_rebuild` is true
 
-  @givn.added @wip
+  @givn.added
   Scenario Outline: The implement instruction is unavailable when opt-in is inactive
     Given  a project with <ise_state>, <config_state>, and an active change
     When   the agent requests `givn instructions implement --change enforced-change`
@@ -111,7 +111,7 @@ Feature: The served instruction carries the built-in guidance and the project's 
       | ise enabled | invalid configuration |
       | ise enabled | missing configuration |
 
-  @givn.added @wip
+  @givn.added
   Scenario Outline: The implement id follows the additional lock-aware opt-in
     Given  a project with <project>, a change lock that records <lock>, and an active change whose Ise configuration sets default_rebuild true
     When   the agent requests `givn instructions implement --change enforced-change`

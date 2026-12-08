@@ -1,7 +1,7 @@
 @givn.delta @prose-consolidation
 Feature: prose-consolidation
 
-  @givn.added @wip
+  @givn.added
   Scenario: The served ise sequence states the default-rebuild enforcement
     Given  an ise-enabled project with default_rebuild true
     When   the author reads the served ise guidance

@@ -1,7 +1,7 @@
 @givn.delta @givn-workflow-enforcement
 Feature: givn Workflow Enforcement
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check design refuses an enforced change without a rebuild decision
     Given  an ise-enabled change whose design has no Ise rebuild decision and whose Ise configuration sets default_rebuild true
     When   the user runs `givn check design --change enforced-change`
@@ -9,7 +9,7 @@ Feature: givn Workflow Enforcement
     And    stderr contains "Rebuild decision"
     And    stderr contains "missing"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check design refuses a rebuild target outside source
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/tui` and whose Ise configuration sets default_rebuild true and source "src/parser"
     And    the design records `Rebuild execution: same context`
@@ -17,7 +17,7 @@ Feature: givn Workflow Enforcement
     Then   the command exits non-zero
     And    stderr names "src/tui" and "source:"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check design refuses a rebuild target that is part of the Specification
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: docs/glossary.md` and whose Ise configuration sets default_rebuild true and source "docs/**"
     And    the design records `Rebuild execution: same context`
@@ -26,14 +26,14 @@ Feature: givn Workflow Enforcement
     Then   the command exits non-zero
     And    stderr names "docs/glossary.md" and "keep:"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check design refuses a rebuild without a rebuild execution value
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and whose Ise configuration sets default_rebuild true and source "src/parser"
     When   the user runs `givn check design --change enforced-change`
     Then   the command exits non-zero
     And    stderr contains "Rebuild execution"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check design accepts a rebuild with valid targets and execution
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and whose Ise configuration sets default_rebuild true and source "src/parser"
     And    the design records `Rebuild execution: same context`
@@ -41,21 +41,21 @@ Feature: givn Workflow Enforcement
     Then   the command exits 0
     And    stdout contains no "Rebuild decision" finding
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check design accepts a skip with a non-empty reason
     Given  an ise-enabled change whose design records `Rebuild decision: skip` and `Rebuild skip reason: isolated fixture project` and whose Ise configuration sets default_rebuild true
     When   the user runs `givn check design --change enforced-change`
     Then   the command exits 0
     And    stdout contains no "Rebuild skip reason" finding
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check design refuses a skip with an empty reason
     Given  an ise-enabled change whose design records `Rebuild decision: skip` and an empty `Rebuild skip reason` and whose Ise configuration sets default_rebuild true
     When   the user runs `givn check design --change enforced-change`
     Then   the command exits non-zero
     And    stderr contains "Rebuild skip reason"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check tasks applies the rebuild decision preflight before verification
     Given  an ise-enabled change whose design has no Ise rebuild decision and whose Ise configuration sets default_rebuild true
     And    the project records every verification command invocation
@@ -64,7 +64,7 @@ Feature: givn Workflow Enforcement
     And    stderr contains "Rebuild decision"
     And    no verification suite executes
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review refuses a rebuild without clean evidence
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and whose Ise configuration sets default_rebuild true and source "src/parser"
     And    the design records `Rebuild execution: same context`
@@ -75,7 +75,7 @@ Feature: givn Workflow Enforcement
     Then   the command exits non-zero
     And    stderr contains "ise clean"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review refuses a rebuild without check evidence
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and whose Ise configuration sets default_rebuild true and source "src/parser"
     And    the design records `Rebuild execution: same context`
@@ -87,7 +87,7 @@ Feature: givn Workflow Enforcement
     Then   the command exits non-zero
     And    stderr contains "ise check --since"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review refuses a skip without the reviewed confirmation
     Given  an ise-enabled change whose design records `Rebuild decision: skip` and `Rebuild skip reason: isolated fixture project` and whose Ise configuration sets default_rebuild true
     And    the change otherwise passes the review preflight
@@ -96,7 +96,7 @@ Feature: givn Workflow Enforcement
     Then   the command exits non-zero
     And    stderr contains "Rebuild skip confirmed"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review accepts a rebuild with clean and check evidence
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and whose Ise configuration sets default_rebuild true and source "src/parser"
     And    the design records `Rebuild execution: same context`
@@ -109,7 +109,7 @@ Feature: givn Workflow Enforcement
     Then   the command exits 0
     And    stdout contains no "ise rebuild evidence" finding
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review requires fresh-context proof when fresh_subagent is true
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: fresh context` and whose Ise configuration sets default_rebuild true, fresh_subagent true, and source "src/parser"
     And    the change otherwise passes the review preflight
@@ -118,7 +118,7 @@ Feature: givn Workflow Enforcement
     Then   the command exits non-zero
     And    stderr contains "session"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review accepts a fresh-context rebuild with a matching subagent record
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: fresh context` and whose Ise configuration sets default_rebuild true, fresh_subagent true, and source "src/parser"
     And    the review records `Rebuild execution: fresh context` and `Rebuild subagent: rebuild-parser`
@@ -130,7 +130,7 @@ Feature: givn Workflow Enforcement
     When   the user runs `givn check review --change enforced-change`
     Then   the command exits 0
 
-  @givn.added @e2e @wip
+  @givn.added @e2e
   Scenario: Consumer runs check design on an enforced change and is blocked without a decision
     Given  an ise-enabled project with an active change whose design has no Ise rebuild decision and whose Ise configuration sets default_rebuild true
     When   the user invokes `givn check design --change enforced-change`
@@ -138,7 +138,7 @@ Feature: givn Workflow Enforcement
     And    stderr contains "Rebuild decision"
     And    the terminal transcript is captured for this scenario
 
-  @givn.added @e2e @wip
+  @givn.added @e2e
   Scenario: Consumer runs check review on an enforced rebuild and receives the evidence failure
     Given  an ise-enabled project with a change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and whose Ise configuration sets default_rebuild true and source "src/parser"
     And    the design records `Rebuild execution: same context`
@@ -149,28 +149,28 @@ Feature: givn Workflow Enforcement
     And    stderr contains "ise clean"
     And    the terminal transcript is captured for this scenario
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check design accepts an exact-line enforced record
     Given  an ise-enabled change whose design records the exact lines `Rebuild decision: skip` and `Rebuild skip reason: isolated fixture project` and whose Ise configuration sets default_rebuild true
     When   the user runs `givn check design --change enforced-change`
     Then   the command exits 0
     And    stdout contains no "Rebuild decision" finding
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check design ignores fenced and commented decision examples
     Given  an ise-enabled change whose design contains only a fenced `Rebuild decision: skip` example and an HTML comment with `Rebuild decision: rebuild` and whose Ise configuration sets default_rebuild true
     When   the user runs `givn check design --change enforced-change`
     Then   the command exits non-zero
     And    stderr names "Rebuild decision" and "missing"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check design refuses a repeated decision line
     Given  an ise-enabled change whose design records two `Rebuild decision:` lines and whose Ise configuration sets default_rebuild true
     When   the user runs `givn check design --change enforced-change`
     Then   the command exits non-zero
     And    stderr contains "repeated"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check design refuses an unknown decision value
     Given  an ise-enabled change whose design records `Rebuild decision: maybe` and whose Ise configuration sets default_rebuild true
     When   the user runs `givn check design --change enforced-change`
@@ -179,7 +179,7 @@ Feature: givn Workflow Enforcement
     And    stderr contains "rebuild"
     And    stderr contains "skip"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check design refuses a target outside the project
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: ../src/parser` and whose Ise configuration sets default_rebuild true and source "src/**"
     And    the design records `Rebuild execution: same context`
@@ -188,7 +188,7 @@ Feature: givn Workflow Enforcement
     And    stderr contains "../src/parser"
     And    stderr contains "project"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check design leaves an absent target to the evidence phase
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/missing` and whose Ise configuration sets default_rebuild true and source "src/**"
     And    the design records `Rebuild execution: same context`
@@ -196,7 +196,7 @@ Feature: givn Workflow Enforcement
     Then   the command exits 0
     And    stdout contains no "Rebuild targets" finding
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review refuses a change without the enforced decision
     Given  an ise-enabled change whose design has no Ise rebuild decision and whose Ise configuration sets default_rebuild true
     And    the change otherwise passes the review preflight
@@ -204,7 +204,7 @@ Feature: givn Workflow Enforcement
     Then   the command exits non-zero
     And    stderr contains "Rebuild decision"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review refuses a skip confirmed only in review
     Given  an ise-enabled change whose design records `Rebuild decision: skip` and `Rebuild skip reason: isolated fixture project` and whose Ise configuration sets default_rebuild true
     And    the change otherwise passes the review preflight
@@ -214,7 +214,7 @@ Feature: givn Workflow Enforcement
     Then   the command exits non-zero
     And    stderr contains "Rebuild skip confirmed"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review refuses a skip confirmed only in design-review
     Given  an ise-enabled change whose design records `Rebuild decision: skip` and `Rebuild skip reason: isolated fixture project` and whose Ise configuration sets default_rebuild true
     And    the change otherwise passes the review preflight
@@ -224,7 +224,7 @@ Feature: givn Workflow Enforcement
     Then   the command exits non-zero
     And    stderr contains "Rebuild skip confirmed"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review refuses a mismatched skip reason
     Given  an ise-enabled change whose design records `Rebuild decision: skip` and `Rebuild skip reason: isolated fixture project` and whose Ise configuration sets default_rebuild true
     And    the change otherwise passes the review preflight
@@ -233,7 +233,7 @@ Feature: givn Workflow Enforcement
     Then   the command exits non-zero
     And    stderr contains "mismatch"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review accepts a reviewed skip
     Given  an ise-enabled change whose design records `Rebuild decision: skip` and `Rebuild skip reason: isolated fixture project` and whose Ise configuration sets default_rebuild true
     And    the change otherwise passes the review preflight
@@ -243,7 +243,7 @@ Feature: givn Workflow Enforcement
     Then   the command exits 0
     And    stdout contains no "Rebuild skip confirmed" finding
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review requires the same execution value in design and review
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: fresh context` and whose Ise configuration sets default_rebuild true, fresh_subagent true, and source "src/parser"
     And    the change otherwise passes the review preflight
@@ -255,7 +255,7 @@ Feature: givn Workflow Enforcement
     And    stderr contains "fresh context"
     And    stderr contains "same context"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review accepts a fresh-context rebuild with a matching session record
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: fresh context` and whose Ise configuration sets default_rebuild true, fresh_subagent true, and source "src/parser"
     And    the change otherwise passes the review preflight
@@ -267,7 +267,7 @@ Feature: givn Workflow Enforcement
     When   the user runs `givn check review --change enforced-change`
     Then   the command exits 0
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review refuses an agent-reported evidence entry
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: same context` and whose Ise configuration sets default_rebuild true and source "src/parser"
     And    the change otherwise passes the review preflight
@@ -278,7 +278,7 @@ Feature: givn Workflow Enforcement
     Then   the command exits non-zero
     And    stderr names "Givn" and "evidence"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review refuses a dry-run clean
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: same context` and whose Ise configuration sets default_rebuild true and source "src/parser"
     And    the change otherwise passes the review preflight
@@ -288,7 +288,7 @@ Feature: givn Workflow Enforcement
     Then   the command exits non-zero
     And    stderr contains "ise clean"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review accepts a whole-system clean for a component rebuild
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: same context` and whose Ise configuration sets default_rebuild true and source "src/parser"
     And    the change otherwise passes the review preflight
@@ -298,7 +298,7 @@ Feature: givn Workflow Enforcement
     When   the user runs `givn check review --change enforced-change`
     Then   the command exits 0
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review refuses a check before the clean
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: same context` and whose Ise configuration sets default_rebuild true and source "src/parser"
     And    the change otherwise passes the review preflight
@@ -309,7 +309,7 @@ Feature: givn Workflow Enforcement
     Then   the command exits non-zero
     And    stderr contains "latest clean"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review refuses a check with a different revision
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: same context` and whose Ise configuration sets default_rebuild true and source "src/parser"
     And    the change otherwise passes the review preflight
@@ -320,7 +320,7 @@ Feature: givn Workflow Enforcement
     Then   the command exits non-zero
     And    stderr names "base-2" and "base-1"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review refuses a clean that did not remove the declared target
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/missing` and `Rebuild execution: same context` and whose Ise configuration sets default_rebuild true and source "src/**"
     And    the change otherwise passes the review preflight
@@ -331,21 +331,21 @@ Feature: givn Workflow Enforcement
     Then   the command exits non-zero
     And    stderr names "src/missing" and "not removed"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check design refuses a rebuild without targets
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` and `Rebuild execution: same context` and whose Ise configuration sets default_rebuild true and source "src/parser"
     When   the user runs `givn check design --change enforced-change`
     Then   the command exits non-zero
     And    stderr contains "Rebuild targets"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check design refuses repeated target and execution lines
     Given  an ise-enabled change whose design records two `Rebuild targets:` lines and two `Rebuild execution:` lines and whose Ise configuration sets default_rebuild true and source "src/parser"
     When   the user runs `givn check design --change enforced-change`
     Then   the command exits non-zero
     And    stderr contains "repeated"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check design refuses an unknown execution value
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: isolated` and whose Ise configuration sets default_rebuild true and source "src/parser"
     When   the user runs `givn check design --change enforced-change`
@@ -354,7 +354,7 @@ Feature: givn Workflow Enforcement
     And    stderr contains "fresh context"
     And    stderr contains "same context"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review accepts a truncated command label with structured evidence
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: same context` and whose Ise configuration sets default_rebuild true and source "src/parser"
     And    the change otherwise passes the review preflight
@@ -363,7 +363,7 @@ Feature: givn Workflow Enforcement
     When   the user runs `givn check review --change enforced-change`
     Then   the command exits 0
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review refuses a clean with no removed files
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: same context` and whose Ise configuration sets default_rebuild true and source "src/parser"
     And    the change otherwise passes the review preflight
@@ -374,14 +374,14 @@ Feature: givn Workflow Enforcement
     Then   the command exits non-zero
     And    stderr contains "insufficient"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check design refuses repeated skip reason lines
     Given  an ise-enabled change whose design records `Rebuild decision: skip` and two `Rebuild skip reason:` lines and whose Ise configuration sets default_rebuild true
     When   the user runs `givn check design --change enforced-change`
     Then   the command exits non-zero
     And    stderr contains "repeated"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review refuses a failed check command
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: same context` and whose Ise configuration sets default_rebuild true and source "src/parser"
     And    the change otherwise passes the review preflight
@@ -392,7 +392,7 @@ Feature: givn Workflow Enforcement
     Then   the command exits non-zero
     And    stderr contains "ise check --since"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check tasks keeps the existing missing configuration error
     Given  an ise-enabled change with no Ise configuration
     When   the user runs `givn check tasks --change enforced-change`
@@ -400,7 +400,7 @@ Feature: givn Workflow Enforcement
     And    stderr names the Ise configuration as missing
     And    stderr contains no "Rebuild decision"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review keeps the existing invalid configuration error
     Given  an ise-enabled change with an invalid Ise configuration
     When   the user runs `givn check review --change enforced-change`
@@ -408,7 +408,7 @@ Feature: givn Workflow Enforcement
     And    stderr names the Ise configuration and the offending key
     And    stderr contains no "Rebuild decision"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Old evidence for the same change id after archive does not count
     Given  an archived change "enforced-change" carrying old clean and check evidence with instance token "old"
     And    a new active change "enforced-change" with the same design record and instance token "new"
@@ -418,7 +418,7 @@ Feature: givn Workflow Enforcement
     Then   the command exits non-zero
     And    stderr names "instance" and "different change instance"
 
-  @givn.added @wip
+  @givn.added
   Scenario Outline: The new gate follows the additional opt-in while old locked functions keep their baseline
     Given  a project with <project>, a change lock that records <lock>, an active change, and an Ise configuration whose e2e path overlaps its source
     When   the user runs `givn check design` and `givn check tasks`
@@ -431,7 +431,7 @@ Feature: givn Workflow Enforcement
       | ise disabled | ise true | still refuses the existing ISE boundary | remains unknown |
       | ise enabled | ise false | does not refuse the existing ISE boundary | remains unknown |
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review refuses a two-target rebuild where only one target was removed
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser, src/tui` and `Rebuild execution: same context` and whose Ise configuration sets default_rebuild true and source "src/**"
     And    the change otherwise passes the review preflight
@@ -442,7 +442,7 @@ Feature: givn Workflow Enforcement
     Then   the command exits non-zero
     And    stderr names "src/tui" and "not removed"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review refuses a later clean without its check
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: same context` and whose Ise configuration sets default_rebuild true and source "src/parser"
     And    the change otherwise passes the review preflight
@@ -453,7 +453,7 @@ Feature: givn Workflow Enforcement
     Then   the command exits non-zero
     And    stderr names "latest clean" and "ise check --since"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Check review refuses missing evidence when recording is off
     Given  an ise-enabled change with an active opt-in whose development record mode is off and whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: same context`
     And    the change otherwise passes the review preflight
