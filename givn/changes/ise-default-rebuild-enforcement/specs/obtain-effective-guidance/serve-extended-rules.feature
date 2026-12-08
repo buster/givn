@@ -3,13 +3,14 @@ Feature: The served instruction carries the built-in guidance and the project's 
 
   @givn.modified @wip
   Scenario: The ise instruction reflects configured rebuild guidance and fresh subagent setting
-    Given  an ise-enabled project whose Ise configuration sets guidance scope "system", access "working-tree", outcome "adopt", and fresh_subagent true
+    Given  an ise-enabled project with the skills synchronized and the Ise configuration setting guidance scope "system", access "working-tree", outcome "adopt", fresh_subagent true, and default_rebuild true
     When  the user requests the `ise` instruction
     Then  the command exits 0
     And  the served instruction states the configured rebuild guidance with scope "system", access "working-tree", and outcome "adopt"
     And  the served instruction states that the three rebuild axes are guidance and that default rebuild is enforced when true
     And  the served instruction includes fresh subagent rebuild guidance
     And  the served instruction states that fresh subagents are the default rebuild context
+    And  the served text does not describe the enforced record as unenforced
 
   @givn.added @wip
   Scenario Outline: The enforced rebuild section is served for the design and downstream guidance
@@ -20,6 +21,7 @@ Feature: The served instruction carries the built-in guidance and the project's 
     And  the served text names the `Rebuild decision` values
     And  the served text names `Rebuild targets`, `Rebuild execution`, and `Rebuild skip reason`
     And  the served text names "givn ise clean" and "givn ise check --since"
+    And  the served text does not describe the enforced record as unenforced
 
     Examples:
       | instruction |
@@ -28,6 +30,28 @@ Feature: The served instruction carries the built-in guidance and the project's 
       | tasks |
       | implement |
       | review |
+
+  @givn.added @wip
+  Scenario: The active design guidance rewrites the execution placement claim
+    Given  an ise-enabled project with the skills synchronized and the Ise configuration setting guidance default_rebuild true
+    When   the consumer requests the design guidance for an active change
+    Then   the command exits 0
+    And    the served design text carries the active execution placement rule
+    And    the served design text does not carry the baseline execution placement claim
+
+  @givn.added @wip
+  Scenario: The inactive design guidance keeps the advisory-only sentence
+    Given  an ise-enabled project with the skills synchronized and the Ise configuration setting guidance default_rebuild false
+    When   the consumer requests the design guidance for an active change
+    Then   the command exits 0
+    And    the served text states that check and archive do not enforce the configured guidance
+
+  @givn.added @wip
+  Scenario: The inactive ise guidance keeps the advisory-only sentence
+    Given  an ise-enabled project with default_rebuild false
+    When   the user requests the `ise` instruction
+    Then   the command exits 0
+    And    the served text states that check and archive do not enforce the configured guidance
 
   @givn.added @e2e @wip
   Scenario: The implement instruction is served as its own id

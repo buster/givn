@@ -8,7 +8,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::common;
-use crate::steps::{workflow_enforcement_steps, GivnWorld};
+use crate::steps::{GivnWorld, workflow_enforcement_steps};
 
 pub(crate) const CHANGE: &str = "enforced-change";
 
@@ -29,9 +29,6 @@ pub(crate) struct Multi {
 #[derive(Debug, Clone)]
 pub(crate) struct State {
     pub(crate) change: String,
-    pub(crate) project_ise: bool,
-    pub(crate) lock: Option<bool>,
-    pub(crate) default_rebuild: Option<bool>,
     pub(crate) token: Option<String>,
     pub(crate) next_event_id: u64,
     pub(crate) base_revision: Option<String>,
@@ -46,15 +43,13 @@ pub(crate) fn state(world: &GivnWorld) -> &State {
 }
 
 pub(crate) fn change_dir(world: &GivnWorld) -> PathBuf {
-    project_root(world).join("givn/changes").join(&state(world).change)
+    project_root(world)
+        .join("givn/changes")
+        .join(&state(world).change)
 }
 
 pub(crate) fn project_root(world: &GivnWorld) -> PathBuf {
-    world
-        .env
-        .as_ref()
-        .expect("a fixture project")
-        .path("")
+    world.env.as_ref().expect("a fixture project").path("")
 }
 
 pub(crate) fn ensure(world: &mut GivnWorld, phrase: &str) {
@@ -129,9 +124,6 @@ pub(crate) fn ensure(world: &mut GivnWorld, phrase: &str) {
     }
     world.default_rebuild = Some(State {
         change: CHANGE.to_string(),
-        project_ise,
-        lock: Some(lock),
-        default_rebuild,
         token,
         next_event_id: 1,
         base_revision: None,
@@ -208,7 +200,11 @@ fn write_lock(world: &GivnWorld, change: &str, ise: bool) {
     .map(|(name, value)| format!("  {name}: {value}"))
     .collect::<Vec<_>>()
     .join("\n");
-    fs::write(path, format!("version: 1\naddons:\n{addons}\noverrides: []\n")).unwrap();
+    fs::write(
+        path,
+        format!("version: 1\naddons:\n{addons}\noverrides: []\n"),
+    )
+    .unwrap();
 }
 
 fn write_ise_config(
@@ -249,29 +245,27 @@ fn write_ise_config(
         "\"givn/specs/**\""
     };
     let mut guidance = String::new();
-    guidance.push_str(if phrase.contains("scope \"system\"") {
-        "  scope: system\n"
-    } else {
-        "  scope: component\n"
-    });
-    guidance.push_str("  access: working-tree\n  outcome: adopt\n");
+    guidance.push_str(&format!(
+        "  scope: {}\n",
+        extract_quoted_after(phrase, "scope \"").unwrap_or_else(|| "component".to_string())
+    ));
+    guidance.push_str(&format!(
+        "  access: {}\n",
+        extract_quoted_after(phrase, "access \"").unwrap_or_else(|| "working-tree".to_string())
+    ));
+    guidance.push_str(&format!(
+        "  outcome: {}\n",
+        extract_quoted_after(phrase, "outcome \"").unwrap_or_else(|| "adopt".to_string())
+    ));
     guidance.push_str(&format!(
         "  fresh_subagent: {}\n",
         phrase.contains("fresh_subagent true")
     ));
-    if matches!(default_rebuild, Some(true))
-        || matches!(default_rebuild, Some(false))
-            && !phrase.contains("omits default_rebuild")
-            && !phrase.contains("omits the default rebuild setting")
+    if let Some(value) = default_rebuild
+        && !phrase.contains("omits default_rebuild")
+        && !phrase.contains("omits the default rebuild setting")
     {
-        if !phrase.contains("omits default_rebuild")
-            && !phrase.contains("omits the default rebuild setting")
-        {
-            guidance.push_str(&format!(
-                "  default_rebuild: {}\n",
-                default_rebuild.unwrap_or(false)
-            ));
-        }
+        guidance.push_str(&format!("  default_rebuild: {value}\n"));
     }
     fs::write(
         path,
@@ -295,17 +289,23 @@ fn write_design(world: &GivnWorld, change: &str, phrase: &str) {
     } else if phrase.contains("contains only a fenced `Rebuild decision: skip` example") {
         design.push_str("```\nRebuild decision: skip\nRebuild skip reason: example\n```\n<!-- Rebuild decision: rebuild -->\n");
     } else if phrase.contains("records two `Rebuild decision:` lines") {
-        design.push_str("Rebuild decision: skip\nRebuild decision: rebuild\nRebuild skip reason: x\n");
+        design.push_str(
+            "Rebuild decision: skip\nRebuild decision: rebuild\nRebuild skip reason: x\n",
+        );
     } else if phrase.contains("records `Rebuild decision: maybe`") {
         design.push_str("Rebuild decision: maybe\n");
-    } else if phrase.contains("records two `Rebuild targets:` lines and two `Rebuild execution:` lines")
+    } else if phrase
+        .contains("records two `Rebuild targets:` lines and two `Rebuild execution:` lines")
     {
         design.push_str("Rebuild decision: rebuild\nRebuild targets: src/parser\nRebuild targets: src/tui\nRebuild execution: same context\nRebuild execution: same context\n");
     } else if phrase.contains("two `Rebuild skip reason:` lines") {
-        design.push_str("Rebuild decision: skip\nRebuild skip reason: one\nRebuild skip reason: two\n");
+        design.push_str(
+            "Rebuild decision: skip\nRebuild skip reason: one\nRebuild skip reason: two\n",
+        );
     } else if phrase.contains("records the exact lines `Rebuild decision: skip`") {
         design.push_str("Rebuild decision: skip\nRebuild skip reason: isolated fixture project\n");
-    } else if phrase.contains("records `Rebuild decision: skip` and an empty `Rebuild skip reason`") {
+    } else if phrase.contains("records `Rebuild decision: skip` and an empty `Rebuild skip reason`")
+    {
         design.push_str("Rebuild decision: skip\nRebuild skip reason:\n");
     } else {
         let mut fields: Vec<String> = Vec::new();
@@ -372,18 +372,18 @@ pub(crate) fn add_event_from_phrase(world: &mut GivnWorld, phrase: &str) {
     let Some(state) = world.default_rebuild.as_ref() else {
         return;
     };
-    let token = state.token.clone().unwrap_or_else(|| "test-token".to_string());
-    let clean = || {
-        serde_json::json!({"instance": token, "revision": "base-1", "declared_targets": ["src/parser"], "removed_paths": ["src/parser/one.py"], "removed": 1})
-    };
-    let check = || {
-        serde_json::json!({"instance": token, "revision": "base-1", "specification": "match", "end_to_end": "match"})
-    };
+    let token = state
+        .token
+        .clone()
+        .unwrap_or_else(|| "test-token".to_string());
+    let clean = || serde_json::json!({"instance": token, "revision": "base-1", "declared_targets": ["src/parser"], "removed_paths": ["src/parser/one.py"], "removed": 1});
+    let check = || serde_json::json!({"instance": token, "revision": "base-1", "specification": "match", "end_to_end": "match"});
     if phrase.contains("agent-reported") {
         push_event(world, "step", "ise clean", clean(), "agent", "ok");
         return;
     }
-    if phrase.contains("no successful `ise clean`") || phrase.contains("no Givn-source successful `ise clean`")
+    if phrase.contains("no successful `ise clean`")
+        || phrase.contains("no Givn-source successful `ise clean`")
     {
         return;
     }
@@ -488,9 +488,24 @@ pub(crate) fn add_event_from_phrase(world: &mut GivnWorld, phrase: &str) {
         return;
     }
     if phrase.contains("session") || phrase.contains("subagent") {
-        let kind = if phrase.contains("subagent") { "subagent" } else { "session" };
-        let name = if kind == "subagent" { "rebuild-parser" } else { "session-1" };
-        push_event(world, kind, name, serde_json::json!({"subagent": name}), "agent", "ok");
+        let kind = if phrase.contains("subagent") {
+            "subagent"
+        } else {
+            "session"
+        };
+        let name = if kind == "subagent" {
+            "rebuild-parser"
+        } else {
+            "session-1"
+        };
+        push_event(
+            world,
+            kind,
+            name,
+            serde_json::json!({"subagent": name}),
+            "agent",
+            "ok",
+        );
         return;
     }
     if phrase.contains("truncated command label") {
@@ -609,21 +624,6 @@ pub(crate) fn current_git_revision(env: &common::TestEnv) -> String {
         .to_string()
 }
 
-pub(crate) fn commit_paths(world: &GivnWorld, paths: &[&str]) {
-    let env = world.env.as_ref().unwrap();
-    for path in paths {
-        let full = env.path(path);
-        if let Some(parent) = full.parent() {
-            fs::create_dir_all(parent).unwrap();
-        }
-        if !full.exists() {
-            fs::write(full, "fixture\n").unwrap();
-        }
-    }
-    let _ = common::git(env, &["add", "-A"]);
-    let _ = common::git(env, &["commit", "-m", "fixture base"]);
-}
-
 pub(crate) fn append(path: &Path, text: &str) {
     let mut content = fs::read_to_string(path).unwrap_or_default();
     if !content.is_empty() && !content.ends_with('\n') {
@@ -634,8 +634,4 @@ pub(crate) fn append(path: &Path, text: &str) {
         content.push('\n');
     }
     fs::write(path, content).unwrap();
-}
-
-pub(crate) fn write_marker(path: &Path, marker: &str) {
-    append(path, marker);
 }

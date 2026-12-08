@@ -6,7 +6,7 @@ The bootstrap change records `Rebuild decision: skip`; it does not rebuild. All 
 
 ## Setup
 
-- [ ] **Task: re-prove runner strict mode**
+- [x] **Task: re-prove runner strict mode**
 
   **Design constraints**
   - Runner `./run-tests.sh --non-e2e`; strict mode `fail_on_skipped` in `tests/features_runner.rs`.
@@ -24,61 +24,61 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 - `src/ise/enforcement.rs` opt-in guards, decision parser, target validation; `src/cli/check.rs` design branch; `src/cli/instructions.rs` implement alias; lock/project baseline. No `givn/ise.yaml` read when project off or lock false.
 - Use the approved `design.md` sections and the existing fixture vocabulary in `tests/steps/default_rebuild_support.rs`; add generic steps to the per-capability step file named in the design.
 
-- [ ] **Scenario: Check design refuses an enforced change without a rebuild decision**
+- [x] **Scenario: Check design refuses an enforced change without a rebuild decision**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
 
-- [ ] **Scenario: Check design refuses a rebuild target outside source**
-
-  Owning use case: `givn/specs/verify-change/usecase.md`.
-
-  Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
-
-  - [ ] COMMIT: `<hash>` -- Batch: enforcement-design-and-lock
-
-- [ ] **Scenario: Check design refuses a rebuild target that is part of the Specification**
+- [x] **Scenario: Check design refuses a rebuild target outside source**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
 
-- [ ] **Scenario: Check design refuses a rebuild without a rebuild execution value**
-
-  Owning use case: `givn/specs/verify-change/usecase.md`.
-
-  Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
-
-  - [ ] COMMIT: `<hash>` -- Batch: enforcement-design-and-lock
-
-- [ ] **Scenario: Check design accepts a rebuild with valid targets and execution**
+- [x] **Scenario: Check design refuses a rebuild target that is part of the Specification**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
 
-- [ ] **Scenario: Check design accepts a skip with a non-empty reason**
-
-  Owning use case: `givn/specs/verify-change/usecase.md`.
-
-  Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
-
-  - [ ] COMMIT: `<hash>` -- Batch: enforcement-design-and-lock
-
-- [ ] **Scenario: Check design refuses a skip with an empty reason**
+- [x] **Scenario: Check design refuses a rebuild without a rebuild execution value**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+
+- [x] **Scenario: Check design accepts a rebuild with valid targets and execution**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
+
+  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+
+- [x] **Scenario: Check design accepts a skip with a non-empty reason**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
+
+  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+
+- [x] **Scenario: Check design refuses a skip with an empty reason**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
+
+  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
 
 - [ ] **Scenario: Consumer runs check design on an enforced change and is blocked without a decision**
 
@@ -86,98 +86,97 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
 
-- [ ] **Scenario: Check design accepts an exact-line enforced record**
-
-  Owning use case: `givn/specs/verify-change/usecase.md`.
-
-  Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
-
-  - [ ] COMMIT: `<hash>` -- Batch: enforcement-design-and-lock
-
-- [ ] **Scenario: Check design ignores fenced and commented decision examples**
+- [x] **Scenario: Check design accepts an exact-line enforced record**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
 
-- [ ] **Scenario: Check design refuses a repeated decision line**
-
-  Owning use case: `givn/specs/verify-change/usecase.md`.
-
-  Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
-
-  - [ ] COMMIT: `<hash>` -- Batch: enforcement-design-and-lock
-
-- [ ] **Scenario: Check design refuses an unknown decision value**
+- [x] **Scenario: Check design ignores fenced and commented decision examples**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
 
-- [ ] **Scenario: Check design refuses a target outside the project**
-
-  Owning use case: `givn/specs/verify-change/usecase.md`.
-
-  Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
-
-  - [ ] COMMIT: `<hash>` -- Batch: enforcement-design-and-lock
-
-- [ ] **Scenario: Check design leaves an absent target to the evidence phase**
+- [x] **Scenario: Check design refuses a repeated decision line**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
 
-- [ ] **Scenario: Check design refuses a rebuild without targets**
-
-  Owning use case: `givn/specs/verify-change/usecase.md`.
-
-  Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
-
-  - [ ] COMMIT: `<hash>` -- Batch: enforcement-design-and-lock
-
-- [ ] **Scenario: Check design refuses repeated target and execution lines**
+- [x] **Scenario: Check design refuses an unknown decision value**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
 
-- [ ] **Scenario: Check design refuses an unknown execution value**
-
-  Owning use case: `givn/specs/verify-change/usecase.md`.
-
-  Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
-
-  - [ ] COMMIT: `<hash>` -- Batch: enforcement-design-and-lock
-
-- [ ] **Scenario: Check design refuses repeated skip reason lines**
+- [x] **Scenario: Check design refuses a target outside the project**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
 
-- [ ] **Scenario: The new gate follows the additional opt-in while old locked functions keep their baseline**
+- [x] **Scenario: Check design leaves an absent target to the evidence phase**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+
+- [x] **Scenario: Check design refuses a rebuild without targets**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
+
+  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+
+- [x] **Scenario: Check design refuses repeated target and execution lines**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
+
+  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+
+- [x] **Scenario: Check design refuses an unknown execution value**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
+
+  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+
+- [x] **Scenario: Check design refuses repeated skip reason lines**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
+
+  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+
+- [x] **Scenario: The new gate follows the additional opt-in while old locked functions keep their baseline**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
+
+  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
 
   Batch commit: `COMMIT: <hash> -- Batch: enforcement-design-and-lock`
-
 
 ## Batch: enforcement-gates
 
@@ -474,6 +473,30 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`
   - [ ] COMMIT: `<hash>` -- Batch: instruction-serving
 
 - [ ] **Scenario: The enforced rebuild section is omitted for an inactive setting**
+
+  Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
+
+  Design constraints: see batch `instruction-serving`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/obtain-effective-guidance/serve-extended-rules.feature`.
+
+  - [ ] COMMIT: `<hash>` -- Batch: instruction-serving
+
+- [ ] **Scenario: The active design guidance rewrites the execution placement claim**
+
+  Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
+
+  Design constraints: see batch `instruction-serving`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/obtain-effective-guidance/serve-extended-rules.feature`.
+
+  - [ ] COMMIT: `<hash>` -- Batch: instruction-serving
+
+- [ ] **Scenario: The inactive design guidance keeps the advisory-only sentence**
+
+  Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
+
+  Design constraints: see batch `instruction-serving`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/obtain-effective-guidance/serve-extended-rules.feature`.
+
+  - [ ] COMMIT: `<hash>` -- Batch: instruction-serving
+
+- [ ] **Scenario: The inactive ise guidance keeps the advisory-only sentence**
 
   Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
 

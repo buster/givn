@@ -46,11 +46,7 @@ pub(crate) enum RebuildDecision {
 /// the older lock-authoritative predicate: a project that explicitly disables
 /// `ise` stays off even when the change lock says true, and a change lock that
 /// says false stays off even when the project enables it.
-pub(crate) fn opt_in(
-    project_root: &Path,
-    change_dir: &Path,
-    manifest: &Manifest,
-) -> Result<bool> {
+pub(crate) fn opt_in(project_root: &Path, change_dir: &Path, manifest: &Manifest) -> Result<bool> {
     if !manifest.addons.ise {
         return Ok(false);
     }
@@ -63,6 +59,16 @@ pub(crate) fn opt_in(
         return Ok(false);
     };
     Ok(config.guidance().default_rebuild())
+}
+
+/// Project-level opt-in for a served instruction that has no change context.
+/// With no change there is no lock to consult; the project flag and the
+/// lenient `default_rebuild` read decide.
+pub(crate) fn project_opt_in(project_root: &Path, manifest: &Manifest) -> bool {
+    if !manifest.addons.ise {
+        return false;
+    }
+    lenient_config(project_root).is_some_and(|config| config.guidance().default_rebuild())
 }
 
 fn lenient_config(project_root: &Path) -> Option<IseConfig> {
@@ -94,7 +100,10 @@ pub(crate) fn decision(change_dir: &Path) -> Result<Option<RebuildDecision>> {
     let text = match std::fs::read_to_string(&path) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(error).map_err(|error| anyhow::anyhow!("read '{}': {error}", path.display())),
+        Err(error) => {
+            return Err(error)
+                .map_err(|error| anyhow::anyhow!("read '{}': {error}", path.display()));
+        }
     };
     parse_decision(&text)
 }
@@ -114,7 +123,9 @@ fn parse_decision(text: &str) -> Result<Option<RebuildDecision>> {
         match key {
             DECISION_KEY => {
                 if decision.is_some() {
-                    bail!("ise rebuild decision repeated: design.md records more than one 'Rebuild decision:' line");
+                    bail!(
+                        "ise rebuild decision repeated: design.md records more than one 'Rebuild decision:' line"
+                    );
                 }
                 let value = value.to_ascii_lowercase();
                 if value != "rebuild" && value != "skip" {
@@ -124,7 +135,9 @@ fn parse_decision(text: &str) -> Result<Option<RebuildDecision>> {
             }
             TARGETS_KEY => {
                 if targets.is_some() {
-                    bail!("ise rebuild targets repeated: the 'Rebuild targets:' line appears more than once");
+                    bail!(
+                        "ise rebuild targets repeated: the 'Rebuild targets:' line appears more than once"
+                    );
                 }
                 let parsed: Vec<String> = value
                     .split(',')
@@ -136,20 +149,28 @@ fn parse_decision(text: &str) -> Result<Option<RebuildDecision>> {
             }
             EXECUTION_KEY => {
                 if execution.is_some() {
-                    bail!("ise rebuild execution repeated: the 'Rebuild execution:' line appears more than once");
+                    bail!(
+                        "ise rebuild execution repeated: the 'Rebuild execution:' line appears more than once"
+                    );
                 }
                 execution = Some(match value.to_ascii_lowercase().as_str() {
                     "fresh context" => RebuildExecution::FreshContext,
                     "same context" => RebuildExecution::SameContext,
-                    other => bail!("ise rebuild execution invalid: '{other}' is not 'fresh context' or 'same context'"),
+                    other => bail!(
+                        "ise rebuild execution invalid: '{other}' is not 'fresh context' or 'same context'"
+                    ),
                 });
             }
             SKIP_REASON_KEY => {
                 if skip_reason.is_some() {
-                    bail!("ise rebuild skip reason repeated: the 'Rebuild skip reason:' line appears more than once");
+                    bail!(
+                        "ise rebuild skip reason repeated: the 'Rebuild skip reason:' line appears more than once"
+                    );
                 }
                 if value.trim().is_empty() {
-                    bail!("ise rebuild skip reason missing: 'Rebuild decision: skip' requires a non-empty 'Rebuild skip reason:'");
+                    bail!(
+                        "ise rebuild skip reason missing: 'Rebuild decision: skip' requires a non-empty 'Rebuild skip reason:'"
+                    );
                 }
                 skip_reason = Some(value.trim().to_string());
             }
@@ -163,19 +184,27 @@ fn parse_decision(text: &str) -> Result<Option<RebuildDecision>> {
     match decision.as_str() {
         "rebuild" => {
             let Some(targets) = targets else {
-                bail!("ise rebuild targets missing: 'Rebuild decision: rebuild' requires a non-empty 'Rebuild targets:' line");
+                bail!(
+                    "ise rebuild targets missing: 'Rebuild decision: rebuild' requires a non-empty 'Rebuild targets:' line"
+                );
             };
             if targets.is_empty() {
-                bail!("ise rebuild targets missing: 'Rebuild decision: rebuild' requires a non-empty 'Rebuild targets:' line");
+                bail!(
+                    "ise rebuild targets missing: 'Rebuild decision: rebuild' requires a non-empty 'Rebuild targets:' line"
+                );
             }
             let Some(execution) = execution else {
-                bail!("ise rebuild execution missing: 'Rebuild decision: rebuild' requires 'Rebuild execution: fresh context' or 'Rebuild execution: same context'");
+                bail!(
+                    "ise rebuild execution missing: 'Rebuild decision: rebuild' requires 'Rebuild execution: fresh context' or 'Rebuild execution: same context'"
+                );
             };
             Ok(Some(RebuildDecision::Rebuild { targets, execution }))
         }
         "skip" => {
             let Some(reason) = skip_reason else {
-                bail!("ise rebuild skip reason missing: 'Rebuild decision: skip' requires a non-empty 'Rebuild skip reason:'");
+                bail!(
+                    "ise rebuild skip reason missing: 'Rebuild decision: skip' requires a non-empty 'Rebuild skip reason:'"
+                );
             };
             Ok(Some(RebuildDecision::Skip { reason }))
         }
@@ -221,10 +250,16 @@ fn validate_decision(
     let matcher = IseMatcher::new(config);
     for raw in targets {
         let Some(target) = crate::config::ise::normalize_argument_path(project_root, raw) else {
-            bail!("ise rebuild target outside project: '{raw}' is not a project-relative path inside the project");
+            bail!(
+                "ise rebuild target outside project: '{raw}' is not a project-relative path inside the project"
+            );
         };
         if matcher.is_retained(&target) {
-            let kind = if matcher.is_e2e(&target) { "e2e" } else { "keep" };
+            let kind = if matcher.is_e2e(&target) {
+                "e2e"
+            } else {
+                "keep"
+            };
             bail!("ise rebuild target retained: '{raw}' is part of the Specification ({kind}:)");
         }
         if !matcher.is_replaceable(&target) {
@@ -249,7 +284,9 @@ pub(crate) fn require_design_gate(
     }
     let config = strict_boundary(project_root)?;
     let Some(decision) = decision(change_dir)? else {
-        bail!("ise rebuild decision missing: design.md has no 'Rebuild decision: rebuild' or 'Rebuild decision: skip' while the project has ise enabled, the change lock is not false, and guidance.default_rebuild is true");
+        bail!(
+            "ise rebuild decision missing: design.md has no 'Rebuild decision: rebuild' or 'Rebuild decision: skip' while the project has ise enabled, the change lock is not false, and guidance.default_rebuild is true"
+        );
     };
     validate_decision(project_root, &config, &decision)?;
     Ok(())
@@ -266,7 +303,9 @@ pub(crate) fn require_review_gate(
     }
     let config = strict_boundary(project_root)?;
     let Some(decision) = decision(change_dir)? else {
-        bail!("ise rebuild decision missing: design.md has no 'Rebuild decision: rebuild' or 'Rebuild decision: skip' while the project has ise enabled, the change lock is not false, and guidance.default_rebuild is true");
+        bail!(
+            "ise rebuild decision missing: design.md has no 'Rebuild decision: rebuild' or 'Rebuild decision: skip' while the project has ise enabled, the change lock is not false, and guidance.default_rebuild is true"
+        );
     };
     validate_decision(project_root, &config, &decision)?;
     match &decision {
@@ -282,15 +321,22 @@ pub(crate) fn require_review_gate(
 }
 
 fn require_skip_confirmation(change_dir: &Path, reason: &str) -> Result<()> {
-    let design_review = read_marker(change_dir.join("design-review.md"), "Rebuild skip confirmed")?;
+    let design_review = read_marker(
+        change_dir.join("design-review.md"),
+        "Rebuild skip confirmed",
+    )?;
     let review = read_marker(change_dir.join("review.md"), "Rebuild skip confirmed")?;
     let expected = normalize_reason(reason);
     for (name, value) in [("design-review.md", design_review), ("review.md", review)] {
         let Some(value) = value else {
-            bail!("ise rebuild skip confirmed missing: {name} has no 'Rebuild skip confirmed: <reason>' matching the design's 'Rebuild skip reason:'");
+            bail!(
+                "ise rebuild skip confirmed missing: {name} has no 'Rebuild skip confirmed: <reason>' matching the design's 'Rebuild skip reason:'"
+            );
         };
         if normalize_reason(&value) != expected {
-            bail!("ise rebuild skip confirmed mismatch: {name}'s 'Rebuild skip confirmed:' does not match the design's 'Rebuild skip reason:'");
+            bail!(
+                "ise rebuild skip confirmed mismatch: {name}'s 'Rebuild skip confirmed:' does not match the design's 'Rebuild skip reason:'"
+            );
         }
     }
     Ok(())
@@ -300,7 +346,10 @@ fn read_marker(path: PathBuf, marker: &str) -> Result<Option<String>> {
     let text = match std::fs::read_to_string(&path) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(error).map_err(|error| anyhow::anyhow!("read '{}': {error}", path.display())),
+        Err(error) => {
+            return Err(error)
+                .map_err(|error| anyhow::anyhow!("read '{}': {error}", path.display()));
+        }
     };
     let actual = crate::state::actual_markdown(&text);
     for line in actual.lines() {
@@ -316,7 +365,11 @@ fn read_marker(path: PathBuf, marker: &str) -> Result<Option<String>> {
 }
 
 fn normalize_reason(reason: &str) -> String {
-    reason.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase()
+    reason
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
 }
 
 fn require_fresh_context(
@@ -326,10 +379,16 @@ fn require_fresh_context(
 ) -> Result<()> {
     let review = read_execution(change_dir.join("review.md"))?;
     let Some(review_value) = review else {
-        bail!("ise rebuild review execution mismatch: review.md does not record 'Rebuild execution:'");
+        bail!(
+            "ise rebuild review execution mismatch: review.md does not record 'Rebuild execution:'"
+        );
     };
     if review_value != *execution {
-        bail!("ise rebuild review execution mismatch: review.md records '{:?}' but design.md records '{:?}'", review_value, execution);
+        bail!(
+            "ise rebuild review execution mismatch: review.md records '{:?}' but design.md records '{:?}'",
+            review_value,
+            execution
+        );
     }
     if *execution != RebuildExecution::FreshContext {
         return Ok(());
@@ -340,7 +399,9 @@ fn require_fresh_context(
         .map(|value| ("session", value))
         .or_else(|| subagent.map(|value| ("subagent", value)))
     else {
-        bail!("ise rebuild fresh-context proof missing: review.md claims 'fresh context' without a matching 'Rebuild session:' or 'Rebuild subagent:' record");
+        bail!(
+            "ise rebuild fresh-context proof missing: review.md claims 'fresh context' without a matching 'Rebuild session:' or 'Rebuild subagent:' record"
+        );
     };
     let entries = read_history(project_root)?;
     let matched = entries.iter().any(|entry| match kind {
@@ -358,7 +419,9 @@ fn require_fresh_context(
         _ => false,
     });
     if !matched {
-        bail!("ise rebuild fresh-context proof missing: review.md claims 'fresh context' without a matching recorded session or subagent reference");
+        bail!(
+            "ise rebuild fresh-context proof missing: review.md claims 'fresh context' without a matching recorded session or subagent reference"
+        );
     }
     Ok(())
 }
@@ -367,7 +430,10 @@ fn read_execution(path: PathBuf) -> Result<Option<RebuildExecution>> {
     let text = match std::fs::read_to_string(&path) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(error).map_err(|error| anyhow::anyhow!("read '{}': {error}", path.display())),
+        Err(error) => {
+            return Err(error)
+                .map_err(|error| anyhow::anyhow!("read '{}': {error}", path.display()));
+        }
     };
     let actual = crate::state::actual_markdown(&text);
     for line in actual.lines() {
@@ -378,7 +444,9 @@ fn read_execution(path: PathBuf) -> Result<Option<RebuildExecution>> {
             return Ok(Some(match value.to_ascii_lowercase().as_str() {
                 "fresh context" => RebuildExecution::FreshContext,
                 "same context" => RebuildExecution::SameContext,
-                other => bail!("ise rebuild execution invalid: '{other}' is not 'fresh context' or 'same context'"),
+                other => bail!(
+                    "ise rebuild execution invalid: '{other}' is not 'fresh context' or 'same context'"
+                ),
             }));
         }
     }
@@ -403,10 +471,14 @@ struct CheckData {
 
 fn require_evidence(project_root: &Path, change_dir: &Path, targets: &[String]) -> Result<()> {
     if !crate::history::should_record(project_root) {
-        bail!("ise rebuild evidence recording disabled: the development record is off; enable recording and rerun the real clean and check");
+        bail!(
+            "ise rebuild evidence recording disabled: the development record is off; enable recording and rerun the real clean and check"
+        );
     }
     let token = read_instance_token(change_dir)?.ok_or_else(|| {
-        anyhow::anyhow!("ise rebuild evidence instance missing: the change has no '.ise-rebuild-instance' token")
+        anyhow::anyhow!(
+            "ise rebuild evidence instance missing: the change has no '.ise-rebuild-instance' token"
+        )
     })?;
     let entries = read_history(project_root)?;
     let change_id = change_dir
@@ -417,7 +489,12 @@ fn require_evidence(project_root: &Path, change_dir: &Path, targets: &[String]) 
     let mut other_instance_clean = false;
     let mut checks: Vec<(u64, CheckData)> = Vec::new();
     for entry in &entries {
-        if entry.source != "givn" || entry.scope != (Scope::Change { id: change_id.to_string() }) {
+        if entry.source != "givn"
+            || entry.scope
+                != (Scope::Change {
+                    id: change_id.to_string(),
+                })
+        {
             continue;
         }
         if entry.kind != "step" || entry.outcome != "ok" {
@@ -447,12 +524,18 @@ fn require_evidence(project_root: &Path, change_dir: &Path, targets: &[String]) 
     }
     let Some((clean_id, clean)) = clean else {
         if other_instance_clean {
-            bail!("ise rebuild evidence instance mismatch: the evidence entry belongs to a different change instance");
+            bail!(
+                "ise rebuild evidence instance mismatch: the evidence entry belongs to a different change instance"
+            );
         }
-        bail!("ise rebuild clean evidence missing: no successful Givn 'ise clean' evidence entry for the change instance");
+        bail!(
+            "ise rebuild clean evidence missing: no successful Givn 'ise clean' evidence entry for the change instance"
+        );
     };
     if clean.removed == 0 || clean.removed_paths.is_empty() {
-        bail!("ise rebuild clean evidence insufficient: the latest clean removed no files or does not cover every declared target");
+        bail!(
+            "ise rebuild clean evidence insufficient: the latest clean removed no files or does not cover every declared target"
+        );
     }
     for target in targets {
         let matched = clean
@@ -460,7 +543,9 @@ fn require_evidence(project_root: &Path, change_dir: &Path, targets: &[String]) 
             .iter()
             .any(|path| path == target || path.starts_with(&format!("{target}/")));
         if !matched {
-            bail!("ise rebuild target not removed: no removed path matches declared target '{target}'");
+            bail!(
+                "ise rebuild target not removed: no removed path matches declared target '{target}'"
+            );
         }
     }
     let later: Vec<(u64, CheckData)> = checks
@@ -480,10 +565,14 @@ fn require_evidence(project_root: &Path, change_dir: &Path, targets: &[String]) 
                 clean.revision
             );
         }
-        bail!("ise rebuild check evidence missing: no successful Givn 'ise check --since' evidence entry after the clean; the latest clean is authoritative");
+        bail!(
+            "ise rebuild check evidence missing: no successful Givn 'ise check --since' evidence entry after the clean; the latest clean is authoritative"
+        );
     };
     if !check.specification || !check.end_to_end {
-        bail!("ise rebuild check evidence insufficient: the latest check did not report Specification: match and End-to-end tests: match");
+        bail!(
+            "ise rebuild check evidence insufficient: the latest check did not report Specification: match and End-to-end tests: match"
+        );
     }
     Ok(())
 }
@@ -535,7 +624,9 @@ pub(crate) fn read_instance_token(change_dir: &Path) -> Result<Option<String>> {
             }
         }
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(error).map_err(|error| anyhow::anyhow!("read '{}': {error}", path.display())),
+        Err(error) => {
+            Err(error).map_err(|error| anyhow::anyhow!("read '{}': {error}", path.display()))
+        }
     }
 }
 
@@ -649,14 +740,18 @@ mod tests {
             removed_paths: vec!["src/parser/one.py".into()],
             removed: 1,
         };
-        assert!(clean
-            .removed_paths
-            .iter()
-            .any(|path| path == "src/parser" || path.starts_with("src/parser/")));
-        assert!(!clean
-            .removed_paths
-            .iter()
-            .any(|path| path == "src/tui" || path.starts_with("src/tui/")));
+        assert!(
+            clean
+                .removed_paths
+                .iter()
+                .any(|path| path == "src/parser" || path.starts_with("src/parser/"))
+        );
+        assert!(
+            !clean
+                .removed_paths
+                .iter()
+                .any(|path| path == "src/tui" || path.starts_with("src/tui/"))
+        );
     }
 
     #[test]

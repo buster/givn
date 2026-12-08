@@ -18,8 +18,7 @@ Feature: ise-rebuild-decision
 
   @givn.modified @wip
   Scenario: The design guidance reflects the configured Ise rebuild guidance
-    Given  an ise-enabled project with the skills synchronized
-    And  the Ise configuration sets guidance scope "system", access "working-tree", outcome "adopt", and fresh_subagent true
+    Given  an ise-enabled project with the skills synchronized and the Ise configuration setting guidance scope "system", access "working-tree", outcome "adopt", fresh_subagent true, and default_rebuild true
     When  the consumer requests the design guidance for an active change
     Then  the command exits 0
     And  the served design guidance states the configured rebuild guidance with scope "system", access "working-tree", and outcome "adopt"
@@ -55,7 +54,7 @@ Feature: ise-rebuild-decision
 
   @givn.added @wip
   Scenario: The design-review guidance requires the reviewed skip confirmation
-    Given  a Givn project with the ise addon enabled and the skills synchronized
+    Given  an ise-enabled project with the skills synchronized and the Ise configuration setting guidance default_rebuild true
     When  the consumer requests the design-review guidance
     Then  the command exits 0
     And  the served design-review guidance keeps a skip without `Rebuild skip confirmed` a finding
@@ -63,7 +62,7 @@ Feature: ise-rebuild-decision
 
   @givn.added @wip
   Scenario: The review guidance requires fresh-context proof for an enforced fresh rebuild
-    Given  a Givn project with the ise addon enabled and the skills synchronized
+    Given  an ise-enabled project with the skills synchronized and the Ise configuration setting guidance default_rebuild true
     When  the consumer requests the review guidance
     Then  the command exits 0
     And  the served review guidance requires `Rebuild execution: fresh context` in review.md when `fresh_subagent` is true

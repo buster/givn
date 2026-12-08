@@ -4,8 +4,8 @@ use std::fs;
 
 use cucumber::{given, then, when};
 
-use super::default_rebuild_support::{self as support};
 use super::GivnWorld;
+use super::default_rebuild_support::{self as support};
 
 fn output(world: &GivnWorld) -> &std::process::Output {
     world
@@ -64,7 +64,11 @@ fn archived_change(world: &mut GivnWorld, phrase: String) {
 
 #[given(regex = r"^(a new active change .+)$")]
 fn new_active_change(world: &mut GivnWorld, phrase: String) {
-    let token = if phrase.contains("token \"new\"") { "new" } else { "test-token" };
+    let token = if phrase.contains("token \"new\"") {
+        "new"
+    } else {
+        "test-token"
+    };
     fs::write(
         support::change_dir(world).join(".ise-rebuild-instance"),
         format!("{token}\n"),
@@ -85,7 +89,9 @@ fn ise_project_active_change(world: &mut GivnWorld, phrase: String) {
     support::ensure(world, &phrase);
 }
 
-#[given(regex = r"^(an ise-enabled project with an active change whose change lock records ise true .+)$")]
+#[given(
+    regex = r"^(an ise-enabled project with an active change whose change lock records ise true .+)$"
+)]
 fn ise_project_lock(world: &mut GivnWorld, phrase: String) {
     support::ensure(world, &phrase);
 }
@@ -100,11 +106,13 @@ fn ise_project_change(world: &mut GivnWorld, phrase: String) {
     support::ensure(world, &phrase);
 }
 
-#[given("an ise-enabled project with default_rebuild true")]
-fn ise_project_default_rebuild(world: &mut GivnWorld) {
+#[given(regex = r"^an ise-enabled project with default_rebuild (true|false)$")]
+fn ise_project_default_rebuild(world: &mut GivnWorld, value: String) {
     support::ensure(
         world,
-        "an ise-enabled project whose Ise configuration sets guidance default_rebuild true",
+        &format!(
+            "an ise-enabled project whose Ise configuration sets guidance default_rebuild {value}"
+        ),
     );
 }
 
@@ -184,7 +192,9 @@ fn new_change_otherwise_passes(world: &mut GivnWorld) {
     otherwise_passes(world);
 }
 
-#[given("the change has Givn-source clean and check evidence and a committed `.ise-rebuild-instance` token")]
+#[given(
+    "the change has Givn-source clean and check evidence and a committed `.ise-rebuild-instance` token"
+)]
 fn committed_evidence(world: &mut GivnWorld) {
     support::add_event_from_phrase(
         world,
@@ -218,7 +228,9 @@ fn retains_config(world: &mut GivnWorld) {
 
 // --- When ------------------------------------------------------------------
 
-#[when(regex = r#"^the developer runs "([^"]+)" and then checks the Specification since the base revision$"#)]
+#[when(
+    regex = r#"^the developer runs "([^"]+)" and then checks the Specification since the base revision$"#
+)]
 fn developer_runs_then_checks(world: &mut GivnWorld, command: String) {
     let args = split_command(&command);
     let refs: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -244,12 +256,7 @@ fn developer_checks(world: &mut GivnWorld) {
     let base = support::state(world)
         .base_revision
         .clone()
-        .or_else(|| {
-            world
-                .env
-                .as_ref()
-                .map(support::current_git_revision)
-        })
+        .or_else(|| world.env.as_ref().map(support::current_git_revision))
         .expect("a base revision");
     let outcome = support::run_givn(world, &["ise", "check", "--since", &base]);
     let _ = outcome;
@@ -294,14 +301,23 @@ fn author_requests(world: &mut GivnWorld, id: String) {
 #[then(regex = r#"^stderr contains no "([^"]+)" and no "([^"]+)"$"#)]
 fn stderr_contains_no_two(world: &mut GivnWorld, first: String, second: String) {
     let text = stderr(world);
-    assert!(!text.contains(&first), "stderr unexpectedly contains {first:?}: {text}");
-    assert!(!text.contains(&second), "stderr unexpectedly contains {second:?}: {text}");
+    assert!(
+        !text.contains(&first),
+        "stderr unexpectedly contains {first:?}: {text}"
+    );
+    assert!(
+        !text.contains(&second),
+        "stderr unexpectedly contains {second:?}: {text}"
+    );
 }
 
 #[then(regex = r#"^stderr contains no "([^"]+)"$"#)]
 fn stderr_contains_no(world: &mut GivnWorld, needle: String) {
     let text = stderr(world);
-    assert!(!text.contains(&needle), "stderr unexpectedly contains {needle:?}: {text}");
+    assert!(
+        !text.contains(&needle),
+        "stderr unexpectedly contains {needle:?}: {text}"
+    );
 }
 
 #[then(regex = r#"^stdout contains no "([^"]+)" finding$"#)]
@@ -316,14 +332,23 @@ fn stdout_contains_no_finding(world: &mut GivnWorld, needle: String) {
 #[then(regex = r#"^stderr names "([^"]+)" and "([^"]+)"$"#)]
 fn stderr_names_two(world: &mut GivnWorld, first: String, second: String) {
     let text = stderr(world);
-    assert!(text.contains(&first), "stderr does not name {first:?}: {text}");
-    assert!(text.contains(&second), "stderr does not name {second:?}: {text}");
+    assert!(
+        text.contains(&first),
+        "stderr does not name {first:?}: {text}"
+    );
+    assert!(
+        text.contains(&second),
+        "stderr does not name {second:?}: {text}"
+    );
 }
 
 #[then("stderr names the Ise configuration as missing")]
 fn stderr_names_missing_config(world: &mut GivnWorld) {
     let text = stderr(world);
-    assert!(text.contains("givn/ise.yaml"), "stderr does not name the Ise configuration: {text}");
+    assert!(
+        text.contains("givn/ise.yaml"),
+        "stderr does not name the Ise configuration: {text}"
+    );
     assert!(
         text.contains("absent") || text.contains("missing") || text.contains("not recorded"),
         "stderr does not call the Ise configuration missing: {text}"
@@ -333,15 +358,27 @@ fn stderr_names_missing_config(world: &mut GivnWorld) {
 #[then("stderr names the Ise configuration and the offending key")]
 fn stderr_names_offending_key(world: &mut GivnWorld) {
     let text = stderr(world);
-    assert!(text.contains("givn/ise.yaml"), "stderr does not name the Ise configuration: {text}");
-    assert!(text.contains("keep"), "stderr does not name the offending key: {text}");
+    assert!(
+        text.contains("givn/ise.yaml"),
+        "stderr does not name the Ise configuration: {text}"
+    );
+    assert!(
+        text.contains("keep"),
+        "stderr does not name the offending key: {text}"
+    );
 }
 
 #[then("stderr names the Ise configuration and the loader's reason")]
 fn stderr_names_loader_reason(world: &mut GivnWorld) {
     let text = stderr(world);
-    assert!(text.contains("givn/ise.yaml"), "stderr does not name the Ise configuration: {text}");
-    assert!(text.contains("keep"), "stderr does not carry the loader's reason: {text}");
+    assert!(
+        text.contains("givn/ise.yaml"),
+        "stderr does not name the Ise configuration: {text}"
+    );
+    assert!(
+        text.contains("keep"),
+        "stderr does not carry the loader's reason: {text}"
+    );
 }
 
 #[then("stderr names the Ise configuration and the base revision")]
@@ -352,8 +389,14 @@ fn stderr_names_base_revision(world: &mut GivnWorld) {
         .as_ref()
         .map(support::current_git_revision)
         .unwrap_or_default();
-    assert!(text.contains("givn/ise.yaml"), "stderr does not name the Ise configuration: {text}");
-    assert!(text.contains(&base), "stderr does not name the base revision: {text}");
+    assert!(
+        text.contains("givn/ise.yaml"),
+        "stderr does not name the Ise configuration: {text}"
+    );
+    assert!(
+        text.contains(&base),
+        "stderr does not name the base revision: {text}"
+    );
 }
 
 #[then(regex = r"^the change event log (.+)$")]
@@ -475,7 +518,10 @@ fn token_matches(world: &mut GivnWorld) {
         .trim()
         .to_string();
     let entries = support::read_events(world);
-    let steps: Vec<_> = entries.iter().filter(|entry| entry["kind"] == "step").collect();
+    let steps: Vec<_> = entries
+        .iter()
+        .filter(|entry| entry["kind"] == "step")
+        .collect();
     assert!(steps.len() >= 2, "missing step entries: {entries:?}");
     assert!(
         steps.iter().all(|entry| entry["data"]["instance"] == token),
@@ -490,13 +536,17 @@ fn token_matches_evidence(world: &mut GivnWorld) {
 
 #[then("no change-instance token file is created")]
 fn no_token(world: &mut GivnWorld) {
-    assert!(!support::change_dir(world).join(".ise-rebuild-instance").exists());
+    assert!(
+        !support::change_dir(world)
+            .join(".ise-rebuild-instance")
+            .exists()
+    );
 }
 
 #[then("`givn/archive/enforced-change/.ise-rebuild-instance` exists with the same token")]
 fn archive_token(world: &mut GivnWorld) {
-    let path = support::project_root(world)
-        .join("givn/archive/enforced-change/.ise-rebuild-instance");
+    let path =
+        support::project_root(world).join("givn/archive/enforced-change/.ise-rebuild-instance");
     assert!(path.exists(), "archive token missing at {}", path.display());
 }
 
@@ -529,30 +579,47 @@ fn no_candidate(world: &mut GivnWorld) {
 
 #[then("`givn check design` exits 0")]
 fn design_exits_zero(world: &mut GivnWorld) {
-    let multi = support::state(world).multi.as_ref().expect("multi-command run");
+    let multi = support::state(world)
+        .multi
+        .as_ref()
+        .expect("multi-command run");
     let design = multi.design.as_ref().expect("design run");
     assert!(design.success, "check design failed: {}", design.stderr);
 }
 
 #[then(regex = r"^`givn check tasks` (still refuses|does not refuse) the existing ISE boundary$")]
 fn tasks_boundary(world: &mut GivnWorld, expectation: String) {
-    let multi = support::state(world).multi.as_ref().expect("multi-command run");
+    let multi = support::state(world)
+        .multi
+        .as_ref()
+        .expect("multi-command run");
     let tasks = multi.tasks.as_ref().expect("tasks run");
     if expectation.starts_with("still") {
-        assert!(!tasks.success, "check tasks unexpectedly passed: {}", tasks.stdout);
+        assert!(
+            !tasks.success,
+            "check tasks unexpectedly passed: {}",
+            tasks.stdout
+        );
         assert!(
             tasks.stderr.contains("boundary") || tasks.stderr.contains("e2e"),
             "check tasks failed without the ISE boundary error: {}",
             tasks.stderr
         );
     } else {
-        assert!(tasks.success, "check tasks unexpectedly failed: {}", tasks.stderr);
+        assert!(
+            tasks.success,
+            "check tasks unexpectedly failed: {}",
+            tasks.stderr
+        );
     }
 }
 
 #[then(regex = r"^`givn instructions implement` (remains unknown|is served)$")]
 fn implement_result(world: &mut GivnWorld, expectation: String) {
-    let multi = support::state(world).multi.as_ref().expect("multi-command run");
+    let multi = support::state(world)
+        .multi
+        .as_ref()
+        .expect("multi-command run");
     let implement = multi.implement.as_ref().expect("implement run");
     if expectation.contains("unknown") {
         assert!(!implement.success, "implement unexpectedly succeeded");
@@ -594,9 +661,69 @@ fn known_ids(world: &mut GivnWorld, expectation: String) {
 #[then("the served text names the effective scope, fresh_subagent, and default_rebuild values")]
 fn served_effective_values(world: &mut GivnWorld) {
     let text = served(world);
-    for needle in ["Rebuild scope:", "Fresh subagent default:", "Default rebuild:"] {
-        assert!(text.contains(needle), "served text misses {needle:?}: {text}");
+    for needle in [
+        "Rebuild scope:",
+        "Fresh subagent default:",
+        "Default rebuild:",
+    ] {
+        assert!(
+            text.contains(needle),
+            "served text misses {needle:?}: {text}"
+        );
     }
+}
+
+#[then("the served design text carries the active execution placement rule")]
+fn active_execution_placement_rule(world: &mut GivnWorld) {
+    let text = served(world);
+    for needle in [
+        "`Rebuild execution:` is part of the enforced `Rebuild decision` data recorded in `## Decisions`",
+        "previous three-axis execution note remains advisory",
+        "imposes no further placement rule",
+    ] {
+        assert!(
+            text.contains(needle),
+            "active design text misses {needle:?}: {text}"
+        );
+    }
+}
+
+#[then("the served design text does not carry the baseline execution placement claim")]
+fn baseline_execution_placement_absent(world: &mut GivnWorld) {
+    let text = served(world);
+    for needle in [
+        "It sits beside the three axis lines inside the same entry",
+        "no gate reads it",
+    ] {
+        assert!(
+            !text.contains(needle),
+            "active design text still carries the baseline placement claim {needle:?}: {text}"
+        );
+    }
+}
+
+#[then("the served text does not describe the enforced record as unenforced")]
+fn served_no_unenforced_claim(world: &mut GivnWorld) {
+    let text = served(world);
+    for needle in [
+        "no gate reads it",
+        "no gate reads them",
+        "do not enforce it",
+    ] {
+        assert!(
+            !text.contains(needle),
+            "served text still describes the enforced record as unenforced ({needle:?}): {text}"
+        );
+    }
+}
+
+#[then("the served text states that check and archive do not enforce the configured guidance")]
+fn served_baseline_advisory(world: &mut GivnWorld) {
+    let text = served(world);
+    assert!(
+        text.contains("do not enforce it"),
+        "inactive served text lost the advisory-only sentence: {text}"
+    );
 }
 
 #[then("the served text names the `Rebuild decision` values")]
@@ -611,8 +738,15 @@ fn served_decision_values(world: &mut GivnWorld) {
 #[then("the served text names `Rebuild targets`, `Rebuild execution`, and `Rebuild skip reason`")]
 fn served_record_fields(world: &mut GivnWorld) {
     let text = served(world);
-    for needle in ["Rebuild targets", "Rebuild execution", "Rebuild skip reason"] {
-        assert!(text.contains(needle), "served text misses {needle:?}: {text}");
+    for needle in [
+        "Rebuild targets",
+        "Rebuild execution",
+        "Rebuild skip reason",
+    ] {
+        assert!(
+            text.contains(needle),
+            "served text misses {needle:?}: {text}"
+        );
     }
 }
 
@@ -620,7 +754,10 @@ fn served_record_fields(world: &mut GivnWorld) {
 fn served_commands(world: &mut GivnWorld) {
     let text = served(world);
     for needle in ["givn ise clean", "givn ise check --since"] {
-        assert!(text.contains(needle), "served text misses {needle:?}: {text}");
+        assert!(
+            text.contains(needle),
+            "served text misses {needle:?}: {text}"
+        );
     }
 }
 
@@ -642,7 +779,9 @@ fn served_no_skip_marker(world: &mut GivnWorld) {
     );
 }
 
-#[then("the served design guidance requires exactly one Ise rebuild decision as a `Decides D` entry")]
+#[then(
+    "the served design guidance requires exactly one Ise rebuild decision as a `Decides D` entry"
+)]
 fn design_guidance_one_decision(world: &mut GivnWorld) {
     let text = served(world);
     assert!(
@@ -652,15 +791,22 @@ fn design_guidance_one_decision(world: &mut GivnWorld) {
     );
 }
 
-#[then("the served design guidance names \"Rebuild scope\", \"Rebuild access\", and \"Rebuild outcome\"")]
+#[then(
+    "the served design guidance names \"Rebuild scope\", \"Rebuild access\", and \"Rebuild outcome\""
+)]
 fn design_guidance_axes(world: &mut GivnWorld) {
     let text = served(world);
     for needle in ["Rebuild scope", "Rebuild access", "Rebuild outcome"] {
-        assert!(text.contains(needle), "design guidance misses {needle:?}: {text}");
+        assert!(
+            text.contains(needle),
+            "design guidance misses {needle:?}: {text}"
+        );
     }
 }
 
-#[then("the served design guidance records \"component\" or \"system\", \"working-tree\" or \"clean-room\", and \"adopt\" or \"discard\"")]
+#[then(
+    "the served design guidance records \"component\" or \"system\", \"working-tree\" or \"clean-room\", and \"adopt\" or \"discard\""
+)]
 fn design_guidance_values(world: &mut GivnWorld) {
     let text = served(world);
     for needle in [
@@ -671,15 +817,23 @@ fn design_guidance_values(world: &mut GivnWorld) {
         "adopt",
         "discard",
     ] {
-        assert!(text.contains(needle), "design guidance misses {needle:?}: {text}");
+        assert!(
+            text.contains(needle),
+            "design guidance misses {needle:?}: {text}"
+        );
     }
 }
 
-#[then("the served design guidance requires the affected consumers, the persisted state, and the rebuild boundary")]
+#[then(
+    "the served design guidance requires the affected consumers, the persisted state, and the rebuild boundary"
+)]
 fn design_guidance_consumers(world: &mut GivnWorld) {
     let text = served(world);
     for needle in ["affected consumers", "persisted state", "rebuild boundary"] {
-        assert!(text.contains(needle), "design guidance misses {needle:?}: {text}");
+        assert!(
+            text.contains(needle),
+            "design guidance misses {needle:?}: {text}"
+        );
     }
 }
 
@@ -692,21 +846,35 @@ fn design_guidance_decision_values(world: &mut GivnWorld) {
     );
 }
 
-#[then("the served design guidance states that the enforced `Rebuild decision` is distinct from the three-axis `Ise rebuild decision`")]
+#[then(
+    "the served design guidance states that the enforced `Rebuild decision` is distinct from the three-axis `Ise rebuild decision`"
+)]
 fn design_guidance_distinct(world: &mut GivnWorld) {
     let text = served(world);
     assert!(
-        text.contains("enforced `Rebuild decision` is distinct from the three-axis `Ise rebuild decision`")
-            || text.contains("The enforced `Rebuild decision` is distinct from the three-axis `Ise rebuild decision`"),
+        text.contains(
+            "enforced `Rebuild decision` is distinct from the three-axis `Ise rebuild decision`"
+        ) || text.contains(
+            "The enforced `Rebuild decision` is distinct from the three-axis `Ise rebuild decision`"
+        ),
         "design guidance does not separate the records: {text}"
     );
 }
 
-#[then("the served design guidance names `Rebuild targets`, `Rebuild execution`, and `Rebuild skip reason`")]
+#[then(
+    "the served design guidance names `Rebuild targets`, `Rebuild execution`, and `Rebuild skip reason`"
+)]
 fn design_guidance_fields(world: &mut GivnWorld) {
     let text = served(world);
-    for needle in ["Rebuild targets", "Rebuild execution", "Rebuild skip reason"] {
-        assert!(text.contains(needle), "design guidance misses {needle:?}: {text}");
+    for needle in [
+        "Rebuild targets",
+        "Rebuild execution",
+        "Rebuild skip reason",
+    ] {
+        assert!(
+            text.contains(needle),
+            "design guidance misses {needle:?}: {text}"
+        );
     }
 }
 
@@ -714,7 +882,10 @@ fn design_guidance_fields(world: &mut GivnWorld) {
 fn design_guidance_commands(world: &mut GivnWorld) {
     let text = served(world);
     for needle in ["givn ise clean", "givn ise check --since"] {
-        assert!(text.contains(needle), "design guidance misses {needle:?}: {text}");
+        assert!(
+            text.contains(needle),
+            "design guidance misses {needle:?}: {text}"
+        );
     }
 }
 
@@ -727,7 +898,9 @@ fn design_guidance_targets(world: &mut GivnWorld) {
     );
 }
 
-#[then("the served design guidance states that every target is a project-relative path under a configured `source:` entry")]
+#[then(
+    "the served design guidance states that every target is a project-relative path under a configured `source:` entry"
+)]
 fn design_guidance_source(world: &mut GivnWorld) {
     let text = served(world);
     assert!(
@@ -745,25 +918,33 @@ fn design_guidance_retained(world: &mut GivnWorld) {
     );
 }
 
-#[then("the served design guidance requires `Rebuild execution: fresh context` when `fresh_subagent` is true")]
+#[then(
+    "the served design guidance requires `Rebuild execution: fresh context` when `fresh_subagent` is true"
+)]
 fn design_guidance_fresh(world: &mut GivnWorld) {
     let text = served(world);
     assert!(
-        text.contains("`Rebuild execution: fresh context`") && text.contains("`fresh_subagent` is true"),
+        text.contains("`Rebuild execution: fresh context`")
+            && text.contains("`fresh_subagent` is true"),
         "design guidance does not require fresh context: {text}"
     );
 }
 
-#[then("the served design guidance requires `Rebuild execution: same context` when `fresh_subagent` is false")]
+#[then(
+    "the served design guidance requires `Rebuild execution: same context` when `fresh_subagent` is false"
+)]
 fn design_guidance_same(world: &mut GivnWorld) {
     let text = served(world);
     assert!(
-        text.contains("`Rebuild execution: same context`") && text.contains("`fresh_subagent` is false"),
+        text.contains("`Rebuild execution: same context`")
+            && text.contains("`fresh_subagent` is false"),
         "design guidance does not require same context: {text}"
     );
 }
 
-#[then("the served design guidance states that an explicit human request may record the other context with a reason")]
+#[then(
+    "the served design guidance states that an explicit human request may record the other context with a reason"
+)]
 fn design_guidance_override(world: &mut GivnWorld) {
     let text = served(world);
     assert!(
@@ -772,11 +953,15 @@ fn design_guidance_override(world: &mut GivnWorld) {
     );
 }
 
-#[then("the served design guidance requires `Rebuild skip reason` to be non-empty when `Rebuild decision` is `skip`")]
+#[then(
+    "the served design guidance requires `Rebuild skip reason` to be non-empty when `Rebuild decision` is `skip`"
+)]
 fn design_guidance_skip_reason(world: &mut GivnWorld) {
     let text = served(world);
     assert!(
-        text.contains("`Rebuild skip reason`") && text.contains("non-empty") && text.contains("`skip`"),
+        text.contains("`Rebuild skip reason`")
+            && text.contains("non-empty")
+            && text.contains("`skip`"),
         "design guidance does not require a skip reason: {text}"
     );
 }
@@ -799,22 +984,15 @@ fn design_guidance_names_confirmation(world: &mut GivnWorld) {
     );
 }
 
-#[then("the served design guidance states that the three rebuild axes are guidance and that the default rebuild setting is enforced when true")]
+#[then(
+    "the served design guidance states that the three rebuild axes are guidance and that the default rebuild setting is enforced when true"
+)]
 fn design_guidance_advisory(world: &mut GivnWorld) {
     let text = served(world);
     assert!(
         text.contains("three rebuild axes are guidance")
             && text.contains("default rebuild setting is enforced when true"),
         "design guidance does not scope the axes as advisory: {text}"
-    );
-}
-
-#[then("the served design guidance includes fresh subagent rebuild guidance")]
-fn design_guidance_fresh_subagent(world: &mut GivnWorld) {
-    let text = served(world);
-    assert!(
-        text.contains("fresh subagent") && text.contains("guidance.fresh_subagent"),
-        "design guidance lacks fresh subagent guidance: {text}"
     );
 }
 
@@ -827,7 +1005,9 @@ fn design_review_skip_finding(world: &mut GivnWorld) {
     );
 }
 
-#[then("the served design-review guidance requires the confirmation to match the recorded skip reason")]
+#[then(
+    "the served design-review guidance requires the confirmation to match the recorded skip reason"
+)]
 fn design_review_skip_match(world: &mut GivnWorld) {
     let text = served(world);
     assert!(
@@ -836,7 +1016,9 @@ fn design_review_skip_match(world: &mut GivnWorld) {
     );
 }
 
-#[then("the served review guidance requires `Rebuild execution: fresh context` in review.md when `fresh_subagent` is true")]
+#[then(
+    "the served review guidance requires `Rebuild execution: fresh context` in review.md when `fresh_subagent` is true"
+)]
 fn review_guidance_fresh(world: &mut GivnWorld) {
     let text = served(world);
     assert!(
@@ -847,7 +1029,9 @@ fn review_guidance_fresh(world: &mut GivnWorld) {
     );
 }
 
-#[then("the served review guidance requires a session or subagent reference that matches the change event log")]
+#[then(
+    "the served review guidance requires a session or subagent reference that matches the change event log"
+)]
 fn review_guidance_session(world: &mut GivnWorld) {
     let text = served(world);
     assert!(
@@ -866,15 +1050,60 @@ fn review_guidance_finding(world: &mut GivnWorld) {
     );
 }
 
-#[then("the served instruction states that the evidence proves a non-empty clean at the base revision, a matching removed path for every declared target, and a later frozen-set match")]
-fn instruction_evidence_proof(world: &mut GivnWorld) {
+#[then(
+    "the served instruction names `Rebuild decision`, `Rebuild targets`, `Rebuild execution`, and `Rebuild skip reason`"
+)]
+fn instruction_names_record_fields(world: &mut GivnWorld) {
     let text = served(world);
-    for needle in ["non-empty clean", "base revision", "matching removed path", "every declared target", "frozen-set match"] {
-        assert!(text.contains(needle), "ise instruction misses {needle:?}: {text}");
+    for needle in [
+        "Rebuild decision",
+        "Rebuild targets",
+        "Rebuild execution",
+        "Rebuild skip reason",
+    ] {
+        assert!(
+            text.contains(needle),
+            "ise instruction misses {needle:?}: {text}"
+        );
     }
 }
 
-#[then("the served instruction states that it does not prove implementation provenance, a rebuild run, a restored old implementation, or passing tests")]
+#[then("stderr does not list \"implement\" in the known ids")]
+fn stderr_known_ids_without_implement(world: &mut GivnWorld) {
+    let text = stderr(world);
+    let list = text
+        .split("Known artifacts:")
+        .nth(1)
+        .unwrap_or_default()
+        .trim();
+    assert!(
+        !list.split(',').any(|id| id.trim() == "implement"),
+        "known ids list implement: {text}"
+    );
+}
+
+#[then(
+    "the served instruction states that the evidence proves a non-empty clean at the base revision, a matching removed path for every declared target, and a later frozen-set match"
+)]
+fn instruction_evidence_proof(world: &mut GivnWorld) {
+    let text = served(world);
+    for needle in [
+        "non-empty clean",
+        "base revision",
+        "matching removed path",
+        "every declared target",
+        "frozen-set match",
+    ] {
+        assert!(
+            text.contains(needle),
+            "ise instruction misses {needle:?}: {text}"
+        );
+    }
+}
+
+#[then(
+    "the served instruction states that it does not prove implementation provenance, a rebuild run, a restored old implementation, or passing tests"
+)]
 fn instruction_evidence_limits(world: &mut GivnWorld) {
     let text = served(world);
     for needle in [
@@ -883,11 +1112,16 @@ fn instruction_evidence_limits(world: &mut GivnWorld) {
         "a restored old implementation",
         "passing tests",
     ] {
-        assert!(text.contains(needle), "ise instruction misses {needle:?}: {text}");
+        assert!(
+            text.contains(needle),
+            "ise instruction misses {needle:?}: {text}"
+        );
     }
 }
 
-#[then("the served instruction states that the session or subagent record is not proof that the rebuild ran there or that the context was uncontaminated")]
+#[then(
+    "the served instruction states that the session or subagent record is not proof that the rebuild ran there or that the context was uncontaminated"
+)]
 fn instruction_session_limits(world: &mut GivnWorld) {
     let text = served(world);
     assert!(
@@ -896,15 +1130,22 @@ fn instruction_session_limits(world: &mut GivnWorld) {
     );
 }
 
-#[then("the served instruction names the distinct enforced `Rebuild decision`, `Rebuild targets`, and `Rebuild skip reason` fields")]
+#[then(
+    "the served instruction names the distinct enforced `Rebuild decision`, `Rebuild targets`, and `Rebuild skip reason` fields"
+)]
 fn instruction_distinct_fields(world: &mut GivnWorld) {
     let text = served(world);
     for needle in ["Rebuild decision", "Rebuild targets", "Rebuild skip reason"] {
-        assert!(text.contains(needle), "ise instruction misses {needle:?}: {text}");
+        assert!(
+            text.contains(needle),
+            "ise instruction misses {needle:?}: {text}"
+        );
     }
 }
 
-#[then("the served instruction states that the enforced `Rebuild decision` is distinct from the three-axis `Ise rebuild decision`")]
+#[then(
+    "the served instruction states that the enforced `Rebuild decision` is distinct from the three-axis `Ise rebuild decision`"
+)]
 fn instruction_distinct_records(world: &mut GivnWorld) {
     let text = served(world);
     assert!(
@@ -917,18 +1158,33 @@ fn instruction_distinct_records(world: &mut GivnWorld) {
 #[then("the served instruction names `Rebuild skip confirmed`")]
 fn instruction_names_confirmation(world: &mut GivnWorld) {
     let text = served(world);
-    assert!(text.contains("Rebuild skip confirmed"), "ise instruction misses the marker: {text}");
+    assert!(
+        text.contains("Rebuild skip confirmed"),
+        "ise instruction misses the marker: {text}"
+    );
 }
 
-#[then("the served instruction names `givn check design`, `givn check tasks`, `givn check review`, and `givn archive`")]
+#[then(
+    "the served instruction names `givn check design`, `givn check tasks`, `givn check review`, and `givn archive`"
+)]
 fn instruction_names_commands(world: &mut GivnWorld) {
     let text = served(world);
-    for needle in ["givn check design", "givn check tasks", "givn check review", "givn archive"] {
-        assert!(text.contains(needle), "ise instruction misses {needle:?}: {text}");
+    for needle in [
+        "givn check design",
+        "givn check tasks",
+        "givn check review",
+        "givn archive",
+    ] {
+        assert!(
+            text.contains(needle),
+            "ise instruction misses {needle:?}: {text}"
+        );
     }
 }
 
-#[then("the served instruction states that the enforcement applies only while `ise` is effective and `default_rebuild` is true")]
+#[then(
+    "the served instruction states that the enforcement applies only while `ise` is effective and `default_rebuild` is true"
+)]
 fn instruction_enforcement_scope(world: &mut GivnWorld) {
     let text = served(world);
     assert!(
@@ -937,7 +1193,9 @@ fn instruction_enforcement_scope(world: &mut GivnWorld) {
     );
 }
 
-#[then("the served instruction states that the three rebuild axes are guidance and that default rebuild is enforced when true")]
+#[then(
+    "the served instruction states that the three rebuild axes are guidance and that default rebuild is enforced when true"
+)]
 fn instruction_axes_advisory(world: &mut GivnWorld) {
     let text = served(world);
     assert!(
@@ -955,7 +1213,9 @@ fn guidance_new_change_record(world: &mut GivnWorld) {
     );
 }
 
-#[then("the guidance states that a rebuild requires `givn ise clean` and a downstream `givn ise check --since`")]
+#[then(
+    "the guidance states that a rebuild requires `givn ise clean` and a downstream `givn ise check --since`"
+)]
 fn guidance_rebuild_commands(world: &mut GivnWorld) {
     let text = served(world);
     assert!(
@@ -964,11 +1224,15 @@ fn guidance_rebuild_commands(world: &mut GivnWorld) {
     );
 }
 
-#[then("the guidance states that a skip requires matching `Rebuild skip confirmed` records in design-review and review")]
+#[then(
+    "the guidance states that a skip requires matching `Rebuild skip confirmed` records in design-review and review"
+)]
 fn guidance_skip_records(world: &mut GivnWorld) {
     let text = served(world);
     assert!(
-        text.contains("Rebuild skip confirmed") && text.contains("design-review") && text.contains("review"),
+        text.contains("Rebuild skip confirmed")
+            && text.contains("design-review")
+            && text.contains("review"),
         "ise guidance does not describe the skip records: {text}"
     );
 }

@@ -448,7 +448,7 @@ end timestamp; the id is minted under the append lock.
 | Property | Rule |
 |---|---|
 | Format owner | `src/history.rs`; reporters deliver through `givn history ingest` (ADR-073) |
-| Gates | none; not derived state, and no gate reads it (ADR-014) |
+| Gates | The record is not derived state and recording never changes the work. The enforced rebuild gate reads only its targeted ISE clean/check step entries and never writes them (ADR-014). |
 | Scope | exactly one of change, ideation topic, project; resolved in that order, each only when unambiguous |
 | Engagement | only once the root carries `givn/`; unscoped work is recorded in its own band |
 | Mode | `off`, `on` (default: bounded metadata plus question text), `full` (adds LLM-facing content) |
@@ -554,8 +554,9 @@ a recognizable generated `givn-explore` and preserves a same-named custom file.
 
 ## 8.29 The Working-Tree Rebuild and the Frozen Specification
 
-The `ise` addon has two path operations and no record. The served instruction
-owns the procedure; [the Ise guide](../ise.md) owns the workflow.
+The `ise` addon has two path operations and no separate rebuild record store;
+its targeted clean/check evidence lives in the development record. The served
+instruction owns the procedure; [the Ise guide](../ise.md) owns the workflow.
 
 | Term | Definition |
 |---|---|
@@ -582,6 +583,42 @@ overrides either default, and the override never edits `givn/ise.yaml`; the
 change records the selected execution as `Rebuild execution` inside its `Ise
 rebuild decision`. A configuration edit for a one-off request is a design-review
 finding.
+
+`guidance.default_rebuild: true` turns the guidance into an enforced stance only
+when the project has `ise` enabled and the change lock does not record `ise:false`. `givn check design` and `givn check tasks` require one
+`Rebuild decision: rebuild|skip`; a rebuild names `Rebuild targets` under
+`source:` and outside `keep:`/`e2e:` plus `Rebuild execution`; a skip names a
+non-empty `Rebuild skip reason`. Only when opt-in is active and the command
+runs in a change scope, a successful `ise clean` and `ise check --since` record
+one targeted step entry each. `givn check review` and `givn archive` select the
+latest Givn-source `ise clean` step entry for the change instance that has a
+matching removed path for every declared target and removed at least one file,
+then require a later Givn-source `ise check --since` step entry with the same
+base revision and both frozen sets at `match`; the command entry alone is not
+enough, and a later clean without a check invalidates an earlier pair. Both
+entries must carry the same `givn/changes/<id>/.ise-rebuild-instance` token, so
+an archived id cannot certify a new change. Archive moves the token with the
+change directory; it remains at `givn/archive/<id>/.ise-rebuild-instance`. A skip requires a matching
+`Rebuild skip confirmed` in `design-review.md` and `review.md`; a `fresh context`
+claim requires the same `Rebuild execution` value in review and design plus a
+matching session or subagent record. A missing, incomplete, agent-reported,
+instance-mismatched, or insufficient record is a named refusal, never a pass.
+The targeted entry and token respect the existing `record.mode`: with recording
+off, none is written and the gate refuses missing evidence. The evidence proves
+a non-empty clean, a matching removed path for every declared target, and a
+later frozen-set match; it does not prove implementation provenance, a rebuild run, a
+restored old implementation, or passing tests, and the session/subagent record
+is not proof that the rebuild ran there or that the context was uncontaminated.
+
+The enforced instruction prose is served only by the active `## Configured Ise
+guidance` section; static instruction assets stay unchanged. With the project
+off or the lock false the new code returns before reading or
+validating `givn/ise.yaml`; with the guards passed and `default_rebuild` false,
+absent, missing, or invalid, the enforcement gate stays inactive and the
+current surfaces and history remain. The old locked ISE functions keep their
+current behavior.
+The existing `check tasks`, `check review`, and `ise` configuration errors are
+unchanged.
 
 ## 8.30 Stack Instruction Composition
 

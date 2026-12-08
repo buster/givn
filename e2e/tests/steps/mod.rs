@@ -28,6 +28,8 @@ pub mod coverage_script_workflow_e2e_steps;
 pub mod coverage_script_workflow_steps;
 pub mod deduplicate_change_dir_detection_steps;
 pub mod default_all_addons_steps;
+pub mod default_rebuild_e2e_steps;
+pub mod default_rebuild_e2e_support;
 pub mod development_record_e2e_steps;
 pub mod development_record_steps;
 pub mod development_report_e2e_steps;
@@ -161,6 +163,8 @@ pub struct GivnWorld {
         Option<development_report_e2e_steps::DevelopmentReportE2eState>,
     /// State for the working-tree rebuild scenarios.
     pub(crate) ise_worktree: ise_worktree_support::IseWorktreeState,
+    /// State for the enforced default-rebuild @e2e scenarios.
+    pub(crate) default_rebuild: Option<default_rebuild_e2e_support::State>,
 }
 
 pub(crate) fn fixture_routing_proposal(cap: &str) -> String {

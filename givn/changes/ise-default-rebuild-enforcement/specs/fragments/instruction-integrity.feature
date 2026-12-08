@@ -3,7 +3,7 @@ Feature: Instruction reference integrity
 
   @givn.modified @wip
   Scenario: The ise instruction carries the rebuild execution obligation
-    Given  a Givn project with the ise addon enabled and the skills synchronized
+    Given  an ise-enabled project with the skills synchronized and the Ise configuration setting guidance default_rebuild true
     When  the consumer requests the `ise` instruction
     Then  the served instruction names the default rebuild context under `guidance.fresh_subagent`
     And  the served instruction states that a human request overrides the default without editing the configuration

@@ -78,7 +78,7 @@ fn set_verify_command_in_config(world: &GivnWorld, cmd: &str) {
     std::fs::write(&config_path, lines.join("\n")).unwrap();
 }
 
-fn set_verify_true(world: &GivnWorld) {
+pub(crate) fn set_verify_true(world: &GivnWorld) {
     let env = world
         .env
         .as_ref()
@@ -141,7 +141,7 @@ fn disable_coverage_addon(world: &GivnWorld) {
     std::fs::write(&config_path, updated).unwrap();
 }
 
-fn disable_outline_addon(world: &GivnWorld) {
+pub(crate) fn disable_outline_addon(world: &GivnWorld) {
     crate::harness::remove_addon_locks(
         world
             .env
@@ -154,7 +154,7 @@ fn disable_outline_addon(world: &GivnWorld) {
     std::fs::write(&config_path, updated).unwrap();
 }
 
-fn scaffold_init_root_change(world: &mut GivnWorld, id: &str) {
+pub(crate) fn scaffold_init_root_change(world: &mut GivnWorld, id: &str) {
     world.env = Some(common::make_init_root());
     let env_ref = world.env.as_ref().unwrap();
     let out = common::run_givn(env_ref, &["new", id]);
@@ -175,7 +175,7 @@ fn change_dir_for(world: &GivnWorld, id: &str) -> std::path::PathBuf {
 /// The fixture declares a passing verification command; `givn check tasks`
 /// executes it and writes the receipt, so the package never mirrors the
 /// receipt's digests or counts.
-fn write_fixture_change_receipt(world: &GivnWorld, id: &str) {
+pub(crate) fn write_fixture_change_receipt(world: &GivnWorld, id: &str) {
     let change = change_dir_for(world, id);
     let env = world.env.as_ref().expect("a fixture project");
     let head = match env.backend() {
@@ -216,7 +216,7 @@ fn change_passed_design_review(world: &mut GivnWorld) {
     write_fixture_change_receipt(world, "test-change");
 }
 
-fn declare_fixture_review_baseline(world: &GivnWorld, id: &str) {
+pub(crate) fn declare_fixture_review_baseline(world: &GivnWorld, id: &str) {
     let change = change_dir_for(world, id);
     let proposal = change.join("proposal.md");
     let mut content = std::fs::read_to_string(&proposal).unwrap_or_default();

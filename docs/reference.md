@@ -11,7 +11,7 @@ step obligations are owned by the served instructions (`givn instructions <id>`)
 | --- | --- |
 | `givn init [--force] [--no-addons] [--agents <list>]` | Scaffold `givn/{specs,changes,archive}`, write `config.yaml` and `commands.yaml`, install enabled addons, and generate skills. `--agents` accepts comma-separated `opencode\|agents\|claude\|omp\|maki\|all` (`all` selects every target). `ise` is opt-in; `--no-addons` writes explicit `false` for all seven. |
 | `givn new <id> [--skip a,b]` | Create a change directory and record the effective addon values in `config-lock.yaml`; `--skip` writes `.givn-skip`. |
-| `givn instructions [<id>] [--change <id>] [--json]` | No id: project state and routing, with `next_command` and `next_skill` in JSON. With an artifact, policy, or step id: its rendered instruction. A report still naming a built-in-core addon key carries a text-only 1.0 advisory. |
+| `givn instructions [<id>] [--change <id>] [--json]` | No id: project state and routing, with `next_command` and `next_skill` in JSON. With an artifact, policy, or step id: its rendered instruction. `implement` is served only while the project has `ise` enabled, the change lock does not record `ise: false`, and `default_rebuild: true`; otherwise it keeps the pre-change unknown-artifact output. A project-off lock-true change keeps the old locked functions but not this new id; a project-on lock-false change keeps both off. A report still naming a built-in-core addon key carries a text-only 1.0 advisory. |
 | `givn lint [--change <id>] [paths...] [--json]` | Static feature and use-case analysis; runs no project tests. Exit `0` clean, `1` parse, use-case, interaction, capability, or Ise-config error, `2` `@wip`/`PENDING`, `3` duplicate title or empty feature; precedence `1 > 3 > 2 > 0`. |
 | `givn check` | Prints guidance and executes nothing. |
 | `givn check <artifact> [--change <id>]` | Runs the artifact's mandatory checks and configured `post` hooks. `tasks` runs WIP protection and change verification; `review` runs integrity, run declaration, change-scoped lint, overlap, retirement, routing, receipt, and scenario-commit checks. |
@@ -100,7 +100,7 @@ built-in core. No alias is accepted.
 | `coverage` | Archive gate: runs measurement and merge commands, validates Cobertura output, and updates managed README blocks. |
 | `domain_modeling` | Generates `givn-domain-modeling` and creates missing `docs/glossary.md` and `docs/domain-model.md`; independent of arc42. |
 | `outline` | Enables `givn outline report` and advisory evidence in steps and review; no gate, verdict, or stored baseline. |
-| `ise` | Opt-in and independent. Serves `givn instructions ise`, adds rebuild decisions to design and proposal guidance, and scaffolds `givn/ise.yaml` when effective. A rebuilding change records `Rebuild execution` (`fresh context`, or `same context` with a reason); design review and review report a missing or unsupported value. |
+| `ise` | Opt-in and independent. Serves `givn instructions ise`, scaffolds `givn/ise.yaml` when effective, and adds the enforced `Rebuild decision` only when the project is on, the change lock is not false, and `default_rebuild: true`. A rebuilding change records `Rebuild execution` (`fresh context`, or `same context` with a reason); design review and review report a missing or unsupported value. With the project off, the lock false, or an inactive setting, the new function and output stay unchanged; the old locked functions keep their current behavior. |
 
 ### `givn/ise.yaml`
 
@@ -109,7 +109,7 @@ built-in core. No alias is accepted.
 | `keep` | list of project-relative globs | Retained Specification entries |
 | `e2e` | list of project-relative globs | Runner and every `@e2e` step definition; disjoint from `source` |
 | `source` | list of project-relative globs | Replaceable roots |
-| `guidance` | optional mapping | Advisory values served with `design`, `ise`, and `steps`; no gate reads it |
+| `guidance` | optional mapping | Advisory `scope`/`access`/`outcome`; `default_rebuild: true` activates the enforced `Rebuild decision` gate while `ise` is effective |
 
 | Guidance key | Default | Supported values |
 |---|---|---|
@@ -123,12 +123,12 @@ built-in core. No alias is accepted.
 |---|---|
 | Loader | Refuses an unknown, repeated, or omitted key, a non-list value, an unreadable file, or a path that leaves the project; an empty list is valid. `givn/ise.yaml` is an implicit `keep` entry. |
 | Scaffold | The first effective enable and a managed upgrade that find `ise` effective without the file write `keep:` with the durable Specification paths that already exist (specifications, personas, domain documents, commands, configuration, reference, architecture constraints and context, design system). Absent, generated, and historical paths are not named; `e2e:` and `source:` stay empty. An existing file is preserved byte for byte. |
-| Guidance resolution | An absent section, absent key, or `null` resolves to defaults. `design` and `ise` list the three axes, the `Fresh subagent default` line, and the `Default rebuild` line; `steps` carries the fresh-subagent default and override rule without the axes and without a `Default rebuild` line. An explicit human request overrides the default without editing the file. |
+| Guidance resolution | An absent section, absent key, or `null` resolves to defaults. `design` and `ise` list the three axes, the `Fresh subagent default` line, and the `Default rebuild` line; `steps` keeps the fresh-subagent default and override rule without the axes. When the project is on, the change lock is not false, and `default_rebuild: true` is active, `design`, `design-review`, `tasks`, `implement`, and `review` also carry the enforced `Rebuild decision` fields; when inactive they serve their current text. With the project off or the lock false no Ise file is read for the new section. An explicit human request overrides the fresh-context default without editing the file. |
 | Guidance refusal | Refuses `clean-room`, `discard`, unknown values, unknown nested keys, and non-boolean `fresh_subagent`/`default_rebuild` by naming the field. Bytes stay unchanged; `givn lint` reports `ise_config`. |
-| Guidance serving | Appends `## Configured Ise guidance` only while `ise` is effective; a malformed file warns and serves defaults with exit `0`. |
+| Guidance serving | Appends `## Configured Ise guidance` only while `ise` is effective. The enforced section is appended only when the resolved `default_rebuild` is true; it is the only place the enforced prose is served. Static instruction assets stay unchanged. With `ise` off no Ise file is read, and with a missing, invalid, false, or absent setting the current text is served unchanged. A malformed file on the existing serving path warns and serves defaults with exit `0`. |
 | Clean precondition | `givn ise clean` refuses a configuration with no `keep:` or `e2e:` entry. A project with `ise` off never reads the file. |
 | Lint | Reports three advisory findings: a declared entry missing from the tree, a `.feature` outside `keep:`, and an `e2e:`/`source:` overlap. A malformed or absent file is the blocking `ise_config` error. |
-| Change checks | With `ise` effective in the change lock, `check tasks` and `check review` refuse an `e2e:`/`source:` overlap before a no-behavior-change result. |
+| Change checks | The existing lock-authoritative `check tasks`/`check review` preflight refuses an `e2e:`/`source:` overlap before a no-behavior-change result. The new `Rebuild decision` gate runs only when the project is on, the change lock is not false, and `default_rebuild: true`; with the project off or the lock false no Ise file is read for the new gate, and with an inactive setting the existing errors and results are unchanged. |
 | Archive | Refuses a missing or unreadable file, an `e2e:`/`source:` overlap, or a `keep:`/`e2e:` entry the move to `givn/archive/<id>/` would isolate. |
 
 ## Configuration authority

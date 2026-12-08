@@ -83,10 +83,40 @@ fn run_artifact(
             "instruction '{artifact}' requires the '{addon}' addon; enable it with `givn addons enable {addon}`"
         );
     }
-    let artifact_definition = manifest.artifacts.iter().find(|a| a.id == artifact);
     let extension_rules = extension_rules(project_root, artifact);
     let addons = addon_flags(&manifest);
 
+    if artifact == "implement" {
+        if let Some(content) = implement_instruction(project_root, change, &manifest, &addons)? {
+            let tasks_definition = manifest
+                .artifacts
+                .iter()
+                .find(|a| a.id == "tasks")
+                .ok_or_else(|| anyhow::anyhow!("the 'tasks' artifact definition is missing"))?;
+            let skill_to_load = domain_skill_to_load(manifest.addons.domain_modeling);
+            if json {
+                let mut out = serde_json::json!({
+                    "id": "implement",
+                    "generates": tasks_definition.generates,
+                    "requires": tasks_definition.requires,
+                    "instruction": content,
+                });
+                if let Some(skill) = skill_to_load {
+                    out["skill_to_load"] = serde_json::json!(skill);
+                }
+                println!("{}", serde_json::to_string_pretty(&out)?);
+            } else {
+                println!("{content}");
+                if let Some(skill) = skill_to_load {
+                    println!("Skill to load now: `{skill}`");
+                }
+            }
+            return Ok(());
+        }
+        return Err(unknown_artifact_error(artifact, &manifest));
+    }
+
+    let artifact_definition = manifest.artifacts.iter().find(|a| a.id == artifact);
     let Some(artifact_definition) = artifact_definition else {
         // A non-artifact id may be a policy instruction (e.g. `dialog`). It is
         // resolved through the same instruction cascade before any change
@@ -103,8 +133,15 @@ fn run_artifact(
         })?;
         let content = crate::skills::render::render_conditionals(&content, &addons)?;
         let content = crate::config::extensions::append(&content, &extension_rules);
-        let content =
-            with_configured_guidance(content, artifact, manifest.addons.ise, project_root);
+        let change_dir = try_single_change_dir(project_root, &manifest);
+        let content = with_configured_guidance(
+            content,
+            artifact,
+            manifest.addons.ise,
+            change_dir.as_deref(),
+            project_root,
+            &manifest,
+        )?;
         let skill_to_load = domain_skill_to_load(manifest.addons.domain_modeling);
         if json {
             let mut out = serde_json::json!({
@@ -127,25 +164,20 @@ fn run_artifact(
     };
 
     // Resolve change: use explicit --change, or auto-select single active.
-    let _change = match change {
-        Some(id) => {
-            crate::state::resolve_change_dir(project_root, id)?;
-            id.to_string()
-        }
-        None => {
-            let changes = list_changes(project_root, &manifest);
-            match changes.len() {
-                0 => bail!("No active changes. Create one with `givn new <id>` first."),
-                1 => changes[0].id.clone(),
-                _ => bail!("Multiple active changes. Use `--change <id>` to specify one."),
-            }
-        }
-    };
+    let change_id = resolve_change_id(change, project_root, &manifest)?;
+    let change_dir = crate::state::resolve_change_dir(project_root, &change_id)?;
     // --change is validated/resolved; artifact instructions are not change-specific.
     let content = crate::config::cascade::resolve_instruction(artifact)?;
     let content = crate::skills::render::render_conditionals(&content, &addons)?;
     let content = crate::config::extensions::append(&content, &extension_rules);
-    let content = with_configured_guidance(content, artifact, manifest.addons.ise, project_root);
+    let content = with_configured_guidance(
+        content,
+        artifact,
+        manifest.addons.ise,
+        Some(&change_dir),
+        project_root,
+        &manifest,
+    )?;
     let skill_to_load = domain_skill_to_load(manifest.addons.domain_modeling);
 
     if json {
@@ -169,6 +201,82 @@ fn run_artifact(
     Ok(())
 }
 
+fn unknown_artifact_error(
+    artifact: &str,
+    manifest: &crate::config::manifest::Manifest,
+) -> anyhow::Error {
+    let mut known: Vec<&str> = manifest.artifacts.iter().map(|a| a.id.as_str()).collect();
+    known.extend(POLICY_INSTRUCTION_IDS);
+    anyhow::anyhow!(
+        "unknown artifact '{}'. Known artifacts: {}",
+        artifact,
+        known.join(", ")
+    )
+}
+
+fn resolve_change_id(
+    change: Option<&str>,
+    project_root: &std::path::Path,
+    manifest: &crate::config::manifest::Manifest,
+) -> Result<String> {
+    match change {
+        Some(id) => {
+            crate::state::resolve_change_dir(project_root, id)?;
+            Ok(id.to_string())
+        }
+        None => {
+            let changes = list_changes(project_root, manifest);
+            match changes.len() {
+                0 => bail!("No active changes. Create one with `givn new <id>` first."),
+                1 => Ok(changes[0].id.clone()),
+                _ => bail!("Multiple active changes. Use `--change <id>` to specify one."),
+            }
+        }
+    }
+}
+
+fn try_single_change_dir(
+    project_root: &std::path::Path,
+    manifest: &crate::config::manifest::Manifest,
+) -> Option<std::path::PathBuf> {
+    let changes = list_changes(project_root, manifest);
+    if changes.len() != 1 {
+        return None;
+    }
+    crate::state::resolve_change_dir(project_root, &changes[0].id).ok()
+}
+
+fn implement_instruction(
+    project_root: &std::path::Path,
+    change: Option<&str>,
+    manifest: &crate::config::manifest::Manifest,
+    addons: &[(&'static str, bool)],
+) -> Result<Option<String>> {
+    if !manifest.addons.ise {
+        return Ok(None);
+    }
+    let Ok(change_id) = resolve_change_id(change, project_root, manifest) else {
+        return Ok(None);
+    };
+    let change_dir = crate::state::resolve_change_dir(project_root, &change_id)?;
+    if !crate::ise::enforcement::opt_in(project_root, &change_dir, manifest)? {
+        return Ok(None);
+    }
+    let content = crate::config::cascade::resolve_instruction("tasks")?;
+    let content = crate::skills::render::render_conditionals(&content, addons)?;
+    let content =
+        crate::config::extensions::append(&content, &extension_rules(project_root, "tasks"));
+    let content = with_configured_guidance(
+        content,
+        "implement",
+        true,
+        Some(&change_dir),
+        project_root,
+        manifest,
+    )?;
+    Ok(Some(content))
+}
+
 /// The project's extension rules for `artifact`, if recorded in
 /// `givn/config.yaml`.
 fn extension_rules(project_root: &std::path::Path, artifact: &str) -> Vec<String> {
@@ -181,15 +289,60 @@ fn extension_rules(project_root: &std::path::Path, artifact: &str) -> Vec<String
 
 /// Instruction ids whose served content carries the project's configured Ise
 /// rebuild guidance.
-const GUIDANCE_INSTRUCTION_IDS: &[&str] = &["design", "ise", "steps"];
+const GUIDANCE_INSTRUCTION_IDS: &[&str] = &[
+    "design",
+    "design-review",
+    "tasks",
+    "implement",
+    "review",
+    "ise",
+    "steps",
+];
 
 /// The heading of the appended configured-guidance section.
 const CONFIGURED_GUIDANCE_HEADING: &str = "## Configured Ise guidance";
 
-/// The sentence that marks the configured axes as advisory input.
+/// The sentence that marks the configured axes as advisory input. Served only
+/// in the inactive path; the active path replaces it so the enforced record is
+/// not described as unenforced.
 const CONFIGURED_GUIDANCE_ADVISORY: &str = "This is the project's advisory guidance for the \
      `Ise rebuild decision` of a new change. It is not a runtime guarantee: `givn check` and \
      `givn archive` do not enforce it.";
+
+/// The active-path advisory sentence. It separates the advisory axes from the
+/// enforced record without changing the inactive bytes.
+const ACTIVE_GUIDANCE_ADVISORY: &str = "The three rebuild axes are guidance. The default rebuild \
+     setting is enforced when true: while the project has `ise` enabled and the change lock is \
+     not false, `givn check` and `givn archive` enforce the distinct `Rebuild decision` record \
+     below.";
+
+/// The enforced section. Served only while the additional opt-in is active.
+const ENFORCEMENT_GUIDANCE: &str = "## Enforced Rebuild decision\n\n\
+     The enforced `Rebuild decision` is distinct from the three-axis `Ise rebuild decision`.\n\n\
+     - A new change records a `Rebuild decision` value of `rebuild` or `skip`.\n\
+     - A rebuild requires a non-empty `Rebuild targets` list and a `Rebuild execution` value.\n\
+     - Every target is a project-relative path under a configured `source:` entry. A target \
+     matched by `keep:` or `e2e:` is refused.\n\
+     - `Rebuild execution: fresh context` when `fresh_subagent` is true; \
+     `Rebuild execution: same context` when `fresh_subagent` is false. An explicit human request \
+     may record the other context with a reason.\n\
+     - A skip requires a non-empty `Rebuild skip reason`. The skip is confirmed in design-review \
+     and review by matching `Rebuild skip confirmed` records. A missing or mismatched \
+     `Rebuild skip confirmed` is a finding.\n\
+     - A rebuild requires `givn ise clean` and a downstream `givn ise check --since \
+     <base-revision>`, with a matching removed path for every declared target.\n\
+     - `givn check design`, `givn check tasks`, `givn check review`, and `givn archive` read the \
+     record and the evidence.\n\
+     - When `fresh_subagent` is true, review.md records `Rebuild execution: fresh context`. A \
+     `Rebuild session` or `Rebuild subagent` reference must match the change event log. A \
+     fresh-context claim without that reference is a finding.\n\
+     - The evidence proves a non-empty clean at the base revision, a matching removed path for \
+     every declared target, and a later frozen-set match. It does not prove implementation \
+     provenance, a rebuild run, a restored old implementation, or passing tests.\n\
+     - A session or subagent record is not proof that the rebuild ran there or that the context \
+     was uncontaminated.\n\
+     - The enforcement applies only while `ise` is effective and `default_rebuild` is true. When \
+     `default_rebuild` is false or absent, the guidance stays advisory.";
 
 /// The fresh-subagent default sentence served when `fresh_subagent` is false.
 const FRESH_SUBAGENT_FALSE_GUIDANCE: &str = "Rebuild in the current context by default. Start a \
@@ -218,22 +371,54 @@ const DEFAULT_REBUILD_FALSE_GUIDANCE: &str =
 const DEFAULT_REBUILD_TRUE_GUIDANCE: &str = "A new change is expected to rebuild by default.";
 
 /// Append the project's configured Ise rebuild guidance to a served
-/// instruction. Only `design`, `ise`, and `steps` carry it, and only while the
-/// `ise` addon is effective; every other request is served unchanged.
+/// instruction. The three axes are served for `design` and `ise` while the
+/// addon is effective. The enforced section is served only while the
+/// additional opt-in is active; `steps` keeps its baseline branch.
 fn with_configured_guidance(
     content: String,
     artifact: &str,
     ise_effective: bool,
+    change_dir: Option<&Path>,
     project_root: &Path,
-) -> String {
+    manifest: &crate::config::manifest::Manifest,
+) -> Result<String> {
     if !ise_effective || !GUIDANCE_INSTRUCTION_IDS.contains(&artifact) {
-        return content;
+        return Ok(content);
+    }
+    let active = match change_dir {
+        Some(change_dir) => crate::ise::enforcement::opt_in(project_root, change_dir, manifest)?,
+        None => crate::ise::enforcement::project_opt_in(project_root, manifest),
+    };
+    let serve_axes = matches!(artifact, "design" | "ise" | "steps") || active;
+    if !serve_axes {
+        return Ok(content);
     }
     let guidance = effective_guidance(project_root);
-    let Some(section) = configured_guidance_section(artifact, guidance) else {
-        return content;
+    let Some(section) = configured_guidance_section(artifact, guidance, active) else {
+        return Ok(content);
     };
-    format!("{}\n\n{}", content.trim_end(), section)
+    let content = if active {
+        replace_active_contradictions(content)
+    } else {
+        content
+    };
+    Ok(format!("{}\n\n{}", content.trim_end(), section))
+}
+
+/// Rewrite the baseline placement claim and the advisory-only clause in the
+/// active path only. The whole `Rebuild execution` placement sentence is
+/// replaced so the served text does not claim a distinct-record location that
+/// the parser does not enforce. Inactive bytes stay unchanged.
+fn replace_active_contradictions(content: String) -> String {
+    content
+        .replace(
+            "It sits beside the three axis lines inside the same entry; it is not a rebuild axis and no gate reads it.",
+            "`Rebuild execution:` is part of the enforced `Rebuild decision` data recorded in `## Decisions`; the previous three-axis execution note remains advisory and is not a fourth axis. The gate reads valid `Rebuild execution:` lines in the `## Decisions` section and imposes no further placement rule.",
+        )
+        .replace(
+            "no gate reads them.",
+            "the enforced `Rebuild decision` gate reads `default_rebuild`; the three axes remain advisory.",
+        )
 }
 
 /// The project's advisory guidance. An absent file resolves to the defaults
@@ -255,42 +440,69 @@ fn effective_guidance(project_root: &Path) -> IseGuidance {
 /// axes, the fresh-subagent default, the default rebuild stance, and the
 /// handover rule; `steps` carries the fresh-subagent default and handover
 /// alone.
-fn configured_guidance_section(artifact: &str, guidance: IseGuidance) -> Option<String> {
+fn configured_guidance_section(
+    artifact: &str,
+    guidance: IseGuidance,
+    active: bool,
+) -> Option<String> {
     let fresh_subagent = guidance.fresh_subagent();
     let fresh_guidance = if fresh_subagent {
         FRESH_SUBAGENT_TRUE_GUIDANCE
     } else {
         FRESH_SUBAGENT_FALSE_GUIDANCE
     };
+    let default_rebuild = guidance.default_rebuild();
+    let axes = |active: bool| {
+        let mut section = format!(
+            "{CONFIGURED_GUIDANCE_HEADING}\n\n- Rebuild scope: `{}`\n- Rebuild access: \
+             `{}`\n- Rebuild outcome: `{}`\n- Fresh subagent default: `{fresh_subagent}`\n\
+             - Default rebuild: `{default_rebuild}`",
+            guidance.scope().as_str(),
+            guidance.access().as_str(),
+            guidance.outcome().as_str(),
+        );
+        section.push_str("\n\n");
+        section.push_str(if active {
+            ACTIVE_GUIDANCE_ADVISORY
+        } else {
+            CONFIGURED_GUIDANCE_ADVISORY
+        });
+        section.push_str("\n\n");
+        section.push_str(if default_rebuild {
+            DEFAULT_REBUILD_TRUE_GUIDANCE
+        } else {
+            DEFAULT_REBUILD_FALSE_GUIDANCE
+        });
+        section
+    };
     match artifact {
-        "design" | "ise" => {
-            let default_rebuild = guidance.default_rebuild();
-            let mut section = format!(
-                "{CONFIGURED_GUIDANCE_HEADING}\n\n- Rebuild scope: `{}`\n- Rebuild access: \
-                 `{}`\n- Rebuild outcome: `{}`\n- Fresh subagent default: `{fresh_subagent}`\n\
-                 - Default rebuild: `{default_rebuild}`",
-                guidance.scope().as_str(),
-                guidance.access().as_str(),
-                guidance.outcome().as_str(),
-            );
-            section.push_str("\n\n");
-            section.push_str(CONFIGURED_GUIDANCE_ADVISORY);
-            section.push_str("\n\n");
-            section.push_str(if default_rebuild {
-                DEFAULT_REBUILD_TRUE_GUIDANCE
-            } else {
-                DEFAULT_REBUILD_FALSE_GUIDANCE
-            });
-            section.push_str("\n\n");
-            section.push_str(fresh_guidance);
-            section.push_str("\n\n");
-            section.push_str(FRESH_CONTEXT_HANDOVER);
-            Some(section)
-        }
         "steps" => Some(format!(
             "{CONFIGURED_GUIDANCE_HEADING}\n\n- Fresh subagent default: `{fresh_subagent}`\n\n\
              {fresh_guidance}\n\n{FRESH_CONTEXT_HANDOVER}"
         )),
+        "design" | "ise" => {
+            let mut section = axes(active);
+            section.push_str("\n\n");
+            section.push_str(fresh_guidance);
+            section.push_str("\n\n");
+            section.push_str(FRESH_CONTEXT_HANDOVER);
+            if active {
+                section.push_str("\n\n");
+                section.push_str(ENFORCEMENT_GUIDANCE);
+            }
+            Some(section)
+        }
+        "design-review" | "tasks" | "implement" | "review" => {
+            if !active {
+                return None;
+            }
+            let mut section = axes(true);
+            section.push_str("\n\n");
+            section.push_str(fresh_guidance);
+            section.push_str("\n\n");
+            section.push_str(ENFORCEMENT_GUIDANCE);
+            Some(section)
+        }
         _ => None,
     }
 }
