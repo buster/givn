@@ -2,8 +2,8 @@
 
 use cucumber::{given, then, when};
 
-use super::default_rebuild_e2e_support as support;
 use super::GivnWorld;
+use super::default_rebuild_e2e_support as support;
 
 #[given(regex = r"^an ise-enabled project with (.+)$")]
 fn ise_enabled_project(world: &mut GivnWorld, phrase: String) {
@@ -51,7 +51,10 @@ fn served_enforced_section(world: &mut GivnWorld) {
 
 #[when("the agent requests `givn instructions implement --change enforced-change`")]
 fn agent_requests_implement(world: &mut GivnWorld) {
-    let env = world.env.as_ref().expect("a project root is required first");
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
     let output = crate::harness::run_givn(
         env,
         &["instructions", "implement", "--change", "enforced-change"],

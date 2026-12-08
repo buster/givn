@@ -8,7 +8,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::harness as common;
-use crate::steps::{workflow_enforcement_steps, GivnWorld};
+use crate::steps::{GivnWorld, workflow_enforcement_steps};
 
 pub(crate) const CHANGE: &str = "enforced-change";
 
@@ -41,11 +41,7 @@ pub(crate) fn change_dir(world: &GivnWorld) -> PathBuf {
 }
 
 pub(crate) fn project_root(world: &GivnWorld) -> PathBuf {
-    world
-        .env
-        .as_ref()
-        .expect("a fixture project")
-        .path("")
+    world.env.as_ref().expect("a fixture project").path("")
 }
 
 fn write_project_config(world: &GivnWorld) {
@@ -87,7 +83,11 @@ fn write_lock(world: &GivnWorld, change: &str) {
     .map(|(name, value)| format!("  {name}: {value}"))
     .collect::<Vec<_>>()
     .join("\n");
-    fs::write(path, format!("version: 1\naddons:\n{addons}\noverrides: []\n")).unwrap();
+    fs::write(
+        path,
+        format!("version: 1\naddons:\n{addons}\noverrides: []\n"),
+    )
+    .unwrap();
 }
 
 fn write_ise_config(world: &GivnWorld, phrase: &str) {
@@ -107,9 +107,11 @@ fn write_design(world: &GivnWorld, change: &str, phrase: &str) {
     if phrase.contains("design has no Ise rebuild decision") {
         design.push_str("No rebuild decision is recorded.\n");
     } else if phrase.contains("design records `Rebuild decision: rebuild`") {
-        let targets = quoted_after(phrase, "`Rebuild targets: ")
-            .unwrap_or_else(|| "src/parser".to_string());
-        design.push_str(&format!("Rebuild decision: rebuild\nRebuild targets: {targets}\n"));
+        let targets =
+            quoted_after(phrase, "`Rebuild targets: ").unwrap_or_else(|| "src/parser".to_string());
+        design.push_str(&format!(
+            "Rebuild decision: rebuild\nRebuild targets: {targets}\n"
+        ));
         if phrase.contains("Rebuild execution:") {
             design.push_str("Rebuild execution: same context\n");
         }
@@ -144,7 +146,10 @@ pub(crate) fn otherwise_passes_review(world: &mut GivnWorld) {
         append(&change_dir(world).join("review.md"), &old_review);
     }
     workflow_enforcement_steps::write_fixture_change_receipt(world, &id);
-    append(&change_dir(world).join("design-review.md"), "DESIGN-REVIEW: PASS");
+    append(
+        &change_dir(world).join("design-review.md"),
+        "DESIGN-REVIEW: PASS",
+    );
     fs::write(
         change_dir(world).join("tasks.md"),
         "- [x] COMMIT: a1b2c3d4 -- fixture batch\n",

@@ -92,7 +92,9 @@ fn served_design_requires_decision_value(world: &mut GivnWorld) {
     );
 }
 
-#[then("the served design guidance states that the enforced `Rebuild decision` is distinct from the three-axis `Ise rebuild decision`")]
+#[then(
+    "the served design guidance states that the enforced `Rebuild decision` is distinct from the three-axis `Ise rebuild decision`"
+)]
 fn served_design_distinguishes_records(world: &mut GivnWorld) {
     let content = served_guidance(world);
     assert!(
@@ -102,10 +104,16 @@ fn served_design_distinguishes_records(world: &mut GivnWorld) {
     );
 }
 
-#[then("the served design guidance names `Rebuild targets`, `Rebuild execution`, and `Rebuild skip reason`")]
+#[then(
+    "the served design guidance names `Rebuild targets`, `Rebuild execution`, and `Rebuild skip reason`"
+)]
 fn served_design_names_enforced_fields(world: &mut GivnWorld) {
     let content = served_guidance(world);
-    for field in ["Rebuild targets", "Rebuild execution", "Rebuild skip reason"] {
+    for field in [
+        "Rebuild targets",
+        "Rebuild execution",
+        "Rebuild skip reason",
+    ] {
         assert!(
             content.contains(field),
             "the served design guidance does not name {field}: {content}"
