@@ -201,9 +201,11 @@ fn run_mandatory_checks(
                 if let Err(error) = preflight_ise_config(project_root, &change_dir) {
                     failures.push(error.to_string());
                 }
-                if let Err(error) =
-                    crate::ise::enforcement::require_review_gate(project_root, &change_dir, manifest)
-                {
+                if let Err(error) = crate::ise::enforcement::require_review_gate(
+                    project_root,
+                    &change_dir,
+                    manifest,
+                ) {
                     failures.push(error.to_string());
                 }
                 if let Err(error) = check_change_receipt(manifest, project_root, id) {

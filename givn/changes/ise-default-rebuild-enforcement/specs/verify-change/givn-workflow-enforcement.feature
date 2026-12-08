@@ -104,7 +104,7 @@ Feature: givn Workflow Enforcement
     And    the change otherwise passes the review preflight
     And    the change event log records Givn-source successful `ise clean` evidence for the declared targets with a removed path matching each target
     And    the change event log records Givn-source successful `ise check --since` evidence after the latest clean
-    And    the change-instance token file and both evidence entries carry the same token
+    And    the change-instance token matches both step entries
     When   the user runs `givn check review --change enforced-change`
     Then   the command exits 0
     And    stdout contains no "ise rebuild evidence" finding
@@ -126,7 +126,7 @@ Feature: givn Workflow Enforcement
     And    the change otherwise passes the review preflight
     And    the change event log records Givn-source successful `ise clean` evidence for the declared targets with a removed path matching each target
     And    the change event log records Givn-source successful `ise check --since` evidence after the latest clean
-    And    the change-instance token file and both evidence entries carry the same token
+    And    the change-instance token matches both step entries
     When   the user runs `givn check review --change enforced-change`
     Then   the command exits 0
 
@@ -263,7 +263,7 @@ Feature: givn Workflow Enforcement
     And    the change event log records the session "session-1"
     And    the change event log records Givn-source successful `ise clean` evidence for the declared targets with a removed path matching each target
     And    the change event log records Givn-source successful `ise check --since` evidence after the latest clean
-    And    the change-instance token file and both evidence entries carry the same token
+    And    the change-instance token matches both step entries
     When   the user runs `givn check review --change enforced-change`
     Then   the command exits 0
 
@@ -457,6 +457,7 @@ Feature: givn Workflow Enforcement
   Scenario: Check review refuses missing evidence when recording is off
     Given  an ise-enabled change with an active opt-in whose development record mode is off and whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: same context`
     And    the change otherwise passes the review preflight
+    And    the review records `Rebuild execution: same context`
     And    the change event log contains no evidence entries
     When   the user runs `givn check review --change enforced-change`
     Then   the command exits non-zero

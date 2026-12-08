@@ -44,7 +44,6 @@ pub fn check(project_root: &Path, since: &str, paths: &[String]) -> i32 {
     }
 }
 
-
 fn record_clean_evidence(project_root: &Path, paths: &[String], report: &CleanReport) {
     if report.dry_run {
         return;
@@ -98,7 +97,11 @@ fn record_check_evidence(project_root: &Path, since: &str, report: &CheckReport)
         return;
     };
     let data = crate::ise::enforcement::check_history_data(&token, since, report);
-    let _ = recorder.record_evidence("ise check", &crate::ise::enforcement::check_label(since), data);
+    let _ = recorder.record_evidence(
+        "ise check",
+        &crate::ise::enforcement::check_label(since),
+        data,
+    );
 }
 
 /// The clean report, five fixed lines. A dry run replaces `Removed` with

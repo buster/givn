@@ -565,6 +565,41 @@ pub(crate) fn world_envs(_world: &GivnWorld) -> Vec<(&'static str, &'static str)
     Vec::new()
 }
 
+#[given("the change-instance token matches both step entries")]
+fn default_rebuild_token_matches(world: &mut GivnWorld) {
+    let token = std::fs::read_to_string(
+        crate::steps::default_rebuild_support::change_dir(world).join(".ise-rebuild-instance"),
+    )
+    .unwrap_or_else(|_| panic!("missing change-instance token file"))
+    .trim()
+    .to_string();
+    let entries = crate::steps::default_rebuild_support::read_events(world);
+    let steps: Vec<_> = entries
+        .iter()
+        .filter(|entry| entry["kind"] == "step")
+        .collect();
+    assert!(steps.len() >= 2, "missing step entries: {entries:?}");
+    assert!(
+        steps.iter().all(|entry| entry["data"]["instance"] == token),
+        "token mismatch: {entries:?}"
+    );
+}
+
+#[given("the change-instance evidence token matches both step entries")]
+fn default_rebuild_evidence_token_matches(world: &mut GivnWorld) {
+    default_rebuild_token_matches(world);
+}
+
+#[then("the change-instance token matches both step entries")]
+fn default_rebuild_token_matches_then(world: &mut GivnWorld) {
+    default_rebuild_token_matches(world);
+}
+
+#[then("the change-instance evidence token matches both step entries")]
+fn default_rebuild_evidence_token_matches_then(world: &mut GivnWorld) {
+    default_rebuild_token_matches(world);
+}
+
 // --- When ------------------------------------------------------------------
 
 #[when(regex = r#"^the user runs "([^"]+)"$"#)]

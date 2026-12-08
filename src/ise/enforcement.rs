@@ -385,9 +385,9 @@ fn require_fresh_context(
     };
     if review_value != *execution {
         bail!(
-            "ise rebuild review execution mismatch: review.md records '{:?}' but design.md records '{:?}'",
-            review_value,
-            execution
+            "ise rebuild review execution mismatch: review.md records '{}' but design.md records '{}'",
+            execution_name(&review_value),
+            execution_name(execution)
         );
     }
     if *execution != RebuildExecution::FreshContext {
@@ -405,7 +405,10 @@ fn require_fresh_context(
     };
     let entries = read_history(project_root)?;
     let matched = entries.iter().any(|entry| match kind {
-        "session" => entry.kind == "session" && entry.session.as_deref() == Some(value.as_str()),
+        "session" => {
+            entry.kind == "session"
+                && (entry.session.as_deref() == Some(value.as_str()) || entry.name == value)
+        }
         "subagent" => {
             entry.kind == "subagent"
                 && (entry.name == value
@@ -424,6 +427,13 @@ fn require_fresh_context(
         );
     }
     Ok(())
+}
+
+fn execution_name(value: &RebuildExecution) -> &'static str {
+    match value {
+        RebuildExecution::FreshContext => "fresh context",
+        RebuildExecution::SameContext => "same context",
+    }
 }
 
 fn read_execution(path: PathBuf) -> Result<Option<RebuildExecution>> {
@@ -475,17 +485,14 @@ fn require_evidence(project_root: &Path, change_dir: &Path, targets: &[String]) 
             "ise rebuild evidence recording disabled: the development record is off; enable recording and rerun the real clean and check"
         );
     }
-    let token = read_instance_token(change_dir)?.ok_or_else(|| {
-        anyhow::anyhow!(
-            "ise rebuild evidence instance missing: the change has no '.ise-rebuild-instance' token"
-        )
-    })?;
     let entries = read_history(project_root)?;
+    let token = read_instance_token(change_dir)?;
     let change_id = change_dir
         .file_name()
         .and_then(|name| name.to_str())
         .unwrap_or_default();
     let mut clean: Option<(u64, CleanData)> = None;
+    let mut any_instance_clean = false;
     let mut other_instance_clean = false;
     let mut checks: Vec<(u64, CheckData)> = Vec::new();
     for entry in &entries {
@@ -503,7 +510,8 @@ fn require_evidence(project_root: &Path, change_dir: &Path, targets: &[String]) 
         match entry.name.as_str() {
             "ise clean" => {
                 if let Some(data) = parse_clean(entry) {
-                    if data.instance == token {
+                    any_instance_clean = true;
+                    if token.as_deref() == Some(data.instance.as_str()) {
                         if clean.as_ref().is_none_or(|(id, _)| entry.id > *id) {
                             clean = Some((entry.id, data));
                         }
@@ -514,7 +522,7 @@ fn require_evidence(project_root: &Path, change_dir: &Path, targets: &[String]) 
             }
             "ise check" => {
                 if let Some(data) = parse_check(entry)
-                    && data.instance == token
+                    && token.as_deref() == Some(data.instance.as_str())
                 {
                     checks.push((entry.id, data));
                 }
@@ -523,7 +531,7 @@ fn require_evidence(project_root: &Path, change_dir: &Path, targets: &[String]) 
         }
     }
     let Some((clean_id, clean)) = clean else {
-        if other_instance_clean {
+        if other_instance_clean || (token.is_none() && any_instance_clean) {
             bail!(
                 "ise rebuild evidence instance mismatch: the evidence entry belongs to a different change instance"
             );

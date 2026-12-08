@@ -64,7 +64,11 @@ pub(crate) fn ensure(world: &mut GivnWorld, phrase: &str) {
         || phrase.contains("ise off")
         || phrase.contains("ise-off"));
     let lock = parse_lock(phrase).unwrap_or(project_ise);
-    write_project_config(world, project_ise, phrase.contains("recording off"));
+    write_project_config(
+        world,
+        project_ise,
+        phrase.contains("recording off") || phrase.contains("record mode is off"),
+    );
     if phrase.contains("no lock") || phrase.contains("records absent") {
         let path = project_root(world)
             .join("givn/changes")
@@ -74,7 +78,13 @@ pub(crate) fn ensure(world: &mut GivnWorld, phrase: &str) {
     } else {
         write_lock(world, CHANGE, lock);
     }
-    let default_rebuild = parse_default_rebuild(phrase);
+    let default_rebuild = if phrase.contains("carrying old clean and check evidence")
+        || phrase.contains("active opt-in")
+    {
+        Some(true)
+    } else {
+        parse_default_rebuild(phrase)
+    };
     write_ise_config(world, phrase, project_ise, default_rebuild);
     if phrase.contains("e2e path overlaps its source") {
         let env = world.env.as_ref().unwrap();
@@ -117,6 +127,7 @@ pub(crate) fn ensure(world: &mut GivnWorld, phrase: &str) {
     if phrase.contains("archived change") {
         write_archived_old_instance(world);
     }
+    let archived_old = phrase.contains("carrying old clean and check evidence");
     let token = state_token(phrase);
     if let Some(token) = &token {
         let dir = project_root(world).join("givn/changes").join(CHANGE);
@@ -127,13 +138,39 @@ pub(crate) fn ensure(world: &mut GivnWorld, phrase: &str) {
         let _ = common::git(env, &["add", "-A"]);
         let _ = common::git(env, &["commit", "-m", "fixture invalid config"]);
     }
+    let next_event_id = 1;
     world.default_rebuild = Some(State {
         change: CHANGE.to_string(),
-        token,
-        next_event_id: 1,
+        token: if archived_old {
+            Some("old".to_string())
+        } else {
+            token.clone()
+        },
+        next_event_id,
         base_revision: None,
         multi: None,
     });
+    if archived_old {
+        push_event(
+            world,
+            "step",
+            "ise clean",
+            serde_json::json!({"instance": "old", "revision": "base-1", "declared_targets": ["src/parser"], "removed_paths": ["src/parser/one.py"], "removed": 1}),
+            "givn",
+            "ok",
+        );
+        push_event(
+            world,
+            "step",
+            "ise check",
+            serde_json::json!({"instance": "old", "revision": "base-1", "specification": "match", "end_to_end": "match"}),
+            "givn",
+            "ok",
+        );
+        if let Some(state) = world.default_rebuild.as_mut() {
+            state.token = token;
+        }
+    }
 }
 
 fn parse_lock(phrase: &str) -> Option<bool> {
@@ -287,7 +324,9 @@ fn write_design(world: &GivnWorld, change: &str, phrase: &str) {
         .join(change)
         .join("design.md");
     let mut design = String::from("# Design\n\n## Decisions\n\n");
-    if phrase.contains("design has no Ise rebuild decision")
+    if phrase.contains("carrying old clean and check evidence") {
+        design.push_str("Rebuild decision: rebuild\nRebuild targets: src/parser\nRebuild execution: same context\n");
+    } else if phrase.contains("design has no Ise rebuild decision")
         || phrase.contains("design has no enforced Rebuild decision")
     {
         design.push_str("No rebuild decision is recorded.\n");
@@ -520,9 +559,6 @@ pub(crate) fn add_event_from_phrase(world: &mut GivnWorld, phrase: &str) {
     }
     if phrase.contains("successful `ise clean`") || phrase.contains("successful \"ise clean\"") {
         push_event(world, "step", "ise clean", clean(), "givn", "ok");
-        if phrase.contains("check") {
-            push_event(world, "step", "ise check", check(), "givn", "ok");
-        }
         return;
     }
     if phrase.contains("successful `ise check --since`") && !phrase.contains("no ") {
@@ -544,6 +580,14 @@ fn push_event(
         state.next_event_id += 1;
         (id, state.change.clone())
     };
+    if name == "ise clean" {
+        let dir = project_root(world).join("givn/changes").join(&change);
+        if let Some(instance) = data.get("instance").and_then(|value| value.as_str())
+            && !dir.join(".ise-rebuild-instance").exists()
+        {
+            fs::write(dir.join(".ise-rebuild-instance"), format!("{instance}\n")).unwrap();
+        }
+    }
     let label = if name == "ise clean" {
         "ise clean src"
     } else if name == "ise check" {
@@ -627,6 +671,36 @@ pub(crate) fn current_git_revision(env: &common::TestEnv) -> String {
     String::from_utf8_lossy(&common::git(env, &["rev-parse", "HEAD"]).stdout)
         .trim()
         .to_string()
+}
+
+/// Append a marker before the final sign-off line so `REVIEW: PASS` or
+/// `DESIGN-REVIEW: PASS` stays the last line the artifact detector reads.
+pub(crate) fn append_before_signoff(path: &Path, text: &str) {
+    let content = fs::read_to_string(path).unwrap_or_default();
+    for marker in ["REVIEW: PASS", "DESIGN-REVIEW: PASS"] {
+        for candidate in [marker.to_string(), format!("**{marker}**")] {
+            if let Some(pos) = content.rfind(&candidate)
+                && content[pos + candidate.len()..].trim().is_empty()
+            {
+                let prefix = content[..pos].trim_end();
+                let suffix = &content[pos..];
+                let mut next = String::new();
+                if !prefix.is_empty() {
+                    next.push_str(prefix);
+                    next.push_str("\n\n");
+                }
+                next.push_str(text);
+                if !next.ends_with('\n') {
+                    next.push('\n');
+                }
+                next.push('\n');
+                next.push_str(suffix.trim_start());
+                fs::write(path, next).unwrap();
+                return;
+            }
+        }
+    }
+    append(path, text);
 }
 
 pub(crate) fn append(path: &Path, text: &str) {

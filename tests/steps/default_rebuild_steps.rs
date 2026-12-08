@@ -116,6 +116,15 @@ fn ise_project_default_rebuild(world: &mut GivnWorld, value: String) {
     );
 }
 
+#[given("the change event log contains no evidence entries")]
+fn event_log_no_evidence_given(world: &mut GivnWorld) {
+    let entries = support::read_events(world);
+    assert!(
+        !entries.iter().any(|entry| entry["kind"] == "step"),
+        "unexpected step evidence: {entries:?}"
+    );
+}
+
 #[given(regex = r"^the change event log records? (.+)$")]
 fn event_log_given(world: &mut GivnWorld, phrase: String) {
     support::add_event_from_phrase(world, &phrase);
@@ -130,7 +139,7 @@ fn review_records(world: &mut GivnWorld, phrase: String) {
         return;
     }
     for value in backticks(&phrase) {
-        support::append(&path, &value);
+        support::append_before_signoff(&path, &value);
     }
 }
 
@@ -143,7 +152,7 @@ fn design_review_records(world: &mut GivnWorld, phrase: String) {
         return;
     }
     for value in backticks(&phrase) {
-        support::append(&path, &value);
+        support::append_before_signoff(&path, &value);
     }
 }
 
@@ -154,15 +163,15 @@ fn both_review_records(world: &mut GivnWorld, phrase: String) {
     } else {
         "Rebuild skip confirmed: isolated fixture project"
     };
-    support::append(&support::change_dir(world).join("review.md"), value);
-    support::append(&support::change_dir(world).join("design-review.md"), value);
+    support::append_before_signoff(&support::change_dir(world).join("review.md"), value);
+    support::append_before_signoff(&support::change_dir(world).join("design-review.md"), value);
 }
 
 #[given(regex = r"^the design records? (.+)$")]
 fn design_records(world: &mut GivnWorld, phrase: String) {
     let path = support::change_dir(world).join("design.md");
     for value in backticks(&phrase) {
-        support::append(&path, &value);
+        support::append_before_signoff(&path, &value);
     }
 }
 
@@ -173,7 +182,7 @@ fn otherwise_passes(world: &mut GivnWorld) {
         fs::read_to_string(support::change_dir(world).join("review.md")).unwrap_or_default();
     super::workflow_enforcement_steps::declare_fixture_review_baseline(world, &id);
     if !old_review.is_empty() {
-        support::append(&support::change_dir(world).join("review.md"), &old_review);
+        support::append_before_signoff(&support::change_dir(world).join("review.md"), &old_review);
     }
     super::workflow_enforcement_steps::write_fixture_change_receipt(world, &id);
     support::append(
@@ -185,6 +194,61 @@ fn otherwise_passes(world: &mut GivnWorld) {
         "- [x] COMMIT: a1b2c3d4 -- fixture batch\n",
     )
     .unwrap();
+    fs::write(
+        support::change_dir(world).join("arc42.md"),
+        "# arc42 Documentation Update: enforced-change\n\n\
+         ## Impact assessment\n\n\
+         | # | Chapter | Affected? | Reason | Summary of change (if Yes) |\n\
+         |---|---|---|---|---|\n\
+         | 1 | 01-introduction-and-goals | No | | |\n\
+         | 2 | 02-architecture-constraints | No | | |\n\
+         | 3 | 03-context-and-scope | No | | |\n\
+         | 4 | 04-solution-strategy | No | | |\n\
+         | 5 | 05-building-block-view | No | | |\n\
+         | 6 | 06-runtime-view | No | | |\n\
+         | 7 | 07-deployment-view | No | | |\n\
+         | 8 | 08-crosscutting-concepts | No | | |\n\
+         | 9 | 09-architecture-decisions | No | | |\n\
+         | 10 | 10-quality-requirements | No | | |\n\
+         | 11 | 11-risks-and-technical-debt | No | | |\n\
+         | 12 | 12-glossary | No | | |\n\n\
+         ## Notes\n\nNone.\n\n---\n\n## Status\n\nSTATUS: DONE\n",
+    )
+    .unwrap();
+    for script in ["measure-coverage.sh", "merge-coverages.sh"] {
+        let path = support::project_root(world).join(script);
+        if !path.exists() {
+            fs::write(&path, "#!/bin/sh\nexit 0\n").unwrap();
+            use std::os::unix::fs::PermissionsExt as _;
+            let mut permissions = fs::metadata(&path).unwrap().permissions();
+            permissions.set_mode(0o755);
+            fs::set_permissions(&path, permissions).unwrap();
+        }
+    }
+    let config_path = support::project_root(world).join("givn/config.yaml");
+    let content = fs::read_to_string(&config_path).unwrap_or_default();
+    let addons = "addons:\n  arc42: true\n  communication_policy: true\n  coverage: false\n  domain_modeling: true\n  ise: true\n  outline: false\n  readme: true";
+    fs::write(
+        &config_path,
+        crate::common::replace_top_level_key(&content, "addons", addons),
+    )
+    .unwrap();
+    let lock_path = support::change_dir(world).join("config-lock.yaml");
+    fs::write(
+        &lock_path,
+        "version: 1\naddons:\n  arc42: true\n  communication_policy: true\n  coverage: false\n  domain_modeling: true\n  ise: true\n  outline: false\n  readme: true\noverrides: []\n",
+    )
+    .unwrap();
+    {
+        let env = world.env.as_ref().unwrap();
+        let _ = crate::common::git(env, &["add", "-A"]);
+        let _ = crate::common::git(env, &["commit", "-m", "fixture coverage scripts"]);
+    }
+    let review = support::change_dir(world).join("review.md");
+    let content = fs::read_to_string(&review).unwrap_or_default();
+    if !content.contains("REVIEW: PASS") {
+        support::append(&review, "REVIEW: PASS");
+    }
 }
 
 #[given("the new change otherwise passes the review preflight")]
@@ -509,29 +573,6 @@ fn event_log_then(world: &mut GivnWorld, phrase: String) {
     }
 }
 
-#[then("the change-instance token file and both step entries carry the same token")]
-fn token_matches(world: &mut GivnWorld) {
-    let token = fs::read_to_string(support::change_dir(world).join(".ise-rebuild-instance"))
-        .unwrap_or_else(|_| panic!("missing change-instance token file"))
-        .trim()
-        .to_string();
-    let entries = support::read_events(world);
-    let steps: Vec<_> = entries
-        .iter()
-        .filter(|entry| entry["kind"] == "step")
-        .collect();
-    assert!(steps.len() >= 2, "missing step entries: {entries:?}");
-    assert!(
-        steps.iter().all(|entry| entry["data"]["instance"] == token),
-        "token mismatch: {entries:?}"
-    );
-}
-
-#[then("the change-instance token file and both evidence entries carry the same token")]
-fn token_matches_evidence(world: &mut GivnWorld) {
-    token_matches(world);
-}
-
 #[then("no change-instance token file is created")]
 fn no_token(world: &mut GivnWorld) {
     assert!(
@@ -546,17 +587,6 @@ fn archive_token(world: &mut GivnWorld) {
     let path =
         support::project_root(world).join("givn/archive/enforced-change/.ise-rebuild-instance");
     assert!(path.exists(), "archive token missing at {}", path.display());
-}
-
-#[then("the change directory has been moved to givn/archive/")]
-fn moved_to_archive(world: &mut GivnWorld) {
-    let id = support::state(world).change.clone();
-    assert!(
-        support::project_root(world)
-            .join("givn/archive")
-            .join(&id)
-            .is_dir()
-    );
 }
 
 #[then("the change directory is still under givn/changes/")]
