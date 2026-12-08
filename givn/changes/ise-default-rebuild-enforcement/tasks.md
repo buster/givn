@@ -30,7 +30,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-design-and-lock
 
 - [x] **Scenario: Check design refuses a rebuild target outside source**
 
@@ -38,7 +38,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-design-and-lock
 
 - [x] **Scenario: Check design refuses a rebuild target that is part of the Specification**
 
@@ -46,7 +46,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-design-and-lock
 
 - [x] **Scenario: Check design refuses a rebuild without a rebuild execution value**
 
@@ -54,7 +54,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-design-and-lock
 
 - [x] **Scenario: Check design accepts a rebuild with valid targets and execution**
 
@@ -62,7 +62,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-design-and-lock
 
 - [x] **Scenario: Check design accepts a skip with a non-empty reason**
 
@@ -70,7 +70,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-design-and-lock
 
 - [x] **Scenario: Check design refuses a skip with an empty reason**
 
@@ -78,7 +78,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-design-and-lock
 
 - [x] **Scenario: Consumer runs check design on an enforced change and is blocked without a decision**
 
@@ -86,7 +86,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-design-and-lock
 
 - [x] **Scenario: Check design accepts an exact-line enforced record**
 
@@ -94,7 +94,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-design-and-lock
 
 - [x] **Scenario: Check design ignores fenced and commented decision examples**
 
@@ -102,7 +102,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-design-and-lock
 
 - [x] **Scenario: Check design refuses a repeated decision line**
 
@@ -110,7 +110,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-design-and-lock
 
 - [x] **Scenario: Check design refuses an unknown decision value**
 
@@ -118,7 +118,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-design-and-lock
 
 - [x] **Scenario: Check design refuses a target outside the project**
 
@@ -126,7 +126,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-design-and-lock
 
 - [x] **Scenario: Check design leaves an absent target to the evidence phase**
 
@@ -134,7 +134,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-design-and-lock
 
 - [x] **Scenario: Check design refuses a rebuild without targets**
 
@@ -142,7 +142,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-design-and-lock
 
 - [x] **Scenario: Check design refuses repeated target and execution lines**
 
@@ -150,7 +150,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-design-and-lock
 
 - [x] **Scenario: Check design refuses an unknown execution value**
 
@@ -158,7 +158,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-design-and-lock
 
 - [x] **Scenario: Check design refuses repeated skip reason lines**
 
@@ -166,7 +166,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-design-and-lock
 
 - [x] **Scenario: The new gate follows the additional opt-in while old locked functions keep their baseline**
 
@@ -174,9 +174,9 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-design-and-lock`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-design-and-lock
 
-  Batch commit: `COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-design-and-lock`
+  Batch commit: `COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-design-and-lock`
 ## Batch: enforcement-gates
 
 Owning use cases: `givn/specs/verify-change/usecase.md`
@@ -191,7 +191,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-gates`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-gates
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-gates
 
 - [x] **Scenario: Check tasks keeps the existing missing configuration error**
 
@@ -199,9 +199,9 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-gates`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-gates
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-gates
 
-  Batch commit: `COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: enforcement-gates`
+  Batch commit: `COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: enforcement-gates`
 
 ## Batch: enforcement-review-evidence
 
@@ -217,7 +217,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review refuses a rebuild without check evidence**
 
@@ -225,7 +225,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review refuses a skip without the reviewed confirmation**
 
@@ -233,7 +233,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review accepts a rebuild with clean and check evidence**
 
@@ -241,7 +241,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review requires fresh-context proof when fresh_subagent is true**
 
@@ -249,7 +249,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review accepts a fresh-context rebuild with a matching subagent record**
 
@@ -257,7 +257,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Consumer runs check review on an enforced rebuild and receives the evidence failure**
 
@@ -265,7 +265,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review refuses a change without the enforced decision**
 
@@ -273,7 +273,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review refuses a skip confirmed only in review**
 
@@ -281,7 +281,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review refuses a skip confirmed only in design-review**
 
@@ -289,7 +289,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review refuses a mismatched skip reason**
 
@@ -297,7 +297,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review accepts a reviewed skip**
 
@@ -305,7 +305,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review requires the same execution value in design and review**
 
@@ -313,7 +313,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review accepts a fresh-context rebuild with a matching session record**
 
@@ -321,7 +321,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review refuses an agent-reported evidence entry**
 
@@ -329,7 +329,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review refuses a dry-run clean**
 
@@ -337,7 +337,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review accepts a whole-system clean for a component rebuild**
 
@@ -345,7 +345,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review refuses a check before the clean**
 
@@ -353,7 +353,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review refuses a check with a different revision**
 
@@ -361,7 +361,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review refuses a clean that did not remove the declared target**
 
@@ -369,7 +369,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review accepts a truncated command label with structured evidence**
 
@@ -377,7 +377,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review refuses a clean with no removed files**
 
@@ -385,7 +385,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review refuses a failed check command**
 
@@ -393,7 +393,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review keeps the existing invalid configuration error**
 
@@ -401,7 +401,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Old evidence for the same change id after archive does not count**
 
@@ -409,7 +409,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review refuses a two-target rebuild where only one target was removed**
 
@@ -417,7 +417,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review refuses a later clean without its check**
 
@@ -425,7 +425,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
 - [x] **Scenario: Check review refuses missing evidence when recording is off**
 
@@ -433,9 +433,9 @@ Owning use cases: `givn/specs/verify-change/usecase.md`
 
   Design constraints: see batch `enforcement-review-evidence`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/verify-change/givn-workflow-enforcement.feature`.
 
-  - [x] COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence
+  - [x] COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence
 
-  Batch commit: `COMMIT: 48f7adae35a9f1ecd96c8271ce80f132cd2e45fb -- Batch: enforcement-review-evidence`
+  Batch commit: `COMMIT: 8bc7f722f9a5e22f642000b1e4b17029c20e660e -- Batch: enforcement-review-evidence`
 
 ## Batch: instruction-serving
 
@@ -451,7 +451,7 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`
 
   Design constraints: see batch `instruction-serving`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/obtain-effective-guidance/serve-extended-rules.feature`.
 
-  - [x] COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: instruction-serving
+  - [x] COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: instruction-serving
 
 - [x] **Scenario: The enforced rebuild section is served for the design and downstream guidance**
 
@@ -459,7 +459,7 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`
 
   Design constraints: see batch `instruction-serving`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/obtain-effective-guidance/serve-extended-rules.feature`.
 
-  - [x] COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: instruction-serving
+  - [x] COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: instruction-serving
 
 - [x] **Scenario: The implement instruction is served as its own id**
 
@@ -467,7 +467,7 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`
 
   Design constraints: see batch `instruction-serving`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/obtain-effective-guidance/serve-extended-rules.feature`.
 
-  - [x] COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: instruction-serving
+  - [x] COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: instruction-serving
 
 - [x] **Scenario: The enforced rebuild section is omitted for an inactive setting**
 
@@ -475,7 +475,7 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`
 
   Design constraints: see batch `instruction-serving`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/obtain-effective-guidance/serve-extended-rules.feature`.
 
-  - [x] COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: instruction-serving
+  - [x] COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: instruction-serving
 
 - [x] **Scenario: The active design guidance rewrites the execution placement claim**
 
@@ -483,7 +483,7 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`
 
   Design constraints: see batch `instruction-serving`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/obtain-effective-guidance/serve-extended-rules.feature`.
 
-  - [x] COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: instruction-serving
+  - [x] COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: instruction-serving
 
 - [x] **Scenario: The inactive design guidance keeps the advisory-only sentence**
 
@@ -491,7 +491,7 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`
 
   Design constraints: see batch `instruction-serving`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/obtain-effective-guidance/serve-extended-rules.feature`.
 
-  - [x] COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: instruction-serving
+  - [x] COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: instruction-serving
 
 - [x] **Scenario: The inactive ise guidance keeps the advisory-only sentence**
 
@@ -499,7 +499,7 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`
 
   Design constraints: see batch `instruction-serving`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/obtain-effective-guidance/serve-extended-rules.feature`.
 
-  - [x] COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: instruction-serving
+  - [x] COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: instruction-serving
 
 - [x] **Scenario: The ise instruction documents the default-rebuild enforcement**
 
@@ -507,7 +507,7 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`
 
   Design constraints: see batch `instruction-serving`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/obtain-effective-guidance/serve-extended-rules.feature`.
 
-  - [x] COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: instruction-serving
+  - [x] COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: instruction-serving
 
 - [x] **Scenario: The implement instruction is unavailable when opt-in is inactive**
 
@@ -515,7 +515,7 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`
 
   Design constraints: see batch `instruction-serving`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/obtain-effective-guidance/serve-extended-rules.feature`.
 
-  - [x] COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: instruction-serving
+  - [x] COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: instruction-serving
 
 - [x] **Scenario: The implement id follows the additional lock-aware opt-in**
 
@@ -523,9 +523,9 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`
 
   Design constraints: see batch `instruction-serving`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/obtain-effective-guidance/serve-extended-rules.feature`.
 
-  - [x] COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: instruction-serving
+  - [x] COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: instruction-serving
 
-  Batch commit: `COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: instruction-serving`
+  Batch commit: `COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: instruction-serving`
 ## Batch: design-guidance
 
 Owning use cases: `givn/specs/create-change/usecase.md`
@@ -540,7 +540,7 @@ Owning use cases: `givn/specs/create-change/usecase.md`
 
   Design constraints: see batch `design-guidance`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/create-change/ise-rebuild-decision.feature`.
 
-  - [x] COMMIT: 391082abf45350302ce62e2e36c6b88319198e52 -- Batch: design-guidance
+  - [x] COMMIT: d475c1b3ce1dc01fe089d58f575910b475ee589f -- Batch: design-guidance
 
 - [x] **Scenario: The design guidance reflects the configured Ise rebuild guidance**
 
@@ -548,7 +548,7 @@ Owning use cases: `givn/specs/create-change/usecase.md`
 
   Design constraints: see batch `design-guidance`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/create-change/ise-rebuild-decision.feature`.
 
-  - [x] COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: design-guidance
+  - [x] COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: design-guidance
 
 - [x] **Scenario: The design guidance requires rebuild targets under source**
 
@@ -556,7 +556,7 @@ Owning use cases: `givn/specs/create-change/usecase.md`
 
   Design constraints: see batch `design-guidance`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/create-change/ise-rebuild-decision.feature`.
 
-  - [x] COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: design-guidance
+  - [x] COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: design-guidance
 
 - [x] **Scenario: The design guidance requires the rebuild execution value**
 
@@ -564,7 +564,7 @@ Owning use cases: `givn/specs/create-change/usecase.md`
 
   Design constraints: see batch `design-guidance`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/create-change/ise-rebuild-decision.feature`.
 
-  - [x] COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: design-guidance
+  - [x] COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: design-guidance
 
 - [x] **Scenario: The design guidance requires a non-empty rebuild skip reason**
 
@@ -572,7 +572,7 @@ Owning use cases: `givn/specs/create-change/usecase.md`
 
   Design constraints: see batch `design-guidance`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/create-change/ise-rebuild-decision.feature`.
 
-  - [x] COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: design-guidance
+  - [x] COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: design-guidance
 
 - [x] **Scenario: The design-review guidance requires the reviewed skip confirmation**
 
@@ -580,7 +580,7 @@ Owning use cases: `givn/specs/create-change/usecase.md`
 
   Design constraints: see batch `design-guidance`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/create-change/ise-rebuild-decision.feature`.
 
-  - [x] COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: design-guidance
+  - [x] COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: design-guidance
 
 - [x] **Scenario: The review guidance requires fresh-context proof for an enforced fresh rebuild**
 
@@ -588,7 +588,7 @@ Owning use cases: `givn/specs/create-change/usecase.md`
 
   Design constraints: see batch `design-guidance`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/create-change/ise-rebuild-decision.feature`.
 
-  - [x] COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: design-guidance
+  - [x] COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: design-guidance
 
 - [x] **Scenario: The served ise sequence states the default-rebuild enforcement**
 
@@ -596,9 +596,9 @@ Owning use cases: `givn/specs/create-change/usecase.md`
 
   Design constraints: see batch `design-guidance`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/create-change/prose-consolidation.feature`.
 
-  - [x] COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: design-guidance
+  - [x] COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: design-guidance
 
-  Batch commit: `COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: design-guidance`
+  Batch commit: `COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: design-guidance`
 
 ## Batch: instruction-integrity
 
@@ -614,7 +614,7 @@ Owning use cases: `givn/specs/fragments/usecase.md`
 
   Design constraints: see batch `instruction-integrity`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/fragments/instruction-integrity.feature`.
 
-  - [x] COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: instruction-integrity
+  - [x] COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: instruction-integrity
 
 - [x] **Scenario: The ise instruction states the clean and check evidence limits**
 
@@ -622,9 +622,9 @@ Owning use cases: `givn/specs/fragments/usecase.md`
 
   Design constraints: see batch `instruction-integrity`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/fragments/instruction-integrity.feature`.
 
-  - [x] COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: instruction-integrity
+  - [x] COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: instruction-integrity
 
-  Batch commit: `COMMIT: 6ec49a76fc7dc7844353a246fc5d22483efb3788 -- Batch: instruction-integrity`
+  Batch commit: `COMMIT: 9bfdd667b05ac7b60574bac58f2c44fde55b3750 -- Batch: instruction-integrity`
 
 ## Batch: evidence-recording
 
@@ -640,7 +640,7 @@ Owning use cases: `givn/specs/rebuild-in-working-tree/usecase.md`
 
   Design constraints: see batch `evidence-recording`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/rebuild-in-working-tree/check-frozen-specification.feature`.
 
-  - [x] COMMIT: e9ee39a60712fe8df0fa0dad2bd7481ff2ab0d85 -- Batch: evidence-recording
+  - [x] COMMIT: 5584d35e5e87e9957b7805d778c3636af8af9dc9 -- Batch: evidence-recording
 
 - [x] **Scenario: Clean and check runs are recorded as change evidence**
 
@@ -648,7 +648,7 @@ Owning use cases: `givn/specs/rebuild-in-working-tree/usecase.md`
 
   Design constraints: see batch `evidence-recording`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/rebuild-in-working-tree/clean-replaceable-source.feature`.
 
-  - [x] COMMIT: e9ee39a60712fe8df0fa0dad2bd7481ff2ab0d85 -- Batch: evidence-recording
+  - [x] COMMIT: 5584d35e5e87e9957b7805d778c3636af8af9dc9 -- Batch: evidence-recording
 
 - [x] **Scenario: A dry-run clean records no evidence entry**
 
@@ -656,7 +656,7 @@ Owning use cases: `givn/specs/rebuild-in-working-tree/usecase.md`
 
   Design constraints: see batch `evidence-recording`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/rebuild-in-working-tree/clean-replaceable-source.feature`.
 
-  - [x] COMMIT: e9ee39a60712fe8df0fa0dad2bd7481ff2ab0d85 -- Batch: evidence-recording
+  - [x] COMMIT: 5584d35e5e87e9957b7805d778c3636af8af9dc9 -- Batch: evidence-recording
 
 - [x] **Scenario: A clean for an absent target records no removed path**
 
@@ -664,7 +664,7 @@ Owning use cases: `givn/specs/rebuild-in-working-tree/usecase.md`
 
   Design constraints: see batch `evidence-recording`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/rebuild-in-working-tree/clean-replaceable-source.feature`.
 
-  - [x] COMMIT: e9ee39a60712fe8df0fa0dad2bd7481ff2ab0d85 -- Batch: evidence-recording
+  - [x] COMMIT: 5584d35e5e87e9957b7805d778c3636af8af9dc9 -- Batch: evidence-recording
 
 - [x] **Scenario: An ise-off clean refuses without recording evidence**
 
@@ -672,7 +672,7 @@ Owning use cases: `givn/specs/rebuild-in-working-tree/usecase.md`
 
   Design constraints: see batch `evidence-recording`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/rebuild-in-working-tree/clean-replaceable-source.feature`.
 
-  - [x] COMMIT: e9ee39a60712fe8df0fa0dad2bd7481ff2ab0d85 -- Batch: evidence-recording
+  - [x] COMMIT: 5584d35e5e87e9957b7805d778c3636af8af9dc9 -- Batch: evidence-recording
 
 - [x] **Scenario: An active-addon inactive-opt-in clean records only the command entry**
 
@@ -680,7 +680,7 @@ Owning use cases: `givn/specs/rebuild-in-working-tree/usecase.md`
 
   Design constraints: see batch `evidence-recording`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/rebuild-in-working-tree/clean-replaceable-source.feature`.
 
-  - [x] COMMIT: e9ee39a60712fe8df0fa0dad2bd7481ff2ab0d85 -- Batch: evidence-recording
+  - [x] COMMIT: 5584d35e5e87e9957b7805d778c3636af8af9dc9 -- Batch: evidence-recording
 
 - [x] **Scenario: An active opt-in with recording off writes no evidence**
 
@@ -688,7 +688,7 @@ Owning use cases: `givn/specs/rebuild-in-working-tree/usecase.md`
 
   Design constraints: see batch `evidence-recording`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/rebuild-in-working-tree/clean-replaceable-source.feature`.
 
-  - [x] COMMIT: e9ee39a60712fe8df0fa0dad2bd7481ff2ab0d85 -- Batch: evidence-recording
+  - [x] COMMIT: 5584d35e5e87e9957b7805d778c3636af8af9dc9 -- Batch: evidence-recording
 
 - [x] **Scenario: An invalid configuration keeps the existing clean error**
 
@@ -696,9 +696,9 @@ Owning use cases: `givn/specs/rebuild-in-working-tree/usecase.md`
 
   Design constraints: see batch `evidence-recording`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/rebuild-in-working-tree/clean-replaceable-source.feature`.
 
-  - [x] COMMIT: e9ee39a60712fe8df0fa0dad2bd7481ff2ab0d85 -- Batch: evidence-recording
+  - [x] COMMIT: 5584d35e5e87e9957b7805d778c3636af8af9dc9 -- Batch: evidence-recording
 
-  Batch commit: `COMMIT: e9ee39a60712fe8df0fa0dad2bd7481ff2ab0d85 -- Batch: evidence-recording`
+  Batch commit: `COMMIT: 5584d35e5e87e9957b7805d778c3636af8af9dc9 -- Batch: evidence-recording`
 
 ## Batch: archive-gate
 
@@ -714,7 +714,7 @@ Owning use cases: `givn/specs/archive-change/usecase.md`
 
   Design constraints: see batch `archive-gate`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/archive-change/archive-proof.feature`.
 
-  - [x] COMMIT: 7a520ac87dd2476065e1b2ef9dc6f6307b83a7d9 -- Batch: archive-gate
+  - [x] COMMIT: 68dcc5d3a3dd5a0f91cf09bbdd8a92920a0ad610 -- Batch: archive-gate
 
 - [x] **Scenario: Archive refuses an enforced rebuild without clean evidence before moving**
 
@@ -722,7 +722,7 @@ Owning use cases: `givn/specs/archive-change/usecase.md`
 
   Design constraints: see batch `archive-gate`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/archive-change/archive-proof.feature`.
 
-  - [x] COMMIT: 7a520ac87dd2476065e1b2ef9dc6f6307b83a7d9 -- Batch: archive-gate
+  - [x] COMMIT: 68dcc5d3a3dd5a0f91cf09bbdd8a92920a0ad610 -- Batch: archive-gate
 
 - [x] **Scenario: Archive refuses an enforced rebuild without check evidence before moving**
 
@@ -730,7 +730,7 @@ Owning use cases: `givn/specs/archive-change/usecase.md`
 
   Design constraints: see batch `archive-gate`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/archive-change/archive-proof.feature`.
 
-  - [x] COMMIT: 7a520ac87dd2476065e1b2ef9dc6f6307b83a7d9 -- Batch: archive-gate
+  - [x] COMMIT: 68dcc5d3a3dd5a0f91cf09bbdd8a92920a0ad610 -- Batch: archive-gate
 
 - [x] **Scenario: Archive refuses an enforced skip without the reviewed confirmation**
 
@@ -738,7 +738,7 @@ Owning use cases: `givn/specs/archive-change/usecase.md`
 
   Design constraints: see batch `archive-gate`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/archive-change/archive-proof.feature`.
 
-  - [x] COMMIT: 7a520ac87dd2476065e1b2ef9dc6f6307b83a7d9 -- Batch: archive-gate
+  - [x] COMMIT: 68dcc5d3a3dd5a0f91cf09bbdd8a92920a0ad610 -- Batch: archive-gate
 
 - [x] **Scenario: Archive refuses a skip confirmed only in review**
 
@@ -746,7 +746,7 @@ Owning use cases: `givn/specs/archive-change/usecase.md`
 
   Design constraints: see batch `archive-gate`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/archive-change/archive-proof.feature`.
 
-  - [x] COMMIT: 7a520ac87dd2476065e1b2ef9dc6f6307b83a7d9 -- Batch: archive-gate
+  - [x] COMMIT: 68dcc5d3a3dd5a0f91cf09bbdd8a92920a0ad610 -- Batch: archive-gate
 
 - [x] **Scenario: Archive accepts a reviewed skip before moving**
 
@@ -754,7 +754,7 @@ Owning use cases: `givn/specs/archive-change/usecase.md`
 
   Design constraints: see batch `archive-gate`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/archive-change/archive-proof.feature`.
 
-  - [x] COMMIT: 7a520ac87dd2476065e1b2ef9dc6f6307b83a7d9 -- Batch: archive-gate
+  - [x] COMMIT: 68dcc5d3a3dd5a0f91cf09bbdd8a92920a0ad610 -- Batch: archive-gate
 
 - [x] **Scenario: Archive preserves the instance token for an enforced rebuild**
 
@@ -762,9 +762,9 @@ Owning use cases: `givn/specs/archive-change/usecase.md`
 
   Design constraints: see batch `archive-gate`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/archive-change/archive-proof.feature`.
 
-  - [x] COMMIT: 7a520ac87dd2476065e1b2ef9dc6f6307b83a7d9 -- Batch: archive-gate
+  - [x] COMMIT: 68dcc5d3a3dd5a0f91cf09bbdd8a92920a0ad610 -- Batch: archive-gate
 
-  Batch commit: `COMMIT: 7a520ac87dd2476065e1b2ef9dc6f6307b83a7d9 -- Batch: archive-gate`
+  Batch commit: `COMMIT: 68dcc5d3a3dd5a0f91cf09bbdd8a92920a0ad610 -- Batch: archive-gate`
 
 ## Batch: config-activation
 
@@ -780,7 +780,7 @@ Owning use cases: `givn/specs/configure-ise/usecase.md`
 
   Design constraints: see batch `config-activation`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/configure-ise/ise-config.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: config-activation
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: config-activation
 
 - [x] **Scenario: An inactive default rebuild setting leaves check design unchanged**
 
@@ -788,7 +788,7 @@ Owning use cases: `givn/specs/configure-ise/usecase.md`
 
   Design constraints: see batch `config-activation`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/configure-ise/ise-config.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: config-activation
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: config-activation
 
 - [x] **Scenario: An ise-off project ignores a leftover configuration**
 
@@ -796,6 +796,6 @@ Owning use cases: `givn/specs/configure-ise/usecase.md`
 
   Design constraints: see batch `config-activation`; scenario file `givn/changes/ise-default-rebuild-enforcement/specs/configure-ise/ise-config.feature`.
 
-  - [x] COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: config-activation
+  - [x] COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: config-activation
 
-  Batch commit: `COMMIT: 7c0fec7d3e42b8d8471bdeb53c3799546679bdca -- Batch: config-activation`
+  Batch commit: `COMMIT: 110c5df0874a09bfc34ed495084119384943edfe -- Batch: config-activation`
