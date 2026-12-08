@@ -37,6 +37,7 @@ flowchart TB
     corpus -->|declares use cases and capabilities| persona
     guidance -->|renders from| configuration
     change -->|records revisions in| scm
+    change -->|reads rebuild evidence from| history
     harness -->|requests guidance and runs commands| guidance
     harness -->|implements and reviews| change
     history -->|records harness activity| harness
@@ -60,7 +61,7 @@ Green boxes are bounded contexts, blue hexagons are aggregates, and dashed grey 
 
 | Aggregate | Owning context | Consistency responsibility |
 |---|---|---|
-| Change | Givn workflow | A change's proposal, delta specifications, design (including the recorded Ise rebuild decision), review, and task evidence stay together and leave the active area only through archive. See [create-change](../givn/specs/create-change/usecase.md) and [archive-change](../givn/specs/archive-change/usecase.md). |
+| Change | Givn workflow | A change's proposal, delta specifications, design (including the three-axis `Ise rebuild decision` and the distinct enforced `Rebuild decision`), review, and task evidence stay together and leave the active area only through archive. The enforced decision reads its clean/check evidence from the Development record, bound by the change-instance token. See [create-change](../givn/specs/create-change/usecase.md), [verify-change](../givn/specs/verify-change/usecase.md), and [archive-change](../givn/specs/archive-change/usecase.md). |
 | Permanent specification corpus | Givn workflow | Use cases, capabilities, and their executable scenarios remain the durable behavior record. The corpus is the behavior aggregate of the Specification; it does not include contracts, limits, or the `e2e` package. See [make-usecases-canonical](../givn/specs/make-usecases-canonical/usecase.md) and [discover-specifications](../givn/specs/discover-specifications/usecase.md). |
 | Effective guidance | Givn workflow | The instruction, skill, and addon-conditional guidance a project actually receives. See [obtain-effective-guidance](../givn/specs/obtain-effective-guidance/usecase.md). |
 | Development record | Givn workflow | The local, best-effort record of agent activity and revisions. See [inspect-development-history](../givn/specs/inspect-development-history/usecase.md). |
@@ -76,6 +77,7 @@ Green boxes are bounded contexts, blue hexagons are aggregates, and dashed grey 
 | Permanent specification corpus -> Persona collection | A use case names confirmed Personas as review lenses; the corpus does not own their biographies. | [make-usecases-canonical](../givn/specs/make-usecases-canonical/usecase.md) and [personas](../givn/personas/) |
 | Guidance -> project configuration | Effective guidance is the built-in asset plus the project's extension and addon-conditional sections. | [obtain-effective-guidance](../givn/specs/obtain-effective-guidance/usecase.md) |
 | Change -> version-control system | Revisions are recorded through the selected SCM; archive history and attribution depend on it. | [archive-change](../givn/specs/archive-change/usecase.md) and [attribute commits](../givn/specs/fragments/fragment.md) |
+| Change -> Development record | A rebuild's enforced decision reads the successful `givn ise clean` and later `givn ise check --since` entries scoped to the change and bound by the change-instance token. The record stays best-effort and does not become a second change store. | [verify-change](../givn/specs/verify-change/usecase.md) and [inspect-development-history](../givn/specs/inspect-development-history/usecase.md) |
 | Agent harness -> effective guidance | The harness requests instructions, loads generated skills, and invokes the CLI. | [obtain-effective-guidance](../givn/specs/obtain-effective-guidance/usecase.md) |
 | Agent harness -> change | The harness authors, implements, reviews, and commits the change under the served rules. | [author-change](../givn/specs/author-change/usecase.md) and [verify-change](../givn/specs/verify-change/usecase.md) |
 | Development record -> agent harness | The record observes harness activity; it never invents missing attribution. | [inspect-development-history](../givn/specs/inspect-development-history/usecase.md) |

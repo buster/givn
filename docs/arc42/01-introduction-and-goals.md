@@ -23,7 +23,7 @@ gates, and batch flow are owned by [workflow.md](../workflow.md).
 | Instructions and guidance | Resolved instructions in text and JSON; skills-only generation for five targets; one served dialog policy and one challenge instruction; project extensions appended at request time. |
 | Verification and archive | Explicit runner commands, a change receipt binding stable inputs, forward-only publication on Git or Fossil, and per-test-level recovery evidence. |
 | Run contract | One author-owned `run:` declaration validated deterministically. `givn run` starts it, probes readiness, prints one ready line, and forwards the exit code and unix signals. |
-| Working-tree rebuild | `givn ise clean` removes replaceable source no `keep:` or `e2e:` entry covers. `givn ise check --since <revision>` proves the Specification and End-to-end tests did not move. |
+| Working-tree rebuild | `givn ise clean` removes replaceable source no `keep:` or `e2e:` entry covers. `givn ise check --since <revision>` proves the Specification and End-to-end tests did not move. With the project on, the change lock not `ise:false`, and `guidance.default_rebuild: true`, every change records a `Rebuild decision`; a rebuild records clean/check evidence, while a skip records the two reviewed confirmations. With `ise` off or an inactive setting, no new behavior is added. |
 | Record and reports | Best-effort local development record, one self-contained HTML report, and an advisory outline over Rust, Python, Java, TypeScript, and JavaScript. |
 | Commit publication | `givn commit` publishes explicit paths on Git or Fossil; attribution is optional and non-blocking. |
 

@@ -130,7 +130,10 @@ Technical reference for Givn's CLI, configuration, harness, file-format, and rep
 
 | Term | Definition |
 |---|---|
-| **Ise rebuild decision** | One `Decides D<n>` entry in a rebuilding change: one value per axis (`Rebuild scope`, `Rebuild access`, `Rebuild outcome`), affected consumers, persisted state, and boundary. Anti-terms: Change strategy, Ise Strategy, Ise Pattern. |
+| **Ise rebuild decision** | One `Decides D<n>` entry in a rebuilding change: one value per axis (`Rebuild scope`, `Rebuild access`, `Rebuild outcome`), affected consumers, persisted state, and boundary. It is distinct from the enforced `Rebuild decision`; a change that does not rebuild records no Ise rebuild decision. Anti-terms: Change strategy, Ise Strategy, Ise Pattern. |
+| **Rebuild decision** | The enforced record when `ise` is effective and `guidance.default_rebuild` is true: `Rebuild decision: rebuild` with `Rebuild targets` and `Rebuild execution`, or `Rebuild decision: skip` with `Rebuild skip reason`. A rebuild also records the three-axis `Ise rebuild decision`; a skip records no axis. |
+| **Rebuild skip confirmed** | The reviewed exception for a skipped rebuild: a non-empty `Rebuild skip confirmed: <reason>` in `design-review.md` and `review.md` matching the design's `Rebuild skip reason`. It is not a `Rebuild finding` outcome. |
+| **Change-instance token** | The random token file under an active change that binds targeted clean/check evidence to one change instance. It is created only for active enforcement and prevents an archived change id from certifying a new change. Anti-term: change-record hash. |
 | **Single-component rebuild** | `Rebuild scope: component`: one Component's Source code and coupled tests are removed and rebuilt behind its unchanged interface. Anti-term: Constant Ise. |
 | **Whole-system rebuild** | `Rebuild scope: system`: every `source:` entry is replaced behind external interfaces, while Specification, data, and contracts stay. Anti-terms: Full rebuild, Full replacement. |
 | **Clean-room rebuild** | Rebuilding without the previous implementation, from the Specification alone; under `ise` a manual audit. Antonym: Working-tree rebuild. |

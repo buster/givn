@@ -46,6 +46,7 @@ graph TD
 | QC-13 | Reliable evidence | The outline report runs twice over the same tree and toolchain. | Human text and JSON are byte-identical: sorted traversal, project-relative paths, no timestamp or absolute path. | `givn outline report --json`, twice, then `cmp` |
 | QC-14 | Reliable evidence | Cohesion or complexity is unavailable for a unit. | Text says `unavailable`, JSON says `null`, LCC is omitted rather than copied from TCC. | `givn outline report --json` |
 | QC-15 | Contract clarity | A rebuild edits or deletes a frozen Specification or `e2e:` path. | `givn ise check --since` names each changed, missing, or added path and exits non-zero. | `givn ise check --since <revision>` |
+| QC-16 | Contract clarity | An `ise`-effective change with `guidance.default_rebuild: true` lacks a `Rebuild decision`, valid rebuild targets, the latest clean evidence with a matching removed path for every declared target and its later check, or the reviewed confirmation for a skip. With `ise` off or an inactive setting, no new check or surface appears. | `givn check design`, `givn check tasks`, `givn check review`, and `givn archive` name the missing decision, target, or evidence and exit non-zero; a rebuild needs clean/check evidence, a skip needs the matching design-review and review confirmations. | `givn check design --change <id>`, `givn check review --change <id>`, `givn archive --change <id>` |
 
 ## 10.3 Verification Signals
 

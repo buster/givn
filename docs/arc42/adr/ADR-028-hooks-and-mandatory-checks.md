@@ -83,6 +83,15 @@ the visual/persona checks), run declaration, change-scoped lint,
 overlap/retirement/routing, verification receipt, and scenario commits. None can
 be removed by a `post` entry.
 
+The `ise-default-rebuild-enforcement` change adds the enforced rebuild-decision
+member to `givn check design`, `givn check tasks`, `givn check review`, and
+`givn archive`. When `ise` is effective and `guidance.default_rebuild` is true,
+the member requires the recorded `Rebuild decision`, valid targets or a reviewed
+skip confirmation, the successful clean and downstream check records, and the
+matching session or subagent record for a fresh-context claim. It is
+non-deactivatable like the other members; with `ise` off or `default_rebuild`
+false it reads no Ise guidance.
+
 ### Consequences
 
 - The embedded default manifest has empty `post` lists for `tasks` and `review`; older comments claiming default `post: [verify]` are not the effective runtime contract.

@@ -96,8 +96,9 @@ strict loader refuses `clean-room`, `discard`, an unknown `scope` value, an
 unknown nested key, and a non-boolean `fresh_subagent` by name with the
 supported values, and leaves the file bytes unchanged. The values are advisory
 input to the `Ise rebuild decision`: `givn instructions` appends them to the
-served `design`, `ise`, and `steps` instructions, and no gate reads them. The
-no-write rule is narrowed by exactly one managed write: while `ise` is
+served `design`, `ise`, and `steps` instructions, and no gate reads them in the
+original advisory scope; the `ise-default-rebuild-enforcement` amendment below
+enforces `default_rebuild`. The no-write rule is narrowed by exactly one managed write: while `ise` is
 effective and the file lacks a top-level `guidance:` key, `givn upgrade`
 appends the default block and its comments once, preserves every existing
 `keep:`, `e2e:`, and `source:` byte, and stages the path in the managed
@@ -115,7 +116,8 @@ gains a fifth key: `default_rebuild` is a boolean, `false` by default, where
 `false` states that a new change rebuilds only when it explicitly records a
 rebuild decision and `true` states that a new change is expected to rebuild.
 The strict loader refuses a non-boolean value by name with the supported
-values, and the value stays advisory: no gate reads it. The backfill gains one
+values, and the value stays advisory until the `ise-default-rebuild-enforcement`
+amendment below; no gate reads it in the original scope. The backfill gains one
 nested shape beside the whole-block append: when a block-style `guidance:` block
 lacks `default_rebuild`, `givn upgrade` inserts the comment line and
 `  default_rebuild: false` after the last recognized indented guidance key,
@@ -138,13 +140,41 @@ record a one-off request is a design-review finding. Every rebuilding change
 records one `Rebuild execution` value of `fresh context` or `same context`,
 following the default unless the human requests otherwise, with the reason when
 a requested fresh context cannot start. The value stays inside the existing
-`Ise rebuild decision` entry, is not an axis, and no gate reads it. The served
+`Ise rebuild decision` entry, is not an axis, and no gate reads it in the
+original scope; the `ise-default-rebuild-enforcement` amendment below reads the
+fresh-context claim when `default_rebuild: true` is active. The served
 `design`, `ise`, and `steps` guidance states the resolved default, the override
 rule, and the handover for both boolean values. Alternatives were using only
 fresh-context vocabulary and leaving the human request path implicit (rejected:
 the implicit path produced a configuration edit in a real rebuild) and making
 the setting a hard requirement (rejected: it contradicts the operator's
 request override).
+
+**Current amendment (ise-default-rebuild-enforcement).** When the project has
+`ise` enabled, the change lock does not record `ise:false`, and
+`default_rebuild` is true, the value is no longer advisory for the new
+function. The existing lock-authoritative behavior of the old ISE functions is
+unchanged. The
+`design`, `design-review`, `tasks`, `implement`, and `review` guidance carry a
+short enforced section, and `givn check design`, `givn check tasks`,
+`givn check review`, and `givn archive` require a recorded `Rebuild decision`
+and its evidence. The three-axis `Ise rebuild decision` remains the separate
+rebuilding record. A rebuild names `Rebuild targets` under `source:` and
+outside `keep:`/`e2e:` plus `Rebuild execution`; a skip names a non-empty
+`Rebuild skip reason` and a matching `Rebuild skip confirmed` in design-review
+and review. `givn check review` and `givn archive` select the latest Givn-source targeted
+`ise clean` step entry with a matching removed path for every declared target
+and require a later `ise check --since` step entry against its base; the command
+entry alone is not enough and the commands themselves are unchanged. The
+targeted entries and token respect the existing recording mode. With the project
+off or the change lock `ise:false` the new code reads no Ise file; with the
+guards passed and `default_rebuild` false, absent, missing, or invalid, the new
+enforcement gate stays inactive. The old locked ISE functions keep their
+current behavior. Alternatives were a
+separate lockfile or manifest for rebuild evidence (rejected: it duplicates the
+development record and adds a second authority) and no skip exception
+(rejected: a bootstrap change would have to rebuild the enforcer before the
+gate exists).
 
 ### Consequences
 

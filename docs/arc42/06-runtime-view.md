@@ -401,3 +401,42 @@ check.
 The Specification set is every `keep:` match plus `givn/ise.yaml`; `e2e:` matches
 compare separately. Procedure: served `ise` and [ise](../ise.md). Surface:
 [reference](../reference.md).
+
+## 6.22 The enforced rebuild decision
+
+When the project has `ise` enabled, the change lock does not record `ise: false`, and a present `givn/ise.yaml` resolves `guidance.default_rebuild` to true, four surfaces share one gate. With the project off or the lock false the new code returns before reading or validating `givn/ise.yaml`; with the guards passed and a missing, invalid, false, or absent setting the surfaces keep their current behavior. The existing locked ISE functions keep their current lock-authoritative behavior. The gate reads the design, the two review records, and the change's development record; it never runs a rebuild command.
+
+```mermaid
+sequenceDiagram
+    actor Developer
+    participant CLI as givn check/archive
+    participant E as IseRebuildEnforcement
+    participant FS as design/review/history
+    Developer->>CLI: check design/tasks/review or archive
+    CLI->>E: effective(change lock, givn/ise.yaml)
+    alt ise off or default_rebuild false
+        E-->>CLI: inactive
+    else active
+        CLI->>E: decision(design.md)
+        E->>FS: read design.md
+        CLI->>E: targets and execution
+        alt rebuild
+            CLI->>E: evidence(history)
+            E->>FS: read ise clean and ise check entries
+        else skip
+            CLI->>E: confirm_skip(design-review.md, review.md)
+            E->>FS: read Rebuild skip confirmed
+        end
+        E-->>CLI: decision or named refusal
+    end
+```
+
+| Surface | Reads | Refuses |
+|---|---|---|
+| `givn check design` | project guard, change context, and lock guard first; only when active, `design.md` and the strict Ise configuration | project off or lock false: current result without an Ise read; guards passed but inactive: current result; active: missing/repeated decision, invalid or missing targets, missing execution, empty skip reason, and the active boundary preflight |
+| `givn check tasks` | the same decision preflight, then the change verification | the same, before any runner executes |
+| `givn check review` | the decision, the latest clean/check evidence, `design-review.md`, `review.md` | the decision cases plus a missing per-target removed path, a later clean without a check, unconfirmed skip, missing fresh-context proof |
+| `givn archive` | the same review gate before any mutation | the same; the active change stays under `givn/changes/` |
+| `givn instructions implement` | only when the project has `ise` enabled, the change lock does not record `ise: false`, and opt-in resolves true; then the `tasks` instruction and the enforced section | inactive: pre-change unknown-id output with no `implement` in the known list; active: no change context, as `tasks` |
+
+The event-log evidence has two layers: the ordinary `command` entry proves the CLI invocation, and, only when opt-in is active, the command runs in a change scope, and the existing recording mode permits writing, one targeted `step` entry per successful command carries the base revision, declared command targets, actual removed paths, removed count, check match states, and the change-instance token. The gate requires `source == "givn"` for both and never matches targets from the bounded label. The token file `givn/changes/<id>/.ise-rebuild-instance` binds the entries to the current change instance, so an archived change's old evidence with the same id is refused. A missing, incomplete, agent-reported, instance-mismatched, or insufficient entry is a refusal with the missing evidence name, not a pass. With recording off, no entry or token is written and the gate refuses missing evidence. The exact fields and refusal text are in [chapter 8](08-crosscutting-concepts.md#829-the-working-tree-rebuild-and-the-frozen-specification).

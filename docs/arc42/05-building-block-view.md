@@ -31,7 +31,7 @@ flowchart TB
     subgraph PROOF[SCM, Proof, Ise]
         SCM[backend interface, git, fossil]
         PROOFS[proof, hooks, integrity_hook, review_context]
-        ISE[ise, scaffold, rebuild decision, spec_paths]
+        ISE[ise, scaffold, enforcement, rebuild decision, spec_paths]
     end
     subgraph OUT[Reporting and Addons]
         RECORD[history, timeline, outline, analyzer adapters]
@@ -58,14 +58,14 @@ flowchart TB
 | `cli::init`, `cli::new`, `cli::eject` | Scaffold the project, create changes, materialize embedded facets. | [6.1](06-runtime-view.md#61-givn-init) |
 | `cli::upgrade`, `cli::migration` | Refresh the managed scaffold; resolve release-owned migration routes. | [7.5](07-deployment-view.md#75-upgrade) |
 | `cli::addons`, `config::addons`, `config::lock` | Registry, declared defaults, materialization report, per-change lock. | [8.11](08-crosscutting-concepts.md#811-addons-and-the-arc42-documentation-artifact) |
-| `cli::instructions` | Resolve artifact, policy, and stack instructions through the cascade. | [8.3b](08-crosscutting-concepts.md#83b-machine-readable-instruction-contract) |
+| `cli::instructions` | Resolve artifact, policy, and stack instructions through the cascade; serve the enforced rebuild section and the `implement` alias. | [8.3b](08-crosscutting-concepts.md#83b-machine-readable-instruction-contract) |
 | `cli::skills`, `skills::render`, `skills::targets`, `skills::rules` | Render skills and integrations, merge `AGENTS.md` fences, write ignore state. | [8.7](08-crosscutting-concepts.md#87-skill-and-agent-file-generation) |
 | `cli::agents_block`, `cli::project_hint`, `cli::attribution` | Maintain one fenced block, the project block, and optional attribution. | [8.7](08-crosscutting-concepts.md#87-skill-and-agent-file-generation) |
 | `cli::lint` | Static Gherkin, overlap, seed, persona, and Ise findings; runs no tests. | [6.4](06-runtime-view.md#64-givn-lint) |
-| `cli::check` | Mandatory task and review checks; writes the change receipt. | [6.6](06-runtime-view.md#66-givn-check) |
+| `cli::check` | Mandatory design, task, and review checks, including the rebuild-decision gate; writes the change receipt. | [6.6](06-runtime-view.md#66-givn-check) |
 | `cli::archive`, `cli::status`, `cli::test_result` | Archive stages, state rendering, four-count runner result. | [6.7](06-runtime-view.md#67-givn-archive---change-id) |
 | `cli::run`, `cli::run_block`, `cli::readme` | Run declaration validation and execution; README scaffold and check. | [8.16](08-crosscutting-concepts.md#816-the-run-declaration-and-givn-run) |
-| `cli::ise`, `ise`, `ise::scaffold`, `ise::adopt` | Working-tree clean and check; Ise configuration scaffold seed; rebuild decision resolution. | [8.29](08-crosscutting-concepts.md#829-the-working-tree-rebuild-and-the-frozen-specification) |
+| `cli::ise`, `ise`, `ise::scaffold`, `ise::enforcement`, `ise::adopt` | Working-tree clean and check; Ise configuration scaffold seed; rebuild decision resolution and the enforced decision/evidence gate; one targeted evidence entry per successful command. | [8.29](08-crosscutting-concepts.md#829-the-working-tree-rebuild-and-the-frozen-specification) |
 | `cli::history`, `cli::timeline`, `history` | Record schema, intake, local store, one self-contained report. | [8.25](08-crosscutting-concepts.md#825-the-development-record-and-the-development-report) |
 | `cli::outline`, `outline`, `outline::resolve`, `outline::analyzer` | Discovery, neutral analysis, call trees, metric hints, output. | [8.26](08-crosscutting-concepts.md#826-the-outline-report-and-the-source-analysis-boundary) |
 | `config::manifest`, `config::overlay`, `config::cascade`, `config::extensions`, `config::render`, `config::ise` | Schemas, overlay, cascade, extensions, scaffold, strict Ise loader. | [8.1](08-crosscutting-concepts.md#81-the-cascade-engine-override-files), [8.2](08-crosscutting-concepts.md#82-manifest-and-overlaypatch) |

@@ -47,7 +47,7 @@ The developer asks for the development history of a change or an ideation.
 - The record is append-only: a recorded entry is never rewritten.
 - Every recorded entry belongs to exactly one scope: a change, an ideation topic, or the project.
 - A recorded duration is measured, never inferred from two entries that disagree.
-- Recording is the observation substrate of this use case rather than a goal of its own: entries exist so this use case can read them back, and recording never changes the work it observes — no gate, no proof, no exit code, no artifact lifecycle. A behaviour that mutates what it observes while claiming this use case's goal is out of scope here.
+- Recording is the observation substrate of this use case rather than a goal of its own: entries exist so this use case can read them back, and recording never changes the work it observes and adds no exit code or artifact lifecycle. The enforced rebuild gate reads only the targeted ISE clean/check step entries; it never writes the record or derives general lifecycle state from it. The targeted entries and token respect the existing `record.mode`: with recording off, none is written and the gate refuses missing evidence. A behaviour that mutates what it observes while claiming this use case's goal is out of scope here.
 
 ## Examples
 

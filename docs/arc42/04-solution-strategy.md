@@ -43,7 +43,12 @@ active.
 
 The rebuild values have different owners. `givn/ise.yaml` `guidance.outcome`
 defaults to `adopt` and supplies the served instruction's recommended default;
-it executes nothing and reads no change. The change's `design.md` records the
+it executes nothing and reads no change. `guidance.default_rebuild` is
+different: when `ise` is effective and the value is `true`, it activates the
+change gate, and `givn check design`, `givn check tasks`, `givn check review`,
+and `givn archive` read the design decision. A rebuild supplies the recorded
+`givn ise clean` and `givn ise check --since` commands; a skip supplies the
+matching reviewed confirmation. The change's `design.md` records the
 decision that applies: `Rebuild outcome: adopt` requires component evidence
 (TC-53), while `Rebuild outcome: discard` stays outside that rule. The one
 historical clean-room rebuild used `discard`; the current model rebuilds in the

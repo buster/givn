@@ -9,7 +9,7 @@ Feature: Clean replaceable source
     Then   the change event log contains a Givn-source successful "ise clean" command entry scoped to the change
     And    the change event log contains a Givn-source "ise clean" step entry with declared target "src", a matching removed path under "src", and a positive removed count
     And    the change event log contains a Givn-source "ise check" step entry after the clean with the same base revision and both sets at match
-    And    the change-instance token file and both step entries carry the same token
+    And    the change-instance token matches both step entries
 
   @givn.added @wip
   Scenario: A dry-run clean records no evidence entry
