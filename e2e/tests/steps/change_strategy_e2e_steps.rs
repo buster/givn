@@ -82,3 +82,42 @@ fn served_design_requires_rebuild_facts(world: &mut GivnWorld) {
         "the served design guidance does not require the rebuild facts: {content}"
     );
 }
+
+#[then("the served design guidance requires a `Rebuild decision` value of `rebuild` or `skip`")]
+fn served_design_requires_decision_value(world: &mut GivnWorld) {
+    let content = served_guidance(world);
+    assert!(
+        content.contains("Rebuild decision") && content.contains("`rebuild` or `skip`"),
+        "the served design guidance does not require the enforced decision value: {content}"
+    );
+}
+
+#[then("the served design guidance states that the enforced `Rebuild decision` is distinct from the three-axis `Ise rebuild decision`")]
+fn served_design_distinguishes_records(world: &mut GivnWorld) {
+    let content = served_guidance(world);
+    assert!(
+        content.contains("enforced `Rebuild decision`")
+            && content.contains("distinct from the three-axis `Ise rebuild decision`"),
+        "the served design guidance does not separate the records: {content}"
+    );
+}
+
+#[then("the served design guidance names `Rebuild targets`, `Rebuild execution`, and `Rebuild skip reason`")]
+fn served_design_names_enforced_fields(world: &mut GivnWorld) {
+    let content = served_guidance(world);
+    for field in ["Rebuild targets", "Rebuild execution", "Rebuild skip reason"] {
+        assert!(
+            content.contains(field),
+            "the served design guidance does not name {field}: {content}"
+        );
+    }
+}
+
+#[then("the served design guidance names \"givn ise clean\" and \"givn ise check --since\"")]
+fn served_design_names_evidence_commands(world: &mut GivnWorld) {
+    let content = served_guidance(world);
+    assert!(
+        content.contains("givn ise clean") && content.contains("givn ise check --since"),
+        "the served design guidance does not name the evidence commands: {content}"
+    );
+}
