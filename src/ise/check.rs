@@ -243,7 +243,8 @@ fn base_config(backend: &Backend, since: &str) -> Result<IseConfig> {
         })?;
     let content =
         std::str::from_utf8(&bytes).map_err(|error| anyhow!("{ISE_CONFIG_PATH}: {error}"))?;
-    IseConfig::from_content(content).map_err(|error| anyhow!("{error}"))
+    IseConfig::from_content(content)
+        .map_err(|error| anyhow!("{error} (base revision '{since}')"))
 }
 
 /// Compare one base entry with its working-tree entry. `None` means unchanged.

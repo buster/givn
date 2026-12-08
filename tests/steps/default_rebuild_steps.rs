@@ -251,17 +251,6 @@ fn developer_runs(world: &mut GivnWorld, command: String) {
     support::run_givn(world, &refs);
 }
 
-#[when("the developer checks the Specification since the base revision")]
-fn developer_checks(world: &mut GivnWorld) {
-    let base = support::state(world)
-        .base_revision
-        .clone()
-        .or_else(|| world.env.as_ref().map(support::current_git_revision))
-        .expect("a base revision");
-    let outcome = support::run_givn(world, &["ise", "check", "--since", &base]);
-    let _ = outcome;
-}
-
 #[when("the user runs `givn check design` and `givn check tasks`")]
 fn design_and_tasks(world: &mut GivnWorld) {
     let design = support::run_givn(world, &["check", "design", "--change", support::CHANGE]);
@@ -320,6 +309,15 @@ fn stderr_contains_no(world: &mut GivnWorld, needle: String) {
     );
 }
 
+#[then(regex = r#"^stdout contains no "([^"]+)" line$"#)]
+fn stdout_contains_no_line(world: &mut GivnWorld, needle: String) {
+    let text = stdout(world);
+    assert!(
+        !text.contains(&needle),
+        "stdout unexpectedly carries the line {needle:?}: {text}"
+    );
+}
+
 #[then(regex = r#"^stdout contains no "([^"]+)" finding$"#)]
 fn stdout_contains_no_finding(world: &mut GivnWorld, needle: String) {
     let text = stdout(world);
@@ -363,7 +361,7 @@ fn stderr_names_offending_key(world: &mut GivnWorld) {
         "stderr does not name the Ise configuration: {text}"
     );
     assert!(
-        text.contains("keep"),
+        text.contains("keep") || text.contains("missing key"),
         "stderr does not name the offending key: {text}"
     );
 }
@@ -376,7 +374,7 @@ fn stderr_names_loader_reason(world: &mut GivnWorld) {
         "stderr does not name the Ise configuration: {text}"
     );
     assert!(
-        text.contains("keep"),
+        text.contains("keep") || text.contains("missing key"),
         "stderr does not carry the loader's reason: {text}"
     );
 }

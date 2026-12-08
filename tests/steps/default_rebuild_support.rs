@@ -122,6 +122,11 @@ pub(crate) fn ensure(world: &mut GivnWorld, phrase: &str) {
         let dir = project_root(world).join("givn/changes").join(CHANGE);
         fs::write(dir.join(".ise-rebuild-instance"), format!("{token}\n")).unwrap();
     }
+    if phrase.contains("invalid Ise configuration") {
+        let env = world.env.as_ref().unwrap();
+        let _ = common::git(env, &["add", "-A"]);
+        let _ = common::git(env, &["commit", "-m", "fixture invalid config"]);
+    }
     world.default_rebuild = Some(State {
         change: CHANGE.to_string(),
         token,
