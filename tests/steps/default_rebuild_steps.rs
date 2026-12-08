@@ -38,7 +38,7 @@ fn ise_enabled_change(world: &mut GivnWorld, phrase: String) {
 }
 
 #[given(
-    regex = r"^(a Git project with ise (?:enabled|disabled),? (?:recording enabled|a change lock|and an invalid Ise configuration committed).*)$"
+    regex = r"^(a Git project with ise (?:enabled|disabled),? (?:recording enabled|recording off|a change lock|and an invalid Ise configuration committed).*)$"
 )]
 fn git_ise_project(world: &mut GivnWorld, phrase: String) {
     support::ensure(world, &phrase);
