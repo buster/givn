@@ -329,6 +329,36 @@ impl HistoryRecorder {
         }
     }
 
+    /// Whether this process may write to the development record under the
+    /// project's current record mode and engagement rule.
+    pub fn recording_enabled(&self) -> bool {
+        should_record(&self.root) && engages(&self.root)
+    }
+
+    /// The active change directory for this process, when its start-resolved
+    /// scope is one change. A project- or ideation-scoped run gets `None`.
+    pub fn change_dir(&self) -> Option<PathBuf> {
+        match &self.scope {
+            Scope::Change { id } => Some(self.root.join("givn").join("changes").join(id)),
+            Scope::Ideation { .. } | Scope::Project { .. } => None,
+        }
+    }
+
+    /// Append one targeted evidence entry immediately, outside the pending
+    /// command flush, so the caller can create its change-instance token only
+    /// after a successful append. Best-effort: a write failure returns false
+    /// and never fails the command.
+    pub fn record_evidence(&self, name: &str, label: &str, data: serde_json::Value) -> bool {
+        if !self.recording_enabled() {
+            return false;
+        }
+        let mut entry = self.entry("step", name, Some(label.to_string()));
+        entry.outcome = "ok".to_string();
+        entry.data = Some(data);
+        let mut entries = [entry];
+        self.store.append(&mut entries).is_ok()
+    }
+
     /// Write this process's `command` entry: the command name, its resolved
     /// scope, its measured duration, its outcome, and its exit code. Every
     /// entry recorded during the run follows it, parented to its id — the ids

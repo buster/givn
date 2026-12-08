@@ -25,6 +25,8 @@ pub mod coverage_readme_example_steps;
 pub mod coverage_script_workflow_steps;
 pub mod deduplicate_change_dir_detection_steps;
 pub mod default_all_addons_steps;
+pub mod default_rebuild_steps;
+pub mod default_rebuild_support;
 pub mod development_record_steps;
 pub mod development_report_steps;
 // Fixture vocabulary shared with the `e2e` acceptance package: a helper no
@@ -217,6 +219,8 @@ pub struct GivnWorld {
     pub(crate) ise_config: ise_config_steps::IseConfigState,
     /// State for the working-tree rebuild scenarios.
     pub(crate) ise_worktree: ise_worktree_support::IseWorktreeState,
+    /// State for the enforced default-rebuild scenarios.
+    pub(crate) default_rebuild: Option<default_rebuild_support::State>,
 }
 
 /// A readiness probe running on a background thread.

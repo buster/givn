@@ -21,6 +21,7 @@ pub struct CleanReport {
     pub backend: &'static str,
     pub revision: String,
     pub removed: usize,
+    pub removed_paths: Vec<String>,
     pub kept_specification: usize,
     pub dry_run: bool,
 }
@@ -64,6 +65,7 @@ pub fn clean(project_root: &Path, paths: &[String], dry_run: bool) -> Result<Cle
         backend: backend.name(),
         revision,
         removed: removal.len(),
+        removed_paths: removal.clone(),
         kept_specification: specification.len(),
         dry_run,
     })

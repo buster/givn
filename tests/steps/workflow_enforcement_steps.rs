@@ -107,7 +107,7 @@ fn set_verify_command_in_config(world: &GivnWorld, cmd: &str) {
     std::fs::write(&config_path, lines.join("\n")).unwrap();
 }
 
-fn set_verify_true(world: &GivnWorld) {
+pub(crate) fn set_verify_true(world: &GivnWorld) {
     let env = world
         .env
         .as_ref()
@@ -173,7 +173,7 @@ fn disable_coverage_addon(world: &GivnWorld) {
     std::fs::write(&config_path, updated).unwrap();
 }
 
-fn disable_outline_addon(world: &GivnWorld) {
+pub(crate) fn disable_outline_addon(world: &GivnWorld) {
     crate::common::remove_addon_locks(
         world
             .env
@@ -197,7 +197,7 @@ fn set_verify_fails_post_merge(world: &GivnWorld) {
     set_verify_command_in_config(world, &script_path.to_string_lossy());
 }
 
-fn scaffold_init_root_change(world: &mut GivnWorld, id: &str) {
+pub(crate) fn scaffold_init_root_change(world: &mut GivnWorld, id: &str) {
     world.env = Some(common::make_init_root());
     let env_ref = world.env.as_ref().unwrap();
     let out = common::run_givn(env_ref, &["new", id]);
@@ -209,13 +209,13 @@ fn scaffold_init_root_change(world: &mut GivnWorld, id: &str) {
     world.last_change_id = Some(id.to_string());
 }
 
-fn change_dir_for(world: &GivnWorld, id: &str) -> std::path::PathBuf {
+pub(crate) fn change_dir_for(world: &GivnWorld, id: &str) -> std::path::PathBuf {
     project_root(world).join(format!("givn/changes/{id}"))
 }
 
 // ---- Given steps ----
 
-fn write_fixture_change_receipt(world: &GivnWorld, id: &str) {
+pub(crate) fn write_fixture_change_receipt(world: &GivnWorld, id: &str) {
     let root = project_root(world);
     let change = change_dir_for(world, id);
     let env = world.env.as_ref().expect("a fixture project");
@@ -410,7 +410,7 @@ fn change_passed_design_review(world: &mut GivnWorld) {
 /// no-behavior-change declaration with a skipped specs artifact. A scenario
 /// that later writes a delta removes the declaration through its own fixture
 /// step.
-fn declare_fixture_review_baseline(world: &GivnWorld, id: &str) {
+pub(crate) fn declare_fixture_review_baseline(world: &GivnWorld, id: &str) {
     let change = change_dir_for(world, id);
     let proposal = change.join("proposal.md");
     let mut content = std::fs::read_to_string(&proposal).unwrap_or_default();

@@ -17,6 +17,7 @@ use crate::spec_paths::{Glob, glob_matches_path_or_parent};
 
 pub(crate) mod adopt;
 mod check;
+pub(crate) mod enforcement;
 mod clean;
 pub(crate) mod scaffold;
 mod units;

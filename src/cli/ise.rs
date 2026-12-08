@@ -14,6 +14,7 @@ pub fn clean(project_root: &Path, paths: &[String], dry_run: bool) -> i32 {
     match crate::ise::clean(project_root, paths, dry_run) {
         Ok(report) => {
             print!("{}", render_clean(&report));
+            record_clean_evidence(project_root, paths, &report);
             0
         }
         Err(error) => {
@@ -29,13 +30,75 @@ pub fn check(project_root: &Path, since: &str, paths: &[String]) -> i32 {
     match crate::ise::check_since(project_root, since, paths) {
         Ok(report) => {
             print!("{}", render_check(&report));
-            if report.is_clean() { 0 } else { 1 }
+            if report.is_clean() {
+                record_check_evidence(project_root, since, &report);
+                0
+            } else {
+                1
+            }
         }
         Err(error) => {
             eprintln!("ise check: {error:#}");
             1
         }
     }
+}
+
+
+fn record_clean_evidence(project_root: &Path, paths: &[String], report: &CleanReport) {
+    if report.dry_run {
+        return;
+    }
+    let Some(recorder) = crate::history::current() else {
+        return;
+    };
+    if !recorder.recording_enabled() {
+        return;
+    }
+    let Some(change_dir) = recorder.change_dir() else {
+        return;
+    };
+    let Ok(manifest) = crate::config::overlay::load_effective_at(project_root) else {
+        return;
+    };
+    if !crate::ise::enforcement::opt_in(project_root, &change_dir, &manifest).unwrap_or(false) {
+        return;
+    }
+    let token = crate::ise::enforcement::read_instance_token(&change_dir)
+        .ok()
+        .flatten()
+        .unwrap_or_else(crate::ise::enforcement::new_instance_token);
+    let data = crate::ise::enforcement::clean_history_data(&token, report, paths);
+    if recorder.record_evidence(
+        "ise clean",
+        &crate::ise::enforcement::clean_label(paths),
+        data,
+    ) {
+        let _ = crate::ise::enforcement::write_instance_token(&change_dir, &token);
+    }
+}
+
+fn record_check_evidence(project_root: &Path, since: &str, report: &CheckReport) {
+    let Some(recorder) = crate::history::current() else {
+        return;
+    };
+    if !recorder.recording_enabled() {
+        return;
+    }
+    let Some(change_dir) = recorder.change_dir() else {
+        return;
+    };
+    let Ok(manifest) = crate::config::overlay::load_effective_at(project_root) else {
+        return;
+    };
+    if !crate::ise::enforcement::opt_in(project_root, &change_dir, &manifest).unwrap_or(false) {
+        return;
+    }
+    let Ok(Some(token)) = crate::ise::enforcement::read_instance_token(&change_dir) else {
+        return;
+    };
+    let data = crate::ise::enforcement::check_history_data(&token, since, report);
+    let _ = recorder.record_evidence("ise check", &crate::ise::enforcement::check_label(since), data);
 }
 
 /// The clean report, five fixed lines. A dry run replaces `Removed` with

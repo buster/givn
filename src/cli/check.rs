@@ -89,6 +89,14 @@ fn run_mandatory_checks(
     change: Option<&str>,
 ) -> anyhow::Result<()> {
     match artifact_id {
+        "design" => {
+            println!("Mandatory checks for 'design':");
+            if let Some(id) = change {
+                let change_dir = crate::state::resolve_change_dir(project_root, id)?;
+                crate::ise::enforcement::require_design_gate(project_root, &change_dir, manifest)?;
+                println!("  ✓ ise rebuild decision passed");
+            }
+        }
         "tasks" => {
             println!("Mandatory checks for 'tasks':");
             // When running against delta specs (under givn/changes/<id>/specs/),
@@ -191,6 +199,11 @@ fn run_mandatory_checks(
                 }
                 let change_dir = crate::state::resolve_change_dir(project_root, id)?;
                 if let Err(error) = preflight_ise_config(project_root, &change_dir) {
+                    failures.push(error.to_string());
+                }
+                if let Err(error) =
+                    crate::ise::enforcement::require_review_gate(project_root, &change_dir, manifest)
+                {
                     failures.push(error.to_string());
                 }
                 if let Err(error) = check_change_receipt(manifest, project_root, id) {
@@ -477,6 +490,7 @@ fn run_change_verification(
     let change_dir = crate::state::resolve_change_dir(project_root, change_id)?;
     preflight_readme_impact(&change_dir);
     preflight_ise_config(project_root, &change_dir)?;
+    crate::ise::enforcement::require_design_gate(project_root, &change_dir, manifest)?;
     let not_applicable = crate::proof::change_verification_not_applicable(&change_dir)?;
     let component_test_level =
         crate::ise::adopt::adopted_component_test_level(project_root, &change_dir)?;
