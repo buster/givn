@@ -254,6 +254,10 @@ pub struct HistoryRecorder {
     /// observation override that lets `givn history ingest` record marker
     /// entries for a topic the process's start-resolved scope does not name.
     topic_override: Mutex<Option<String>>,
+    /// One process-local correlation minted by the first targeted evidence
+    /// write. Only commands that record targeted evidence carry it, so the
+    /// baseline command entry is unchanged.
+    invocation: Mutex<Option<String>>,
 }
 
 impl HistoryRecorder {
@@ -269,6 +273,7 @@ impl HistoryRecorder {
             started: Instant::now(),
             pending: Mutex::new(Vec::new()),
             topic_override: Mutex::new(None),
+            invocation: Mutex::new(None),
         }
     }
 
@@ -352,6 +357,17 @@ impl HistoryRecorder {
         if !self.recording_enabled() {
             return false;
         }
+        let invocation = {
+            let mut slot = self.invocation.lock().expect("invocation lock");
+            slot.get_or_insert_with(random_invocation).clone()
+        };
+        let mut data = data;
+        if let Some(object) = data.as_object_mut() {
+            object.insert(
+                "invocation".to_string(),
+                serde_json::Value::String(invocation),
+            );
+        }
         let mut entry = self.entry("step", name, Some(label.to_string()));
         entry.outcome = "ok".to_string();
         entry.data = Some(data);
@@ -393,6 +409,12 @@ impl HistoryRecorder {
             data.insert(
                 "error".to_string(),
                 serde_json::Value::String(bound_error(error)),
+            );
+        }
+        if let Some(invocation) = self.invocation.lock().expect("invocation lock").clone() {
+            data.insert(
+                "invocation".to_string(),
+                serde_json::Value::String(invocation),
             );
         }
         command.data = Some(serde_json::Value::Object(data));
@@ -892,6 +914,23 @@ fn warn_invalid_record_mode(value: &serde_yaml_ng::Value) {
             "warning: invalid record.mode value `{rendered}` in givn/config.yaml; the record falls back to the default mode (on)"
         );
     });
+}
+
+/// A process-local correlation for the command entry and its targeted
+/// evidence. It is not a token and never leaves the active targeted path.
+fn random_invocation() -> String {
+    use std::hash::{BuildHasher, Hasher};
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_nanos())
+        .unwrap_or_default();
+    let mut first = std::collections::hash_map::RandomState::new().build_hasher();
+    first.write_u128(now);
+    first.write_u32(std::process::id());
+    let mut second = std::collections::hash_map::RandomState::new().build_hasher();
+    second.write_u128(first.finish() as u128);
+    second.write_u128(now);
+    format!("{:016x}{:016x}", first.finish(), second.finish())
 }
 
 /// Whether this process may append to the record: every capture point — the

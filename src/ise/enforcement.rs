@@ -403,23 +403,42 @@ fn require_fresh_context(
             "ise rebuild fresh-context proof missing: review.md claims 'fresh context' without a matching 'Rebuild session:' or 'Rebuild subagent:' record"
         );
     };
+    let change_id = change_dir
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or_default();
+    let scope = Scope::Change {
+        id: change_id.to_string(),
+    };
     let entries = read_history(project_root)?;
-    let matched = entries.iter().any(|entry| match kind {
-        "session" => {
-            entry.kind == "session"
-                && (entry.session.as_deref() == Some(value.as_str()) || entry.name == value)
+    let matched = entries.iter().any(|entry| {
+        if entry.scope != scope {
+            return false;
         }
-        "subagent" => {
-            entry.kind == "subagent"
-                && (entry.name == value
+        if entry.kind != kind {
+            return false;
+        }
+        match kind {
+            "session" => {
+                entry.session.as_deref() == Some(value.as_str())
+                    || entry
+                        .data
+                        .as_ref()
+                        .and_then(|data| data.get("title"))
+                        .and_then(|data| data.as_str())
+                        == Some(value.as_str())
+            }
+            "subagent" => {
+                entry.name == value
                     || entry
                         .data
                         .as_ref()
                         .and_then(|data| data.get("subagent"))
                         .and_then(|data| data.as_str())
-                        == Some(value.as_str()))
+                        == Some(value.as_str())
+            }
+            _ => false,
         }
-        _ => false,
     });
     if !matched {
         bail!(
@@ -466,7 +485,9 @@ fn read_execution(path: PathBuf) -> Result<Option<RebuildExecution>> {
 #[derive(Debug, Default, Clone)]
 struct CleanData {
     instance: String,
+    invocation: String,
     revision: String,
+    declared_targets: Vec<String>,
     removed_paths: Vec<String>,
     removed: usize,
 }
@@ -474,7 +495,9 @@ struct CleanData {
 #[derive(Debug, Default, Clone)]
 struct CheckData {
     instance: String,
+    invocation: String,
     revision: String,
+    declared_targets: Vec<String>,
     specification: bool,
     end_to_end: bool,
 }
@@ -495,6 +518,7 @@ fn require_evidence(project_root: &Path, change_dir: &Path, targets: &[String]) 
     let mut any_instance_clean = false;
     let mut other_instance_clean = false;
     let mut checks: Vec<(u64, CheckData)> = Vec::new();
+    let mut commands: Vec<(u64, String, Option<String>)> = Vec::new();
     for entry in &entries {
         if entry.source != "givn"
             || entry.scope
@@ -502,6 +526,20 @@ fn require_evidence(project_root: &Path, change_dir: &Path, targets: &[String]) 
                     id: change_id.to_string(),
                 })
         {
+            continue;
+        }
+        if entry.kind == "command" && entry.name == "ise" && entry.outcome == "ok" {
+            let invocation = entry
+                .data
+                .as_ref()
+                .and_then(|data| data.get("invocation"))
+                .and_then(|value| value.as_str())
+                .map(str::to_string);
+            commands.push((
+                entry.id,
+                entry.label.clone().unwrap_or_default(),
+                invocation,
+            ));
             continue;
         }
         if entry.kind != "step" || entry.outcome != "ok" {
@@ -540,6 +578,11 @@ fn require_evidence(project_root: &Path, change_dir: &Path, targets: &[String]) 
             "ise rebuild clean evidence missing: no successful Givn 'ise clean' evidence entry for the change instance"
         );
     };
+    if !has_command(&commands, clean_id, &clean.invocation, "ise clean", true) {
+        bail!(
+            "ise rebuild command evidence missing: the targeted clean entry has no matching successful 'ise clean' command entry"
+        );
+    }
     if clean.removed == 0 || clean.removed_paths.is_empty() {
         bail!(
             "ise rebuild clean evidence insufficient: the latest clean removed no files or does not cover every declared target"
@@ -577,6 +620,27 @@ fn require_evidence(project_root: &Path, change_dir: &Path, targets: &[String]) 
             "ise rebuild check evidence missing: no successful Givn 'ise check --since' evidence entry after the clean; the latest clean is authoritative"
         );
     };
+    if !has_command(
+        &commands,
+        later
+            .iter()
+            .filter(|(_, data)| data.revision == clean.revision)
+            .max_by_key(|(id, _)| *id)
+            .map(|(id, _)| *id)
+            .unwrap_or(clean_id),
+        &check.invocation,
+        "ise check --since",
+        false,
+    ) {
+        bail!(
+            "ise rebuild command evidence missing: the targeted check entry has no matching successful 'ise check --since' command entry"
+        );
+    }
+    if check.declared_targets != clean.declared_targets {
+        bail!(
+            "ise rebuild check evidence targets mismatch: the check declared targets do not match the latest clean"
+        );
+    }
     if !check.specification || !check.end_to_end {
         bail!(
             "ise rebuild check evidence insufficient: the latest check did not report Specification: match and End-to-end tests: match"
@@ -589,7 +653,14 @@ fn parse_clean(entry: &HistoryEntry) -> Option<CleanData> {
     let data = entry.data.as_ref()?;
     Some(CleanData {
         instance: data.get("instance")?.as_str()?.to_string(),
+        invocation: data.get("invocation")?.as_str()?.to_string(),
         revision: data.get("revision")?.as_str()?.to_string(),
+        declared_targets: data
+            .get("declared_targets")?
+            .as_array()?
+            .iter()
+            .filter_map(|value| value.as_str().map(str::to_string))
+            .collect(),
         removed_paths: data
             .get("removed_paths")?
             .as_array()?
@@ -604,9 +675,31 @@ fn parse_check(entry: &HistoryEntry) -> Option<CheckData> {
     let data = entry.data.as_ref()?;
     Some(CheckData {
         instance: data.get("instance")?.as_str()?.to_string(),
+        invocation: data.get("invocation")?.as_str()?.to_string(),
         revision: data.get("revision")?.as_str()?.to_string(),
+        declared_targets: data
+            .get("declared_targets")?
+            .as_array()?
+            .iter()
+            .filter_map(|value| value.as_str().map(str::to_string))
+            .collect(),
         specification: data.get("specification")?.as_str()? == "match",
         end_to_end: data.get("end_to_end")?.as_str()? == "match",
+    })
+}
+
+fn has_command(
+    commands: &[(u64, String, Option<String>)],
+    step_id: u64,
+    invocation: &str,
+    label_prefix: &str,
+    forbid_dry_run: bool,
+) -> bool {
+    commands.iter().any(|(id, label, command_invocation)| {
+        *id > step_id
+            && command_invocation.as_deref() == Some(invocation)
+            && label.starts_with(label_prefix)
+            && (!forbid_dry_run || !label.contains("--dry-run"))
     })
 }
 
@@ -666,7 +759,48 @@ fn random_token() -> String {
     format!("{:016x}{:016x}", first.finish(), second.finish())
 }
 
+/// The declared targets of the latest successful clean for this instance and
+/// base revision. A missing clean yields an empty set; the gate then refuses a
+/// check that cannot be bound to a clean.
+pub(crate) fn latest_clean_targets(
+    project_root: &Path,
+    change_dir: &Path,
+    token: &str,
+    revision: &str,
+) -> Result<Vec<String>> {
+    let change_id = change_dir
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or_default();
+    let entries = read_history(project_root)?;
+    let mut latest: Option<(u64, Vec<String>)> = None;
+    for entry in &entries {
+        if entry.source != "givn"
+            || entry.scope
+                != (Scope::Change {
+                    id: change_id.to_string(),
+                })
+            || entry.kind != "step"
+            || entry.name != "ise clean"
+            || entry.outcome != "ok"
+        {
+            continue;
+        }
+        let Some(data) = parse_clean(entry) else {
+            continue;
+        };
+        if data.instance == token
+            && data.revision == revision
+            && latest.as_ref().is_none_or(|(id, _)| entry.id > *id)
+        {
+            latest = Some((entry.id, data.declared_targets));
+        }
+    }
+    Ok(latest.map(|(_, targets)| targets).unwrap_or_default())
+}
+
 /// The history data for one successful clean. The caller writes it through
+/// the one recorder only after the opt-in and recording-mode guards pass./// The history data for one successful clean. The caller writes it through
 /// the one recorder only after the opt-in and recording-mode guards pass.
 pub(crate) fn clean_history_data(
     instance: &str,
@@ -686,12 +820,13 @@ pub(crate) fn clean_history_data(
 pub(crate) fn check_history_data(
     instance: &str,
     revision: &str,
+    declared_targets: &[String],
     report: &crate::ise::CheckReport,
 ) -> serde_json::Value {
     serde_json::json!({
         "instance": instance,
         "revision": revision,
-        "declared_targets": Vec::<String>::new(),
+        "declared_targets": declared_targets,
         "specification": if report.specification.is_empty() { "match" } else { "drift" },
         "end_to_end": if report.end_to_end.is_empty() { "match" } else { "drift" },
     })
@@ -744,7 +879,9 @@ mod tests {
     fn per_target_removal_is_strict() {
         let clean = CleanData {
             instance: "i".into(),
+            invocation: "inv".into(),
             revision: "r".into(),
+            declared_targets: vec!["src/parser".into()],
             removed_paths: vec!["src/parser/one.py".into()],
             removed: 1,
         };

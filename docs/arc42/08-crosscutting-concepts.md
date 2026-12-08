@@ -590,7 +590,9 @@ when the project has `ise` enabled and the change lock does not record `ise:fals
 `source:` and outside `keep:`/`e2e:` plus `Rebuild execution`; a skip names a
 non-empty `Rebuild skip reason`. Only when opt-in is active and the command
 runs in a change scope, a successful `ise clean` and `ise check --since` record
-one targeted step entry each. `givn check review` and `givn archive` select the
+one targeted step entry each. The targeted entry and the command entry carry the
+same process-local `invocation`, and the check copies its declared targets from
+the latest clean for the instance and base revision. `givn check review` and `givn archive` select the
 latest Givn-source `ise clean` step entry for the change instance that has a
 matching removed path for every declared target and removed at least one file,
 then require a later Givn-source `ise check --since` step entry with the same
@@ -601,7 +603,8 @@ an archived id cannot certify a new change. Archive moves the token with the
 change directory; it remains at `givn/archive/<id>/.ise-rebuild-instance`. A skip requires a matching
 `Rebuild skip confirmed` in `design-review.md` and `review.md`; a `fresh context`
 claim requires the same `Rebuild execution` value in review and design plus a
-matching session or subagent record. A missing, incomplete, agent-reported,
+change-scoped session title or subagent name. A name-only session entry, or a
+same-named entry from another change, does not match. A missing, incomplete, agent-reported,
 instance-mismatched, or insufficient record is a named refusal, never a pass.
 The targeted entry and token respect the existing `record.mode`: with recording
 off, none is written and the gate refuses missing evidence. The evidence proves

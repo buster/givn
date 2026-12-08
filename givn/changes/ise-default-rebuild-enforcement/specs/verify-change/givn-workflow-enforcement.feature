@@ -65,6 +65,75 @@ Feature: givn Workflow Enforcement
     And    no verification suite executes
 
   @givn.added
+  Scenario: Check review refuses targeted evidence without a matching command
+    Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: same context` and whose Ise configuration sets default_rebuild true and source "src/parser"
+    And    the change otherwise passes the review preflight
+    And    the change event log records a successful `ise clean` and check evidence without matching command entries
+    And    the review records `Rebuild execution: same context`
+    When   the user runs `givn check review --change enforced-change`
+    Then   the command exits non-zero
+    And    stderr contains "command"
+
+  @givn.added
+  Scenario: Check review refuses a session record from another change
+    Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: fresh context` and whose Ise configuration sets default_rebuild true, fresh_subagent true, and source "src/parser"
+    And    the review records `Rebuild execution: fresh context` and `Rebuild session: session-1`
+    And    the change event log records the session "session-1" under another change
+    And    the change otherwise passes the review preflight
+    And    the change event log records Givn-source successful `ise clean` evidence for the declared targets with a removed path matching each target
+    And    the change event log records Givn-source successful `ise check --since` evidence after the latest clean
+    And    the change-instance token matches both step entries
+    When   the user runs `givn check review --change enforced-change`
+    Then   the command exits non-zero
+    And    stderr contains "session"
+
+  @givn.added
+  Scenario: Check review refuses a subagent record from another change
+    Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: fresh context` and whose Ise configuration sets default_rebuild true, fresh_subagent true, and source "src/parser"
+    And    the review records `Rebuild execution: fresh context` and `Rebuild subagent: rebuild-parser`
+    And    the change event log records the subagent `rebuild-parser` under another change
+    And    the change otherwise passes the review preflight
+    And    the change event log records Givn-source successful `ise clean` evidence for the declared targets with a removed path matching each target
+    And    the change event log records Givn-source successful `ise check --since` evidence after the latest clean
+    And    the change-instance token matches both step entries
+    When   the user runs `givn check review --change enforced-change`
+    Then   the command exits non-zero
+    And    stderr contains "subagent"
+
+  @givn.added
+  Scenario: Check review refuses a name-only session record
+    Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: fresh context` and whose Ise configuration sets default_rebuild true, fresh_subagent true, and source "src/parser"
+    And    the review records `Rebuild execution: fresh context` and `Rebuild session: session-1`
+    And    the change event log records a name-only session `session-1`
+    And    the change otherwise passes the review preflight
+    And    the change event log records Givn-source successful `ise clean` evidence for the declared targets with a removed path matching each target
+    And    the change event log records Givn-source successful `ise check --since` evidence after the latest clean
+    And    the change-instance token matches both step entries
+    When   the user runs `givn check review --change enforced-change`
+    Then   the command exits non-zero
+    And    stderr contains "session"
+
+  @givn.added
+  Scenario: Check review refuses check evidence with different declared targets
+    Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: same context` and whose Ise configuration sets default_rebuild true and source "src/parser"
+    And    the change otherwise passes the review preflight
+    And    the change event log records a successful `ise clean` and a check with different declared targets
+    And    the review records `Rebuild execution: same context`
+    When   the user runs `givn check review --change enforced-change`
+    Then   the command exits non-zero
+    And    stderr contains "targets"
+
+  @givn.added
+  Scenario: Check review refuses check evidence with empty declared targets against a non-empty clean
+    Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: same context` and whose Ise configuration sets default_rebuild true and source "src/parser"
+    And    the change otherwise passes the review preflight
+    And    the change event log records a successful `ise clean` and a check with empty declared targets
+    And    the review records `Rebuild execution: same context`
+    When   the user runs `givn check review --change enforced-change`
+    Then   the command exits non-zero
+    And    stderr contains "targets"
+
+  @givn.added
   Scenario: Check review refuses a rebuild without clean evidence
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and whose Ise configuration sets default_rebuild true and source "src/parser"
     And    the design records `Rebuild execution: same context`
@@ -122,11 +191,11 @@ Feature: givn Workflow Enforcement
   Scenario: Check review accepts a fresh-context rebuild with a matching subagent record
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: fresh context` and whose Ise configuration sets default_rebuild true, fresh_subagent true, and source "src/parser"
     And    the review records `Rebuild execution: fresh context` and `Rebuild subagent: rebuild-parser`
-    And    the change event log records the subagent `rebuild-parser`
     And    the change otherwise passes the review preflight
     And    the change event log records Givn-source successful `ise clean` evidence for the declared targets with a removed path matching each target
     And    the change event log records Givn-source successful `ise check --since` evidence after the latest clean
     And    the change-instance token matches both step entries
+    When   the agent reports a subagent named "rebuild-parser"
     When   the user runs `givn check review --change enforced-change`
     Then   the command exits 0
 
@@ -260,10 +329,10 @@ Feature: givn Workflow Enforcement
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser` and `Rebuild execution: fresh context` and whose Ise configuration sets default_rebuild true, fresh_subagent true, and source "src/parser"
     And    the change otherwise passes the review preflight
     And    the review records `Rebuild execution: fresh context` and `Rebuild session: session-1`
-    And    the change event log records the session "session-1"
     And    the change event log records Givn-source successful `ise clean` evidence for the declared targets with a removed path matching each target
     And    the change event log records Givn-source successful `ise check --since` evidence after the latest clean
     And    the change-instance token matches both step entries
+    When   the agent reports a session named "session-1"
     When   the user runs `givn check review --change enforced-change`
     Then   the command exits 0
 

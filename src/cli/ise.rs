@@ -96,7 +96,11 @@ fn record_check_evidence(project_root: &Path, since: &str, report: &CheckReport)
     let Ok(Some(token)) = crate::ise::enforcement::read_instance_token(&change_dir) else {
         return;
     };
-    let data = crate::ise::enforcement::check_history_data(&token, since, report);
+    let declared_targets =
+        crate::ise::enforcement::latest_clean_targets(project_root, &change_dir, &token, since)
+            .unwrap_or_default();
+    let data =
+        crate::ise::enforcement::check_history_data(&token, since, &declared_targets, report);
     let _ = recorder.record_evidence(
         "ise check",
         &crate::ise::enforcement::check_label(since),

@@ -33,6 +33,7 @@ pub(crate) struct State {
     pub(crate) next_event_id: u64,
     pub(crate) base_revision: Option<String>,
     pub(crate) multi: Option<Multi>,
+    pub(crate) last_clean_targets: Vec<String>,
 }
 
 pub(crate) fn state(world: &GivnWorld) -> &State {
@@ -149,6 +150,7 @@ pub(crate) fn ensure(world: &mut GivnWorld, phrase: &str) {
         next_event_id,
         base_revision: None,
         multi: None,
+        last_clean_targets: Vec::new(),
     });
     if archived_old {
         push_event(
@@ -531,25 +533,76 @@ pub(crate) fn add_event_from_phrase(world: &mut GivnWorld, phrase: &str) {
         );
         return;
     }
-    if phrase.contains("session") || phrase.contains("subagent") {
-        let kind = if phrase.contains("subagent") {
-            "subagent"
-        } else {
-            "session"
-        };
-        let name = if kind == "subagent" {
-            "rebuild-parser"
-        } else {
-            "session-1"
-        };
+    if phrase.contains("name-only session") {
         push_event(
             world,
-            kind,
-            name,
-            serde_json::json!({"subagent": name}),
+            "session",
+            "session-1",
+            serde_json::json!({}),
             "agent",
             "ok",
         );
+        return;
+    }
+    if phrase.contains("under another change") && phrase.contains("session") {
+        push_event_scoped(
+            world,
+            "session",
+            "session",
+            serde_json::json!({"title": "session-1"}),
+            "agent",
+            "ok",
+            Some("other-change"),
+        );
+        return;
+    }
+    if phrase.contains("under another change") && phrase.contains("subagent") {
+        push_event_scoped(
+            world,
+            "subagent",
+            "rebuild-parser",
+            serde_json::json!({"subagent": "rebuild-parser"}),
+            "agent",
+            "ok",
+            Some("other-change"),
+        );
+        return;
+    }
+    if phrase.contains("session") || phrase.contains("subagent") {
+        if phrase.contains("subagent") {
+            push_event(
+                world,
+                "subagent",
+                "rebuild-parser",
+                serde_json::json!({"subagent": "rebuild-parser"}),
+                "agent",
+                "ok",
+            );
+        } else {
+            push_event(
+                world,
+                "session",
+                "session",
+                serde_json::json!({"title": "session-1"}),
+                "agent",
+                "ok",
+            );
+        }
+        return;
+    }
+    if phrase.contains("without matching command entries") {
+        push_step_only(world, "ise clean", clean(), "givn", "ok");
+        push_step_only(world, "ise check", check(), "givn", "ok");
+        return;
+    }
+    if phrase.contains("check with different declared targets") {
+        push_event(world, "step", "ise clean", clean(), "givn", "ok");
+        push_check_with_targets(world, &["src/other"]);
+        return;
+    }
+    if phrase.contains("check with empty declared targets") {
+        push_event(world, "step", "ise clean", clean(), "givn", "ok");
+        push_check_with_targets(world, &[]);
         return;
     }
     if phrase.contains("truncated command label") {
@@ -566,6 +619,22 @@ pub(crate) fn add_event_from_phrase(world: &mut GivnWorld, phrase: &str) {
     }
 }
 
+fn push_check_with_targets(world: &mut GivnWorld, targets: &[&str]) {
+    let token = world
+        .default_rebuild
+        .as_ref()
+        .and_then(|state| state.token.clone())
+        .unwrap_or_else(|| "test-token".to_string());
+    let data = serde_json::json!({
+        "instance": token,
+        "revision": "base-1",
+        "declared_targets": targets,
+        "specification": "match",
+        "end_to_end": "match",
+    });
+    push_event(world, "step", "ise check", data, "givn", "ok");
+}
+
 fn push_event(
     world: &mut GivnWorld,
     kind: &str,
@@ -574,13 +643,55 @@ fn push_event(
     source: &str,
     outcome: &str,
 ) {
+    push_event_scoped(world, kind, name, data, source, outcome, None);
+}
+
+fn push_event_scoped(
+    world: &mut GivnWorld,
+    kind: &str,
+    name: &str,
+    data: serde_json::Value,
+    source: &str,
+    outcome: &str,
+    scope_change: Option<&str>,
+) {
     let (id, change) = {
         let state = world.default_rebuild.as_mut().expect("fixture");
         let id = state.next_event_id;
         state.next_event_id += 1;
         (id, state.change.clone())
     };
+    let mut data = data;
+    let invocation = format!("inv-{id}");
+    if let Some(object) = data.as_object_mut() {
+        object.insert(
+            "invocation".to_string(),
+            serde_json::Value::String(invocation.clone()),
+        );
+        if name == "ise check" && !object.contains_key("declared_targets") {
+            let targets = world
+                .default_rebuild
+                .as_ref()
+                .expect("fixture")
+                .last_clean_targets
+                .clone();
+            object.insert("declared_targets".to_string(), serde_json::json!(targets));
+        }
+    }
     if name == "ise clean" {
+        let targets = data
+            .get("declared_targets")
+            .and_then(|value| value.as_array())
+            .map(|values| {
+                values
+                    .iter()
+                    .filter_map(|value| value.as_str().map(str::to_string))
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        if let Some(state) = world.default_rebuild.as_mut() {
+            state.last_clean_targets = targets;
+        }
         let dir = project_root(world).join("givn/changes").join(&change);
         if let Some(instance) = data.get("instance").and_then(|value| value.as_str())
             && !dir.join(".ise-rebuild-instance").exists()
@@ -595,11 +706,12 @@ fn push_event(
     } else {
         name
     };
+    let scope_change = scope_change.unwrap_or(&change);
     let line = serde_json::json!({
         "schema": 1,
         "id": id,
         "at": "2026-12-08T00:00:00.000Z",
-        "scope": {"kind": "change", "id": change},
+        "scope": {"kind": "change", "id": scope_change},
         "source": source,
         "kind": kind,
         "name": name,
@@ -608,6 +720,99 @@ fn push_event(
         "data": data,
     });
     add_evidence_line(world, line);
+    if outcome == "ok" && (name == "ise clean" || name == "ise check") {
+        let command_id = {
+            let state = world.default_rebuild.as_mut().expect("fixture");
+            let id = state.next_event_id;
+            state.next_event_id += 1;
+            id
+        };
+        let command = serde_json::json!({
+            "schema": 1,
+            "id": command_id,
+            "at": "2026-12-08T00:00:00.000Z",
+            "scope": {"kind": "change", "id": change},
+            "source": "givn",
+            "kind": "command",
+            "name": "ise",
+            "label": label,
+            "outcome": "ok",
+            "data": {"exit_code": 0, "invocation": invocation},
+        });
+        add_evidence_line(world, command);
+    }
+}
+
+fn push_step_only(
+    world: &mut GivnWorld,
+    name: &str,
+    data: serde_json::Value,
+    source: &str,
+    outcome: &str,
+) {
+    let (id, change) = {
+        let state = world.default_rebuild.as_mut().expect("fixture");
+        let id = state.next_event_id;
+        state.next_event_id += 1;
+        (id, state.change.clone())
+    };
+    let mut data = data;
+    if let Some(object) = data.as_object_mut() {
+        object.insert(
+            "invocation".to_string(),
+            serde_json::Value::String(format!("inv-{id}")),
+        );
+        if name == "ise check" {
+            let targets = world
+                .default_rebuild
+                .as_ref()
+                .expect("fixture")
+                .last_clean_targets
+                .clone();
+            object.insert("declared_targets".to_string(), serde_json::json!(targets));
+        }
+    }
+    if name == "ise clean" {
+        let targets = data
+            .get("declared_targets")
+            .and_then(|value| value.as_array())
+            .map(|values| {
+                values
+                    .iter()
+                    .filter_map(|value| value.as_str().map(str::to_string))
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        if let Some(state) = world.default_rebuild.as_mut() {
+            state.last_clean_targets = targets;
+        }
+        let dir = project_root(world).join("givn/changes").join(&change);
+        if let Some(instance) = data.get("instance").and_then(|value| value.as_str())
+            && !dir.join(".ise-rebuild-instance").exists()
+        {
+            fs::write(dir.join(".ise-rebuild-instance"), format!("{instance}\n")).unwrap();
+        }
+    }
+    let label = if name == "ise clean" {
+        "ise clean src"
+    } else {
+        "ise check --since base-1"
+    };
+    add_evidence_line(
+        world,
+        serde_json::json!({
+            "schema": 1,
+            "id": id,
+            "at": "2026-12-08T00:00:00.000Z",
+            "scope": {"kind": "change", "id": change},
+            "source": source,
+            "kind": "step",
+            "name": name,
+            "label": label,
+            "outcome": outcome,
+            "data": data,
+        }),
+    );
 }
 
 pub(crate) fn store_path(world: &GivnWorld) -> PathBuf {

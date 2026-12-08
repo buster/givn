@@ -341,6 +341,22 @@ fn design_and_tasks(world: &mut GivnWorld) {
     }
 }
 
+#[when(regex = r#"^the agent reports a subagent named "([^"]+)"$"#)]
+fn agent_reports_subagent(world: &mut GivnWorld, name: String) {
+    let env = world.env.as_ref().expect("a fixture project");
+    let payload = serde_json::json!({
+        "schema": 1,
+        "reporter": "opencode",
+        "events": [{
+            "kind": "subagent",
+            "at": "2026-12-08T00:00:01Z",
+            "subagent": name,
+            "outcome": "completed",
+        }],
+    });
+    crate::common::run_givn_with_stdin(env, &["history", "ingest"], &payload.to_string());
+}
+
 #[when("the agent requests `givn instructions implement --change enforced-change`")]
 fn agent_requests_implement(world: &mut GivnWorld) {
     support::run_givn(
@@ -470,7 +486,68 @@ fn stderr_names_base_revision(world: &mut GivnWorld) {
     );
 }
 
-#[then(regex = r"^the change event log (.+)$")]
+#[then("the change event log pairs each targeted entry with its command entry")]
+fn event_log_pairs_targeted_commands(world: &mut GivnWorld) {
+    let entries = support::read_events(world);
+    for entry in &entries {
+        if entry["source"] != "givn"
+            || entry["kind"] != "step"
+            || entry["outcome"] != "ok"
+            || !matches!(entry["name"].as_str(), Some("ise clean" | "ise check"))
+        {
+            continue;
+        }
+        let invocation = entry["data"]["invocation"]
+            .as_str()
+            .expect("targeted entry has no invocation");
+        let label = entry["label"].as_str().unwrap_or_default();
+        let prefix = if entry["name"] == "ise clean" {
+            "ise clean"
+        } else {
+            "ise check --since"
+        };
+        let matched = entries.iter().any(|command| {
+            command["source"] == "givn"
+                && command["kind"] == "command"
+                && command["name"] == "ise"
+                && command["outcome"] == "ok"
+                && command["scope"] == entry["scope"]
+                && command["id"].as_u64() > entry["id"].as_u64()
+                && command["label"]
+                    .as_str()
+                    .is_some_and(|value| value.starts_with(prefix))
+                && command["data"]["invocation"].as_str() == Some(invocation)
+                && (prefix != "ise clean"
+                    || !command["label"]
+                        .as_str()
+                        .is_some_and(|value| value.contains("--dry-run")))
+        });
+        assert!(
+            matched,
+            "targeted entry {entry} has no matching command: {entries:?}"
+        );
+        assert!(!label.is_empty());
+    }
+}
+
+#[then("the change event log binds the check evidence to the clean declared targets")]
+fn event_log_binds_check_targets(world: &mut GivnWorld) {
+    let entries = support::read_events(world);
+    let clean = entries
+        .iter()
+        .find(|entry| entry["kind"] == "step" && entry["name"] == "ise clean")
+        .expect("missing clean step");
+    let check = entries
+        .iter()
+        .find(|entry| entry["kind"] == "step" && entry["name"] == "ise check")
+        .expect("missing check step");
+    assert_eq!(
+        clean["data"]["declared_targets"], check["data"]["declared_targets"],
+        "check targets do not match the clean targets: {entries:?}"
+    );
+}
+
+#[then(regex = r"^the change event log (contains .+)$")]
 fn event_log_then(world: &mut GivnWorld, phrase: String) {
     let entries = support::read_events(world);
     let has_command = |label_prefix: &str| {
