@@ -1280,46 +1280,125 @@ pub fn write_transcript_with_usage(env: &common::TestEnv, model: &str) -> Transc
 /// released at the same moment, so the overlap is real rather than lucky.
 pub const RACING_ROUNDS: usize = 6;
 
-/// The verification command the two-writer fixture declares: it holds every
-/// racing process inside its `givn check tasks` run until the fixture releases
-/// them together, so their appends really overlap. A busy loop, so the release
-/// is noticed within microseconds by every process — the failure the fixture
-/// creates is a real `EISDIR`-free, real-process interleaving, never a mocked
-/// clock and never a simulated failure.
-pub const RACE_BARRIER_COMMAND: &str = "until [ -e givn/history/givn-race-go ]; do :; done; printf '{\"total\":1,\"passed\":1,\"failed\":0,\"skipped\":0}' > $GIVN_RESULT_FILE.$$; mv $GIVN_RESULT_FILE.$$ $GIVN_RESULT_FILE";
+/// The verification command the two-writer fixture declares: it marks its own
+/// arrival, then holds the racing process inside its `givn check tasks` run
+/// until the fixture releases every racer together, so their appends really
+/// overlap. A busy loop, so the release is noticed within microseconds by
+/// every process — the failure the fixture creates is a real `EISDIR`-free,
+/// real-process interleaving, never a mocked clock and never a simulated
+/// failure.
+///
+/// The arrival marker is what makes the release a rendezvous: the fixture
+/// releases only after all racers have reached this command. A racer released
+/// before it gets here is no longer just a weaker race; it deletes its change's
+/// shared runner result (`remove_previous_output` runs immediately before this
+/// command) while an earlier racer reads that result, so a fixed delay turns
+/// into a fixture failure that has nothing to do with the record.
+pub const RACE_BARRIER_COMMAND: &str = ": > givn/history/givn-race-armed.$$; until [ -e givn/history/givn-race-go ]; do :; done; printf '{\"total\":1,\"passed\":1,\"failed\":0,\"skipped\":0}' > $GIVN_RESULT_FILE.$$; mv $GIVN_RESULT_FILE.$$ $GIVN_RESULT_FILE";
 
 /// The marker that releases the barrier. It lives under the excluded history
 /// store so the input witness does not mistake the fixture signal for a tested
 /// source change.
 const RACE_MARKER: &str = "givn/history/givn-race-go";
 
-/// How long the racing processes get to reach the barrier before the fixture
-/// releases it. A process that arrives late appends later instead of racing —
-/// the assertions still hold, the race is only weaker.
-const RACE_ARMED: std::time::Duration = std::time::Duration::from_millis(300);
+/// The name prefix of the per-racer arrival markers the barrier command
+/// creates. Each racer touches its own file (its shell's `$$`), so the fixture
+/// can count arrivals instead of guessing how long process startup takes.
+const RACE_ARMED_PREFIX: &str = "givn-race-armed.";
+
+/// How long the fixture waits for every racing process to reach the barrier
+/// before failing. A rendezvous is the fixture's precondition: releasing early
+/// is what made the scenario observe a change-verification artifact race, so a
+/// missing arrival fails the scenario instead of weakening the race.
+const RACE_ARM_DEADLINE: std::time::Duration = std::time::Duration::from_secs(120);
 
 /// Start the two-writer race: `RACING_ROUNDS` rounds of two concurrent
-/// recording commands, all held at the barrier and then released together, so
-/// every round's appends overlap. Returns the processes; the caller waits for
-/// them (the scenario's `both commands finish` step).
+/// recording commands, every one of them at the barrier before the fixture
+/// releases them together, so every round's appends overlap. Returns the
+/// processes; the caller waits for them (the scenario's `both commands finish`
+/// step).
 pub fn start_racing_commands(env: &common::TestEnv) -> Vec<std::process::Child> {
     declare_verify_command(env, RACE_BARRIER_COMMAND);
     common::commit_fixture(env);
     let marker = env.path(RACE_MARKER);
-    std::fs::create_dir_all(marker.parent().expect("race marker parent"))
-        .expect("create race marker directory");
-    let _ = std::fs::remove_file(&marker);
-    let children: Vec<std::process::Child> = (0..RACING_ROUNDS * 2)
+    let history_dir = marker.parent().expect("race marker parent").to_path_buf();
+    std::fs::create_dir_all(&history_dir).expect("create race marker directory");
+    remove_race_signals(&history_dir);
+    let mut children: Vec<std::process::Child> = (0..RACING_ROUNDS * 2)
         .map(|_| spawn_recording_command(env))
         .collect();
-    std::thread::sleep(RACE_ARMED);
+    wait_until_armed(&mut children, &history_dir);
     std::fs::write(&marker, b"").expect("release the racing commands");
     children
 }
 
+/// Remove this fixture's own barrier signals, so a race that starts in a
+/// project which already carries them waits only for its own processes.
+fn remove_race_signals(history_dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(history_dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        if name.to_string_lossy().starts_with(RACE_ARMED_PREFIX) || name == "givn-race-go" {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
+/// Wait until every racing process reports that it reached the barrier. A
+/// process that exits before arriving fails the fixture with its own stderr
+/// instead of stalling it, and a process that never arrives fails it after
+/// `RACE_ARM_DEADLINE`; the release is never sent to a partly armed race.
+fn wait_until_armed(children: &mut Vec<std::process::Child>, history_dir: &Path) {
+    let deadline = std::time::Instant::now() + RACE_ARM_DEADLINE;
+    loop {
+        let armed = std::fs::read_dir(history_dir)
+            .map(|entries| {
+                entries
+                    .flatten()
+                    .filter(|entry| {
+                        entry
+                            .file_name()
+                            .to_string_lossy()
+                            .starts_with(RACE_ARMED_PREFIX)
+                    })
+                    .count()
+            })
+            .unwrap_or(0);
+        if armed >= children.len() {
+            return;
+        }
+        for index in (0..children.len()).rev() {
+            if children[index]
+                .try_wait()
+                .expect("poll a racing givn process")
+                .is_some()
+            {
+                let child = children.swap_remove(index);
+                let out = child
+                    .wait_with_output()
+                    .expect("collect a racing givn process");
+                panic!(
+                    "racing command failed before it reached the barrier: {}",
+                    String::from_utf8_lossy(&out.stderr)
+                );
+            }
+        }
+        if std::time::Instant::now() >= deadline {
+            panic!(
+                "only {armed} of {} racing commands reached the barrier within {:?}",
+                children.len(),
+                RACE_ARM_DEADLINE
+            );
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+}
+
 /// Wait for the racing commands, assert every one of them finished
 /// successfully (a failed racer would record a different shape than this
-/// scenario claims to read), and clear the barrier marker.
+/// scenario claims to read), and clear the barrier signals.
 pub fn finish_racing_commands(env: &common::TestEnv, children: Vec<std::process::Child>) {
     for (index, child) in children.into_iter().enumerate() {
         let out = child
@@ -1331,7 +1410,11 @@ pub fn finish_racing_commands(env: &common::TestEnv, children: Vec<std::process:
             String::from_utf8_lossy(&out.stderr)
         );
     }
-    let _ = std::fs::remove_file(env.path(RACE_MARKER));
+    let marker = env.path(RACE_MARKER);
+    if let Some(history_dir) = marker.parent() {
+        remove_race_signals(history_dir);
+    }
+    let _ = std::fs::remove_file(&marker);
 }
 
 /// One recording `givn` invocation in the fixture project: `givn check tasks

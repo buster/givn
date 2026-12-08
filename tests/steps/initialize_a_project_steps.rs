@@ -306,16 +306,12 @@ fn initialized_project_with_outline_and_readme_disabled(world: &mut GivnWorld) {
 fn unwritable_opencode_skill_destination(world: &mut GivnWorld) {
     let env = common::make_bare_root();
     let skills = env.path(".opencode/skills");
-    std::fs::create_dir_all(&skills).expect("create skills dir");
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let mut permissions = std::fs::metadata(&skills)
-            .expect("stat skills dir")
-            .permissions();
-        permissions.set_mode(0o555);
-        std::fs::set_permissions(&skills, permissions).expect("make skills dir read-only");
-    }
+    std::fs::create_dir_all(skills.parent().expect("skills path has a parent"))
+        .expect("create opencode dir");
+    // A regular file where the destination directory belongs fails every
+    // write through it with `ENOTDIR` for any user, root included. A
+    // read-only directory does not fail for root.
+    std::fs::write(&skills, "not a directory\n").expect("obstruct skills destination");
     world.env = Some(env);
 }
 
@@ -552,18 +548,12 @@ fn command_exits_nonzero(world: &mut GivnWorld) {
 fn destination_made_writable(world: &mut GivnWorld) {
     let env = fixture(world);
     let skills = env.path(".opencode/skills");
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let mut permissions = permissions_for(&skills);
-        permissions.set_mode(0o755);
-        std::fs::set_permissions(&skills, permissions).expect("make skills dir writable");
+    // Clear the structural obstruction (a file where the directory belongs)
+    // and create the destination an operator reaches after correcting it.
+    if skills.exists() && !skills.is_dir() {
+        std::fs::remove_file(&skills).expect("remove the destination obstruction");
     }
-}
-
-#[cfg(unix)]
-fn permissions_for(path: &std::path::Path) -> std::fs::Permissions {
-    std::fs::metadata(path).expect("stat path").permissions()
+    std::fs::create_dir_all(&skills).expect("create the writable skills dir");
 }
 
 #[then("both test levels declare an explicit unconfigured runner sentinel")]

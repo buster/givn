@@ -852,15 +852,45 @@ pub(crate) fn check_label(revision: &str) -> String {
 mod tests {
     use super::*;
 
+    /// The decision record the introducing change wrote, embedded from
+    /// `givn/archive/ise-default-rebuild-enforcement/design.md`. The fixture
+    /// keeps that record's shape (narrative prose before `## Decisions`, a
+    /// `Decides` bullet, a continuation paragraph quoting a `rebuild` example,
+    /// and a later `## Architecture Impact` fence) so the parser is checked
+    /// against a document it actually receives, not a two-line sample. The
+    /// embedded fixture also keeps the test independent of the change
+    /// directory, which moves to `givn/archive/` on archive.
     #[test]
     fn the_changes_own_record_parses() {
-        let design = std::fs::read_to_string(
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("givn/changes/ise-default-rebuild-enforcement/design.md"),
-        )
-        .unwrap();
-        let decision = parse_decision(&design).unwrap();
-        assert!(matches!(decision, Some(RebuildDecision::Skip { .. })));
+        let design = r#"# Design
+
+The change records the enforced `Rebuild decision: skip` for the reasons in `Decides D1`.
+
+## Decisions
+
+- **Decides D1 (proposal D1): the enforced rebuild record is `skip` for this bootstrap change.**
+
+Rebuild decision: skip
+Rebuild skip reason: The existing CLI components are not rebuilt for this change; it adds the gate check and proves the rebuild and skip paths in isolated test projects.
+
+  The existing CLI components are not rebuilt for this change. Rejected: a `Rebuild decision: rebuild` with targets under `src/**` and `tests/**`; that would delete the implementation and regression tests under test before this change adds the gate.
+- **Decides D2 (proposal D2): the confirmation marker is `Rebuild skip confirmed: <reason>`.**
+
+## Architecture Impact
+
+```mermaid
+flowchart LR
+  D["design.md Rebuild decision"] --> E["IseRebuildEnforcement"]
+```
+"#;
+        let decision = parse_decision(design).unwrap();
+        assert_eq!(
+            decision,
+            Some(RebuildDecision::Skip {
+                reason: "The existing CLI components are not rebuilt for this change; it adds the gate check and proves the rebuild and skip paths in isolated test projects.".to_string(),
+            }),
+            "the recorded skip decision must parse with its full reason"
+        );
     }
 
     #[test]

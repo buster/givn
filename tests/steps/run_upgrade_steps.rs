@@ -1251,50 +1251,67 @@ fn given_checkpointed_upgrade_project(world: &mut GivnWorld, backend: String) {
 
 #[given(regex = r#"^the upgrade will fail "(.*)"$"#)]
 fn given_upgrade_failure(world: &mut GivnWorld, failure: String) {
-    let env = world.env.as_ref().expect("upgrade fixture");
-    match failure.as_str() {
-        "after some managed files are written" => {
-            let skill = env.path(".opencode/skills/givn-spec/SKILL.md");
-            let mut permissions = std::fs::metadata(&skill)
-                .expect("skill metadata")
-                .permissions();
-            std::os::unix::fs::PermissionsExt::set_mode(&mut permissions, 0o444);
-            std::fs::set_permissions(&skill, permissions).expect("make skill read-only");
+    let mut checkpoint = None;
+    {
+        let env = world.env.as_ref().expect("upgrade fixture");
+        match failure.as_str() {
+            "after some managed files are written" => {
+                let skills = env.path(".opencode/skills");
+                // A regular file where the managed skill directory belongs
+                // fails every skill write with `ENOTDIR` for any user, root
+                // included. A read-only file does not fail for root.
+                std::fs::remove_dir_all(&skills).expect("remove skill destination");
+                std::fs::write(&skills, "not a directory\n").expect("obstruct skill destination");
+                // The Git fixture tracks the generated skills because init
+                // ran before `git init`, so the obstruction joins the
+                // checkpoint. Fossil ignores dot paths, so its checkout is
+                // clean without a new check-in.
+                if env.backend() == common::BackendKind::Git {
+                    commit_fixture(env, "fixture: obstruct the managed skill destination");
+                    checkpoint = Some((head_revision(env), revision_count(env)));
+                }
+            }
+            "while publishing the managed revision" => match env.backend() {
+                common::BackendKind::Git => {
+                    let hook = env.path(".git/hooks/pre-commit");
+                    std::fs::create_dir_all(hook.parent().unwrap()).expect("create hooks dir");
+                    std::fs::write(&hook, "#!/bin/sh\nexit 1\n").expect("write rejecting hook");
+                    use std::os::unix::fs::PermissionsExt;
+                    let mut permissions = std::fs::metadata(&hook)
+                        .expect("hook metadata")
+                        .permissions();
+                    permissions.set_mode(0o755);
+                    std::fs::set_permissions(&hook, permissions).expect("make hook executable");
+                }
+                common::BackendKind::Fossil => {
+                    let hook = common::fossil(
+                        env,
+                        &[
+                            "hook",
+                            "add",
+                            "--type",
+                            "before-commit",
+                            "--command",
+                            "exit 1",
+                        ],
+                    );
+                    assert!(
+                        hook.status.success(),
+                        "fossil hook failed: {}",
+                        String::from_utf8_lossy(&hook.stderr)
+                    );
+                }
+            },
+            other => panic!("unknown upgrade failure '{other}'"),
         }
-        "while publishing the managed revision" => match env.backend() {
-            common::BackendKind::Git => {
-                let hook = env.path(".git/hooks/pre-commit");
-                std::fs::create_dir_all(hook.parent().unwrap()).expect("create hooks dir");
-                std::fs::write(&hook, "#!/bin/sh\nexit 1\n").expect("write rejecting hook");
-                use std::os::unix::fs::PermissionsExt;
-                let mut permissions = std::fs::metadata(&hook)
-                    .expect("hook metadata")
-                    .permissions();
-                permissions.set_mode(0o755);
-                std::fs::set_permissions(&hook, permissions).expect("make hook executable");
-            }
-            common::BackendKind::Fossil => {
-                let hook = common::fossil(
-                    env,
-                    &[
-                        "hook",
-                        "add",
-                        "--type",
-                        "before-commit",
-                        "--command",
-                        "exit 1",
-                    ],
-                );
-                assert!(
-                    hook.status.success(),
-                    "fossil hook failed: {}",
-                    String::from_utf8_lossy(&hook.stderr)
-                );
-            }
-        },
-        other => panic!("unknown upgrade failure '{other}'"),
     }
-    update_upgrade_state(world, |state| state.failure = Some(failure));
+    update_upgrade_state(world, |state| {
+        if let Some((head, commits)) = checkpoint {
+            state.head_before = Some(head);
+            state.commits_before = Some(commits);
+        }
+        state.failure = Some(failure);
+    });
 }
 
 #[then("the command exits nonzero and names the failed operation")]
