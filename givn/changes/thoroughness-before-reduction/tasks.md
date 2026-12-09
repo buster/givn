@@ -113,7 +113,7 @@ Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
 - Permanent `givn/specs/obtain-effective-guidance/serve-extended-rules.feature:115`: replace the body of `Served development guidance requires modular boundaries from the start` with the delta body (request architecture-principles, drop the third Then). The dropped hypothetical-provider assertion lives only in the new steps folded-rules scenario.
 - Remove `@wip` from each scenario this batch completes.
 
-- [ ] **Scenario: The steps instruction requires thoroughness before reduction**
+- [x] **Scenario: The steps instruction requires thoroughness before reduction**
 
   Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
 
@@ -122,9 +122,9 @@ Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
   - The served output is the real binary through `givn instructions steps` in the active-change fixture, not the embedded asset. Assert exit 0 and the three rules from `## Rule: thoroughness before reduction`.
   - Reuse the existing `the author requests the steps instructions through the Givn CLI` binding and add the three Then bindings in `tests/steps/serve_extended_rules_steps.rs`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: served-implementation-guidance
+  - [x] COMMIT: `d3b9245c9d1b059157554f8a768e8158062fd6c9` -- Batch: served-implementation-guidance
 
-- [ ] **Scenario: The steps instruction carries the folded coding rules**
+- [x] **Scenario: The steps instruction carries the folded coding rules**
 
   Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
 
@@ -134,9 +134,9 @@ Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
   - The served output comes from `givn instructions steps` through `common::run_givn`, not from `include_str!`.
   - Bind the Given, When, and four Then phrases in `tests/steps/serve_extended_rules_steps.rs`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: served-implementation-guidance
+  - [x] COMMIT: `d3b9245c9d1b059157554f8a768e8158062fd6c9` -- Batch: served-implementation-guidance
 
-- [ ] **Scenario: The architecture-principles instruction weighs effort after the full analysis**
+- [x] **Scenario: The architecture-principles instruction weighs effort after the full analysis**
 
   Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
 
@@ -145,9 +145,9 @@ Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
   - Request `givn instructions architecture-principles` through the binary; assert exit 0, the refusal to reject a sound solution because the refactor costs effort, and the requirement to cut unnecessary layers and interfaces after the full analysis.
   - Add the `the author requests the architecture-principles instruction through the Givn CLI` When binding and the two Then bindings in `tests/steps/serve_extended_rules_steps.rs`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: served-implementation-guidance
+  - [x] COMMIT: `d3b9245c9d1b059157554f8a768e8158062fd6c9` -- Batch: served-implementation-guidance
 
-- [ ] **Scenario: The review instruction checks for effort shortcuts and removable code or documentation**
+- [x] **Scenario: The review instruction checks for effort shortcuts and removable code or documentation**
 
   Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
 
@@ -156,9 +156,9 @@ Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
   - Request `givn instructions review` through the binary and assert item 10: the effort-shortcut check and the removable code, tests, and documentation check.
   - Reuse `the reviewer requests the review instructions through the Givn CLI` from `tests/steps/instruction_integrity_steps.rs`; add the two Then bindings in `tests/steps/serve_extended_rules_steps.rs`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: served-implementation-guidance
+  - [x] COMMIT: `d3b9245c9d1b059157554f8a768e8158062fd6c9` -- Batch: served-implementation-guidance
 
-- [ ] **Scenario: Served development guidance requires modular boundaries from the start**
+- [x] **Scenario: Served development guidance requires modular boundaries from the start**
 
   Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
 
@@ -168,7 +168,7 @@ Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
   - `first_production_implementation` serves `architecture-principles`; assert the five modular-boundary markers and the narrow module API sentence from `## Modular boundaries from the first implementation`.
   - Update the existing Then bindings in `tests/steps/serve_extended_rules_steps.rs` and add the architecture-principles When binding.
 
-  - [ ] COMMIT: `<hash>` -- Batch: served-implementation-guidance
+  - [x] COMMIT: `d3b9245c9d1b059157554f8a768e8158062fd6c9` -- Batch: served-implementation-guidance
 
 ## Batch: retire-dev-principles
 

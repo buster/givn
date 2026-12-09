@@ -1,7 +1,7 @@
 @givn.delta @serve-extended-rules
 Feature: serve-extended-rules
 
-  @givn.added @wip
+  @givn.added
   Scenario: The retired dev-principles instruction is refused with a pointer to steps
     Given  a Givn project
     When  the user runs `givn instructions dev-principles`

@@ -81,7 +81,6 @@ inputs to `givn-propose`.
 | `givn-characterize` | Characterize existing behavior with boundary probes and a reverse review. |
 | `givn-challenge` | Evidence-first examination of any artifact or whole change; no lifecycle gate. |
 | `givn-domain-modeling` | Maintain one vocabulary and structural model in `docs/glossary.md` and `docs/domain-model.md`. |
-| `givn-dev-principles` | Apply the team's engineering principles while code is read or written. |
 
 ## Addons
 

@@ -11,7 +11,6 @@ const POLICY_INSTRUCTION_IDS: &[&str] = &[
     "dialog",
     "dialog-examples",
     "challenge",
-    "dev-principles",
     "domain-modeling",
     "architecture-principles",
     "review-reverse",
@@ -34,7 +33,10 @@ const ADDON_BOUND_INSTRUCTION_IDS: &[(&str, &str)] = &[("ise", "ise")];
 
 /// Instruction ids retired from the callable surface. They are refused before
 /// the cascade so a project-owned override cannot restore an old entry point.
-const RETIRED_INSTRUCTION_IDS: &[(&str, &str)] = &[("explore", "givn instructions start")];
+const RETIRED_INSTRUCTION_IDS: &[(&str, &str)] = &[
+    ("explore", "givn instructions start"),
+    ("dev-principles", "givn instructions steps"),
+];
 
 /// Show instructions.
 ///

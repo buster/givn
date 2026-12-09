@@ -1,7 +1,7 @@
 @givn.delta @enable-optional-addons
 Feature: enable-optional-addons
 
-  @givn.modified @wip
+  @givn.modified
   Scenario: givn skills sync includes skill and command addons when enabled
     Given  a project with domain_modeling and arc42 enabled
     When  the user runs `givn skills sync`
@@ -10,7 +10,7 @@ Feature: enable-optional-addons
     And  the report names no generated commands
     And  no separate grill-me or grill-with-docs guidance is generated
 
-  @givn.modified @wip
+  @givn.modified
   Scenario Outline: Challenge guidance researches the subject before asking unresolved decisions
     Given  a project with challenge guidance available
     When  the author requests challenge guidance for "<subject>"

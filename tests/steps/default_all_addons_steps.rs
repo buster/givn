@@ -536,26 +536,45 @@ fn challenge_performance_requires_measurement(world: &mut GivnWorld) {
     );
 }
 
-#[then("the challenge instruction names the canonical engineering principles")]
-fn challenge_names_canonical_principles(world: &mut GivnWorld) {
+#[then("the challenge instruction checks for effort shortcuts")]
+fn challenge_checks_effort_shortcuts(world: &mut GivnWorld) {
     let text = challenge_guidance(world);
-    assert!(text.contains("givn instructions dev-principles"), "{text}");
     assert!(
-        text.contains("givn instructions architecture-principles"),
-        "{text}"
+        text.contains("Check for effort shortcuts"),
+        "challenge guidance does not check effort shortcuts: {text}"
     );
 }
 
-#[then("the challenge instruction includes the condensed engineering principles")]
-fn challenge_includes_condensed_principles(world: &mut GivnWorld) {
+#[then("the challenge instruction checks for code or documentation that can be removed")]
+fn challenge_checks_removable_output(world: &mut GivnWorld) {
     let text = challenge_guidance(world);
-    for needle in [
+    assert!(
+        text.contains("Check for code or documentation that can be removed"),
+        "challenge guidance does not check removable output: {text}"
+    );
+}
+
+#[then(
+    "the challenge instruction does not direct the author to `givn instructions dev-principles`"
+)]
+fn challenge_does_not_direct_to_dev_principles(world: &mut GivnWorld) {
+    let text = challenge_guidance(world);
+    assert!(
+        !text.contains("givn instructions dev-principles"),
+        "challenge guidance still directs to the retired dev-principles id: {text}"
+    );
+}
+
+#[then("the challenge instruction carries no separate engineering-principles list")]
+fn challenge_carries_no_principles_list(world: &mut GivnWorld) {
+    let text = challenge_guidance(world);
+    for stale in [
+        "### Dev",
         "Correctness first; optimize for next maintainer.",
-        "Answer decisions at last responsible moment.",
     ] {
         assert!(
-            text.contains(needle),
-            "challenge guidance lacks {needle}: {text}"
+            !text.contains(stale),
+            "challenge guidance keeps the retired list entry {stale:?}: {text}"
         );
     }
 }
@@ -670,16 +689,18 @@ fn unselected_targets_receive_no_skills(world: &mut GivnWorld) {
     }
 }
 
-#[then("the report names the domain-modeling, dev-principles, and givn-challenge skills")]
+#[then("the report names the domain-modeling and givn-challenge skills")]
 fn report_names_skill_addons(world: &mut GivnWorld) {
     let out = report_text(world);
-    for name in [
-        "givn-domain-modeling",
-        "givn-dev-principles",
-        "givn-challenge",
-    ] {
+    for name in ["givn-domain-modeling", "givn-challenge"] {
         assert!(out.contains(&format!("synced skill: {name}")), "{out}");
     }
+}
+
+#[then("the report does not name the dev-principles skill")]
+fn report_omits_dev_principles_skill(world: &mut GivnWorld) {
+    let out = report_text(world);
+    assert!(!out.contains("givn-dev-principles"), "{out}");
 }
 
 #[then("the report names no generated commands")]
@@ -833,11 +854,7 @@ fn no_addon_skills_or_commands(world: &mut GivnWorld) {
 
 #[then("the selected target receives addon skills without generated commands")]
 fn selected_target_receives_addon_skills(world: &mut GivnWorld) {
-    for name in [
-        "givn-domain-modeling",
-        "givn-dev-principles",
-        "givn-challenge",
-    ] {
+    for name in ["givn-domain-modeling", "givn-challenge"] {
         assert!(
             env(world)
                 .path(&format!(".opencode/skills/{name}/SKILL.md"))

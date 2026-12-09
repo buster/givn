@@ -134,7 +134,6 @@ pub fn default_skill_names() -> Vec<&'static str> {
         "givn-reverse-engineer",
         "givn-characterize",
         "givn-ideation",
-        "givn-dev-principles",
         "givn-challenge",
     ]
 }

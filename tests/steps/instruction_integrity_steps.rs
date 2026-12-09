@@ -832,7 +832,6 @@ fn own_instruction_id(path: &std::path::Path) -> String {
         "reverse-engineer" => "reverse-engineer",
         "characterize" => "characterize",
         "domain-modeling" => "domain-modeling",
-        "dev-principles" => "dev-principles",
         "challenge" => "challenge",
         other => panic!(
             "generated guidance file {} has no instruction id in the design's mapping (name `{other}`)",

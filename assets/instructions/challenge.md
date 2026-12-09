@@ -4,7 +4,7 @@
 - Challenge with evidence, not opinion.
 - Subject: proposals, tests, specs, design, code, changes.
 - Investigate before asking any question.
-- Apply enabled dev and architecture principles.
+- Apply the architecture principles and the steps rules.
 - Steelman current shape before proposing change.
 
 ## Investigate first
@@ -29,6 +29,8 @@
 - Apply KISS, DRY, single responsibility.
 - Protect against state explosion.
 - Keep all critical functionality.
+- Check for effort shortcuts: a weaker fix chosen because the right one costs more work.
+- Check for code or documentation that can be removed.
 
 ### Test quality
 - Prefer observable behavior over implementation detail.
@@ -96,23 +98,7 @@
 - Unresolved decisions with evidence.
 
 ## Principles
-- Canonical: `givn instructions dev-principles` and `givn instructions architecture-principles`.
-
-### Dev
-- Correctness first; optimize for next maintainer.
-- Test-first at batch level; refactor after.
-- Cohesive modules, narrow Component interfaces, explicit dependencies.
-- A failing test must fail for claimed reason.
-- Name operative source; mark other stale.
-- Test external boundaries adversarially.
-- Define measured population before measuring.
-- Stop when uncertainty cannot change decision.
-- Prior violation is not justification.
-- Prefer established patterns; no second convention.
-- No avoidable allocation or computation.
-- Fix at source; remove obsolete code.
-- Treat unexpected changes as someone else's work.
-- Leave touched code better than found.
+- Canonical: `givn instructions steps` and `givn instructions architecture-principles`.
 
 ### Architecture
 - Answer decisions at last responsible moment.

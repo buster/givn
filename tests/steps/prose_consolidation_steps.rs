@@ -938,6 +938,18 @@ fn custom_explore_skill(world: &mut GivnWorld, rel: String, content: String) {
     write_project_file(world, &rel, &content);
 }
 
+const GENERATED_DEV_PRINCIPLES_SKILL: &str = "---\nname: givn-dev-principles\ndescription: fixture\n---\n\n# givn-dev-principles\n\nThe rules for this step are served by `givn instructions dev-principles`.\n";
+
+#[given(regex = r#"^a recognizable generated dev-principles skill at "([^"]+)"$"#)]
+fn recognizable_generated_dev_principles_skill(world: &mut GivnWorld, rel: String) {
+    write_project_file(world, &rel, GENERATED_DEV_PRINCIPLES_SKILL);
+}
+
+#[given(regex = r#"^a custom dev-principles skill at "([^"]+)" with content "([^"]+)"$"#)]
+fn custom_dev_principles_skill(world: &mut GivnWorld, rel: String, content: String) {
+    write_project_file(world, &rel, &content);
+}
+
 #[given(regex = r#"^a recognizable generated explore command at "([^"]+)"$"#)]
 fn generated_explore_command(world: &mut GivnWorld, rel: String) {
     write_project_file(

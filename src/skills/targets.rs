@@ -397,7 +397,15 @@ fn reconcile_addon_artifacts(
 
 /// Skills that Givn used to generate but no longer does. Their output is
 /// removed only when it is recognizable as generated content.
-const RETIRED_MANAGED_SKILLS: &[&str] = &["givn-explore"];
+const RETIRED_MANAGED_SKILLS: &[&str] = &["givn-explore", "givn-dev-principles"];
+
+/// The skill that replaces a retired skill in the manual-transition report.
+fn retired_skill_replacement(name: &str) -> &'static str {
+    match name {
+        "givn-dev-principles" => "givn-steps",
+        _ => "givn-start",
+    }
+}
 
 /// Names of the command files Givn generated before the skills-only surface.
 fn legacy_command_names() -> Vec<&'static str> {
@@ -432,8 +440,9 @@ fn reconcile_retired_skills(project_root: &Path, targets: &[AgentTarget]) -> Res
                 println!("  removed retired skill: {name}");
             } else {
                 println!(
-                    "  manual transition: preserved {}; use `givn-start` instead",
-                    skill.strip_prefix(project_root).unwrap_or(&skill).display()
+                    "  manual transition: preserved {}; use `{}` instead",
+                    skill.strip_prefix(project_root).unwrap_or(&skill).display(),
+                    retired_skill_replacement(name)
                 );
             }
         }
@@ -1252,21 +1261,25 @@ mod tests {
     }
 
     #[test]
-    fn retired_managed_skill_names_include_explore() {
+    fn retired_managed_skill_names_are_reconciled() {
         assert!(RETIRED_MANAGED_SKILLS.contains(&"givn-explore"));
+        assert!(RETIRED_MANAGED_SKILLS.contains(&"givn-dev-principles"));
         assert!(legacy_command_names().contains(&"givn-explore"));
+        assert!(legacy_command_names().contains(&"givn-dev-principles"));
         assert!(default_skill_names().contains(&"givn-start"));
         assert!(!default_skill_names().contains(&"givn-explore"));
+        assert!(!default_skill_names().contains(&"givn-dev-principles"));
+        assert_eq!(retired_skill_replacement("givn-explore"), "givn-start");
+        assert_eq!(
+            retired_skill_replacement("givn-dev-principles"),
+            "givn-steps"
+        );
     }
 
     #[test]
     fn all_skill_templates_are_embedded() {
         let mut names = default_skill_names();
-        names.extend([
-            "givn-domain-modeling",
-            "givn-dev-principles",
-            "givn-challenge",
-        ]);
+        names.extend(["givn-domain-modeling", "givn-challenge"]);
         for name in names {
             let key = format!("skills/{name}/SKILL.md.tmpl");
             assert!(
