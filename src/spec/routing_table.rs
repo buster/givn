@@ -31,6 +31,7 @@ pub enum Decision {
 pub fn parse_routing_table(proposal_text: &str) -> Vec<RoutingRow> {
     let mut rows = Vec::new();
     let mut in_section = false;
+    let mut decision_index = 2;
     for line in proposal_text.lines() {
         let trimmed = line.trim();
         if trimmed.starts_with('#') {
@@ -45,10 +46,22 @@ pub fn parse_routing_table(proposal_text: &str) -> Vec<RoutingRow> {
             .split('|')
             .map(|cell| cell.trim().trim_matches('`').to_string())
             .collect();
-        if cells.len() < 4 || cells[0].is_empty() || cells[0] == "Proposed capability" {
+        if cells[0].is_empty() {
             continue;
         }
-        let decision_raw = cells[2].trim();
+        if cells[0] == "Proposed capability" {
+            if let Some(index) = cells
+                .iter()
+                .position(|cell| cell.eq_ignore_ascii_case("decision"))
+            {
+                decision_index = index;
+            }
+            continue;
+        }
+        if cells.len() <= decision_index {
+            continue;
+        }
+        let decision_raw = cells[decision_index].trim();
         let decision = if let Some(capability) = decision_raw
             .strip_prefix("EXTEND")
             .map(str::trim)
@@ -617,6 +630,16 @@ flowchart LR
             "## Capability Routing\n\n| Proposed capability | Route's recommendation | Decision | Rationale |\n|---|---|---|---|\n| gate-a | EXTEND gate-a | EXTEND gate-a | |\n| fresh | NEW in gates | NEW in gates | |\n",
         );
         assert_eq!(rows.len(), 2);
+        assert_eq!(rows[1].decision, Decision::NewIn("gates".to_string()));
+    }
+
+    #[test]
+    fn parser_reads_a_routing_table_without_the_recommendation_column() {
+        let rows = parse_routing_table(
+            "## Capability Routing\n\n| Proposed capability | Decision | Rationale |\n|---|---|---|\n| gate-a | EXTEND gate-a | current behavior |\n| fresh | NEW in gates | new behavior |\n",
+        );
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].decision, Decision::Extend("gate-a".to_string()));
         assert_eq!(rows[1].decision, Decision::NewIn("gates".to_string()));
     }
 

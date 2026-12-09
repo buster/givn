@@ -83,6 +83,9 @@ Rust edits:
 | `src/skills/targets.rs:421` | `reconcile_retired_skills` prints the per-name replacement from `retired_skill_replacement(name)`, not the literal `givn-start`. |
 | `src/skills/targets.rs:1255` | Extend `retired_managed_skill_names_include_explore` with `givn-dev-principles` membership and the absent default-skill assertion. |
 | `src/skills/targets.rs:1263` | Remove `"givn-dev-principles"` from the `all_skill_templates_are_embedded` extension list. |
+| `src/spec/routing_table.rs:31` | Locate the `Decision` column from the proposal table header. Accept the canonical three-column `Proposed capability | Decision | Rationale` table and keep the existing four-column index. Add one parser test for the three-column shape. |
+
+Review correction R1 (small technical adjustment): the proposal guidance says to omit the recommendation column when `givn spec route` reports no signal, but `parse_routing_table` required a fourth cell. The parser now reads the `Decision` column from the header, so the canonical three-column table is accepted; four-column tables keep the same column. This changes no observable behavior, external contract, or Component interface. The proposal drops the recommendation column.
 
 New helper (exact shape):
 
