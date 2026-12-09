@@ -50,15 +50,15 @@ Add thoroughness-before-reduction guidance at the top of AGENTS.md, fold unique 
 
 Route reported `recommendation: no signal` (the exact output reads "the top candidates tie at 24.00"). No ranked list is printed without signal; the decisions below record each touched capability with its rationale.
 
-| Proposed capability | Decision | Rationale |
-|---|---|---|
-| initialize-a-project | `EXTEND initialize-a-project` | initialize-project: the first insertion of the managed startup block is placed under a leading H1, and an existing block is refreshed in place. |
-| enable-optional-addons | `EXTEND enable-optional-addons` | initialize-project: the communication policy block gains one Documentation bullet, and the sync report no longer names the retired dev-principles skill. |
-| serve-extended-rules | `EXTEND serve-extended-rules` | obtain-effective-guidance: the architecture-principles, steps, review, and challenge instructions carry the new phase rules. |
-| prose-consolidation | `EXTEND prose-consolidation` | create-change: the instruction prose changes across steps, review, challenge, and the startup block. |
-| instruction-integrity | `EXTEND instruction-integrity` | fragments: served instruction IDs and generated guidance references must resolve after the retirement, and the refusal points to `givn instructions steps`. |
-| refresh-generated-guidance | `EXTEND refresh-generated-guidance` | fragments: synchronization removes unmodified generated dev-principles copies and preserves custom copies. |
-| apply-a-managed-upgrade | `EXTEND apply-a-managed-upgrade` | upgrade-a-project: the legacy `dev_principles` configuration key remains accepted during upgrade. |
+| Proposed capability | Route's recommendation | Decision | Rationale |
+|---|---|---|---|
+| initialize-a-project | none | `EXTEND initialize-a-project` | initialize-project: the first insertion of the managed startup block is placed under a leading H1, and an existing block is refreshed in place. |
+| enable-optional-addons | none | `EXTEND enable-optional-addons` | initialize-project: the communication policy block gains one Documentation bullet, and the sync report no longer names the retired dev-principles skill. |
+| serve-extended-rules | none | `EXTEND serve-extended-rules` | obtain-effective-guidance: the architecture-principles, steps, review, and challenge instructions carry the new phase rules. |
+| prose-consolidation | none | `EXTEND prose-consolidation` | create-change: the instruction prose changes across steps, review, challenge, and the startup block. |
+| instruction-integrity | none | `EXTEND instruction-integrity` | fragments: served instruction IDs and generated guidance references must resolve after the retirement, and the refusal points to `givn instructions steps`. |
+| refresh-generated-guidance | none | `EXTEND refresh-generated-guidance` | fragments: synchronization removes unmodified generated dev-principles copies and preserves custom copies. |
+| apply-a-managed-upgrade | none | `EXTEND apply-a-managed-upgrade` | upgrade-a-project: the legacy `dev_principles` configuration key remains accepted during upgrade. |
 
 ## Out of Scope
 
