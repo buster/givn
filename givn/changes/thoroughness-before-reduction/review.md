@@ -234,11 +234,15 @@ No dead code, missing test coverage, or legitimately hard-to-test gap was found.
   "command": "./run-tests.sh --non-e2e",
   "runner_exit": 0,
   "result": { "total": 20, "passed": 20, "failed": 0, "skipped": 0 },
-  "component": { "total": 1390, "passed": 1390, "failed": 0, "skipped": 0 },
+  "component": {
+    "features_path": "givn/specs",
+    "result": { "total": 1390, "passed": 1390, "failed": 0, "skipped": 0 }
+  },
   "test_levels": {
     "non_e2e": { "status": "passed", "total": 20, "passed": 20, "failed": 0, "skipped": 0 },
     "e2e": { "status": "not_applicable", "total": 0, "passed": 0, "failed": 0, "skipped": 0 }
-  }
+  },
+  "finished_at_unix": 1796822252
 }
 ```
 
