@@ -151,14 +151,18 @@ stubs. Run these checks before trusting any other artifact:
    `givn/changes/<change-id>/verification/tasks-verification.json` for
    per-test-level evidence; zero failed or skipped remains required. Do not
    re-run the suite in review.
-10. **Diff the implementation against `design.md`'s commands, file layout, and
+10. **Effort shortcuts and removable output.** Check for effort shortcuts: a
+    weaker fix chosen because the right one costs more work, or a test level
+    weakened to avoid the work. Check for code, tests, and documentation that
+    can be removed without losing a needed requirement.
+11. **Diff the implementation against `design.md`'s commands, file layout, and
     framework choices.** A small technical adjustment that leaves observable
     behavior, external contracts, and Component interfaces unchanged is valid
     when `design.md` records it. A substantive or structural deviation that
     `design.md` never recorded is a finding: conform the implementation, or
     update `design.md`, re-run design-review, and reassess affected arc42
     chapters before sign-off.
-11. **Interaction coverage verification.** Read the owning
+12. **Interaction coverage verification.** Read the owning
     `givn/specs/<usecase-id>/usecase.md` `## Interactions` inventory (never a
     `.feature` comment). Confirm the design's Interaction Coverage Matrix has
     one row per entry and no extras; confirm each row has an `@e2e` scenario
@@ -166,7 +170,7 @@ stubs. Run these checks before trusting any other artifact:
     driving mechanism (browser driver and action, or the declared HTTP client).
     Record the cross-reference as a table in the implementation evidence check
     section of `review.md`.
-12. Any finding from 0-11 is unfinished work, not a coverage gap. Reopen the
+13. Any finding from 0-12 is unfinished work, not a coverage gap. Reopen the
     batch: implement the missing behavior and tests, then refactor by driving
     the real interface per design.md's "Anticipated interface obstacles" fix,
     not by asserting on the repository. Do not write `REVIEW: PASS` while any

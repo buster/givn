@@ -114,10 +114,9 @@ Feature: The served instruction carries the built-in guidance and the project's 
   @serve-extended-rules
   Scenario: Served development guidance requires modular boundaries from the start
     Given  a project is about to make its first production implementation
-    When  the author requests the development principles guidance
+    When  the author requests the architecture-principles guidance
     Then  the guidance requires cohesive responsibility modules narrow Component interfaces external adapters separate composition and explicit dependency direction
     And  a narrow module API is acceptable unless isolation or substitution needs an explicit interface
-    And  the guidance does not demand hypothetical providers or plugin registries
 
   @serve-extended-rules
   Scenario: Refactor guidance treats an unreadable changed unit as a finding

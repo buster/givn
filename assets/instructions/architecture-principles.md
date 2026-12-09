@@ -27,6 +27,16 @@ root for it. This rule takes precedence over every Component interface
 obligation below. Only a change with an external service or complex business
 rules applies the Component interface duty.
 
+Do not reject a sound solution because the refactor costs effort. After the
+full analysis, cut unnecessary layers and interfaces.
+
+## Modular boundaries from the first implementation
+
+Build cohesive responsibility modules with narrow Component interfaces, keep
+external adapters separate, compose them in one explicit root, and make
+dependency direction explicit. A narrow module API is acceptable unless
+isolation or substitution needs an explicit interface.
+
 ## Decision timing
 
 Answer a question at its last responsible moment: late enough that use has

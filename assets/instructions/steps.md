@@ -8,6 +8,13 @@ For every user-facing question, follow the effective policy from
 `givn instructions dialog`; load it once per context before the first
 question.
 
+## Rule: thoroughness before reduction
+
+Think thoroughly before cutting: finish the analysis before removing a layer,
+an interface, or a branch. Take no shortcuts on effort: choose the right fix,
+not the cheaper one. Keep only the essential: remove code, tests, and
+documentation nothing needs.
+
 ## The `.feature` file is the executable spec
 
 The `.feature` file is the sole source of scenario identity. Step text is
@@ -98,6 +105,14 @@ The black-box-first policy — served by
 test that remains. Prefer reused real-interface steps. For an internal step or
 test that remains, record **which case this test covers that the E2E does not**;
 otherwise remove the duplicate and extend the E2E scenario.
+
+## Rule: fix at the source
+
+No hypothetical providers or plugin registries for imagined consumers. Remove
+obsolete code: no leftover aliases, re-exports, or commented-out scaffolding.
+Never suppress a warning or special-case an input instead of fixing the cause.
+Code ownership is collaborative: leave touched code better than you found it,
+and treat unexpected changes as another author's work.
 
 ## Step reuse
 

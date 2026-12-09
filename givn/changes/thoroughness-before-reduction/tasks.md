@@ -37,7 +37,7 @@ Owning use case: `givn/specs/initialize-project/usecase.md`.
 - `tests/steps/initialize_a_project_steps.rs`: bind every phrase this batch adds; reuse `fixture`, `report`, and `common::run_givn`. No delta step copy.
 - Remove `@wip` from each scenario this batch completes. `givn check tasks --change thoroughness-before-reduction` refuses while any `@wip` remains.
 
-- [ ] **Task: start the fresh rebuild context**
+- [x] **Task: start the fresh rebuild context**
 
   **Design constraints**
   - Enforced record: `Rebuild decision: rebuild`, `Rebuild targets: src/cli/agents_block.rs, src/cli/project_hint.rs`, `Rebuild execution: fresh context`.
@@ -46,7 +46,9 @@ Owning use case: `givn/specs/initialize-project/usecase.md`.
   - Record the fresh context or subagent reference for review. If the harness cannot start a fresh context, record `Rebuild execution: same context` with the reason and continue.
   - After the batch, `givn ise check --since <base-revision> src/cli/agents_block.rs src/cli/project_hint.rs` reports a removed path for each target and no Specification drift.
 
-- [ ] **Scenario: First initialization places the startup block directly below the leading heading**
+  **Rebuild evidence.** Rebuild decision: rebuild. Rebuild targets: `src/cli/agents_block.rs`, `src/cli/project_hint.rs`. Rebuild execution: fresh context (Batch 1 subagent; the parent passed the change id, Specification paths, and test commands, not the deleted code). The base revision is `0b7da57648454328e00da386de04affe38831b58`; it freezes `assets/agents-project-hint.md` in the Specification before the source is removed. An earlier clean at `bf0f0ab2` was superseded because the asset edit landed after that base. `givn ise clean --dry-run` reported `Would remove: 2` / `Kept specification: 293`; `givn ise clean` reported `Removed: 2` / `Kept specification: 293`. `givn ise check --since 0b7da57648454328e00da386de04affe38831b58 src/cli/agents_block.rs src/cli/project_hint.rs` exited 0 with `Specification: match`, `Retained files (keep): match`, and `End-to-end tests (e2e): match`. The two named targets are inside the rebuild scope, so the check lists them neither as outside-scope nor as drift; the clean report carries both removals (`Removed: 2`). The only outside-scope lines are the advisory `+ givn/changes/thoroughness-before-reduction/.ise-rebuild-instance` and `- tests/steps/initialize_a_project_steps.rs`.
+
+- [x] **Scenario: First initialization places the startup block directly below the leading heading**
 
   Owning use case: `givn/specs/initialize-project/usecase.md`.
 
@@ -56,9 +58,9 @@ Owning use case: `givn/specs/initialize-project/usecase.md`.
   - Realize through `upsert_after_title` via `upsert_after_title_if_absent` with markers absent.
   - Bind the Given, When, and both Then phrases in `tests/steps/initialize_a_project_steps.rs`, running the binary through `common::run_givn`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: managed-startup-block-placement
+  - [x] COMMIT: `634fabd5f595fd64d191877133f18785032fec87` -- Batch: managed-startup-block-placement
 
-- [ ] **Scenario: First initialization places the startup block at the top without a leading heading**
+- [x] **Scenario: First initialization places the startup block at the top without a leading heading**
 
   Owning use case: `givn/specs/initialize-project/usecase.md`.
 
@@ -68,9 +70,9 @@ Owning use case: `givn/specs/initialize-project/usecase.md`.
   - Place through `upsert_after_title` with no heading; its trim rule keeps repeated refreshes from accumulating blank lines.
   - Bind the Given, When, and both Then phrases in `tests/steps/initialize_a_project_steps.rs`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: managed-startup-block-placement
+  - [x] COMMIT: `634fabd5f595fd64d191877133f18785032fec87` -- Batch: managed-startup-block-placement
 
-- [ ] **Scenario: Refreshing an existing startup block keeps its position and surrounding instructions**
+- [x] **Scenario: Refreshing an existing startup block keeps its position and surrounding instructions**
 
   Owning use case: `givn/specs/initialize-project/usecase.md`.
 
@@ -80,9 +82,9 @@ Owning use case: `givn/specs/initialize-project/usecase.md`.
   - Markers exist, so `upsert_after_title_if_absent` delegates to `upsert_block`, which replaces in place. This scenario passes immediately against the current path; keep it as the regression guard for the placement change.
   - Bind the two Givens, the When, and the four Then phrases in `tests/steps/initialize_a_project_steps.rs`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: managed-startup-block-placement
+  - [x] COMMIT: `634fabd5f595fd64d191877133f18785032fec87` -- Batch: managed-startup-block-placement
 
-- [ ] **Scenario: The managed startup block opens with the perfection quote and the three thoroughness rules**
+- [x] **Scenario: The managed startup block opens with the perfection quote and the three thoroughness rules**
 
   Owning use case: `givn/specs/initialize-project/usecase.md`.
 
@@ -92,7 +94,9 @@ Owning use case: `givn/specs/initialize-project/usecase.md`.
   - Assert the exact English quote `"Perfection is achieved, not when there is nothing more to add, but when there is nothing left to take away."` and the phrases `think thoroughly before cutting`, `take no shortcuts on effort`, and `keep only the essential` from the inserted `assets/agents-project-hint.md` paragraph.
   - Bind the Given, When, and four Then phrases in `tests/steps/initialize_a_project_steps.rs`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: managed-startup-block-placement
+  - [x] COMMIT: `634fabd5f595fd64d191877133f18785032fec87` -- Batch: managed-startup-block-placement
+
+  Batch commit: `COMMIT: 634fabd5f595fd64d191877133f18785032fec87 -- Batch: managed-startup-block-placement`
 
 ## Batch: served-implementation-guidance
 

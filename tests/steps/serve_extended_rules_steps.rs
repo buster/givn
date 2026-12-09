@@ -1417,15 +1417,27 @@ fn cleanup_does_not_authorize_scope(world: &mut GivnWorld) {
 #[given("a project is about to make its first production implementation")]
 fn first_production_implementation(world: &mut GivnWorld) {
     let env = world.env.get_or_insert_with(common::make_init_root);
-    world.additional_output = Some(served_instruction(env, "dev-principles"));
+    world.additional_output = Some(served_instruction(env, "architecture-principles"));
 }
 
-#[when("the author requests the development principles guidance")]
-fn author_requests_development_principles(world: &mut GivnWorld) {
+#[when("the author requests the architecture-principles guidance")]
+fn author_requests_architecture_principles(world: &mut GivnWorld) {
     assert!(
         !normalized_guidance(world).is_empty(),
-        "development principles guidance is empty"
+        "architecture-principles guidance is empty"
     );
+}
+
+#[when("the author requests the architecture-principles instruction through the Givn CLI")]
+fn author_requests_architecture_principles_cli(world: &mut GivnWorld) {
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    world.last_output = Some(common::run_givn(
+        env,
+        &["instructions", "architecture-principles"],
+    ));
 }
 
 #[then(
@@ -1458,12 +1470,116 @@ fn narrow_module_api_is_acceptable(world: &mut GivnWorld) {
     );
 }
 
-#[then("the guidance does not demand hypothetical providers or plugin registries")]
-fn no_hypothetical_providers(world: &mut GivnWorld) {
+#[then("the served guidance forbids rejecting a sound solution because the refactor costs effort")]
+fn served_guidance_weighs_refactor_effort(world: &mut GivnWorld) {
     assert!(
-        normalized_guidance(world)
-            .contains("do not invent hypothetical providers or plugin registries"),
-        "development principles demand hypothetical providers"
+        served_normalized_text(world)
+            .contains("Do not reject a sound solution because the refactor costs effort"),
+        "architecture-principles guidance rejects sound solutions on effort: {}",
+        served_text(world)
+    );
+}
+
+#[then(
+    "the served guidance requires cutting unnecessary layers and interfaces after the full analysis"
+)]
+fn served_guidance_cuts_unnecessary_layers(world: &mut GivnWorld) {
+    assert!(
+        served_normalized_text(world)
+            .contains("After the full analysis, cut unnecessary layers and interfaces"),
+        "architecture-principles guidance skips cutting unnecessary layers: {}",
+        served_text(world)
+    );
+}
+
+#[then("the served steps instruction requires thinking thoroughly before cutting")]
+fn steps_instruction_requires_thoroughness(world: &mut GivnWorld) {
+    assert!(
+        served_normalized_text(world).contains("Think thoroughly before cutting"),
+        "steps instruction omits thinking thoroughly before cutting: {}",
+        served_text(world)
+    );
+}
+
+#[then("the served steps instruction requires taking no shortcuts on effort")]
+fn steps_instruction_requires_effort(world: &mut GivnWorld) {
+    assert!(
+        served_normalized_text(world).contains("Take no shortcuts on effort"),
+        "steps instruction omits taking no shortcuts on effort: {}",
+        served_text(world)
+    );
+}
+
+#[then("the served steps instruction requires keeping only the essential")]
+fn steps_instruction_requires_only_the_essential(world: &mut GivnWorld) {
+    assert!(
+        served_normalized_text(world).contains("Keep only the essential"),
+        "steps instruction omits keeping only the essential: {}",
+        served_text(world)
+    );
+}
+
+#[then("the served steps instruction rejects hypothetical providers and registries")]
+fn steps_instruction_rejects_hypothetical_providers(world: &mut GivnWorld) {
+    assert!(
+        served_normalized_text(world).contains("No hypothetical providers or plugin registries"),
+        "steps instruction permits hypothetical providers: {}",
+        served_text(world)
+    );
+}
+
+#[then(
+    "the served steps instruction forbids leftover aliases, re-exports, and commented-out scaffolding"
+)]
+fn steps_instruction_forbids_leftover_code(world: &mut GivnWorld) {
+    assert!(
+        served_normalized_text(world)
+            .contains("no leftover aliases, re-exports, or commented-out scaffolding"),
+        "steps instruction permits leftover code: {}",
+        served_text(world)
+    );
+}
+
+#[then(
+    "the served steps instruction forbids warning suppression or special-casing instead of fixing the cause"
+)]
+fn steps_instruction_forbids_warning_suppression(world: &mut GivnWorld) {
+    assert!(
+        served_normalized_text(world).contains(
+            "Never suppress a warning or special-case an input instead of fixing the cause"
+        ),
+        "steps instruction permits warning suppression: {}",
+        served_text(world)
+    );
+}
+
+#[then("the served steps instruction treats code ownership as collaborative")]
+fn steps_instruction_treats_ownership_as_collaborative(world: &mut GivnWorld) {
+    assert!(
+        served_normalized_text(world).contains("Code ownership is collaborative"),
+        "steps instruction does not treat code ownership as collaborative: {}",
+        served_text(world)
+    );
+}
+
+#[then("the served review instruction requires checking for effort shortcuts")]
+fn review_instruction_checks_effort_shortcuts(world: &mut GivnWorld) {
+    assert!(
+        served_normalized_text(world).contains("Check for effort shortcuts"),
+        "review instruction omits the effort-shortcut check: {}",
+        served_text(world)
+    );
+}
+
+#[then(
+    "the served review instruction requires checking for code or documentation that can be removed"
+)]
+fn review_instruction_checks_removable_output(world: &mut GivnWorld) {
+    assert!(
+        served_normalized_text(world)
+            .contains("code, tests, and documentation that can be removed"),
+        "review instruction omits the removable-output check: {}",
+        served_text(world)
     );
 }
 
@@ -2336,6 +2452,15 @@ fn served_text(world: &GivnWorld) -> String {
         String::from_utf8_lossy(&output.stderr)
     );
     String::from_utf8_lossy(&output.stdout).into_owned()
+}
+
+/// The whitespace-normalized served text of the last request, asserting it
+/// succeeded.
+fn served_normalized_text(world: &GivnWorld) -> String {
+    served_text(world)
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 #[when("the author requests the steps instructions through the Givn CLI")]
