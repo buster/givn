@@ -152,7 +152,7 @@ otherwise.
 |---|---|---|
 | `SKILL.md` per target | rewritten on sync | trigger metadata, orchestration, an instruction direction; no policy body |
 | served instruction | rendered at call time | embedded asset plus addon condition plus project extension |
-| `AGENTS.md` blocks | fenced blocks only | `givn-project` always, `communication-policy` when enabled |
+| `AGENTS.md` blocks | fenced blocks only | `givn-project` always (first insertion below the leading level-one heading, or at the top), `communication-policy` when enabled |
 | tool integration | on shell targets | attribution hook or reporter |
 
 Targets are `.opencode/`, `.agents/`, `.claude/`, `.omp/`, and `.maki/`, each
@@ -550,7 +550,10 @@ administration, not correctness.
 
 With no active change, `givn instructions` recommends `givn-start` and names
 `givn new`; with one, the reported step applies only to that change. Sync removes
-a recognizable generated `givn-explore` and preserves a same-named custom file.
+a recognizable generated `givn-explore` or `givn-dev-principles` and preserves a
+same-named custom file, reporting it for manual transition to `givn-start` or
+`givn-steps` respectively. A retired instruction id is refused before the
+cascade and names its replacement instruction.
 
 ## 8.29 The Working-Tree Rebuild and the Frozen Specification
 

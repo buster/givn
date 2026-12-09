@@ -30,6 +30,11 @@ Targets are `.opencode`, `.agents`, `.claude`, `.omp`, and `.maki`; the prompt
 preselects `.opencode`. Missing keys take declared defaults (six on, `ise` off);
 `--no-addons` writes no domain document.
 
+The first `givn-project` insertion lands directly below the leading level-one
+heading, or at the top of `AGENTS.md` when no level-one heading exists. Every
+later synchronization replaces the block in place, so a developer-chosen
+position and the surrounding bytes survive.
+
 ## 6.1a Commit attribution
 
 ```mermaid

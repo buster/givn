@@ -87,7 +87,7 @@ the same id manually.
 - Make concrete encountered cleanup in separate explicit-path behavior-preserving refactoring commits with actual GREEN checks, not speculative features or broad abstraction rewrites.
 - Instruction and skill regressions may assert focused meaningful content; a giant whole-output substring does not substitute for discrimination.
 - The built-in challenge guidance uses the same effective-instruction request action with subject variants for proposal, tests, specs, design, code, and whole changes; it adds no mandatory lifecycle gate. Research first, report discoverable defects as bounded actionable findings, label hypotheses, and ask only unresolved human decisions.
-- Challenge uses evidence, counterexamples, discriminating assertions, root causes, compatibility consequences, justified special cases, failure/recovery paths, and measured performance where relevant. General principles are referenced canonically through dev-principles rather than copied; accepted modularity and fix-forward choices take precedence over blanket compatibility or rollback prescriptions.
+- Challenge uses evidence, counterexamples, discriminating assertions, root causes, compatibility consequences, justified special cases, failure/recovery paths, and measured performance where relevant. Challenge checks for effort shortcuts and for code or documentation that can be removed. General principles have their served homes in `steps` and `architecture-principles` and are not copied into the challenge guidance; accepted modularity and fix-forward choices take precedence over blanket compatibility or rollback prescriptions.
 
 ## Examples
 

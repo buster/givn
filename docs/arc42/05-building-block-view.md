@@ -60,7 +60,7 @@ flowchart TB
 | `cli::addons`, `config::addons`, `config::lock` | Registry, declared defaults, materialization report, per-change lock. | [8.11](08-crosscutting-concepts.md#811-addons-and-the-arc42-documentation-artifact) |
 | `cli::instructions` | Resolve artifact, policy, and stack instructions through the cascade; serve the enforced rebuild section and the `implement` alias. | [8.3b](08-crosscutting-concepts.md#83b-machine-readable-instruction-contract) |
 | `cli::skills`, `skills::render`, `skills::targets`, `skills::rules` | Render skills and integrations, merge `AGENTS.md` fences, write ignore state. | [8.7](08-crosscutting-concepts.md#87-skill-and-agent-file-generation) |
-| `cli::agents_block`, `cli::project_hint`, `cli::attribution` | Maintain one fenced block, the project block, and optional attribution. | [8.7](08-crosscutting-concepts.md#87-skill-and-agent-file-generation) |
+| `cli::agents_block`, `cli::project_hint`, `cli::attribution` | Maintain one fenced block, insert the project block below the leading heading on first insertion, refresh it in place, and write optional attribution. | [8.7](08-crosscutting-concepts.md#87-skill-and-agent-file-generation) |
 | `cli::lint` | Static Gherkin, overlap, seed, persona, and Ise findings; runs no tests. | [6.4](06-runtime-view.md#64-givn-lint) |
 | `cli::check` | Mandatory design, task, and review checks, including the rebuild-decision gate; writes the change receipt. | [6.6](06-runtime-view.md#66-givn-check) |
 | `cli::archive`, `cli::status`, `cli::test_result` | Archive stages, state rendering, four-count runner result. | [6.7](06-runtime-view.md#67-givn-archive---change-id) |
