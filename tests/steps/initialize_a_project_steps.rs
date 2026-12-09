@@ -987,3 +987,220 @@ fn sentinel_exits_nonzero(world: &mut GivnWorld) {
         "the unconfigured sentinel unexpectedly succeeded"
     );
 }
+
+// --- Managed startup block placement ---------------------------------------
+
+/// Project-authored notes that must survive every managed-block write.
+const PROJECT_NOTES: &str = "- Keep the project notes.\n- The startup block must not swallow them.";
+
+/// A hand-written section placed above an existing managed block.
+const ARCHITECTURE_NOTE: &str =
+    "## Architecture\n\nThe CLI keeps one placement path for managed blocks.";
+
+/// A hand-written section placed below an existing managed block.
+const REVIEW_NOTE: &str = "## Review\n\nCheck the block placement before merging.";
+
+const STARTUP_BEGIN: &str = "<!-- givn:begin:givn-project -->";
+const STARTUP_END: &str = "<!-- givn:end:givn-project -->";
+
+fn agents(world: &GivnWorld) -> String {
+    std::fs::read_to_string(fixture(world).path("AGENTS.md")).expect("read AGENTS.md")
+}
+
+fn startup_block_body(world: &GivnWorld) -> String {
+    let content = agents(world);
+    let start = content
+        .find(STARTUP_BEGIN)
+        .expect("AGENTS.md carries the startup begin marker")
+        + STARTUP_BEGIN.len();
+    let stop = content[start..]
+        .find(STARTUP_END)
+        .expect("AGENTS.md carries the startup end marker")
+        + start;
+    content[start..stop].to_string()
+}
+
+#[given(
+    regex = r#"^a project root without a givn/ directory whose AGENTS\.md opens with the heading "([^"]+)" followed by project notes$"#
+)]
+fn project_root_with_notes_under_heading(world: &mut GivnWorld, heading: String) {
+    let env = common::make_bare_root();
+    std::fs::write(
+        env.path("AGENTS.md"),
+        format!("{heading}\n\n{PROJECT_NOTES}\n"),
+    )
+    .expect("write the fixture AGENTS.md");
+    world.env = Some(env);
+}
+
+#[given(
+    "a project root without a givn/ directory whose AGENTS.md holds project notes without a level-one heading"
+)]
+fn project_root_with_notes_without_heading(world: &mut GivnWorld) {
+    let env = common::make_bare_root();
+    std::fs::write(env.path("AGENTS.md"), format!("{PROJECT_NOTES}\n"))
+        .expect("write the fixture AGENTS.md");
+    world.env = Some(env);
+}
+
+#[then("the managed project startup block appears directly below the leading heading")]
+fn startup_block_directly_below_heading(world: &mut GivnWorld) {
+    report(world);
+    let content = agents(world);
+    let heading_end = content
+        .find('\n')
+        .expect("AGENTS.md opens with a heading line")
+        + 1;
+    let block_start = content
+        .find(STARTUP_BEGIN)
+        .expect("AGENTS.md carries the startup begin marker");
+    assert!(
+        block_start >= heading_end,
+        "the startup block precedes the leading heading: {content:?}"
+    );
+    assert!(
+        content[heading_end..block_start].trim().is_empty(),
+        "content separates the leading heading from the startup block: {content:?}"
+    );
+}
+
+#[then("the project notes follow the startup block")]
+fn project_notes_follow_startup_block(world: &mut GivnWorld) {
+    let content = agents(world);
+    let end = content
+        .find(STARTUP_END)
+        .expect("AGENTS.md carries the startup end marker")
+        + STARTUP_END.len();
+    assert!(
+        content[end..].contains(PROJECT_NOTES),
+        "the project notes do not follow the startup block: {content:?}"
+    );
+}
+
+#[then("the managed project startup block appears at the top of AGENTS.md")]
+fn startup_block_at_top(world: &mut GivnWorld) {
+    let content = agents(world);
+    assert!(
+        content.starts_with(STARTUP_BEGIN),
+        "the startup block does not start the file: {content:?}"
+    );
+}
+
+#[given(
+    "an initialized project whose AGENTS.md carries an outdated managed startup block after a hand-written architecture note"
+)]
+fn initialized_project_with_outdated_startup_block(world: &mut GivnWorld) {
+    let env = common::make_init_root();
+    let content = format!(
+        "# Sample Project\n\n{ARCHITECTURE_NOTE}\n\n{STARTUP_BEGIN}\nOUTDATED STARTUP BLOCK\n{STARTUP_END}\n"
+    );
+    std::fs::write(env.path("AGENTS.md"), content).expect("write the outdated AGENTS.md");
+    world.env = Some(env);
+}
+
+#[given("a hand-written review note follows the managed startup block")]
+fn review_note_follows_startup_block(world: &mut GivnWorld) {
+    let path = fixture(world).path("AGENTS.md");
+    let content = std::fs::read_to_string(&path).expect("read AGENTS.md");
+    std::fs::write(&path, format!("{content}\n{REVIEW_NOTE}\n")).expect("append the review note");
+}
+
+#[then("the managed startup block content is refreshed")]
+fn startup_block_content_refreshed(world: &mut GivnWorld) {
+    report(world);
+    let content = agents(world);
+    assert!(
+        !content.contains("OUTDATED STARTUP BLOCK"),
+        "the startup block keeps its outdated body: {content:?}"
+    );
+    let body = startup_block_body(world);
+    assert!(
+        body.contains("This project uses **givn** for spec-driven development."),
+        "the startup block was not rewritten with the current hint: {body:?}"
+    );
+}
+
+#[then("the architecture note remains above the managed startup block")]
+fn architecture_note_above_startup_block(world: &mut GivnWorld) {
+    let content = agents(world);
+    let note = content
+        .find(ARCHITECTURE_NOTE)
+        .expect("the architecture note is missing");
+    let block = content
+        .find(STARTUP_BEGIN)
+        .expect("AGENTS.md carries the startup begin marker");
+    assert!(
+        note < block,
+        "the architecture note no longer precedes the block: {content:?}"
+    );
+}
+
+#[then("the review note remains below the managed startup block")]
+fn review_note_below_startup_block(world: &mut GivnWorld) {
+    let content = agents(world);
+    let block_end = content
+        .find(STARTUP_END)
+        .expect("AGENTS.md carries the startup end marker")
+        + STARTUP_END.len();
+    let note = content
+        .find(REVIEW_NOTE)
+        .expect("the review note is missing");
+    assert!(
+        note >= block_end,
+        "the review note no longer follows the block: {content:?}"
+    );
+}
+
+#[then("both notes remain byte-for-byte unchanged")]
+fn both_notes_byte_for_byte_unchanged(world: &mut GivnWorld) {
+    let content = agents(world);
+    let begin = content
+        .find(STARTUP_BEGIN)
+        .expect("AGENTS.md carries the startup begin marker");
+    let end = content
+        .find(STARTUP_END)
+        .expect("AGENTS.md carries the startup end marker")
+        + STARTUP_END.len();
+    assert_eq!(
+        &content[..begin],
+        format!("# Sample Project\n\n{ARCHITECTURE_NOTE}\n\n"),
+        "the architecture note bytes changed"
+    );
+    assert!(
+        content[end..].starts_with(&format!("\n\n{REVIEW_NOTE}\n")),
+        "the review note bytes changed: {:?}",
+        &content[end..]
+    );
+}
+
+#[then(regex = r"^the managed startup block states directly after its introduction (.+)$")]
+fn startup_block_states_after_introduction(world: &mut GivnWorld, statement: String) {
+    report(world);
+    assert!(
+        statement.starts_with('"') && statement.ends_with('"'),
+        "the statement is not a quoted sentence: {statement:?}"
+    );
+    let body = startup_block_body(world);
+    let intro = "auto-maintained by `givn init` / `givn skills sync`; do not edit it by hand.";
+    let intro_end = body
+        .find(intro)
+        .expect("the startup block carries its two-line introduction")
+        + intro.len();
+    let statement_at = body
+        .find(&statement)
+        .unwrap_or_else(|| panic!("the startup block lacks {statement:?}: {body:?}"));
+    assert_eq!(
+        &body[intro_end..statement_at],
+        "\n\n",
+        "the statement does not follow the introduction directly: {body:?}"
+    );
+}
+
+#[then(regex = r#"^the managed startup block states the rule "([^"]+)"$"#)]
+fn startup_block_states_rule(world: &mut GivnWorld, rule: String) {
+    let body = startup_block_body(world);
+    assert!(
+        body.to_lowercase().contains(&rule.to_lowercase()),
+        "the startup block lacks the rule {rule:?}: {body:?}"
+    );
+}

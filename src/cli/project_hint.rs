@@ -35,8 +35,10 @@ fn resident_rules(tasks: &str) -> Result<&str> {
 
 /// Ensure the givn-project hint block is present in AGENTS.md, current with
 /// the embedded hint text. Creates AGENTS.md if it does not exist. Idempotent.
-/// The resident-rules section is rendered from the same embedded
-/// `instructions/tasks.md` the request path serves.
+/// A new block goes directly below the leading heading (or at the top when
+/// none exists); an existing block keeps its position. The resident-rules
+/// section is rendered from the same embedded `instructions/tasks.md` the
+/// request path serves.
 pub fn apply(project_root: &std::path::Path) -> Result<()> {
     let hint = crate::config::embedded::Assets::get_str("agents-project-hint.md")
         .ok_or_else(|| anyhow::anyhow!("embedded agents-project-hint.md not found"))?;
@@ -45,7 +47,7 @@ pub fn apply(project_root: &std::path::Path) -> Result<()> {
     let resident = resident_rules(&tasks)?;
     let hint = hint.replace("{{RESIDENT_RULES}}", resident);
     let agents_path = project_root.join("AGENTS.md");
-    crate::cli::agents_block::apply(&agents_path, BLOCK_NAME, &hint)
+    crate::cli::agents_block::apply_after_title_if_absent(&agents_path, BLOCK_NAME, &hint)
 }
 
 #[cfg(test)]

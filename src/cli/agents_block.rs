@@ -41,6 +41,24 @@ pub fn apply_after_title(path: &Path, name: &str, body: &str) -> Result<()> {
     Ok(())
 }
 
+/// Ensure a named block is present without moving an existing one. A missing
+/// block is placed directly below the first level-one heading, or at the top
+/// of the file when no heading exists. An existing block is replaced in
+/// place, so its position and every surrounding byte survive.
+pub fn apply_after_title_if_absent(path: &Path, name: &str, body: &str) -> Result<()> {
+    let existing = if path.exists() {
+        std::fs::read_to_string(path)?
+    } else {
+        String::new()
+    };
+
+    let updated = upsert_after_title_if_absent(&existing, name, body.trim_end());
+    if updated != existing {
+        std::fs::write(path, updated)?;
+    }
+    Ok(())
+}
+
 /// Remove a named block from the given file. Leaves all other content
 /// untouched, including any other named block. If the file becomes empty as a
 /// result AND it contained nothing but givn-managed blocks (i.e. no user
@@ -116,6 +134,16 @@ fn upsert_after_title(content: &str, name: &str, body: &str) -> String {
         format!("{before}\n\n{block}\n")
     } else {
         format!("{before}\n\n{block}\n\n{after}")
+    }
+}
+
+fn upsert_after_title_if_absent(content: &str, name: &str, body: &str) -> String {
+    let begin = begin_marker(name);
+    let end = end_marker(name);
+    if split_on_block(content, &begin, &end).is_some() {
+        upsert_block(content, name, body)
+    } else {
+        upsert_after_title(content, name, body)
     }
 }
 
@@ -246,6 +274,49 @@ mod tests {
         let content = "```\n# Not a title\n```\n\nContent\n";
         let result = upsert_after_title(content, "coverage-badge", "BADGES");
         assert!(result.starts_with("<!-- givn:begin:coverage-badge -->"));
+    }
+
+    #[test]
+    fn apply_after_title_if_absent_places_new_block_under_first_heading() {
+        let content = "# Title\n\nContent.\n";
+        let result = upsert_after_title_if_absent(content, "givn-project", "BODY");
+        assert_eq!(
+            result,
+            "# Title\n\n<!-- givn:begin:givn-project -->\nBODY\n<!-- givn:end:givn-project -->\n\nContent.\n"
+        );
+    }
+
+    #[test]
+    fn apply_after_title_if_absent_keeps_existing_block_in_place() {
+        let existing = "# Title\n\nArchitecture note.\n\n<!-- givn:begin:givn-project -->\nOLD\n<!-- givn:end:givn-project -->\n\nReview note.\n";
+        let result = upsert_after_title_if_absent(existing, "givn-project", "NEW");
+        assert_eq!(
+            result,
+            "# Title\n\nArchitecture note.\n\n<!-- givn:begin:givn-project -->\nNEW\n<!-- givn:end:givn-project -->\n\nReview note.\n"
+        );
+    }
+
+    #[test]
+    fn apply_after_title_if_absent_places_a_new_block_at_the_top_without_heading() {
+        let result = upsert_after_title_if_absent("Intro\n", "givn-project", "BODY");
+        assert_eq!(
+            result,
+            "<!-- givn:begin:givn-project -->\nBODY\n<!-- givn:end:givn-project -->\n\nIntro\n"
+        );
+    }
+
+    #[test]
+    fn apply_after_title_if_absent_is_idempotent() {
+        let once = upsert_after_title_if_absent("Intro\n", "givn-project", "BODY");
+        let twice = upsert_after_title_if_absent(&once, "givn-project", "BODY");
+        assert_eq!(once, twice, "refresh must not move an existing block");
+    }
+
+    #[test]
+    fn apply_after_title_if_absent_ignores_headings_inside_fenced_code() {
+        let content = "```\n# Not a title\n```\n\nContent\n";
+        let result = upsert_after_title_if_absent(content, "givn-project", "BODY");
+        assert!(result.starts_with("<!-- givn:begin:givn-project -->"));
     }
 
     #[test]
