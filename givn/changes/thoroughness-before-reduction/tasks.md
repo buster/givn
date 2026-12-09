@@ -264,7 +264,7 @@ Owning use case: `givn/specs/initialize-project/usecase.md`.
 - The three trims remove 20 whitespace tokens and the new bullet adds 17, so the managed block counts 297 whitespace tokens including its opening fence marker against the 300-token scenario. Do not raise the budget.
 - Remove `@wip` from the scenario.
 
-- [ ] **Scenario: The communication block binds documentation to named artifacts**
+- [x] **Scenario: The communication block binds documentation to named artifacts**
 
   Owning use case: `givn/specs/initialize-project/usecase.md`.
 
@@ -274,13 +274,15 @@ Owning use case: `givn/specs/initialize-project/usecase.md`.
   - Given: an initialized addon-free project. When: `givn addons enable communication_policy`. Then: tables for mappings, fallback and error strings sent to specs and `--help`, quick start free of validation rules and exit codes, the omission rule, no documentation file or README line budget, and at most 300 words.
   - Bind the new Then in `tests/steps/default_all_addons_steps.rs` beside `communication_block_word_budget` (line 803), reusing `communication_block`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: communication-documentation-budget
+  - [x] COMMIT: `d87898a1441fd3dc90dabcf1d9fb4e8fd7f8d586` -- Batch: communication-documentation-budget
 
 ## Closeout
 
-- [ ] **Task: confirm every delta step phrase is bound in the permanent step tree**
+- [x] **Task: confirm every delta step phrase is bound in the permanent step tree**
 
   **Design constraints**
   - Run `givn skills sync`, `givn instructions`, `./run-tests.sh --non-e2e`, and `./run-tests.sh --e2e` with the current checkout installed.
   - Every step phrase bound by `givn/changes/thoroughness-before-reduction/specs/**` must also be bound in `tests/steps/initialize_a_project_steps.rs`, `tests/steps/default_all_addons_steps.rs`, `tests/steps/serve_extended_rules_steps.rs`, or `tests/steps/prose_consolidation_steps.rs`. `givn archive` refuses with the delta file and the missing phrases; catch the gap here.
   - Both test levels exit 0 on the full suite; the receipt records zero failed and zero skipped.
+
+  **Closeout evidence.** `givn skills sync` (installed `$HOME/.cargo/bin/givn` built from this checkout) removed the five generated `givn-dev-principles` skills and wrote the trimmed communication block into `AGENTS.md`. The 15 delta scenarios ran through the permanent step tree: 20 scenarios passed, 162 steps passed, zero failed, zero skipped. `./run-tests.sh --non-e2e` reported 1192 passed, 119 skipped, zero failed; `./run-tests.sh --e2e` reported 125 scenarios and 826 steps passed, zero failed. `cargo clippy --locked --workspace --all-targets -- -D warnings` and `cargo fmt --all -- --check` exited 0.
