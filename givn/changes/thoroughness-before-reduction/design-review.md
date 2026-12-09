@@ -256,8 +256,8 @@ and the operator's recorded answers to proposal D1, D2, and D3.
   working-tree`, and `Rebuild outcome: adopt`, plus the consumers, no
   persisted state, and the rebuild boundary. The enforced record says
   `Rebuild decision: rebuild`, targets `src/cli/agents_block.rs` and
-  `src/cli/project_hint.rs`, and records `Rebuild execution: fresh context`,
-  matching `fresh_subagent: true`. Both targets match `source: src/**`; the
+  `src/cli/project_hint.rs`, and records `Rebuild execution: same context`
+  after F29. Both targets match `source: src/**`; the
   `keep:` and `e2e:` entries do not match them. The inspected paths are
   `src/cli/agents_block.rs`, `src/cli/project_hint.rs`,
   `src/cli/instructions.rs`, `src/skills/render.rs`,
@@ -296,6 +296,18 @@ and the operator's recorded answers to proposal D1, D2, and D3.
   no bounded context, aggregate, external system, or relationship, so no
   model edit is required.
 
+### F29: The fresh-context rebuild claim had no development-record reference (resolved)
+
+- Branch: Ise rebuild decision, Testability.
+- Evidence: the enforced record claimed `Rebuild execution: fresh context`, but
+  `givn/history/events.jsonl` holds no change-scoped `kind: session` or
+  `kind: subagent` entry for `thoroughness-before-reduction`. `givn check
+  review` refuses a fresh-context claim without a matching `Rebuild session:`
+  or `Rebuild subagent:` reference, and no such reference exists.
+- Resolution: `design.md` and `tasks.md` record `Rebuild execution: same
+  context` with the reason. No source, test, or Specification file changed;
+  the rebuild targets and their evidence are unchanged.
+
 ### F28: Deferrals (no issue found)
 
 - Branch: Deferrals.
@@ -318,7 +330,7 @@ and the operator's recorded answers to proposal D1, D2, and D3.
 | Decision ledger | F22 no issue found |
 | Component interfaces and Components | F9, F10, F23 no issue found |
 | Decision timing | F22 no issue found |
-| Ise rebuild decision | F10, F24 no issue found |
+| Ise rebuild decision | F10, F24, F29 resolved |
 | Visual design contract | F25 no issue found |
 | Deferrals | F28 no issue found |
 | Persona review | F25 no issue found |

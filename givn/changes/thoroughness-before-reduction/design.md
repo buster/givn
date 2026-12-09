@@ -30,7 +30,8 @@ Enforced rebuild record for this change:
 
 Rebuild decision: rebuild
 Rebuild targets: src/cli/agents_block.rs, src/cli/project_hint.rs
-Rebuild execution: fresh context
+Rebuild execution: same context
+Rebuild execution reason: the development record holds no change-scoped fresh-context subagent or session reference, so the fresh-context claim is not evidenced and the review records the context it can substantiate.
 
 Inspected paths: `src/cli/agents_block.rs`, `src/cli/project_hint.rs`, `src/cli/instructions.rs`, `src/skills/render.rs`, `src/skills/targets.rs`, and the step files under `tests/steps/`. `givn/ise.yaml` matches these paths with `source: src/**` and `source: tests/**`, so the change has hits under `source:` and a skip is void. The rebuild covers the placement Component named in `Decides D4`; the catalogue and skill-set edits stay outside that boundary and appear in `Changed outside scope`.
 
