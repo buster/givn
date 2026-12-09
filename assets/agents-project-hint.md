@@ -1,6 +1,8 @@
 This project uses **givn** for spec-driven development. This block is
 auto-maintained by `givn init` / `givn skills sync`; do not edit it by hand.
 
+"Perfection is achieved, not when there is nothing more to add, but when there is nothing left to take away." Think thoroughly before cutting, take no shortcuts on effort, and keep only the essential.
+
 - Run `givn instructions` as the first action of every session. Do not
   search, grep, or inspect files to determine what to do next; this command
   reports the current project state and the next lifecycle step, including
