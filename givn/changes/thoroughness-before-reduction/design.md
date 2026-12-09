@@ -285,8 +285,8 @@ Measured population: production source under `src/`. Excluded: tests, the E2E pa
 | `enable-optional-addons` disable an optional addon | A consumer disables another addon while ise stays enabled | CLI | run `givn addons disable <name>` and read the report and the `AGENTS.md` blocks |
 | `enable-optional-addons` list the registered addons | A consumer lists addons and each declared default is reported | CLI | run `givn addons list` and read the declared defaults |
 | `enable-optional-addons` list addons with their materialized files | Consumer lists addons and sees each addon's materialized files reported | CLI | run `givn addons list` and read the reported files |
-| `serve-extended-rules` request effective instructions by id | An agent receives the extended instruction through the Givn CLI | CLI | spawn `givn instructions steps` and `givn instructions dev-principles` and read stdout and stderr |
-| `serve-extended-rules` request the implementation-step guidance by its own id | The implement instruction is served as its own id | CLI | spawn `givn instructions steps-rust` and read stdout |
+| `serve-extended-rules` request effective instructions by id | An agent receives the extended instruction through the Givn CLI | CLI | spawn `givn instructions proposal` with the recorded project extension and read stdout |
+| `serve-extended-rules` request the implementation-step guidance by its own id | The implement instruction is served as its own id | CLI | spawn `givn instructions implement --change enforced-change` and read stdout |
 | `prose-consolidation` request canonical E2E guidance | Canonical E2E policy is emitted by specs instructions | CLI | spawn `givn instructions specs` and read the canonical E2E policy |
 | `prose-consolidation` synchronize and inspect generated E2E guidance | Generated guidance points to the canonical E2E policy | CLI | run `givn skills sync` and read the generated guidance |
 | `instruction-integrity` resolve an instruction and expose the machine contract | An agent requests machine-readable artifact guidance | CLI | spawn `givn instructions specs --json` and parse the response |
