@@ -100,11 +100,17 @@ fn inproc_start_stays_ready(world: &mut GivnWorld) {
 
 // --- Given: in-process probe mechanics ---------------------------------------
 
+// The runner executes scenarios concurrently, so the retry scenarios need a
+// deadline that tolerates scheduling delay between the probe thread and the
+// step that starts or flips the listener. The subject is the retry, not a
+// wall-clock bound.
+const RETRY_PROBE_DEADLINE: Duration = Duration::from_secs(60);
+
 #[given("a readiness probe against a port with no listener yet")]
 fn probe_against_silent_port(world: &mut GivnWorld) {
     let port = support::reserve_free_port();
     let handle = std::thread::spawn(move || {
-        givn::cli::run::probe_until_ready(port, "/healthz", Duration::from_secs(5))
+        givn::cli::run::probe_until_ready(port, "/healthz", RETRY_PROBE_DEADLINE)
     });
     world.run_probe = Some(super::ProbeJob { port, handle });
 }
@@ -114,7 +120,7 @@ fn probe_against_failing_listener(world: &mut GivnWorld) {
     let port = support::reserve_free_port();
     world.run_responder = Some(support::spawn_responder(port, 404));
     let handle = std::thread::spawn(move || {
-        givn::cli::run::probe_until_ready(port, "/healthz", Duration::from_secs(5))
+        givn::cli::run::probe_until_ready(port, "/healthz", RETRY_PROBE_DEADLINE)
     });
     world.run_probe = Some(super::ProbeJob { port, handle });
 }
