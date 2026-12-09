@@ -35,7 +35,7 @@ Feature: enable-optional-addons
       | code |
       | whole change |
 
-  @givn.modified @wip
+  @givn.modified
   Scenario: The communication block binds documentation to named artifacts
     Given  an initialized addon-free project
     When  the user runs `givn addons enable communication_policy`

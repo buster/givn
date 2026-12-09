@@ -809,6 +809,18 @@ fn communication_block_quick_start(world: &mut GivnWorld) {
     );
 }
 
+#[then(
+    "the managed communication block forbids creating documentation that can be omitted without losing needed information"
+)]
+fn communication_block_omission_rule(world: &mut GivnWorld) {
+    let block = communication_block(world);
+    assert!(block.contains("**Omit what is unnecessary.**"), "{block}");
+    assert!(
+        block.contains("can be omitted without losing needed information"),
+        "{block}"
+    );
+}
+
 #[then("the managed communication block names no documentation file or README line budget")]
 fn communication_block_no_layout_policy(world: &mut GivnWorld) {
     let block = communication_block(world);

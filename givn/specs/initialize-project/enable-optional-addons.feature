@@ -306,6 +306,7 @@ Feature: enable-optional-addons
     Then  the managed communication block requires tables for command, flag, and key mappings
     And  the managed communication block sends fallback and error-string rules to specs and help
     And  the managed communication block keeps quick start free of validation rules and exit codes
+    And  the managed communication block forbids creating documentation that can be omitted without losing needed information
     And  the managed communication block names no documentation file or README line budget
     And  the managed communication block is at most 300 words
 

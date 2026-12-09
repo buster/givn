@@ -193,7 +193,7 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`, `givn/specs
 - Permanent bodies change in this batch: `givn/specs/initialize-project/enable-optional-addons.feature:46` to the delta sync body and `:134` to the delta challenge outline body (drop the two old principle Thens, add the new ones).
 - Remove `@wip` from each scenario this batch completes.
 
-- [ ] **Scenario: The retired dev-principles instruction is refused with a pointer to steps**
+- [x] **Scenario: The retired dev-principles instruction is refused with a pointer to steps**
 
   Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
 
@@ -202,9 +202,9 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`, `givn/specs
   - Run `givn instructions dev-principles` through the binary against a `Givn project` fixture; assert a non-zero exit and stderr containing both `dev-principles` and `givn instructions steps`.
   - The refusal comes from `RETIRED_INSTRUCTION_IDS` before the cascade. Bind the Given, When, and three Then phrases in `tests/steps/serve_extended_rules_steps.rs`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: retire-dev-principles
+  - [x] COMMIT: `aa9ef2d1823dec9bf8e4cb51bcd79cfc7ea35715` -- Batch: retire-dev-principles
 
-- [ ] **Scenario: Challenge guidance researches the subject before asking unresolved decisions**
+- [x] **Scenario: Challenge guidance researches the subject before asking unresolved decisions**
 
   Owning use case: `givn/specs/initialize-project/usecase.md`.
 
@@ -214,9 +214,9 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`, `givn/specs
   - Add the effort-shortcut and removable-output bullets, the canonical rewrite that points to `givn instructions steps`, delete the `### Dev` list, and add no separate engineering-principles list. Keep `## Quality Lenses`, `### Architecture`, and the existing evidence and compatibility assertions.
   - Update `tests/steps/default_all_addons_steps.rs:538` and the report split at line 673. `challenge_guidance` serves the real instruction, so a stale direction fails.
 
-  - [ ] COMMIT: `<hash>` -- Batch: retire-dev-principles
+  - [x] COMMIT: `aa9ef2d1823dec9bf8e4cb51bcd79cfc7ea35715` -- Batch: retire-dev-principles
 
-- [ ] **Scenario: givn skills sync includes skill and command addons when enabled**
+- [x] **Scenario: givn skills sync includes skill and command addons when enabled**
 
   Owning use case: `givn/specs/initialize-project/usecase.md`.
 
@@ -226,9 +226,9 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`, `givn/specs
   - With `domain_modeling` and `arc42` enabled, `givn skills sync` reports `synced skill: givn-domain-modeling` and `synced skill: givn-challenge`, names no `givn-dev-principles`, generates no commands, and generates no grill guidance.
   - `default_skill_names()` no longer contains `givn-dev-principles`; `selected_target_receives_addon_skills` drops it for the two unchanged target scenarios so the permanent suite stays green.
 
-  - [ ] COMMIT: `<hash>` -- Batch: retire-dev-principles
+  - [x] COMMIT: `aa9ef2d1823dec9bf8e4cb51bcd79cfc7ea35715` -- Batch: retire-dev-principles
 
-- [ ] **Scenario: Synchronization removes a recognizable generated dev-principles skill**
+- [x] **Scenario: Synchronization removes a recognizable generated dev-principles skill**
 
   Owning use case: `givn/specs/fragments/fragment.md`.
 
@@ -238,9 +238,9 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`, `givn/specs
   - `is_generated_skill` recognizes the fixture through either direction. `reconcile_retired_skills` removes the directory and prints `removed retired skill: givn-dev-principles`.
   - Add the two Given bindings beside the retired-explore block in `tests/steps/prose_consolidation_steps.rs`, reusing `write_project_file` and `common::run_givn`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: retire-dev-principles
+  - [x] COMMIT: `aa9ef2d1823dec9bf8e4cb51bcd79cfc7ea35715` -- Batch: retire-dev-principles
 
-- [ ] **Scenario: Synchronization preserves a custom dev-principles skill and reports a manual transition**
+- [x] **Scenario: Synchronization preserves a custom dev-principles skill and reports a manual transition**
 
   Owning use case: `givn/specs/fragments/fragment.md`.
 
@@ -250,7 +250,7 @@ Owning use cases: `givn/specs/obtain-effective-guidance/usecase.md`, `givn/specs
   - The `givn-steps` assertion fails if `retired_skill_replacement` still prints the literal `givn-start`. The removed path stays a no-op for the custom copy because `is_generated_skill` is false.
   - Bind the custom Given, the When, and the four Then phrases in `tests/steps/prose_consolidation_steps.rs`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: retire-dev-principles
+  - [x] COMMIT: `aa9ef2d1823dec9bf8e4cb51bcd79cfc7ea35715` -- Batch: retire-dev-principles
 
 ## Batch: communication-documentation-budget
 
