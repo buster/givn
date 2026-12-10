@@ -564,22 +564,36 @@ fn review_instruction_permits_one_context(world: &mut GivnWorld) {
     );
 }
 
-#[then("the review instruction says one context covers design review and final review")]
+#[then(
+    "the review instruction says one context covers design review and final review when it can be reused"
+)]
 fn review_instruction_shares_one_context(world: &mut GivnWorld) {
     let text = review_instruction_stdout(world);
     assert!(
-        normalized(&text)
-            .contains("One context covers both the design-review and final-review obligations"),
+        normalized(&text).contains(
+            "One context covers both the design-review and final-review obligations when it can be reused"
+        ),
         "review instruction does not state the shared-context rule: {text}"
     );
 }
 
-#[then("the review instruction forbids more than one review context")]
-fn review_instruction_forbids_second_context(world: &mut GivnWorld) {
+#[then(
+    "the review instruction permits a recorded replacement context when the first context cannot be resumed"
+)]
+fn review_instruction_permits_a_replacement_context(world: &mut GivnWorld) {
     let text = review_instruction_stdout(world);
     assert!(
-        normalized(&text).contains("Never start more than one review context"),
-        "review instruction does not forbid a second review context: {text}"
+        normalized(&text).contains("record the replacement context"),
+        "review instruction does not permit a recorded replacement context: {text}"
+    );
+}
+
+#[then("the review instruction does not say the reviewer context must differ from the author")]
+fn review_instruction_drops_the_context_comparison(world: &mut GivnWorld) {
+    let text = review_instruction_stdout(world);
+    assert!(
+        !normalized(&text).contains("must differ from the author"),
+        "review instruction still compares the reviewer context with the author: {text}"
     );
 }
 

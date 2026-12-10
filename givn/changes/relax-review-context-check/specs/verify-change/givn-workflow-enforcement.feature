@@ -61,7 +61,7 @@ Feature: givn Workflow Enforcement
     Then  the command exits non-zero
     And  stderr contains "Review kind"
 
-  @givn.modified @wip
+  @givn.modified
   Scenario: The review instruction carries the one-context policy
     Given  a givn project
     When  the developer reads the review instruction

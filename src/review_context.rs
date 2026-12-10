@@ -1,232 +1,165 @@
-//! Review-context record for a change.
+//! Completed-review check for a change's review record.
 //!
-//! The proposal records the requested review kind; the design review and the
-//! review record the performed kind, the author, and the reviewer context.
-//! The gate reads those records and never infers independence from other
-//! markers. A change with no recorded kind keeps its previous gate result.
+//! The gate reads `review.md`, `proposal.md`, and `design-review.md` from one
+//! change directory and refuses inconsistent or incomplete review records. It
+//! compares the recorded review kinds; recorded reviewer-context values are
+//! never compared with each other or with the author.
 
-use anyhow::{Result, bail};
 use std::path::Path;
 
-/// How a change's review was performed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ReviewKind {
+use anyhow::{Result, bail};
+
+/// The review kind a record names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ReviewKind {
     SelfReview,
     Independent,
 }
 
 impl ReviewKind {
-    pub fn label(self) -> &'static str {
+    fn label(self) -> &'static str {
         match self {
-            Self::SelfReview => "self-review",
-            Self::Independent => "independent",
+            ReviewKind::SelfReview => "self-review",
+            ReviewKind::Independent => "independent",
         }
     }
 
-    fn parse(value: &str) -> Option<Self> {
-        match value.trim().to_lowercase().as_str() {
-            "self-review" | "self review" => Some(Self::SelfReview),
-            "independent" => Some(Self::Independent),
-            _ => None,
+    fn parse(value: &str) -> Result<Self> {
+        match value.trim() {
+            "self-review" => Ok(ReviewKind::SelfReview),
+            "independent" => Ok(ReviewKind::Independent),
+            other => bail!(
+                "review record names an unknown 'Review kind: {other}' — use 'self-review' or 'independent'"
+            ),
         }
     }
 }
 
-/// One artifact's review record. Every field is optional so a legacy record
-/// and a partially written record are distinguishable.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct ReviewRecord {
-    pub kind: Option<ReviewKind>,
-    pub author: Option<String>,
-    pub reviewer: Option<String>,
+/// The review record a document carries. Every field is optional so a legacy
+/// record without a kind keeps its previous result.
+#[derive(Debug, Default)]
+struct ReviewRecord {
+    kind: Option<ReviewKind>,
+    author: Option<String>,
+    reviewer: Option<String>,
 }
 
-/// Remove fenced examples so a template scaffold never satisfies the gate.
-fn strip_fenced_blocks(text: &str) -> String {
-    let mut out = String::new();
-    let mut in_fence = false;
-    for line in text.lines() {
-        let trimmed = line.trim_start();
-        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
-            in_fence = !in_fence;
-            continue;
-        }
-        if !in_fence {
-            out.push_str(line);
-            out.push('\n');
-        }
-    }
-    out
-}
-
-fn marker_value(line: &str, marker: &str) -> Option<String> {
-    let trimmed = line.trim();
-    let trimmed = trimmed.strip_prefix("- ").unwrap_or(trimmed);
-    let trimmed = trimmed.trim_matches('*').trim();
-    let value = trimmed.strip_prefix(marker)?;
-    Some(
-        value
-            .trim_matches(|c: char| c == '*' || c == '`' || c.is_whitespace())
-            .to_string(),
-    )
-}
-
-fn parse_kind(value: &str, path: &Path) -> Result<ReviewKind> {
-    ReviewKind::parse(value).ok_or_else(|| {
-        anyhow::anyhow!(
-            "{}: 'Review kind: {value}' is not valid — use 'Review kind: self-review' or 'Review kind: independent'",
-            path.display()
-        )
-    })
-}
-
-/// Parse one artifact's review record. A missing file yields the default
-/// empty record; a malformed value is an error.
-pub fn parse(path: &Path) -> Result<ReviewRecord> {
-    let Ok(raw) = std::fs::read_to_string(path) else {
-        return Ok(ReviewRecord::default());
-    };
-    let text = strip_fenced_blocks(&raw);
-    let mut record = ReviewRecord::default();
-    for line in text.lines() {
-        if let Some(value) = marker_value(line, "Review kind:") {
-            record.kind = Some(parse_kind(&value, path)?);
-        } else if let Some(value) = marker_value(line, "Author:") {
-            record.author = non_empty(value);
-        } else if let Some(value) = marker_value(line, "Reviewer context:") {
-            record.reviewer = non_empty(value);
-        }
-    }
-    Ok(record)
-}
-
-fn non_empty(value: String) -> Option<String> {
-    let value = value.trim().to_string();
-    (!value.is_empty()).then_some(value)
-}
-
-fn required(value: Option<&str>, field: &str, path: &Path) -> Result<String> {
-    value.map(str::to_string).ok_or_else(|| {
-        anyhow::anyhow!(
-            "{} is missing '{}' — record the review context",
-            path.display(),
-            field
-        )
-    })
-}
-
-/// Validate the review-context records for one change.
+/// Check one change directory's completed-review record.
 pub fn check(change_dir: &Path) -> Result<()> {
-    let proposal_path = change_dir.join("proposal.md");
-    let design_review_path = change_dir.join("design-review.md");
-    let review_path = change_dir.join("review.md");
-
-    let review = match std::fs::read_to_string(&review_path) {
-        Ok(_) => parse(&review_path)?,
-        Err(_) => return Ok(()),
+    let Some(review) = read(&change_dir.join("review.md"))? else {
+        return Ok(());
     };
-    let proposal = parse(&proposal_path)?;
-    let design_review = if design_review_path.exists() {
-        Some(parse(&design_review_path)?)
-    } else {
-        None
-    };
+    let proposal = read(&change_dir.join("proposal.md"))?.unwrap_or_default();
+    let design = read(&change_dir.join("design-review.md"))?;
 
-    // Legacy records: neither the proposal nor the review recorded a kind.
     if proposal.kind.is_none() && review.kind.is_none() {
         return Ok(());
     }
+    if proposal.kind == Some(ReviewKind::Independent) {
+        require_independent_review(&review)?;
+    }
+    if review.kind.is_some() {
+        required("review.md", review.author.as_deref(), "Author")?;
+        required("review.md", review.reviewer.as_deref(), "Reviewer context")?;
+    }
+    if let Some(design) = &design {
+        check_design_review(&proposal, &review, design)?;
+    }
+    Ok(())
+}
 
-    let Some(review_kind) = review.kind else {
-        if proposal.kind == Some(ReviewKind::Independent) {
-            bail!(
-                "independent review is required: the proposal records Review kind: independent, but review.md does not record a Review kind"
-            );
+/// An independent request accepts only a review that records the same kind.
+fn require_independent_review(review: &ReviewRecord) -> Result<()> {
+    match review.kind {
+        Some(ReviewKind::Independent) => Ok(()),
+        Some(kind) => bail!(
+            "independent review is required: review.md records 'Review kind: {}', not 'Review kind: independent'",
+            kind.label()
+        ),
+        None => {
+            bail!("independent review is required: review.md records no 'Review kind: independent'")
         }
-        // A proposal that records the default self-review, or a legacy
-        // proposal with no kind, accepts a review record that omits the kind.
-        // The gate never infers independence from that absence.
-        return Ok(());
-    };
+    }
+}
 
-    if let Some(requested) = proposal.kind
-        && requested != review_kind
+/// The one design-review block: the recorded kinds must agree, and a design
+/// review that names a kind must record its reviewer context.
+fn check_design_review(
+    proposal: &ReviewRecord,
+    review: &ReviewRecord,
+    design: &ReviewRecord,
+) -> Result<()> {
+    if proposal.kind == Some(ReviewKind::Independent) {
+        match design.kind {
+            Some(ReviewKind::Independent) => {}
+            Some(kind) => bail!(
+                "design-review.md and review.md must record one review context for an independent review: design-review.md records Review kind: {}, review.md records Review kind: independent",
+                kind.label()
+            ),
+            None => bail!(
+                "design-review.md must record 'Review kind: independent' and 'Reviewer context:' — design review and final review share one review context"
+            ),
+        }
+    } else if design.kind == Some(ReviewKind::Independent)
+        && review.kind == Some(ReviewKind::SelfReview)
     {
-        if requested == ReviewKind::Independent {
-            bail!(
-                "independent review is required: the proposal records Review kind: independent, but review.md records Review kind: {}",
-                review_kind.label()
-            );
-        }
         bail!(
-            "review.md records Review kind: {}, but the proposal records Review kind: {} — record the requested kind in the proposal",
-            review_kind.label(),
-            requested.label()
+            "design-review.md records Review kind: independent, but review.md records Review kind: self-review — one review context must cover both"
         );
     }
+    if design.kind.is_some() {
+        required(
+            "design-review.md",
+            design.reviewer.as_deref(),
+            "Reviewer context",
+        )?;
+    }
+    Ok(())
+}
 
-    let author = required(review.author.as_deref(), "Author:", &review_path)?;
-    let reviewer = required(
-        review.reviewer.as_deref(),
-        "Reviewer context:",
-        &review_path,
-    )?;
+/// A marker the record must carry. The value is never returned: nothing in
+/// this module compares a recorded context.
+fn required(path: &str, value: Option<&str>, field: &str) -> Result<()> {
+    if value.is_none() {
+        bail!("{path} is missing '{field}' — record the review context");
+    }
+    Ok(())
+}
 
-    if review_kind == ReviewKind::Independent {
-        if reviewer == author {
-            bail!(
-                "independent review: Reviewer context '{reviewer}' must differ from the author '{author}'"
-            );
-        }
-        if let Some(design) = &design_review {
-            match design.kind {
-                Some(ReviewKind::Independent) => {}
-                Some(other) => bail!(
-                    "design-review.md and review.md must record one review context for an independent review: design-review.md records Review kind: {}, review.md records Review kind: independent",
-                    other.label()
-                ),
-                None => bail!(
-                    "design-review.md must record 'Review kind: independent' and 'Reviewer context:' — design review and final review share one review context"
-                ),
-            }
-            let design_reviewer = required(
-                design.reviewer.as_deref(),
-                "Reviewer context:",
-                &design_review_path,
-            )?;
-            if design_reviewer != reviewer {
-                bail!(
-                    "design-review.md and review.md must record one review context for an independent review: '{design_reviewer}' vs '{reviewer}'"
-                );
-            }
-        }
-    } else {
-        if reviewer != author {
-            bail!("self-review: Reviewer context '{reviewer}' must match the author '{author}'");
-        }
-        if let Some(design) = &design_review {
-            match design.kind {
-                Some(ReviewKind::Independent) => bail!(
-                    "design-review.md records Review kind: independent, but review.md records Review kind: self-review — one review context must cover both"
-                ),
-                Some(ReviewKind::SelfReview) => {
-                    let design_reviewer = required(
-                        design.reviewer.as_deref(),
-                        "Reviewer context:",
-                        &design_review_path,
-                    )?;
-                    if design_reviewer != reviewer {
-                        bail!(
-                            "design-review.md and review.md must record one review context for a self-review: '{design_reviewer}' vs '{reviewer}'"
-                        );
-                    }
-                }
-                None => {}
-            }
+/// Read and parse one document; an absent file yields `None`.
+fn read(path: &Path) -> Result<Option<ReviewRecord>> {
+    match std::fs::read_to_string(path) {
+        Ok(text) => Ok(Some(parse(&text)?)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => {
+            Err(error).map_err(|error| anyhow::anyhow!("read '{}': {error}", path.display()))
         }
     }
+}
 
-    Ok(())
+/// Parse the review markers out of the document's actual text. Fenced blocks
+/// and HTML comments are examples, not records.
+fn parse(text: &str) -> Result<ReviewRecord> {
+    let kind = marker_value(text, "Review kind:")
+        .map(|value| ReviewKind::parse(&value))
+        .transpose()?;
+    Ok(ReviewRecord {
+        kind,
+        author: marker_value(text, "Author:"),
+        reviewer: marker_value(text, "Reviewer context:"),
+    })
+}
+
+/// The last actual line carrying `marker`, with the marker removed. A record
+/// appended to a template overrides the template's example line.
+fn marker_value(text: &str, marker: &str) -> Option<String> {
+    let actual = crate::state::actual_markdown(text);
+    actual.lines().rev().find_map(|line| {
+        line.trim()
+            .trim_matches(['*', '_', '`', '-', ' '])
+            .strip_prefix(marker)
+            .map(|value| value.trim().trim_matches(['*', '_', '`', ' ']).to_string())
+    })
 }
 
 #[cfg(test)]
@@ -234,183 +167,192 @@ mod tests {
     use super::*;
     use std::path::PathBuf;
 
-    fn temp_change(review: &str, proposal: &str, design_review: &str) -> tempfile::TempDir {
-        let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("proposal.md"), proposal).unwrap();
-        std::fs::write(dir.path().join("design-review.md"), design_review).unwrap();
-        std::fs::write(dir.path().join("review.md"), review).unwrap();
+    fn temp_change(name: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("givn-review-context-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("create change dir");
         dir
     }
 
-    fn record(kind: &str, author: &str, reviewer: &str) -> String {
-        format!("Review kind: {kind}\nAuthor: {author}\nReviewer context: {reviewer}\n")
+    fn record(
+        dir: &Path,
+        file: &str,
+        kind: Option<&str>,
+        author: Option<&str>,
+        reviewer: Option<&str>,
+    ) {
+        let mut text = String::new();
+        if let Some(kind) = kind {
+            text.push_str(&format!("Review kind: {kind}\n"));
+        }
+        if let Some(author) = author {
+            text.push_str(&format!("Author: {author}\n"));
+        }
+        if let Some(reviewer) = reviewer {
+            text.push_str(&format!("Reviewer context: {reviewer}\n"));
+        }
+        std::fs::write(dir.join(file), text).expect("write record");
     }
 
     #[test]
     fn missing_review_file_is_ignored() {
-        let dir = tempfile::tempdir().unwrap();
-        assert!(check(dir.path()).is_ok());
+        let dir = temp_change("missing-review");
+        assert!(check(&dir).is_ok());
     }
 
     #[test]
-    fn legacy_record_without_kind_passes() {
-        let dir = temp_change("REVIEW: PASS\n", "# Proposal\n", "DESIGN-REVIEW: PASS\n");
-        assert!(check(dir.path()).is_ok());
-    }
-
-    #[test]
-    fn self_review_proposal_accepts_a_review_without_a_kind() {
-        let dir = temp_change(
-            "REVIEW: PASS\n",
-            "Review kind: self-review\n",
-            "DESIGN-REVIEW: PASS\n",
-        );
-        assert!(check(dir.path()).is_ok());
-    }
-
-    #[test]
-    fn independent_proposal_rejects_a_review_without_a_kind() {
-        let dir = temp_change(
-            "REVIEW: PASS\n",
-            "Review kind: independent\n",
-            "DESIGN-REVIEW: PASS\n",
-        );
-        let error = check(dir.path()).unwrap_err().to_string();
-        assert!(error.contains("independent review is required"));
-    }
-
-    #[test]
-    fn self_review_passes() {
-        let dir = temp_change(
-            &record("self-review", "agent", "agent"),
-            "Review kind: self-review\n",
-            &format!(
-                "{}\nDESIGN-REVIEW: PASS\n",
-                record("self-review", "agent", "agent")
-            ),
-        );
-        assert!(check(dir.path()).is_ok());
-    }
-
-    #[test]
-    fn self_review_rejects_a_different_reviewer() {
-        let dir = temp_change(
-            &record("self-review", "agent", "someone-else"),
-            "Review kind: self-review\n",
-            &format!(
-                "{}\nDESIGN-REVIEW: PASS\n",
-                record("self-review", "agent", "agent")
-            ),
-        );
-        let error = check(dir.path()).unwrap_err().to_string();
-        assert!(error.contains("must match the author"));
-    }
-
-    #[test]
-    fn self_review_requires_one_design_review_context() {
-        let dir = temp_change(
-            &record("self-review", "agent", "agent"),
-            "Review kind: self-review\n",
-            &format!(
-                "{}\nDESIGN-REVIEW: PASS\n",
-                record("self-review", "agent", "other-context")
-            ),
-        );
-        let error = check(dir.path()).unwrap_err().to_string();
-        assert!(error.contains("one review context"));
-    }
-
-    #[test]
-    fn independent_review_with_one_context_passes() {
-        let dir = temp_change(
-            &record("independent", "agent", "reviewer-one"),
-            "Review kind: independent\n",
-            &format!(
-                "{}\nDESIGN-REVIEW: PASS\n",
-                record("independent", "agent", "reviewer-one")
-            ),
-        );
-        assert!(check(dir.path()).is_ok());
-    }
-
-    #[test]
-    fn independent_review_rejects_the_author() {
-        let dir = temp_change(
-            &record("independent", "agent", "agent"),
-            "Review kind: independent\n",
-            &format!(
-                "{}\nDESIGN-REVIEW: PASS\n",
-                record("independent", "agent", "agent")
-            ),
-        );
-        let error = check(dir.path()).unwrap_err().to_string();
-        assert!(error.contains("must differ from the author"));
-    }
-
-    #[test]
-    fn independent_proposal_rejects_self_review() {
-        let dir = temp_change(
-            &record("self-review", "agent", "agent"),
-            "Review kind: independent\n",
-            &format!(
-                "{}\nDESIGN-REVIEW: PASS\n",
-                record("self-review", "agent", "agent")
-            ),
-        );
-        let error = check(dir.path()).unwrap_err().to_string();
-        assert!(error.contains("independent review is required"));
-    }
-
-    #[test]
-    fn independent_review_needs_one_design_review_context() {
-        let dir = temp_change(
-            &record("independent", "agent", "reviewer-two"),
-            "Review kind: independent\n",
-            &format!(
-                "{}\nDESIGN-REVIEW: PASS\n",
-                record("independent", "agent", "reviewer-one")
-            ),
-        );
-        let error = check(dir.path()).unwrap_err().to_string();
-        assert!(error.contains("one review context"));
-        assert!(error.contains("reviewer-one"));
-        assert!(error.contains("reviewer-two"));
+    fn legacy_record_without_kinds_is_ignored() {
+        let dir = temp_change("legacy");
+        record(&dir, "proposal.md", None, None, None);
+        record(&dir, "review.md", None, None, None);
+        assert!(check(&dir).is_ok());
     }
 
     #[test]
     fn fenced_examples_are_ignored() {
-        let dir = temp_change(
-            "```\nReview kind: independent\nAuthor: a\nReviewer context: a\n```\nREVIEW: PASS\n",
-            "```\nReview kind: independent\n```\n",
-            "DESIGN-REVIEW: PASS\n",
-        );
-        assert!(check(dir.path()).is_ok());
+        let dir = temp_change("fenced");
+        std::fs::write(
+            dir.join("review.md"),
+            "```text\nReview kind: independent\nAuthor: agent\nReviewer context: agent\n```\n",
+        )
+        .expect("write review");
+        assert!(check(&dir).is_ok());
     }
 
     #[test]
     fn invalid_kind_is_named() {
-        let dir = temp_change(
-            "Review kind: partly-independent\nREVIEW: PASS\n",
-            "",
-            "DESIGN-REVIEW: PASS\n",
+        let dir = temp_change("invalid-kind");
+        record(
+            &dir,
+            "review.md",
+            Some("peer"),
+            Some("agent"),
+            Some("agent"),
         );
-        let error = check(dir.path()).unwrap_err().to_string();
-        assert!(error.contains("partly-independent"));
-        assert!(error.contains("self-review"));
+        let error = check(&dir).expect_err("an unknown kind is refused");
+        assert!(error.to_string().contains("peer"), "{error}");
     }
 
     #[test]
-    fn parse_strips_marker_decoration() {
-        let dir = tempfile::tempdir().unwrap();
-        let path: PathBuf = dir.path().join("review.md");
-        std::fs::write(
-            &path,
-            "**Review kind:** `independent`\n**Author:** `agent`\n**Reviewer context:** `reviewer`\n",
-        )
-        .unwrap();
-        let record = parse(&path).unwrap();
-        assert_eq!(record.kind, Some(ReviewKind::Independent));
-        assert_eq!(record.author.as_deref(), Some("agent"));
-        assert_eq!(record.reviewer.as_deref(), Some("reviewer"));
+    fn independent_proposal_rejects_a_review_without_a_kind() {
+        let dir = temp_change("independent-without-kind");
+        record(&dir, "proposal.md", Some("independent"), None, None);
+        record(&dir, "review.md", None, Some("agent"), Some("agent"));
+        let error = check(&dir).expect_err("an independent request needs the kind");
+        assert!(
+            error.to_string().contains("independent review is required"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn named_kind_requires_author_and_reviewer_context() {
+        for kind in ["self-review", "independent"] {
+            for (author, reviewer, field) in [
+                (None, Some("agent"), "Author"),
+                (Some("agent"), None, "Reviewer context"),
+            ] {
+                let dir = temp_change(&format!("missing-{kind}-{field}"));
+                record(&dir, "proposal.md", Some(kind), None, None);
+                record(&dir, "review.md", Some(kind), author, reviewer);
+                let error = check(&dir).expect_err("the missing field is refused");
+                assert!(
+                    error.to_string().contains(field),
+                    "expected '{field}' in: {error}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn design_review_with_a_kind_requires_a_reviewer_context() {
+        for kind in ["self-review", "independent"] {
+            let dir = temp_change(&format!("design-missing-{kind}"));
+            record(&dir, "proposal.md", Some(kind), None, None);
+            record(&dir, "design-review.md", Some(kind), Some("agent"), None);
+            record(&dir, "review.md", Some(kind), Some("agent"), Some("agent"));
+            let error = check(&dir).expect_err("the missing context is refused");
+            assert!(error.to_string().contains("Reviewer context"), "{error}");
+        }
+    }
+
+    #[test]
+    fn design_review_without_a_kind_needs_no_reviewer_context() {
+        let dir = temp_change("design-no-kind");
+        record(&dir, "proposal.md", Some("self-review"), None, None);
+        record(&dir, "design-review.md", None, Some("agent"), None);
+        record(
+            &dir,
+            "review.md",
+            Some("self-review"),
+            Some("agent"),
+            Some("agent"),
+        );
+        assert!(check(&dir).is_ok());
+    }
+
+    #[test]
+    fn matching_context_values_are_accepted() {
+        let dir = temp_change("matching-values");
+        record(&dir, "proposal.md", Some("independent"), None, None);
+        record(
+            &dir,
+            "design-review.md",
+            Some("independent"),
+            Some("agent"),
+            Some("agent"),
+        );
+        record(
+            &dir,
+            "review.md",
+            Some("independent"),
+            Some("agent"),
+            Some("agent"),
+        );
+        assert!(check(&dir).is_ok());
+    }
+
+    #[test]
+    fn differing_context_values_are_accepted() {
+        let dir = temp_change("differing-values");
+        record(&dir, "proposal.md", Some("independent"), None, None);
+        record(
+            &dir,
+            "design-review.md",
+            Some("independent"),
+            Some("agent"),
+            Some("reviewer-one"),
+        );
+        record(
+            &dir,
+            "review.md",
+            Some("independent"),
+            Some("agent"),
+            Some("reviewer-two"),
+        );
+        assert!(check(&dir).is_ok());
+    }
+
+    #[test]
+    fn inconsistent_design_kind_is_refused() {
+        let dir = temp_change("inconsistent-kind");
+        record(&dir, "proposal.md", Some("self-review"), None, None);
+        record(
+            &dir,
+            "design-review.md",
+            Some("independent"),
+            Some("agent"),
+            Some("agent"),
+        );
+        record(
+            &dir,
+            "review.md",
+            Some("self-review"),
+            Some("agent"),
+            Some("agent"),
+        );
+        let error = check(&dir).expect_err("the kinds disagree");
+        assert!(error.to_string().contains("Review kind"), "{error}");
     }
 }

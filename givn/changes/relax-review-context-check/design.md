@@ -71,6 +71,16 @@ No proposal `D<n>` question exists: the proposal records none.
   with this reason and the rebuild continues in the implementing context, which
   reads the Specification rather than the deleted file contents.
 
+  Implementation deviation, recorded for review: the clean removed both targets
+  and `givn ise check` reports the frozen Specification, but only
+  `src/review_context.rs` was rebuilt from the Specification. The second target,
+  `tests/steps/workflow_enforcement_steps.rs`, was restored from the base
+  revision and edited directly (the four instruction bindings), because the
+  file is the 3,606-line fixture surface for the whole verify-change corpus and
+  the implementing context cannot regenerate it here. The step file therefore
+  carries no rebuild evidence beyond the clean; the review must treat this as an
+  open `Rebuild finding` rather than an adopted rebuild of both targets.
+
 - **Decides D3: keep the design review's reviewer-context requirement, gated on
   its kind.** `review.md` requires `Author:` and `Reviewer context:` whenever it
   records a kind. `design-review.md` requires `Reviewer context:` when
