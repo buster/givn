@@ -71,3 +71,11 @@ Feature: givn Workflow Enforcement
     And  the review instruction permits a recorded replacement context when the first context cannot be resumed
     And  the review instruction says the reviewer must not be the author
     And  the review instruction does not say the reviewer context must differ from the author
+
+  @givn.added
+  Scenario: The design-review instruction carries the one-context policy
+    Given  a givn project
+    When  the developer reads the design-review instruction
+    Then  the design-review instruction says one context performs the final review when it can be reused
+    And  the design-review instruction permits a recorded replacement context
+    And  the design-review instruction says the gate compares the recorded review kinds

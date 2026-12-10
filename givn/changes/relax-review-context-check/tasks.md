@@ -2,7 +2,7 @@
 
 Owning use case: `givn/specs/verify-change/usecase.md`.
 
-All six delta scenarios are non-`@e2e`. The delta adds no `@e2e` scenario and moves
+All seven delta scenarios are non-`@e2e`. The delta adds no `@e2e` scenario and moves
 no tag: the touched inventory entry `run the review check on a change with use-case
 schema errors` has its matrix row in `design.md` and its permanent `@e2e` scenario
 `Consumer runs review and receives every use-case schema problem in one pass`
@@ -61,6 +61,14 @@ proposal template's `Review kind: self-review` example before the appended
 record; reading the last marker fixed it, then 6/6. No per-scenario RED proof is
 claimed. Full levels: `./run-tests.sh --non-e2e` 1202 passed, `./run-tests.sh
 --e2e` 125/125.
+
+**Review remediation (second batch).** The review found the changed
+`assets/instructions/design-review.md` sentences carried no assertion. The
+scenario `The design-review instruction carries the one-context policy` and its
+four bindings were added in `tests/steps/workflow_enforcement_steps.rs`. The
+previous asset contains none of the three asserted sentences, so the scenario
+fails against the base revision and passes now. It is a regular variant of the
+same served-guidance action, so no `@e2e` tag moves.
 
 **Design constraints (shared by the batch)**
 - Production scope: `src/review_context.rs`. `ReviewRecord` keeps the three
@@ -313,11 +321,32 @@ claimed. Full levels: `./run-tests.sh --non-e2e` 1202 passed, `./run-tests.sh
   - [x] Verified: delta run 6/6 scenarios; full non-e2e corpus 1202 passed, @e2e 125/125.
   - [x] COMMIT: 97c4377 -- Batch: review-context-relaxation
 
+- [x] **Scenario: The design-review instruction carries the one-context policy**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+  Scenario file: `givn/changes/relax-review-context-check/specs/verify-change/givn-workflow-enforcement.feature` (`@givn.added`, no tag change).
+
+  **Design constraints**
+  - The served text comes from `assets/instructions/design-review.md`, frozen in
+    the base revision (design D5). `givn instructions design-review` renders it
+    through the built binary.
+  - Added under review remediation: without it, the changed design-review
+    sentences carried no assertion.
+  - `tests/steps/workflow_enforcement_steps.rs` bindings: `the developer reads
+    the design-review instruction` invokes `givn instructions design-review`, and
+    three Then steps assert `final review when it can be reused`, `replacement
+    fresh context performs the final review`, and `The gate checks the recorded
+    review kinds, not the recorded context strings`.
+  - The base-revision asset contains none of the three sentences, so the scenario
+    fails RED against it and passes against the current asset.
+
+  - [x] Verified: delta run 7/7 scenarios; component corpus 1400/1400; @e2e 125/125.
+
 - [x] **Task: adopt the rebuild and record the batch commit**
 
   **Design constraints**
   - Delta level: `GIVN_FEATURES="$PWD/givn/changes/relax-review-context-check/specs" ./run-tests.sh --non-e2e`
-    exits 0 with six scenarios.
+    exits 0 with seven scenarios.
   - Component level: `GIVN_FEATURES="$PWD/givn/specs" ./run-tests.sh --non-e2e` exits 0
     with the executed scenario count equal to the declared component units; the
     two adapted permanent scenarios and the instruction scenario are green.
@@ -330,7 +359,7 @@ claimed. Full levels: `./run-tests.sh --non-e2e` 1202 passed, `./run-tests.sh
   - Adopt in one revision: `givn commit src/review_context.rs tests/steps/workflow_enforcement_steps.rs givn/changes/relax-review-context-check givn/history -m "feat(review): stop comparing recorded reviewer-context values\n\nBatch: review-context-relaxation\n<scenario titles>"`.
     The subject states the proposal release note; the body names the batch label
     and every scenario in it.
-  - Fill the six `COMMIT:` fields and check the six scenario boxes only after that
+  - Fill the seven `COMMIT:` fields and check the seven scenario boxes only after that
     revision exists. Do not check the setup box until the strict-mode proof has been
     re-run.
 

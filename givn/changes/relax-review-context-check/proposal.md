@@ -38,7 +38,7 @@ The result is a false refusal of valid work. The reviewer must change the record
 
 | Proposed capability | Decision | Rationale |
 |---|---|---|
-| verify-change | `EXTEND verify-change` | The review-kind and reviewer-context rules already live in `givn/specs/verify-change/givn-workflow-enforcement.feature`; the change alters those rules and their guidance assertions. No new use case is needed. |
+| givn-workflow-enforcement | `EXTEND givn-workflow-enforcement` | The review-kind and reviewer-context rules already live in `givn/specs/verify-change/givn-workflow-enforcement.feature` (use case `verify-change`); the change alters those rules and their guidance assertions. No new use case is needed. |
 
 ## Out of Scope
 

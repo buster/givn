@@ -107,15 +107,17 @@ No proposal `D<n>` question exists: the proposal records none.
 
 - **Decides D5: the served guidance names the kind rule and the replacement
   context.** `assets/instructions/review.md` keeps "exactly one fresh context",
-  "One context covers both the design-review and final-review obligations when
-  it can be reused", and "must not be the author"; it states that a replacement
+  "One context covers both the design-review and final-review obligations when it
+  can be reused", and "must not be the author"; it states that a replacement
   fresh context is used and recorded when the first context cannot be resumed,
   and it stops saying a reviewer context must differ from the author.
   `assets/instructions/design-review.md` says the one fresh context performs the
   final review when it can be reused, that a replacement context is recorded
   there when the first cannot be resumed, and that the gate checks the recorded
-  review kinds, not the recorded context strings. The design-review asset names
-  no subagent at all: the guidance-asset scan accepts only
+  review kinds, not the recorded context strings. Both assets carry a served-text
+  scenario: the modified review-instruction scenario and the added
+  design-review-instruction scenario. The design-review asset names no
+  subagent at all: the guidance-asset scan accepts only
   `assets/instructions/ise.md` and `assets/instructions/review.md` as guidance
   files that mention a subagent.
 
@@ -205,13 +207,25 @@ persisted record, glossary term, or domain-model relationship changes.
 
 Bindings in `tests/steps/workflow_enforcement_steps.rs`:
 
-| Binding | Change |
-|---|---|
-| `a givn project with a change that has passed design-review`, the proposal/design-review/review record steps, the run-declaration step, the `givn check review` invocation and exit assertions | unchanged |
-| `the review instruction says one context covers design review and final review` | text becomes `... when it can be reused`; the assertion matches `One context covers both the design-review and final-review obligations when it can be reused` |
-| `the review instruction forbids more than one review context` | deleted with the sentence it asserted; the merged scenario no longer carries the step |
-| `the review instruction permits a recorded replacement context when the first context cannot be resumed` | new; the assertion requires the served text `record the replacement context` |
-| `the review instruction does not say the reviewer context must differ from the author` | new; the assertion is the negative of `must differ from the author` on the served text |
+- `a givn project with a change that has passed design-review`, the
+  proposal/design-review/review record steps, the run-declaration step, the
+  `givn check review` invocation and exit assertions: unchanged.
+- `the review instruction says one context covers design review and final review`:
+  text becomes `... when it can be reused`; the assertion matches `One context
+  covers both the design-review and final-review obligations when it can be
+  reused`.
+- `the developer reads the design-review instruction` and the three
+  `the design-review instruction ...` Then steps: new; they assert the reused
+  context, the recorded replacement context, and the kind-only comparison in the
+  served `design-review` instruction.
+- `the review instruction forbids more than one review context`: deleted with the
+  sentence it asserted; the merged scenario no longer carries the step.
+- `the review instruction permits a recorded replacement context when the first
+  context cannot be resumed`: new; the assertion requires the served text
+  `record the replacement context`.
+- `the review instruction does not say the reviewer context must differ from the
+  author`: new; the assertion is the negative of `must differ from the author` on
+  the served text.
 
 ## Test Strategy
 
@@ -245,7 +259,9 @@ Bindings in `tests/steps/workflow_enforcement_steps.rs`:
   scenarios are regression witnesses: both pass before and after, so they protect
   the two retained kind-consistency refusals. The instruction-content bindings
   fail RED on the current served text for the two new Then steps and pass once
-  the assets are updated.
+  the assets are updated. The design-review instruction scenario (added under
+  review remediation) asserts three sentences the previous asset does not carry,
+  so it fails against the base-revision asset and passes against the current one.
 - **Unit level.** `named_kind_requires_author_and_reviewer_context` and
   `design_review_with_a_kind_requires_a_reviewer_context` fail against a block
   that drops either requirement and pass with it; the four deleted tests name

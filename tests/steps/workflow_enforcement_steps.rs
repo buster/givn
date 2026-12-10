@@ -513,6 +513,17 @@ fn both_runs_exit_non_zero(world: &mut GivnWorld) {
 
 #[when("the developer reads the review instruction")]
 fn developer_reads_review_instruction(world: &mut GivnWorld) {
+    read_instruction(world, "review");
+}
+
+#[when("the developer reads the design-review instruction")]
+fn developer_reads_design_review_instruction(world: &mut GivnWorld) {
+    read_instruction(world, "design-review");
+}
+
+/// Invoke one served instruction in the scenario's project. The fixture change
+/// keeps the invocation shaped like the authored workflow.
+fn read_instruction(world: &mut GivnWorld, id: &str) {
     let env = world
         .env
         .as_ref()
@@ -529,21 +540,25 @@ fn developer_reads_review_instruction(world: &mut GivnWorld) {
             String::from_utf8_lossy(&out.stderr)
         );
     }
-    world.last_output = Some(common::run_givn(env, &["instructions", "review"]));
+    world.last_output = Some(common::run_givn(env, &["instructions", id]));
 }
 
 fn normalized(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn review_instruction_stdout(world: &GivnWorld) -> String {
+fn instruction_stdout(world: &GivnWorld, id: &str) -> String {
     let out = output(world);
     assert!(
         out.status.success(),
-        "givn instructions review failed: {}",
+        "givn instructions {id} failed: {}",
         String::from_utf8_lossy(&out.stderr)
     );
     String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
+fn review_instruction_stdout(world: &GivnWorld) -> String {
+    instruction_stdout(world, "review")
 }
 
 #[then("the review instruction says the default is `Review kind: self-review`")]
@@ -603,6 +618,37 @@ fn review_instruction_requires_different_author(world: &mut GivnWorld) {
     assert!(
         normalized(&text).contains("must not be the author"),
         "review instruction does not separate author and reviewer: {text}"
+    );
+}
+
+#[then(
+    "the design-review instruction says one context performs the final review when it can be reused"
+)]
+fn design_review_instruction_shares_one_context(world: &mut GivnWorld) {
+    let text = instruction_stdout(world, "design-review");
+    assert!(
+        normalized(&text).contains("final review when it can be reused"),
+        "design-review instruction does not state the reused context: {text}"
+    );
+}
+
+#[then("the design-review instruction permits a recorded replacement context")]
+fn design_review_instruction_permits_a_replacement_context(world: &mut GivnWorld) {
+    let text = instruction_stdout(world, "design-review");
+    assert!(
+        normalized(&text).contains("replacement fresh context performs the final review"),
+        "design-review instruction does not permit a recorded replacement context: {text}"
+    );
+}
+
+#[then("the design-review instruction says the gate compares the recorded review kinds")]
+fn design_review_instruction_names_the_kind_comparison(world: &mut GivnWorld) {
+    let text = instruction_stdout(world, "design-review");
+    assert!(
+        normalized(&text).contains(
+            "The gate checks the recorded review kinds, not the recorded context strings"
+        ),
+        "design-review instruction does not name the kind-only comparison: {text}"
     );
 }
 
