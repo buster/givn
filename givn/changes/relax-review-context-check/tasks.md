@@ -392,7 +392,7 @@ same served-guidance action, so no `@e2e` tag moves.
   receipt: 6 scenario(s), 0 failed, 0 skipped` at `7841bf1`. `@e2e`:
   `./run-tests.sh --e2e` 125/125 scenarios, 826/826 steps.
 
-- [ ] **Task: confirm the merged step definitions and overlap dispositions**
+- [x] **Task: confirm the merged step definitions and overlap dispositions**
 
   **Design constraints**
   - The delta merge target is the same file,
@@ -408,6 +408,15 @@ same served-guidance action, so no `@e2e` tag moves.
   - The archive merge deletes the two temporary titles (`@givn.removed`) and
     replaces the instruction scenario with identical text (`@givn.modified`); no
     manual specification edit is performed at archive time.
+
+  **Executed.** `givn check tasks` reports `scenario commits passed (7
+  scenario(s))` and `component corpus: component_executed=1400/1400`. The delta
+  level ran 7/7 scenarios and 50/50 steps against
+  `tests/steps/workflow_enforcement_steps.rs`, so every delta phrase resolves in
+  the permanent merge target. `review.md` records the two named pre-merge pairs
+  as `duplicate` in `## Overlap dispositions`; the remaining rows are `variant`
+  and no delta scenario exceeds the long-scenario threshold. The archive merge
+  itself runs next and owns the final permanent text.
 
 **Done when:** every box is checked with the batch commit recorded, the strict-mode
 proof is re-run, `givn check tasks --change relax-review-context-check` exits 0,
