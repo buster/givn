@@ -222,6 +222,7 @@ same served-guidance action, so no `@e2e` tag moves.
     a block that drops either requirement. `cargo test --locked --lib
     review_context` passes 12 of 12; the declared `verify.command` runs the
     feature corpus, so the unit level is recorded here.
+  - Adopted in `db9ebf9` (Batch: retained-refusal-coverage).
 
 - [x] **Scenario: Independent review accepts a reviewer context matching the author**
 
