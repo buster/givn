@@ -407,15 +407,6 @@ Feature: givn Workflow Enforcement
     When  the user runs `givn check review --change test-change`
     Then  the command exits 0
 
-  Scenario: An independent review whose reviewer is the author is refused
-    Given  a givn project with a change that has passed design-review
-    And  the change's proposal records review kind "independent"
-    And  the change's design-review records review kind "independent" by author "agent" in reviewer context "agent"
-    And  the change's review records review kind "independent" by author "agent" in reviewer context "agent"
-    And  the project declares a complete run declaration
-    When  the user runs `givn check review --change test-change`
-    Then  the command exits 0
-
   Scenario: A self-review cannot satisfy a recorded independent request
     Given  a givn project with a change that has passed design-review
     And  the change's proposal records review kind "independent"
@@ -437,19 +428,7 @@ Feature: givn Workflow Enforcement
     Then  both runs exit non-zero
     And  stderr contains "independent review is required"
 
-  Scenario: Design review and final review share one independent context
-    Given  a givn project with a change that has passed design-review
-    And  the change's proposal records review kind "independent"
-    And  the change's design-review records review kind "independent" by author "agent" in reviewer context "reviewer-one"
-    And  the change's review records review kind "independent" by author "agent" in reviewer context "reviewer-two"
-    And  the project declares a complete run declaration
-    When  the user runs `givn check review --change test-change`
-    Then  the command exits 0
-    Given  a givn project with a change that has passed design-review
-    And  the project declares a complete run declaration
-    When  the user runs `givn check review --change test-change`
-    Then  the command exits 0
-
+  @givn-workflow-enforcement
   Scenario: The review instruction carries the one-context policy
     Given  a givn project
     When  the developer reads the review instruction
@@ -1321,3 +1300,63 @@ Feature: givn Workflow Enforcement
     When  the user runs `givn check review --change enforced-change`
     Then  the command exits non-zero
     And  stderr names "recording" and "evidence"
+
+  @givn-workflow-enforcement
+  Scenario: Independent review accepts a reviewer context matching the author
+    Given  a givn project with a change that has passed design-review
+    And  the change's proposal records review kind "independent"
+    And  the change's design-review records review kind "independent" by author "agent" in reviewer context "agent"
+    And  the change's review records review kind "independent" by author "agent" in reviewer context "agent"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change test-change`
+    Then  the command exits 0
+
+  @givn-workflow-enforcement
+  Scenario: Design review and final review may record different reviewer contexts
+    Given  a givn project with a change that has passed design-review
+    And  the change's proposal records review kind "independent"
+    And  the change's design-review records review kind "independent" by author "agent" in reviewer context "reviewer-one"
+    And  the change's review records review kind "independent" by author "agent" in reviewer context "reviewer-two"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change test-change`
+    Then  the command exits 0
+
+  @givn-workflow-enforcement
+  Scenario: Recorded self-review accepts a reviewer context that differs from the author
+    Given  a givn project with a change that has passed design-review
+    And  the change's proposal records review kind "self-review"
+    And  the change's design-review records review kind "self-review" by author "agent" in reviewer context "agent"
+    And  the change's review records review kind "self-review" by author "agent" in reviewer context "reviewer-one"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change test-change`
+    Then  the command exits 0
+
+  @givn-workflow-enforcement
+  Scenario: A design review recording self-review while the final review records independent is refused
+    Given  a givn project with a change that has passed design-review
+    And  the change's proposal records review kind "independent"
+    And  the change's design-review records review kind "self-review" by author "agent" in reviewer context "agent"
+    And  the change's review records review kind "independent" by author "agent" in reviewer context "reviewer-one"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change test-change`
+    Then  the command exits non-zero
+    And  stderr contains "Review kind"
+
+  @givn-workflow-enforcement
+  Scenario: A design review recording independent while the final review records self-review is refused
+    Given  a givn project with a change that has passed design-review
+    And  the change's proposal records review kind "self-review"
+    And  the change's design-review records review kind "independent" by author "agent" in reviewer context "reviewer-one"
+    And  the change's review records review kind "self-review" by author "agent" in reviewer context "agent"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change test-change`
+    Then  the command exits non-zero
+    And  stderr contains "Review kind"
+
+  @givn-workflow-enforcement
+  Scenario: The design-review instruction carries the one-context policy
+    Given  a givn project
+    When  the developer reads the design-review instruction
+    Then  the design-review instruction says one context performs the final review when it can be reused
+    And  the design-review instruction permits a recorded replacement context
+    And  the design-review instruction says the gate compares the recorded review kinds
