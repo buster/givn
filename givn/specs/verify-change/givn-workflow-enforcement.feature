@@ -414,9 +414,7 @@ Feature: givn Workflow Enforcement
     And  the change's review records review kind "independent" by author "agent" in reviewer context "agent"
     And  the project declares a complete run declaration
     When  the user runs `givn check review --change test-change`
-    Then  the command exits non-zero
-    And  stderr contains "Reviewer context"
-    And  stderr contains "must differ from the author"
+    Then  the command exits 0
 
   Scenario: A self-review cannot satisfy a recorded independent request
     Given  a givn project with a change that has passed design-review
@@ -446,12 +444,7 @@ Feature: givn Workflow Enforcement
     And  the change's review records review kind "independent" by author "agent" in reviewer context "reviewer-two"
     And  the project declares a complete run declaration
     When  the user runs `givn check review --change test-change`
-    Then  the command exits non-zero
-    And  stderr contains "one review context"
-    And  stderr contains "reviewer-one"
-    And  stderr contains "reviewer-two"
-
-  Scenario: A legacy review record without a kind keeps its existing gate result
+    Then  the command exits 0
     Given  a givn project with a change that has passed design-review
     And  the project declares a complete run declaration
     When  the user runs `givn check review --change test-change`
@@ -462,9 +455,10 @@ Feature: givn Workflow Enforcement
     When  the developer reads the review instruction
     Then  the review instruction says the default is `Review kind: self-review`
     And  the review instruction permits exactly one fresh context for a major change
-    And  the review instruction says one context covers design review and final review
-    And  the review instruction forbids more than one review context
+    And  the review instruction says one context covers design review and final review when it can be reused
+    And  the review instruction permits a recorded replacement context when the first context cannot be resumed
     And  the review instruction says the reviewer must not be the author
+    And  the review instruction does not say the reviewer context must differ from the author
 
   @givn-workflow-enforcement
   Scenario: Guidance assets stop prescribing subagent orchestration

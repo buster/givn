@@ -16,7 +16,10 @@ reviewed plan.
 Never skip this step. By default, perform it in the current context. If the
 change records `Review kind: independent`, perform it in the one review context
 described by `givn instructions review`; the same context also performs the
-final review. Do not start a separate design-review context.
+final review when it can be reused. When the first context cannot be resumed, a
+replacement fresh context performs the final review and its context is recorded.
+The gate checks the recorded review kinds, not the recorded context strings.
+Do not start a separate design-review context.
 
 Record the review context at the top of `design-review.md`, outside any code
 fence:

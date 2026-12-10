@@ -521,12 +521,15 @@ The blocking gate and its verdict vocabulary are retired; see
 | Proposal records | Review must record | Gate accepts |
 |---|---|---|
 | nothing | `Review kind: self-review` | self-review; never labeled independent |
-| `independent` | `Review kind: independent`, reviewer context differing from the author | independent only |
+| `independent` | `Review kind: independent` and a recorded `Reviewer context` on both records, with no value comparison | independent only |
 | nothing, legacy record without the line | unchanged | the previous result |
 
 Givn prescribes no execution topology. A major change may use exactly one fresh
-context covering design-review and final review. Independence is never inferred,
-and a missing fresh context is a question to the user.
+context covering design-review and final review; when that context cannot be
+resumed, the replacement fresh context is recorded. The gate compares recorded
+review kinds, never recorded context strings: a reviewer context that matches
+the author, and two records naming different contexts, both pass. Independence
+is never inferred, and a missing fresh context is a question to the user.
 
 ## 8.27 Standalone Domain Documentation
 

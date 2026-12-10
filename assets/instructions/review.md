@@ -17,10 +17,13 @@ A self-review is not an independent review; do not label it independent.
 
 For a major change, or on user request, review in exactly one fresh context:
 one review subagent, one separate reviewer session, or one human reviewer.
-One context covers both the design-review and final-review obligations. The
-reviewer must not be the author, must not receive the author's conversation
-history, and must review only. Do not start planning, design, design updates,
-coverage, implementation, or additional review subagents. Never start more than one review context.
+One context covers both the design-review and final-review obligations when it
+can be reused. The reviewer must not be the author, must not receive the
+author's conversation history, and must review only. Do not start planning,
+design, design updates, coverage, implementation, or additional review
+subagents. When the first context cannot be resumed, use a replacement fresh
+context for the remaining obligation and record the replacement context in
+`review.md` and `design-review.md`.
 
 A change is major when the change records any of: a public contract, CLI or API
 change; persistent data, schema, or migration; security, privacy, or
@@ -31,8 +34,9 @@ review. If classification is ambiguous, ask one question; do not infer "major"
 silently.
 
 The proposal records the requested kind. Design review and review record
-`Review kind`, `Author`, and `Reviewer context`. For an independent review the
-reviewer context must differ from the author. A gate requiring independence
+`Review kind`, `Author`, and `Reviewer context`; the record is mandatory
+whenever a kind is recorded. The gate compares the recorded review kinds, not
+the recorded context values. A gate requiring independence
 accepts only `Review kind: independent`; gate inference never turns a
 self-review into an independent claim. If independence is required but no fresh
 context is available, ask the user; do not silently fall back to self-review.
