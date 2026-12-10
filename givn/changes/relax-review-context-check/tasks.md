@@ -338,7 +338,7 @@ claimed. Full levels: `./run-tests.sh --non-e2e` 1202 passed, `./run-tests.sh
 
 ## Closeout
 
-- [ ] **Task: prove the change gate and both test levels**
+- [x] **Task: prove the change gate and both test levels**
 
   **Design constraints**
   - `givn check tasks --change relax-review-context-check` exits 0: no `@wip`
@@ -348,6 +348,11 @@ claimed. Full levels: `./run-tests.sh --non-e2e` 1202 passed, `./run-tests.sh
     and `./run-tests.sh --e2e` both exit 0 against the same `GIVN_FEATURES` path.
   - `givn lint --change relax-review-context-check` exits 0 or 2 with no finding
     other than ones this change resolves.
+
+  **Executed.** `givn check tasks --change relax-review-context-check` exits 0:
+  `component corpus: component_executed=1400/1400`, `change verification
+  receipt: 6 scenario(s), 0 failed, 0 skipped` at `7841bf1`. `@e2e`:
+  `./run-tests.sh --e2e` 125/125 scenarios, 826/826 steps.
 
 - [ ] **Task: confirm the merged step definitions and overlap dispositions**
 

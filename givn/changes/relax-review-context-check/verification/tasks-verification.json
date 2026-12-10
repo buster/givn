@@ -1,0 +1,70 @@
+{
+  "schema": 4,
+  "change": "relax-review-context-check",
+  "status": "passed",
+  "head": "7841bf1ccbf1f1c564412aacb054ebe93cb560e7",
+  "features_path": "givn/changes/relax-review-context-check/specs",
+  "features_digest": "d9dbba84bf9dd1af796b7df795b249b6787ceaec4714ab435592cf86aefa8211",
+  "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
+  "command": "./run-tests.sh --non-e2e",
+  "tested_content_digest": "6eb4f358465502e2c9c5052a708201c80f5d021216c88a8744a963a552e21c45",
+  "content_scope": "change-proof/v1",
+  "runner_exit": 0,
+  "result": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0
+  },
+  "test_levels": {
+    "e2e": {
+      "status": "not_applicable",
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0
+    },
+    "non_e2e": {
+      "status": "passed",
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 8.637729329
+    }
+  },
+  "test_level_evidence": {
+    "component": {
+      "inputs": {
+        "revision": "7841bf1ccbf1f1c564412aacb054ebe93cb560e7",
+        "features_digest": "ea4de56f53ac1553ad963aa269996d6c281501f71e307d4b821685d0a8f71acf",
+        "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
+        "content_digest": "6eb4f358465502e2c9c5052a708201c80f5d021216c88a8744a963a552e21c45",
+        "test_level": "component"
+      },
+      "result_digest": "c74510d67cfe42653846ebabfb908f803dbc0c1ce0e735ef79e5b9ffa24425fd"
+    },
+    "non_e2e": {
+      "inputs": {
+        "revision": "7841bf1ccbf1f1c564412aacb054ebe93cb560e7",
+        "features_digest": "d9dbba84bf9dd1af796b7df795b249b6787ceaec4714ab435592cf86aefa8211",
+        "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
+        "content_digest": "6eb4f358465502e2c9c5052a708201c80f5d021216c88a8744a963a552e21c45",
+        "test_level": "non_e2e"
+      },
+      "result_digest": "59fa98acfd2905dbe50f3739b207f6a42fcafbb5b236c922ead7971328620526"
+    }
+  },
+  "component": {
+    "features_path": "givn/specs",
+    "features_digest": "ea4de56f53ac1553ad963aa269996d6c281501f71e307d4b821685d0a8f71acf",
+    "result": {
+      "total": 1400,
+      "passed": 1400,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "finished_at_unix": 1796940863
+}
