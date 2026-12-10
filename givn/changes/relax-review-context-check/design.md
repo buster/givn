@@ -153,10 +153,12 @@ No proposal `D<n>` question exists: the proposal records none.
 
 - **Decides D8: unit-test disposition.** The four unit tests that assert the
   removed comparisons are deleted; the delta scenarios cover the accepted cases
-  through `givn check review`. Two unit tests are added for retained rules no
-  scenario covers, both of which the refactor could drop silently: a review that
-  names a kind without `Author:` or without `Reviewer context:` is refused, and a
-  design review that names a kind without `Reviewer context:` is refused. The
+  through `givn check review`. Three unit tests are added for retained rules no
+  scenario covers, each of which the refactor could drop silently: a review that
+  names a kind without `Author:` or without `Reviewer context:` is refused, a
+  design review that names a kind without `Reviewer context:` is refused, and an
+  independent proposal whose present `design-review.md` names no kind keeps the
+  "design review and final review share one review context" refusal. The
   mirrored kind-consistency refusal (an independent design review with a
   self-review final review) also has no scenario today, so the delta adds one
   regression scenario for it; it passes before and after the refactor.
@@ -175,7 +177,7 @@ flowchart LR
 
 | Location | Change |
 |---|---|
-| `src/review_context.rs` | Drop the four reviewer-context comparisons; unify the design-review kind block; `required` returns `Result<()>`; delete four unit tests; add the two missing-field unit tests |
+| `src/review_context.rs` | Drop the four reviewer-context comparisons; unify the design-review kind block; `required` returns `Result<()>`; delete four unit tests; add the two missing-field unit tests and the design-review-no-kind refusal test |
 | `tests/steps/workflow_enforcement_steps.rs` | Update the shared-context Then assertion to the new step text; delete the `forbids more than one review context` binding; add bindings for the replacement-context and no-context-comparison Then steps |
 | `assets/instructions/review.md` | Review-context paragraph: one context reused when possible, one recorded replacement context when it cannot be resumed, the gate compares kinds; remove the author-comparison sentence |
 | `assets/instructions/design-review.md` | Mandatory section: the one fresh context, the recorded replacement context, and the kind-only comparison |
@@ -262,10 +264,12 @@ Bindings in `tests/steps/workflow_enforcement_steps.rs`:
   the assets are updated. The design-review instruction scenario (added under
   review remediation) asserts three sentences the previous asset does not carry,
   so it fails against the base-revision asset and passes against the current one.
-- **Unit level.** `named_kind_requires_author_and_reviewer_context` and
-  `design_review_with_a_kind_requires_a_reviewer_context` fail against a block
-  that drops either requirement and pass with it; the four deleted tests name
-  only removed behavior.
+- **Unit level.** `named_kind_requires_author_and_reviewer_context`,
+  `design_review_with_a_kind_requires_a_reviewer_context`, and
+  `independent_proposal_rejects_a_design_review_without_a_kind` fail against a
+  block that drops the requirement each protects and pass with it; the four
+  deleted tests name only removed behavior. The third test was added under review
+  remediation.
 
 ### External boundary cases
 
@@ -280,6 +284,7 @@ must exist:
 | absent `review.md`, absent `design-review.md` | existing `missing_review_file_is_ignored` and the no-kind paths |
 | kind copied from a fenced example | existing `fenced_examples_are_ignored` |
 | independent proposal with no recorded review kind | existing `independent_proposal_rejects_a_review_without_a_kind` |
+| independent proposal whose present design review names no kind | new `independent_proposal_rejects_a_design_review_without_a_kind` |
 | design review and final review recording different kinds | delta scenario `A design review recording self-review while the final review records independent is refused` |
 
 ## Interaction Coverage Matrix

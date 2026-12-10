@@ -278,6 +278,27 @@ mod tests {
     }
 
     #[test]
+    fn independent_proposal_rejects_a_design_review_without_a_kind() {
+        let dir = temp_change("independent-design-without-kind");
+        record(&dir, "proposal.md", Some("independent"), None, None);
+        record(&dir, "design-review.md", None, Some("agent"), None);
+        record(
+            &dir,
+            "review.md",
+            Some("independent"),
+            Some("agent"),
+            Some("agent"),
+        );
+        let error = check(&dir).expect_err("an independent request needs the kind");
+        assert!(
+            error
+                .to_string()
+                .contains("design review and final review share one review context"),
+            "{error}"
+        );
+    }
+
+    #[test]
     fn design_review_without_a_kind_needs_no_reviewer_context() {
         let dir = temp_change("design-no-kind");
         record(&dir, "proposal.md", Some("self-review"), None, None);

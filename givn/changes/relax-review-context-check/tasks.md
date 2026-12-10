@@ -213,8 +213,15 @@ same served-guidance action, so no `@e2e` tag moves.
   - Added `design_review_with_a_kind_requires_a_reviewer_context`: a
     `design-review.md` that names `self-review` or `independent` without
     `Reviewer context:` is refused, and the error names `Reviewer context:`.
+  - Added `independent_proposal_rejects_a_design_review_without_a_kind` during
+    review remediation: an independent proposal with a present `design-review.md`
+    that names no kind keeps the retained
+    `design review and final review share one review context` refusal. It fails
+    against a block that drops the branch.
   - Reuse `temp_change` and `record`; no new helper file. Both tests fail against
-    a block that drops either requirement.
+    a block that drops either requirement. `cargo test --locked --lib
+    review_context` passes 12 of 12; the declared `verify.command` runs the
+    feature corpus, so the unit level is recorded here.
 
 - [x] **Scenario: Independent review accepts a reviewer context matching the author**
 
