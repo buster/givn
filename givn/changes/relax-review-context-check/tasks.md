@@ -341,6 +341,7 @@ same served-guidance action, so no `@e2e` tag moves.
     fails RED against it and passes against the current asset.
 
   - [x] Verified: delta run 7/7 scenarios; component corpus 1400/1400; @e2e 125/125.
+  - [x] COMMIT: b3b614d -- Batch: design-review-guidance-coverage
 
 - [x] **Task: adopt the rebuild and record the batch commit**
 
