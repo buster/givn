@@ -1,0 +1,67 @@
+{
+  "schema": 4,
+  "change": "relax-review-context-check",
+  "status": "proven",
+  "candidate_revision": "8b6500599d626acc3a7321b6154c729cf017c7e7",
+  "tested_revision": "8b6500599d626acc3a7321b6154c729cf017c7e7",
+  "test_levels": {
+    "e2e": {
+      "status": "passed",
+      "total": 125,
+      "passed": 125,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 133.114103552
+    },
+    "non_e2e": {
+      "status": "passed",
+      "total": 1404,
+      "passed": 1404,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 1008.57888515
+    }
+  },
+  "coverage": {
+    "status": "passed",
+    "line_covered": 22232,
+    "line_valid": 25973,
+    "line_percent": 85
+  },
+  "test_level_evidence": {
+    "e2e": {
+      "inputs": {
+        "revision": "8b6500599d626acc3a7321b6154c729cf017c7e7",
+        "features_digest": "a91b23aacdc3752495d2df949d91e9599b1a99e34c61618add204de0c4eb3a88",
+        "command_digest": "d81a6a674480a9b649087ff98e5e170dd9d92d8506b870fbb17fc5eff5999398",
+        "content_digest": "3c15ee8e687a7fbb4120a8e6f365899ef83ee9507d4faa37b26e523806eb68b9",
+        "test_level": "e2e"
+      },
+      "result_digest": "cb9d013d5f31fd7ed37f2292de2df22f7c7832f6135286185811f87eb7e98c09"
+    },
+    "non_e2e": {
+      "inputs": {
+        "revision": "8b6500599d626acc3a7321b6154c729cf017c7e7",
+        "features_digest": "a91b23aacdc3752495d2df949d91e9599b1a99e34c61618add204de0c4eb3a88",
+        "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
+        "content_digest": "3c15ee8e687a7fbb4120a8e6f365899ef83ee9507d4faa37b26e523806eb68b9",
+        "test_level": "non_e2e"
+      },
+      "result_digest": "d5218ca9fbd3a06b74716b99abb2f239bbaff72bc09181676d8d6f3cce246998"
+    }
+  },
+  "coverage_inputs": {
+    "revision": "8b6500599d626acc3a7321b6154c729cf017c7e7",
+    "features_digest": "a91b23aacdc3752495d2df949d91e9599b1a99e34c61618add204de0c4eb3a88",
+    "command_digest": "16b6296c6b3d3f329e8b035453b00bf9212254940aef50d3404ae7f509a74424",
+    "content_digest": "3c15ee8e687a7fbb4120a8e6f365899ef83ee9507d4faa37b26e523806eb68b9",
+    "test_level": "coverage"
+  },
+  "merge_completed": true,
+  "merged_deltas": [],
+  "merge_in_progress": null,
+  "merge_plan": [],
+  "merge_targets": {},
+  "started_at_unix": 1796943852,
+  "finished_at_unix": 1796946313
+}

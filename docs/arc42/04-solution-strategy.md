@@ -1,0 +1,58 @@
+# 4. Solution Strategy
+
+Current implementation strategy. Decision rationale lives in the
+[ADR register](adr/README.md); mechanics live in
+[chapter 8](08-crosscutting-concepts.md).
+
+## 4.1 Strategic Choices
+
+| Decision | Why | ADR |
+|---|---|---|
+| Rust CLI, one feature-free binary, embedded defaults | No runtime prerequisite; installability is the product boundary. | ADR-002, ADR-004, ADR-069 |
+| Facet cascade and manifest overlay | A project changes templates, instructions, and graph nodes without forking. | ADR-005, ADR-010 |
+| `.feature` is the specification; `@givn.*` deltas merge on archive | One executable source of truth, no parallel spec format. | ADR-011, ADR-020 |
+| Filesystem-derived lifecycle state | State is visible and diffable; there is no database to reconcile. | ADR-014 |
+| Standard artifact graph declared in YAML | Lifecycle topology changes without a rebuild. | ADR-009, ADR-024 |
+| Skills-only guidance for five targets | The harness owns invocation; `AGENTS.md` stays user-owned. | ADR-013 |
+| Binary-owned mandatory checks beside additive post hooks | Configuration cannot deactivate a gate. | ADR-028 |
+| Forward-only, witness-bounded archive publication | A failed run stays repairable and history never rolls back. | ADR-070, ADR-072 |
+| One SCM interface for Git and Fossil | One publication contract, two backends. | ADR-071 |
+| Working-tree rebuild with a frozen Specification | Rebuild the source while the contract stays fixed. | ADR-081 |
+| Standalone `e2e` workspace package | Black-box acceptance is a separate build and dependency authority. | ADR-079 |
+
+## 4.2 Quality Goals to Mechanisms
+
+```mermaid
+flowchart LR
+    QG1[Configurability] --> C1[Facet cascade<br/>manifest overlay<br/>commands schema]
+    QG2[Installability] --> C2[Feature-free binary<br/>embedded defaults]
+    QG3[Upgradeability] --> C3[Versioned scaffold<br/>allowlist-only revision]
+    QG4[Reliable evidence] --> C4[Forward-only archive<br/>fresh receipts<br/>unavailable metrics]
+    QG5[Contract clarity] --> C5[Projected interaction gate<br/>selective ADR register]
+    C1 --> A1[ADR-005, ADR-010]
+    C2 --> A2[ADR-004, ADR-069]
+    C3 --> A3[ADR-023]
+    C4 --> A4[ADR-070, ADR-072]
+    C5 --> A5[ADR-048, ADR-075]
+```
+
+One merge-text implementation (`spec::merge_plan`) serves projection and
+publication. Review, change-scoped lint, and archive run the same projection
+before mutation, so an inventory defect blocks the change while it is still
+active.
+
+The rebuild values have different owners. `givn/ise.yaml` `guidance.outcome`
+defaults to `adopt` and supplies the served instruction's recommended default;
+it executes nothing and reads no change. `guidance.default_rebuild` is
+different: when `ise` is effective and the value is `true`, it activates the
+change gate, and `givn check design`, `givn check tasks`, `givn check review`,
+and `givn archive` read the design decision. A rebuild supplies the recorded
+`givn ise clean` and `givn ise check --since` commands; a skip supplies the
+matching reviewed confirmation. The change's `design.md` records the
+decision that applies: `Rebuild outcome: adopt` requires component evidence
+(TC-53), while `Rebuild outcome: discard` stays outside that rule. The one
+historical clean-room rebuild used `discard`; the current model rebuilds in the
+working tree and proves the frozen Specification with
+`givn ise check --since <revision>`.
+
+*[Architecture documentation index](README.md)*
