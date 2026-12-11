@@ -1,0 +1,50 @@
+{
+  "schema": 4,
+  "change": "fix-readonly-dirty-check",
+  "status": "passed",
+  "head": "2272f6365668a2e4428d55db3f43e849894c5bdd",
+  "features_path": "givn/changes/fix-readonly-dirty-check/specs",
+  "features_digest": "bb56f06d2f0474684f6135326820cac9331deabea934309814c814fba2e8caef",
+  "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
+  "command": "./run-tests.sh --non-e2e",
+  "tested_content_digest": "ab98df61e69542cddd6c483d671efe39ec8600170538a3560d339d0109d25da5",
+  "content_scope": "change-proof/v1",
+  "runner_exit": 0,
+  "result": {
+    "total": 1,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0
+  },
+  "test_levels": {
+    "e2e": {
+      "status": "not_applicable",
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0
+    },
+    "non_e2e": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 4.722697643
+    }
+  },
+  "test_level_evidence": {
+    "non_e2e": {
+      "inputs": {
+        "revision": "2272f6365668a2e4428d55db3f43e849894c5bdd",
+        "features_digest": "bb56f06d2f0474684f6135326820cac9331deabea934309814c814fba2e8caef",
+        "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
+        "content_digest": "ab98df61e69542cddd6c483d671efe39ec8600170538a3560d339d0109d25da5",
+        "test_level": "non_e2e"
+      },
+      "result_digest": "7e16ee49b364efeeb137a0294376ac12b8a6530b3cf75e17db6b191f26184403"
+    }
+  },
+  "finished_at_unix": 1796381554
+}

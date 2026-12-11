@@ -1,0 +1,15 @@
+# Ordered migration bundles shipped with the Givn binary.
+#
+# A bundle is a release-owned maintenance change. Its proposal and design must
+# contain all information an LLM needs to migrate a consumer project from the
+# source version to the target version. Add future bundles here; do not encode
+# migration decisions in Rust conditionals.
+#
+# 1.0 is the supported migration baseline. The shipped catalog intentionally
+# has no pre-1.0 route: retired 0.x configuration requires a documented manual
+# transition, not an embedded aggregate plan. Future routes are resolved by
+# the same resolver and are exercised with synthetic fixtures.
+
+schema_version: 1
+
+migrations: []
