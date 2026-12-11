@@ -72,12 +72,12 @@ rationale.
 
 | Proposed capability | Decision | Rationale |
 |---|---|---|
-| serve-extended-rules | `EXTEND obtain-effective-guidance/serve-extended-rules` | The command help, instruction ids, and served instruction text are this capability's observable surface. |
-| givn-workflow-enforcement | `EXTEND verify-change/givn-workflow-enforcement` | The design success line, the boundary preflight, and the review drift diagnostic belong to the change-scoped checks. |
-| require-durable-retained-paths | `EXTEND archive-change/require-durable-retained-paths` | The archive boundary guard and the archive drift diagnostic are this capability's archive behavior. |
-| create-a-change | `EXTEND create-change/create-a-change` | The change-start add-on lock and its omission of an off opt-in addon belong to change creation. |
-| check-frozen-specification | `EXTEND rebuild-in-working-tree/check-frozen-specification` | The explicit `givn ise check` refusal is now an unrecognized subcommand while the addon is off. |
-| clean-replaceable-source | `EXTEND rebuild-in-working-tree/clean-replaceable-source` | The explicit `givn ise clean` refusal is now an unrecognized subcommand while the addon is off. |
+| serve-extended-rules | `EXTEND serve-extended-rules` | The command help, instruction ids, and served instruction text are this capability's observable surface. |
+| givn-workflow-enforcement | `EXTEND givn-workflow-enforcement` | The design success line, the boundary preflight, and the review drift diagnostic belong to the change-scoped checks. |
+| require-durable-retained-paths | `EXTEND require-durable-retained-paths` | The archive boundary guard and the archive drift diagnostic are this capability's archive behavior. |
+| create-a-change | `EXTEND create-a-change` | The change-start add-on lock and its omission of an off opt-in addon belong to change creation. |
+| check-frozen-specification | `EXTEND check-frozen-specification` | The explicit `givn ise check` refusal is now an unrecognized subcommand while the addon is off. |
+| clean-replaceable-source | `EXTEND clean-replaceable-source` | The explicit `givn ise clean` refusal is now an unrecognized subcommand while the addon is off. |
 
 ## Out of Scope
 

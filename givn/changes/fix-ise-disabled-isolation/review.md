@@ -172,7 +172,12 @@ report no overlap finding beyond those declared replacements.
 
 ## Split-or-keep
 
-No delta scenario exceeds the 14-step threshold. No split-or-keep row applies.
+| Scenario | Decision | Reason |
+|---|---|---|
+| `The command help omits Ise while the project disables the addon` | keep | One discovery action: help, `givn help`, `givn help ise`, `givn ise --help`, and completions all serve the same off surface. Splitting would fragment one observable requirement. |
+
+No other delta scenario exceeds the 14-step threshold. No other split-or-keep
+row applies.
 
 ## README impact decision
 
