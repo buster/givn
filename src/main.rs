@@ -691,3 +691,21 @@ fn dispatch(cli: Cli) -> anyhow::Result<()> {
         },
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn without_subcommand_removes_only_the_named_command() {
+        let command = clap::Command::new("givn")
+            .subcommand(clap::Command::new("ise"))
+            .subcommand(clap::Command::new("addons"));
+        let rebuilt = without_subcommand(command, "ise");
+        let names: Vec<&str> = rebuilt
+            .get_subcommands()
+            .map(|subcommand| subcommand.get_name())
+            .collect();
+        assert_eq!(names, vec!["addons"]);
+    }
+}
