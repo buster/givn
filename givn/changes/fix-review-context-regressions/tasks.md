@@ -27,7 +27,7 @@ Owning use case: `givn/specs/verify-change/usecase.md`.
 
 - [x] **Scenario: A self-review proposal refuses an independent final review**
 
-  COMMIT: 460be53f38d8bdbb9079b31ea23da45cf0a3c8f2 -- Batch: restore-review-context-gate
+  - [x] COMMIT: 460be53f38d8bdbb9079b31ea23da45cf0a3c8f2 -- Batch: restore-review-context-gate
 
   **Design constraints**
   - Both proposal-versus-final kind directions return the previous refusals.
@@ -35,7 +35,7 @@ Owning use case: `givn/specs/verify-change/usecase.md`.
 
 - [x] **Scenario: A legacy proposal refuses an independent final review with a self-review design review**
 
-  COMMIT: 460be53f38d8bdbb9079b31ea23da45cf0a3c8f2 -- Batch: restore-review-context-gate
+  - [x] COMMIT: 460be53f38d8bdbb9079b31ea23da45cf0a3c8f2 -- Batch: restore-review-context-gate
 
   **Design constraints**
   - An independent final review requires an independent design review even
@@ -44,7 +44,7 @@ Owning use case: `givn/specs/verify-change/usecase.md`.
 
 - [x] **Scenario: A spaced and mixed-case self-review spelling is accepted**
 
-  COMMIT: 460be53f38d8bdbb9079b31ea23da45cf0a3c8f2 -- Batch: restore-review-context-gate
+  - [x] COMMIT: 460be53f38d8bdbb9079b31ea23da45cf0a3c8f2 -- Batch: restore-review-context-gate
 
   **Design constraints**
   - `Review kind` parsing is case-insensitive and accepts `self review`.
