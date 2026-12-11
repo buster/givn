@@ -175,8 +175,8 @@ Feature: Check frozen specification
     Given  a Git project with an Ise configuration and ise off
     And  the committed revision holds "src/one.py"
     When  the developer checks the Specification since the base revision
-    Then  the command exits 1
-    And  stderr contains "ise"
+    Then  the command exits 2
+    And  stderr contains "unrecognized subcommand 'ise'"
 
   @check-frozen-specification
   Scenario: Check treats the project root as the whole End-to-end test set
