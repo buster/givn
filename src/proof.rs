@@ -875,12 +875,7 @@ impl VerificationInputs {
                 test_level, command, inputs.content_digest
             );
             for entry in backend.content_paths()? {
-                if !is_documentation_or_evidence_path(
-                    project_root,
-                    change,
-                    manifest,
-                    &entry.path,
-                ) {
+                if !is_documentation_or_evidence_path(project_root, change, manifest, &entry.path) {
                     let _ = writeln!(file, "{}", entry.path.display());
                 }
             }
