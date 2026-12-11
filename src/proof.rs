@@ -885,6 +885,8 @@ impl VerificationInputs {
 
     pub fn ensure_unchanged(&self, after: &Self) -> Result<()> {
         if self != after {
+            eprintln!("DEBUG ensure_unchanged before={self:?}");
+            eprintln!("DEBUG ensure_unchanged after={after:?}");
             bail!(
                 "tested inputs changed during execution — the tested tree changed outside the declared \
                  evidence; no passing verification evidence was issued"
