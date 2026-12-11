@@ -1258,18 +1258,6 @@ Feature: givn Workflow Enforcement
     And  stderr names "instance" and "different change instance"
 
   @givn-workflow-enforcement
-  Scenario Outline: The new gate follows the additional opt-in while old locked functions keep their baseline
-    Given  a project with <project>, a change lock that records <lock>, an active change, and an Ise configuration whose e2e path overlaps its source
-    When  the user runs `givn check design` and `givn check tasks`
-    Then  `givn check design` exits 0
-    And  `givn check tasks` <old_boundary>
-    And  `givn instructions implement` <implement_result>
-    Examples:
-      | project | lock | old_boundary | implement_result |
-      | ise disabled | ise true | still refuses the existing ISE boundary | remains unknown |
-      | ise enabled | ise false | does not refuse the existing ISE boundary | remains unknown |
-
-  @givn-workflow-enforcement
   Scenario: Check review refuses a two-target rebuild where only one target was removed
     Given  an ise-enabled change whose design records `Rebuild decision: rebuild` with `Rebuild targets: src/parser, src/tui` and `Rebuild execution: same context` and whose Ise configuration sets default_rebuild true and source "src/**"
     And  the change otherwise passes the review preflight
@@ -1392,3 +1380,45 @@ Feature: givn Workflow Enforcement
     And  the project declares a complete run declaration
     When  the user runs `givn check review --change test-change`
     Then  the command exits 0
+
+  @givn-workflow-enforcement
+  Scenario Outline: A project-wide off leaves the old locked Ise functions inactive
+    Given  a project with <project>, a change lock that records <lock>, an active change, and an Ise configuration whose e2e path overlaps its source
+    When  the user runs `givn check design` and `givn check tasks`
+    Then  `givn check design` exits 0
+    And  `givn check design` prints no Ise success
+    And  `givn check tasks` <old_boundary>
+    And  `givn instructions implement` <implement_result>
+    Examples:
+      | project | lock | old_boundary | implement_result |
+      | ise disabled | ise true | does not refuse the existing ISE boundary | remains unknown |
+      | ise enabled | ise false | does not refuse the existing ISE boundary | remains unknown |
+
+  @givn-workflow-enforcement
+  Scenario: A change in an ise-off project prints no Ise success on check design
+    Given  a project with ise disabled, a change lock that records ise false, an active change, and an Ise configuration whose e2e path overlaps its source
+    When  the user runs `givn check design` and `givn check tasks`
+    Then  `givn check design` exits 0
+    And  `givn check design` prints no Ise success
+    And  `givn check tasks` does not refuse the existing ISE boundary
+
+  @givn-workflow-enforcement
+  Scenario: Review reports no Ise drift when the project disables the addon
+    Given  a project root with givn/ initialised
+    When  the project configuration sets addon "ise" to "true"
+    When  the user runs `givn new ise-drift`
+    When  the project configuration sets addon "ise" to "false"
+    And  the user runs `givn check review --change ise-drift`
+    Then  stderr does not contain "ise: enabled -> disabled"
+
+  @givn-workflow-enforcement
+  Scenario: Review keeps another addon's drift while Ise is off
+    Given  a project root with givn/ initialised
+    When  the project configuration sets addon "ise" to "true"
+    When  the user runs `givn new ise-off-coverage-drift`
+    When  the project configuration sets addon "ise" to "false"
+    When  the project configuration sets addon "coverage" to "false"
+    And  the user runs `givn check review --change ise-off-coverage-drift`
+    Then  the command exits non-zero
+    And  stderr contains "coverage: enabled -> disabled"
+    And  stderr does not contain "ise: enabled -> disabled"
