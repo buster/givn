@@ -438,6 +438,18 @@ fn proposal_records_review_kind(world: &mut GivnWorld, kind: String) {
     std::fs::write(path, content).unwrap();
 }
 
+#[given("the change's proposal records no review kind")]
+fn proposal_records_no_review_kind(world: &mut GivnWorld) {
+    let path = change_dir(world).join("proposal.md");
+    let content = std::fs::read_to_string(&path).unwrap_or_default();
+    let filtered: String = content
+        .lines()
+        .filter(|line| !line.contains("Review kind:"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    std::fs::write(path, format!("{filtered}\n")).unwrap();
+}
+
 fn write_review_record(path: &std::path::Path, kind: &str, author: &str, reviewer: &str) {
     std::fs::write(
         path,
