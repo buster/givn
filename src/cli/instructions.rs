@@ -81,9 +81,7 @@ fn run_artifact(
         .find(|(id, _)| *id == artifact)
         && !crate::skills::render::manifest_addon_enabled(&manifest, addon)
     {
-        bail!(
-            "instruction '{artifact}' requires the '{addon}' addon; enable it with `givn addons enable {addon}`"
-        );
+        return Err(unknown_artifact_error(artifact, &manifest));
     }
 
     if artifact == "implement" {
@@ -122,15 +120,8 @@ fn run_artifact(
         // resolved through the same instruction cascade before any change
         // context is required, so a canonical policy is reachable in any
         // initialized project. An unresolvable id keeps the artifact error.
-        let content = crate::config::cascade::resolve_instruction(artifact).map_err(|_| {
-            let mut known: Vec<&str> = manifest.artifacts.iter().map(|a| a.id.as_str()).collect();
-            known.extend(POLICY_INSTRUCTION_IDS);
-            anyhow::anyhow!(
-                "unknown artifact '{}'. Known artifacts: {}",
-                artifact,
-                known.join(", ")
-            )
-        })?;
+        let content = crate::config::cascade::resolve_instruction(artifact)
+            .map_err(|_| unknown_artifact_error(artifact, &manifest))?;
         let change_dir = if manifest.addons.ise && GUIDANCE_INSTRUCTION_IDS.contains(&artifact) {
             selected_change_dir(change, project_root, &manifest)?
         } else {
@@ -198,13 +189,32 @@ fn unknown_artifact_error(
     artifact: &str,
     manifest: &crate::config::manifest::Manifest,
 ) -> anyhow::Error {
-    let mut known: Vec<&str> = manifest.artifacts.iter().map(|a| a.id.as_str()).collect();
-    known.extend(POLICY_INSTRUCTION_IDS);
     anyhow::anyhow!(
         "unknown artifact '{}'. Known artifacts: {}",
         artifact,
-        known.join(", ")
+        known_artifact_ids(manifest).join(", ")
     )
+}
+
+/// The artifact and policy ids a project can request.
+///
+/// An addon-bound id is listed only while its addon is effective. The `ise`
+/// id is therefore absent from an off project's known list, and its request
+/// reaches the same unknown-artifact error as any other unserved id.
+fn known_artifact_ids(manifest: &crate::config::manifest::Manifest) -> Vec<&str> {
+    let mut known: Vec<&str> = manifest
+        .artifacts
+        .iter()
+        .map(|artifact| artifact.id.as_str())
+        .collect();
+    let ise_enabled = crate::skills::render::manifest_addon_enabled(manifest, "ise");
+    known.extend(
+        POLICY_INSTRUCTION_IDS
+            .iter()
+            .copied()
+            .filter(|id| *id != "ise" || ise_enabled),
+    );
+    known
 }
 
 fn resolve_change_id(

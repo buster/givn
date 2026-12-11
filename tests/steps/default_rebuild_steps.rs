@@ -707,6 +707,20 @@ fn design_exits_zero(world: &mut GivnWorld) {
     assert!(design.success, "check design failed: {}", design.stderr);
 }
 
+#[then("`givn check design` prints no Ise success")]
+fn design_prints_no_ise_success(world: &mut GivnWorld) {
+    let multi = support::state(world)
+        .multi
+        .as_ref()
+        .expect("multi-command run");
+    let design = multi.design.as_ref().expect("design run");
+    let stdout = &design.stdout;
+    assert!(
+        !stdout.contains("ise rebuild decision passed"),
+        "check design claimed an Ise success without an active gate: {stdout}"
+    );
+}
+
 #[then(regex = r"^`givn check tasks` (still refuses|does not refuse) the existing ISE boundary$")]
 fn tasks_boundary(world: &mut GivnWorld, expectation: String) {
     let multi = support::state(world)
@@ -914,6 +928,15 @@ fn served_no_loader(world: &mut GivnWorld) {
     assert!(
         !text.contains("givn instructions ise --change <CHANGE>"),
         "served text still names the ise loader: {text}"
+    );
+}
+
+#[then(regex = r#"^the served text does not contain "([^"]+)"$"#)]
+fn served_text_does_not_contain(world: &mut GivnWorld, absent: String) {
+    let text = served(world);
+    assert!(
+        !text.contains(&absent),
+        "served text still contains {absent:?}: {text}"
     );
 }
 

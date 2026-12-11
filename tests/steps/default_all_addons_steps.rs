@@ -978,31 +978,15 @@ fn config_keeps_addon(world: &mut GivnWorld, name: String, state: String) {
 
 #[when(regex = r#"^the project configuration sets addon "([^"]+)" to "([^"]+)"$"#)]
 fn project_configuration_sets_addon(world: &mut GivnWorld, name: String, value: String) {
-    let path = env(world).path("givn/config.yaml");
-    let content = std::fs::read_to_string(&path).expect("read givn/config.yaml");
-    let target = format!("  {name}: {value}");
-    let mut found = false;
-    let lines = content
-        .lines()
-        .map(|line| {
-            if !found
-                && !line.trim_start().starts_with('#')
-                && line.trim_start().starts_with(&format!("{name}:"))
-            {
-                found = true;
-                target.clone()
-            } else {
-                line.to_string()
-            }
-        })
-        .collect::<Vec<_>>();
-    let mut updated = lines.join("\n");
-    if !found {
-        updated.push_str(&format!("\naddons:\n  {name}: {value}\n"));
-    } else {
-        updated.push('\n');
-    }
-    std::fs::write(&path, updated).expect("write givn/config.yaml");
+    // Edit the existing `addons:` block when the fixture has one; a second
+    // block would be a duplicate YAML key. The shared helper also creates the
+    // block when the scaffold has none.
+    let enabled = match value.as_str() {
+        "true" => true,
+        "false" => false,
+        other => panic!("unsupported addon value {other:?}"),
+    };
+    crate::steps::template_conditional_rendering_support::set_addon(world, &name, enabled);
 }
 
 #[when("the operator disables coverage with an override in the real terminal")]

@@ -440,7 +440,7 @@ enum SpecFormat {
 }
 
 fn main() {
-    let matches = Cli::command().get_matches();
+    let matches = command_tree().get_matches();
     let command_name = matches.subcommand_name().unwrap_or("givn").to_string();
     let cli = Cli::from_arg_matches(&matches).unwrap_or_else(|error| error.exit());
 
@@ -488,6 +488,49 @@ fn records(command: &Commands) -> bool {
 /// entry's bounded subject label.
 fn invocation_label() -> String {
     std::env::args().skip(1).collect::<Vec<String>>().join(" ")
+}
+
+/// The clap tree for this invocation.
+///
+/// A project that disables `ise` must behave as if the command did not exist:
+/// top-level help, `givn help`, `givn help ise`, `givn ise --help`, parsing,
+/// and shell completions all treat the word as an unrecognized subcommand. The
+/// addon-management surface is never touched. A manifest read failure keeps
+/// the full tree so a broken configuration cannot hide commands.
+fn command_tree() -> clap::Command {
+    let command = Cli::command();
+    let Ok(manifest) = givn::config::overlay::load_effective() else {
+        return command;
+    };
+    if manifest.addons.ise {
+        return command;
+    }
+    without_subcommand(command, "ise")
+}
+
+/// Rebuild a root command without one subcommand.
+///
+/// clap 4 has no remove-subcommand API. Reusing the derived root and renaming
+/// the command to a hidden placeholder leaves a reachable name and leaks that
+/// name into generated completions, so the root is reconstructed from its own
+/// metadata and the surviving subcommand trees instead.
+fn without_subcommand(command: clap::Command, removed: &str) -> clap::Command {
+    let mut root = clap::Command::new(env!("CARGO_PKG_NAME"))
+        .version(env!("CARGO_PKG_VERSION"))
+        .subcommand_required(command.is_subcommand_required_set())
+        .arg_required_else_help(command.is_arg_required_else_help_set());
+    if let Some(about) = command.get_about() {
+        root = root.about(about.clone());
+    }
+    if let Some(long_about) = command.get_long_about() {
+        root = root.long_about(long_about.clone());
+    }
+    root.subcommands(
+        command
+            .get_subcommands()
+            .filter(|subcommand| subcommand.get_name() != removed)
+            .cloned(),
+    )
 }
 
 fn dispatch(cli: Cli) -> anyhow::Result<()> {
@@ -636,7 +679,7 @@ fn dispatch(cli: Cli) -> anyhow::Result<()> {
         }
         Commands::MissingRunCommand => cli::missing_run_command::run(),
         Commands::Completions { shell } => {
-            let mut cmd = Cli::command();
+            let mut cmd = command_tree();
             generate(shell, &mut cmd, "givn", &mut std::io::stdout());
             Ok(())
         }

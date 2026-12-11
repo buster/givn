@@ -30,13 +30,21 @@ pub struct AddonOverride {
 }
 
 /// Write a new lock for a freshly created change.
+///
+/// An off `ise` addon is omitted: the missing key reads as `false`, so a later
+/// project-wide enable leaves the change opted out. Every other effective
+/// addon is recorded.
 pub fn write_for_change(
     change_dir: &Path,
     manifest: &crate::config::manifest::Manifest,
 ) -> Result<()> {
+    let mut addons = effective_addons(manifest);
+    if !manifest.addons.ise {
+        addons.remove("ise");
+    }
     let lock = AddonLock {
         version: 1,
-        addons: effective_addons(manifest),
+        addons,
         overrides: Vec::new(),
     };
     write(change_dir, &lock)
@@ -120,18 +128,40 @@ pub fn read(change_dir: &Path) -> Result<Option<AddonLock>> {
 
 /// Whether `ise` governs this change.
 ///
-/// A recorded lock is authoritative: `ise: false` in the lock keeps the
-/// boundary gate off even if the project later enables `ise`, and `ise: true`
-/// keeps it on after the project disables `ise`. A change created before
+/// A project-wide off dominates every lock: a recorded `ise: true` cannot
+/// revive an Ise function after the project disables the addon. While the
+/// project keeps `ise` enabled, the lock is authoritative: `ise: false` or an
+/// omitted `ise` key keeps the boundary gate off even if the project later
+/// enables `ise`, and a recorded `true` keeps it on. A change created before
 /// locking has no lock and follows the project's current setting.
 pub fn ise_effective_for_change(
     change_dir: &Path,
     manifest: &crate::config::manifest::Manifest,
 ) -> Result<bool> {
+    if !manifest.addons.ise {
+        return Ok(false);
+    }
     match read(change_dir)? {
         Some(lock) => Ok(lock.addons.get("ise").copied().unwrap_or(false)),
-        None => Ok(crate::config::ise::IseConfig::is_effective(manifest)),
+        None => Ok(true),
     }
+}
+
+/// The drift findings for one locked change.
+///
+/// A project-wide off dominates the lock. The recorded opt-in addon is dropped
+/// from the comparison so the operator's deliberate disable is not reported as
+/// drift; every other recorded addon keeps its comparison.
+fn drift_differences(
+    recorded: &BTreeMap<String, bool>,
+    current: &BTreeMap<String, bool>,
+    ise_enabled: bool,
+) -> Vec<String> {
+    let mut recorded = recorded.clone();
+    if !ise_enabled {
+        recorded.remove("ise");
+    }
+    differences(&recorded, current)
 }
 
 fn write(change_dir: &Path, lock: &AddonLock) -> Result<()> {
@@ -151,7 +181,7 @@ pub fn check(project_root: &Path, change_id: &str) -> Result<()> {
     };
     let manifest = crate::config::overlay::load_effective()?;
     let current = effective_addons(&manifest);
-    let changes = differences(&lock.addons, &current);
+    let changes = drift_differences(&lock.addons, &current, manifest.addons.ise);
     if !changes.is_empty() {
         bail!(
             "add-on configuration changed during change '{change_id}':\n{}\n\
@@ -208,6 +238,7 @@ pub fn record_override(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::manifest::Manifest;
 
     fn fixture() -> (
         tempfile::TempDir,
@@ -228,20 +259,83 @@ mod tests {
     }
 
     #[test]
-    fn a_new_lock_records_every_effective_addon() {
+    fn a_new_lock_omits_an_off_opt_in_addon() {
         let (_dir, change, manifest) = fixture();
         write_for_change(&change, &manifest).unwrap();
         let lock = read(&change).unwrap().expect("lock");
         assert_eq!(lock.version, 1);
-        assert_eq!(lock.addons.len(), 7);
-        assert_eq!(lock.addons.get("ise"), Some(&false));
-        assert!(
-            lock.addons
-                .iter()
-                .filter(|(name, _)| name.as_str() != "ise")
-                .all(|(_, enabled)| *enabled)
-        );
+        assert_eq!(lock.addons.len(), 6);
+        assert_eq!(lock.addons.get("ise"), None);
+        assert!(lock.addons.values().all(|enabled| *enabled));
         assert!(lock.overrides.is_empty());
+    }
+
+    #[test]
+    fn a_new_lock_records_an_on_ise() {
+        let (_dir, change, mut manifest) = fixture();
+        manifest.addons.ise = true;
+        write_for_change(&change, &manifest).unwrap();
+        let lock = read(&change).unwrap().expect("lock");
+        assert_eq!(lock.addons.get("ise"), Some(&true));
+        assert_eq!(lock.addons.len(), 7);
+    }
+
+    #[test]
+    fn a_true_lock_cannot_revive_ise_in_an_off_project() {
+        let (_dir, change, manifest) = fixture();
+        write(&change, &lock_with_ise(true)).unwrap();
+        assert!(!ise_effective_for_change(&change, &manifest).unwrap());
+    }
+
+    #[test]
+    fn a_true_lock_stays_effective_while_the_project_is_on() {
+        let (_dir, change, mut manifest) = fixture();
+        manifest.addons.ise = true;
+        write(&change, &lock_with_ise(true)).unwrap();
+        assert!(ise_effective_for_change(&change, &manifest).unwrap());
+    }
+
+    #[test]
+    fn a_false_lock_stays_off_while_the_project_is_on() {
+        let (_dir, change, mut manifest) = fixture();
+        manifest.addons.ise = true;
+        write(&change, &lock_with_ise(false)).unwrap();
+        assert!(!ise_effective_for_change(&change, &manifest).unwrap());
+    }
+
+    #[test]
+    fn a_missing_lock_follows_the_project_setting() {
+        let (_dir, change, mut manifest) = fixture();
+        assert!(!ise_effective_for_change(&change, &manifest).unwrap());
+        manifest.addons.ise = true;
+        assert!(ise_effective_for_change(&change, &manifest).unwrap());
+    }
+
+    #[test]
+    fn drift_omits_ise_while_the_project_is_off_and_keeps_other_addons() {
+        let mut recorded = effective_addons(&Manifest::load_embedded().unwrap());
+        recorded.insert("ise".to_string(), true);
+        let mut current = recorded.clone();
+        current.insert("ise".to_string(), false);
+        current.insert("coverage".to_string(), false);
+
+        let off = drift_differences(&recorded, &current, false);
+        assert!(!off.iter().any(|change| change.contains("ise:")));
+        assert!(off.iter().any(|change| change.contains("coverage:")));
+
+        let on = drift_differences(&recorded, &current, true);
+        assert!(on.iter().any(|change| change.contains("ise:")));
+        assert!(on.iter().any(|change| change.contains("coverage:")));
+    }
+
+    fn lock_with_ise(ise: bool) -> AddonLock {
+        let mut addons = effective_addons(&Manifest::load_embedded().unwrap());
+        addons.insert("ise".to_string(), ise);
+        AddonLock {
+            version: 1,
+            addons,
+            overrides: Vec::new(),
+        }
     }
 
     #[test]

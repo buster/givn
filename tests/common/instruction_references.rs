@@ -36,6 +36,9 @@ pub struct IdFinding {
 /// with `-` replaced by `_`.
 const ADDON_DIR_FLAGS: &[(&str, &str)] = &[("arc42-docs", "arc42")];
 
+/// Policy instruction ids gated by an addon.
+const ADDON_GATED_POLICY_IDS: &[(&str, &str)] = &[("ise", "ise")];
+
 /// Tokens a direction writes instead of a change id.
 const CHANGE_PLACEHOLDERS: [&str; 3] = ["<id>", "<change-id>", "<CHANGE_ID>"];
 
@@ -94,8 +97,8 @@ pub fn named_change(line: &str) -> Option<String> {
 /// manifest artifact instructions (in a change context), every policy
 /// instruction this checkout ships, and every effective addon instruction.
 ///
-/// A policy id whose addon is not effective is not a source: the CLI refuses it
-/// by addon name, and its directions are not served to anyone.
+/// A policy id whose addon is not effective is not a source: the CLI treats
+/// it as an unknown id, and its directions are not served to anyone.
 pub fn served_instruction_sources(
     project_root: &Path,
     artifact_ids: &BTreeSet<String>,
@@ -112,6 +115,13 @@ pub fn served_instruction_sources(
     }
     for id in shipped_instruction_ids() {
         if artifact_ids.contains(&id) {
+            continue;
+        }
+        if let Some((_, addon)) = ADDON_GATED_POLICY_IDS
+            .iter()
+            .find(|(policy_id, _)| *policy_id == id)
+            && !givn::skills::render::manifest_addon_enabled(&manifest, addon)
+        {
             continue;
         }
         if let Some(text) = served_text_if_available(project_root, &id) {

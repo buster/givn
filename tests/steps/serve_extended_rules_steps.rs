@@ -1953,6 +1953,19 @@ fn no_served_instruction_content_printed(world: &mut GivnWorld) {
     );
 }
 
+#[then("the unknown-instruction error does not list \"ise\" as a known id")]
+fn unknown_instruction_error_omits_ise(world: &mut GivnWorld) {
+    let stderr = crate::steps::stderr(world);
+    let known = stderr
+        .split("Known artifacts:")
+        .nth(1)
+        .expect("the unknown-instruction error names the known artifacts");
+    assert!(
+        !known.split(',').any(|id| id.trim() == "ise"),
+        "the known-id list still names ise: {stderr}"
+    );
+}
+
 #[then("the machine-readable instruction field equals the served text")]
 fn machine_readable_instruction_equals_served_text(world: &mut GivnWorld) {
     let text = world
