@@ -3058,6 +3058,7 @@ mod tests {
         )
         .unwrap();
         std::fs::write(change.join(".givn-skip"), "specs\n").unwrap();
+        std::fs::write(root.join("givn/config.yaml"), "addons:\n  ise: true\n").unwrap();
         std::fs::write(
             change.join("config-lock.yaml"),
             "version: 1\naddons:\n  ise: true\noverrides: []\n",

@@ -130,6 +130,16 @@ fn ise_config_while_ise_is_off(world: &mut GivnWorld, entry_key: String, entry: 
     write_ise_config(env(world), &ise_config_naming(entry_key, &[entry]));
 }
 
+#[given("the change's add-on lock records ise true")]
+fn change_lock_records_ise_true(world: &mut GivnWorld) {
+    let id = change_id(world);
+    fs::write(
+        env(world).path(&format!("givn/changes/{id}/config-lock.yaml")),
+        "version: 1\naddons:\n  ise: true\noverrides: []\n",
+    )
+    .expect("write the change's add-on lock");
+}
+
 // ─── Then: refusal shape ───────────────────────────────────────────────────
 
 #[then("stderr says the archive moves a declared retained path")]

@@ -409,7 +409,7 @@ compare separately. Procedure: served `ise` and [ise](../ise.md). Surface:
 
 ## 6.22 The enforced rebuild decision
 
-When the project has `ise` enabled, the change lock does not record `ise: false`, and a present `givn/ise.yaml` resolves `guidance.default_rebuild` to true, four surfaces share one gate. With the project off or the lock false the new code returns before reading or validating `givn/ise.yaml`; with the guards passed and a missing, invalid, false, or absent setting the surfaces keep their current behavior. The existing locked ISE functions keep their current lock-authoritative behavior. The gate reads the design, the two review records, and the change's development record; it never runs a rebuild command.
+When the project has `ise` enabled, the change lock does not record `ise: false`, and a present `givn/ise.yaml` resolves `guidance.default_rebuild` to true, four surfaces share one gate. With the project off or the lock false the new code returns before reading or validating `givn/ise.yaml`; with the guards passed and a missing, invalid, false, or absent setting the surfaces keep their current behavior. A project-wide off dominates the lock for every Ise function, so a recorded `ise: true` cannot revive them; while the project is on, the change lock remains the per-change authority. The gate reads the design, the two review records, and the change's development record; it never runs a rebuild command.
 
 ```mermaid
 sequenceDiagram
@@ -438,7 +438,7 @@ sequenceDiagram
 
 | Surface | Reads | Refuses |
 |---|---|---|
-| `givn check design` | project guard, change context, and lock guard first; only when active, `design.md` and the strict Ise configuration | project off or lock false: current result without an Ise read; guards passed but inactive: current result; active: missing/repeated decision, invalid or missing targets, missing execution, empty skip reason, and the active boundary preflight |
+| `givn check design` | project guard, change context, and lock guard first; only when active, `design.md` and the strict Ise configuration | project off or lock false: current result without an Ise read and without an Ise success line; guards passed but inactive: current result; active: missing/repeated decision, invalid or missing targets, missing execution, empty skip reason, and the active boundary preflight |
 | `givn check tasks` | the same decision preflight, then the change verification | the same, before any runner executes |
 | `givn check review` | the decision, the latest clean/check evidence, `design-review.md`, `review.md` | the decision cases plus a missing per-target removed path, a later clean without a check, unconfirmed skip, missing fresh-context proof |
 | `givn archive` | the same review gate before any mutation | the same; the active change stays under `givn/changes/` |

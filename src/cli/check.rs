@@ -93,8 +93,14 @@ fn run_mandatory_checks(
             println!("Mandatory checks for 'design':");
             if let Some(id) = change {
                 let change_dir = crate::state::resolve_change_dir(project_root, id)?;
-                crate::ise::enforcement::require_design_gate(project_root, &change_dir, manifest)?;
-                println!("  ✓ ise rebuild decision passed");
+                let active = crate::ise::enforcement::require_design_gate(
+                    project_root,
+                    &change_dir,
+                    manifest,
+                )?;
+                if active {
+                    println!("  ✓ ise rebuild decision passed");
+                }
             }
         }
         "tasks" => {
@@ -492,7 +498,8 @@ fn run_change_verification(
     let change_dir = crate::state::resolve_change_dir(project_root, change_id)?;
     preflight_readme_impact(&change_dir);
     preflight_ise_config(project_root, &change_dir)?;
-    crate::ise::enforcement::require_design_gate(project_root, &change_dir, manifest)?;
+    let _active =
+        crate::ise::enforcement::require_design_gate(project_root, &change_dir, manifest)?;
     let not_applicable = crate::proof::change_verification_not_applicable(&change_dir)?;
     let component_test_level =
         crate::ise::adopt::adopted_component_test_level(project_root, &change_dir)?;

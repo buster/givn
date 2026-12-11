@@ -4,8 +4,8 @@
 //! `ise` enabled, the change lock must not record `ise: false`, and the
 //! present Ise configuration must resolve `guidance.default_rebuild: true`.
 //! A missing, invalid, false, or absent value leaves the new function
-//! inactive. The existing `ise_effective_for_change` lock semantics remain
-//! unchanged for the older ISE functions.
+//! inactive. A project-wide off dominates the lock for every Ise function;
+//! while the project is on, the change lock remains the per-change authority.
 
 use std::path::{Path, PathBuf};
 
@@ -43,9 +43,9 @@ pub(crate) enum RebuildDecision {
 }
 
 /// Whether the new enforcement is active. This is deliberately stricter than
-/// the older lock-authoritative predicate: a project that explicitly disables
-/// `ise` stays off even when the change lock says true, and a change lock that
-/// says false stays off even when the project enables it.
+/// `ise_effective_for_change`: a project-wide off stays off even when the
+/// change lock says true, and a change lock that says false stays off even
+/// when the project enables it.
 pub(crate) fn opt_in(project_root: &Path, change_dir: &Path, manifest: &Manifest) -> Result<bool> {
     if !manifest.addons.ise {
         return Ok(false);
@@ -250,7 +250,7 @@ fn validate_decision(
 ) -> Result<()> {
     if config.source_roots().is_empty() {
         bail!(
-            "Ise: `source` is empty. Declare the replaceable paths in `{ISE_CONFIG_PATH}` before making a Rebuild decision."
+            "Ise: `source` is empty. Declare and maintain the replaceable roots in `{ISE_CONFIG_PATH}` before making a Rebuild decision; an empty or stale `source` is not a skip reason, and `guidance.default_rebuild` is a project setting, not a per-change skip switch."
         );
     }
     let RebuildDecision::Rebuild { targets, .. } = decision else {
@@ -287,9 +287,9 @@ pub(crate) fn require_design_gate(
     project_root: &Path,
     change_dir: &Path,
     manifest: &Manifest,
-) -> Result<()> {
+) -> Result<bool> {
     if !opt_in(project_root, change_dir, manifest)? {
-        return Ok(());
+        return Ok(false);
     }
     let config = strict_boundary(project_root)?;
     let Some(decision) = decision(change_dir)? else {
@@ -298,7 +298,7 @@ pub(crate) fn require_design_gate(
         );
     };
     validate_decision(project_root, &config, &decision)?;
-    Ok(())
+    Ok(true)
 }
 
 /// The review and archive gate: decision plus evidence or reviewed skip.

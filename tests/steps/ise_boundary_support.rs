@@ -36,6 +36,11 @@ pub(crate) fn state(world: &GivnWorld) -> &FixtureState {
 /// check reaches its boundary preflight.
 pub(crate) fn ise_change(world: &mut GivnWorld) {
     let env = common::make_init_root();
+    world.env = Some(env);
+    // The lock records the change-time value; the project must also keep the
+    // addon enabled, because a project-wide off now dominates the lock.
+    crate::steps::template_conditional_rendering_support::set_addon(world, "ise", true);
+    let env = world.env.as_ref().expect("the fixture project");
     let change = env.path(&format!("givn/changes/{CHANGE_ID}"));
     std::fs::create_dir_all(change.join("specs/verify-change")).expect("create the delta specs");
     std::fs::write(
@@ -55,7 +60,6 @@ pub(crate) fn ise_change(world: &mut GivnWorld) {
          Then a fixture result\n",
     )
     .expect("write the delta feature");
-    world.env = Some(env);
     world.ise_boundary = Some(FixtureState::default());
 }
 

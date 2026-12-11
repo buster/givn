@@ -35,7 +35,7 @@ givn/changes/<id>/config-lock.yaml  per-change addon record
 | `givn/config.yaml` | generic overlay plus scaffold | addons, artifact and `apply:` patches, `post`, `skills.targets`, `rules`, `record.mode`, `extensions` |
 | `givn/commands.yaml` | dedicated schema | `verify`, `coverage`, `run` |
 | `givn/ise.yaml` | strict read-only loader | `keep`, `e2e`, `source`, optional `guidance` |
-| `config-lock.yaml` | lock reader | seven addon values, operator overrides |
+| `config-lock.yaml` | lock reader | effective addon values (an off `ise` is omitted), operator overrides |
 
 Patches key on `id`: merge field by field, append new, `remove: true` drops;
 `requires` forms the lifecycle DAG, `optional` affects completion, and
@@ -224,11 +224,13 @@ no-product-delta signal.
 | `coverage` | on | archive coverage gate |
 | `domain_modeling` | on | glossary, domain model, skill |
 | `outline` | on | advisory outline report; no gate |
-| `ise` | opt-in | `givn/ise.yaml`, `givn instructions ise`, `givn ise clean|check` |
+| `ise` | opt-in | `givn/ise.yaml`, `givn instructions ise`, `givn ise clean|check`; absent from the command and instruction surface while the project disables the addon |
 
 A missing key in an explicit `addons:` block resolves to the declared default;
 only an explicit `false` disables a default-on addon. A project without `ise`
-reads no Ise configuration and gets no new file, finding, or gate.
+reads no Ise configuration and gets no new file, finding, or gate; it also
+exposes no `ise` command or instruction, and its new changes record no `ise`
+lock key.
 
 `givn addons enable arc42` creates `docs/arc42/`, fills missing chapters without
 overwriting, creates a missing `docs/glossary.md`, and makes `arc42-docs`
@@ -236,11 +238,13 @@ effective between `design` and archive. Chapter 12 links the glossary.
 
 ### 8.11a The Add-on Configuration Lock
 
-`givn new` records the seven effective addon values in
-`givn/changes/<id>/config-lock.yaml` (format version 1). While a locked change is
-active, `givn addons enable|disable` refuses; `--operator --reason "<reason>"`
-records the override. Review and archive fail on drift, and a missing lock marks
-a change that predates the lock.
+`givn new` records the effective addon values in
+`givn/changes/<id>/config-lock.yaml` (format version 1); an off project omits
+`ise`. The project-wide off dominates the lock, so a recorded `ise: true`
+cannot re-enable an Ise function. While a locked change is active, `givn addons
+enable|disable` refuses; `--operator --reason "<reason>"` records the override.
+Review and archive fail on drift except Ise drift while the project is off; a
+missing lock marks a change that predates the lock.
 
 ## 8.12 Hooks, Command Execution, and Mandatory Checks
 
@@ -625,10 +629,9 @@ and the active branch renders only when `default_rebuild` is true. With the
 project off or the lock false the new code returns before reading or
 validating `givn/ise.yaml`; with the guards passed and `default_rebuild` false,
 absent, missing, or invalid, the enforcement gate stays inactive and the
-current surfaces and history remain. The old locked ISE functions keep their
-current behavior.
-The existing `check tasks`, `check review`, and `ise` configuration errors are
-unchanged.
+current surfaces and history remain. A project-wide off dominates the lock for every Ise function, so a recorded
+`ise: true` cannot revive them. The existing `check tasks`, `check review`, and
+`ise` configuration errors are unchanged.
 
 ## 8.30 Stack Instruction Composition
 

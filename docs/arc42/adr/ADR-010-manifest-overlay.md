@@ -153,8 +153,8 @@ request override).
 **Current amendment (ise-default-rebuild-enforcement).** When the project has
 `ise` enabled, the change lock does not record `ise:false`, and
 `default_rebuild` is true, the value is no longer advisory for the new
-function. The existing lock-authoritative behavior of the old ISE functions is
-unchanged. The
+function. (fix-ise-disabled-isolation) A project-wide off dominates the lock for every
+Ise function; a recorded `ise: true` cannot revive them. The
 `design`, `design-review`, `tasks`, `implement`, and `review` guidance carry a
 short enforced section, and `givn check design`, `givn check tasks`,
 `givn check review`, and `givn archive` require a recorded `Rebuild decision`
@@ -169,8 +169,7 @@ entry alone is not enough and the commands themselves are unchanged. The
 targeted entries and token respect the existing recording mode. With the project
 off or the change lock `ise:false` the new code reads no Ise file; with the
 guards passed and `default_rebuild` false, absent, missing, or invalid, the new
-enforcement gate stays inactive. The old locked ISE functions keep their
-current behavior. Alternatives were a
+enforcement gate stays inactive. While the project is on, the change lock remains the per-change authority. Alternatives were a
 separate lockfile or manifest for rebuild evidence (rejected: it duplicates the
 development record and adds a second authority) and no skip exception
 (rejected: a bootstrap change would have to rebuild the enforcer before the

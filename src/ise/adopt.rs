@@ -162,6 +162,26 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_project_wide_off_disables_adoption_even_with_a_true_lock() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("givn/changes/rebuild")).unwrap();
+        std::fs::write(root.join("givn/config.yaml"), "addons:\n  ise: false\n").unwrap();
+        let change = root.join("givn/changes/rebuild");
+        std::fs::write(
+            change.join("config-lock.yaml"),
+            "version: 1\naddons:\n  ise: true\noverrides: []\n",
+        )
+        .unwrap();
+        std::fs::write(
+            change.join("design.md"),
+            "Rebuild scope: component\nRebuild access: working-tree\nRebuild outcome: adopt\n",
+        )
+        .unwrap();
+        assert_eq!(adopted_component_test_level(root, &change).unwrap(), None);
+    }
+
+    #[test]
     fn a_plain_adopt_decision_is_read() {
         assert_eq!(
             parse_rebuild_decision(

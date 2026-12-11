@@ -30,7 +30,7 @@ during sync; the current optional presentation block is `communication-policy`.
 
 | Interface | Direction | Contract | Owner doc |
 |---|---|---|---|
-| CLI arguments and exit status | in | `clap` subcommands, options, and documented exit codes, including the enforced `givn check design` when the project is on, the change lock is not false, and opt-in is active, and the opt-in-only `givn instructions implement` id. | [Reference](../reference.md) |
+| CLI arguments and exit status | in | `clap` subcommands, options, and documented exit codes, including the enforced `givn check design` when the project is on, the change lock is not false, and opt-in is active, and the opt-in-only `givn instructions implement` id. A project that disables `ise` omits the `ise` command from help and treats the word as an unrecognized subcommand; `givn instructions ise` is unknown and no enable tip is printed. | [Reference](../reference.md) |
 | Project configuration (`givn/config.yaml`, `givn/commands.yaml`, `givn/ise.yaml`) | in/out | Policy and graph, executable settings, and the declared Specification. Strict schemas refuse misplaced or unknown keys by name. `guidance.default_rebuild: true` activates the rebuild-decision gate while `ise` is effective. | [Reference](../reference.md) |
 | Project files and agent targets (`givn/**`, `docs/arc42/`, `AGENTS.md`, target skill dirs) | in/out | Managed fenced blocks and selected-target skills only. No target receives generated command files. | [Chapter 8](08-crosscutting-concepts.md) |
 | Runner contract (`GIVN_FEATURES`, `GIVN_RESULT_FILE`) | in/out | Feature path into the command; fail-closed four-count result back. Two commands partition the `non_e2e` and `e2e` test levels. | [Reference](../reference.md) |
@@ -61,7 +61,7 @@ In scope:
 - Working-tree rebuild on Git and Fossil: `givn ise clean` and
   `givn ise check --since`, with the optional `guidance:` defaults. When the project is on, the change lock is not `ise:false`, and
   `guidance.default_rebuild` is true, the change must record a `Rebuild decision`; a rebuild records clean/check evidence, while a skip
-  records the two reviewed confirmations. With the project off or the change lock false the new code reads no Ise file;
+  records the two reviewed confirmations. With the project off, the Ise command, instruction, checks, and drift report are absent and the change lock cannot re-enable them; with the change lock false the new code reads no Ise file;
   with the guards passed and `default_rebuild` false, absent, missing, or
   invalid, the surfaces and history keep their current behavior. The model and
   examples live in [ise.md](../ise.md).
