@@ -856,31 +856,13 @@ impl VerificationInputs {
         command: &str,
         test_level: &str,
     ) -> Result<Self> {
-        let inputs = Self {
+        Ok(Self {
             revision: backend.revision()?,
             features_digest: digest_features(&project_root.join(&manifest.verify.features_path))?,
             command_digest: digest_text(command),
             content_digest: digest_content(project_root, backend, change, manifest, true)?,
             test_level: test_level.to_owned(),
-        };
-        if let Ok(mut file) = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(project_root.join(".git/givn-content-debug.txt"))
-        {
-            use std::io::Write;
-            let _ = writeln!(
-                file,
-                "=== {} {} {} ===",
-                test_level, command, inputs.content_digest
-            );
-            for entry in backend.content_paths()? {
-                if !is_documentation_or_evidence_path(project_root, change, manifest, &entry.path) {
-                    let _ = writeln!(file, "{}", entry.path.display());
-                }
-            }
-        }
-        Ok(inputs)
+        })
     }
 
     pub fn capture(
@@ -903,8 +885,6 @@ impl VerificationInputs {
 
     pub fn ensure_unchanged(&self, after: &Self) -> Result<()> {
         if self != after {
-            eprintln!("DEBUG ensure_unchanged before={self:?}");
-            eprintln!("DEBUG ensure_unchanged after={after:?}");
             bail!(
                 "tested inputs changed during execution — the tested tree changed outside the declared \
                  evidence; no passing verification evidence was issued"
