@@ -76,9 +76,12 @@ finds semantic problems, not deterministic work the implementer can verify.
 
 A declared test level with no executed result is a critical finding, not a
 follow-up or an acceptable known limit. This covers the `@e2e` test level when
-its scenarios exist and, for an adopted rebuild, the retained component corpus
-when a rebuilt source root owns its step definitions or fakes. `REVIEW: PASS`
-is invalid while such a level is missing.
+its scenarios exist.
+{{#if addons.ise}}
+For an adopted rebuild, it also covers the retained component corpus when a
+rebuilt source root owns its step definitions or fakes.
+{{/if}}
+`REVIEW: PASS` is invalid while such a level is missing.
 
 After review, fix and verify every finding. One targeted closure checks the
 recorded findings and material regressions introduced by their fixes; it is not another open-ended audit and does not require a redundant full-suite run.
