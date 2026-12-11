@@ -91,6 +91,8 @@ ARC42 CONFORMANCE: CLEAN
 
 ## Result
 
+README-IMPACT: none
+
 The delta suite passes 3 scenarios and 23 steps; the library suite passes 696
 tests; the full E2E suite passes 125 scenarios and 826 steps. The four
 reviewer-context comparisons stay absent, and the restored parser, kind
