@@ -173,10 +173,12 @@ pub(crate) fn scaffold_enabled(name: &str) -> Result<()> {
         materialize(name)?;
         println!();
         println!("Next steps:");
-        println!("  Edit givn/ise.yaml to declare `source:` before the first rebuild.");
         println!(
-            "  With guidance.default_rebuild: true, declare `source:` before the first rebuild \
-             decision."
+            "  Edit givn/ise.yaml to declare and maintain `source:`; an empty or stale `source:` \
+             is not a skip reason."
+        );
+        println!(
+            "  `guidance.default_rebuild` is a project setting, not a per-change skip switch."
         );
         println!("  Read `givn instructions ise` for the canonical obligations.");
     }

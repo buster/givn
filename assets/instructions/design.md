@@ -22,8 +22,8 @@ Write the technical design (the HOW layer). Implementation detail belongs here.
   `specs/` — a bare unit-test runner is not sufficient. If `verify.command`
   is still the `givn missing-testrunner` sentinel, follow its guidance.
   Skipping the change's `specs` removes only the delta files; it never removes
-  the obligation to execute the retained `givn/specs/**` corpus when the change
-  replaces a source root that owns its step definitions or fakes.
+  the obligation to execute the retained `givn/specs/**` corpus whose step
+  definitions or fakes the change touches.
 - **Strict-mode config** (mandatory — see below).
 - **Single-scenario run command**: the exact invocation to run ONE named
   scenario for the change's runner; the stack instruction named by `steps`
@@ -56,6 +56,8 @@ design-review finding.
 
 {{#if addons.ise}}
 ### Ise rebuild decision in the Decisions ledger
+
+Keep `source:` current while designing. Inspect the project layout the change establishes: when it adds, moves, or reveals a path inside a clearly evidenced replaceable boundary, update `source:` in `givn/ise.yaml` in the same change. Reporting the gap is not maintenance, and Givn never infers a `source:` entry. A destructive root that the project and the change do not clearly evidence needs human confirmation before you add it; keep the existing `keep:` and `e2e:` entries and their disjoint boundary intact. An empty or stale `source:` is not a `skip` reason, and `guidance.default_rebuild` is a project setting, not a per-change `skip` switch. `givn instructions ise` owns the rule.
 
 A change that rebuilds records one `Ise rebuild decision` as a `Decides D<n>` entry. A change that does not rebuild records no Ise rebuild decision and no rebuild axis. The entry names one value on each axis (`Rebuild scope`: `component` or `system`; `Rebuild access`: `working-tree` or `clean-room`; `Rebuild outcome`: `adopt` or `discard`) plus the affected consumers, the persisted state, and the rebuild boundary. Read the axes, the two records, and the discard duty from `givn instructions ise`.
 

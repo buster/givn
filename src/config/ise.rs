@@ -3,7 +3,7 @@
 //! A read-only loader for the `ise` addon's strict schema: the retained
 //! `keep:` entries, the separately compared `e2e:` entries, the list of
 //! replaceable `source:` roots, and an optional `guidance:` section holding the
-//! advisory rebuild guidance. Every path value is project-relative. The loader
+//! rebuild guidance. Every path value is project-relative. The loader
 //! never writes; the two managed writes live elsewhere: the one-time scaffold
 //! in `cli::addons` and the append-only `givn upgrade` backfill in
 //! `cli::migration`, both using `GUIDANCE_SCAFFOLD`.
@@ -41,10 +41,10 @@ const REQUIRED_KEYS: [&str; 3] = ["keep", "e2e", SOURCE_KEY];
 /// the two managed writes cannot drift. It stands alone: it carries its own
 /// comments and a trailing newline.
 pub const GUIDANCE_SCAFFOLD: &str = "\
-# guidance: advisory rebuild guidance served with `givn instructions design`,
-# `givn instructions ise`, and `givn instructions steps`. It shapes the
-# instructions Givn serves for a new change; it is not a runtime guarantee and
-# `givn check` and `givn archive` do not enforce it.
+# guidance: the project's rebuild guidance served with `givn instructions
+# design`, `givn instructions ise`, and `givn instructions steps`. The three
+# axes are advisory; `default_rebuild: true` activates the enforced `Rebuild
+# decision` gate while `ise` is effective.
 #
 # scope: \"component\" recommends a single-component rebuild; \"system\"
 # recommends a whole-system rebuild.
@@ -54,9 +54,9 @@ pub const GUIDANCE_SCAFFOLD: &str = "\
 # subagent with no prior implementation context; `false` rebuilds in the
 # current context. A human request overrides the default in either direction;
 # never edit this key to record a one-off request.
-# default_rebuild: `false` states that a new change rebuilds only when it
-# explicitly records a rebuild decision; `true` states that a new change is
-# expected to rebuild by default.
+# default_rebuild: a project setting, not a per-change skip switch. `false`
+# sets no project-wide rebuild expectation; `true` adds the enforced
+# `Rebuild decision` check. Never edit it to avoid a decision.
 guidance:
   scope: component
   access: working-tree
@@ -66,7 +66,7 @@ guidance:
 ";
 
 /// A project's Ise configuration: what stays, what may be replaced, and the
-/// advisory rebuild guidance.
+/// rebuild guidance.
 #[derive(Debug, Clone)]
 pub struct IseConfig {
     keep: Vec<String>,
@@ -170,7 +170,7 @@ impl IseConfig {
         &self.source
     }
 
-    /// The advisory rebuild guidance, resolved from an optional section.
+    /// The rebuild guidance, resolved from an optional section.
     pub fn guidance(&self) -> IseGuidance {
         self.guidance
     }
@@ -224,9 +224,9 @@ impl IseConfig {
 /// block-style guidance section. The comment names both directions and repeats
 /// the wording in `GUIDANCE_SCAFFOLD`.
 const DEFAULT_REBUILD_INSERTION: &str = concat!(
-    "  # default_rebuild: `false` states that a new change rebuilds only when it\n",
-    "  # explicitly records a rebuild decision; `true` states that a new change is\n",
-    "  # expected to rebuild by default.\n",
+    "  # default_rebuild: a project setting, not a per-change skip switch. `false`\n",
+    "  # sets no project-wide rebuild expectation; `true` adds the enforced\n",
+    "  # `Rebuild decision` check. Never edit it to avoid a decision.\n",
     "  default_rebuild: false",
 );
 
@@ -329,7 +329,7 @@ fn locate_guidance_insertion(content: &str) -> Option<(usize, &str)> {
     insertion
 }
 
-/// The advisory rebuild guidance: the recommended scope and access mode, the
+/// The rebuild guidance: the recommended scope and access mode, the
 /// outcome a feature change adopts, whether a rebuild runs in a fresh
 /// subagent, and whether a new change rebuilds by default. Every field
 /// defaults; the section is optional.
@@ -1230,7 +1230,9 @@ mod tests {
         let existing = "# project comment\nkeep: []\ne2e: []\nsource: []\nguidance:\n  access: working-tree\n\n  # scope: system is only a comment\n  scope: component\n  outcome: adopt\n  fresh_subagent: false\n";
         let backfilled = backfill_guidance(existing).expect("the nested setting is inserted");
         assert!(
-            backfilled.contains("  fresh_subagent: false\n  # default_rebuild: `false` states"),
+            backfilled.contains(
+                "  fresh_subagent: false\n  # default_rebuild: a project setting, not a per-change skip switch."
+            ),
             "the insertion did not follow the last recognized guidance key:\n{backfilled}"
         );
         assert!(

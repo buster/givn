@@ -32,6 +32,16 @@ no gate reads them.
 {{/if}}
 The strict schema refuses an unsupported value by naming the field, the value, and the supported values.
 
+{{#if addons.ise}}
+## Maintaining the replaceable source
+
+Inspect the project layout against `source:` before the first rebuild and in every change. When a change adds, moves, or reveals a path inside a replaceable boundary that the project or the change makes clear, update `source:` in `givn/ise.yaml` in the same change. Reporting the gap without the entry is not maintenance, and Givn never infers a `source:` entry.
+
+A destructive root that the project and the change do not clearly evidence needs human confirmation before you add it. Never widen `source:` so that a retained path becomes replaceable, keep the existing `keep:` and `e2e:` entries, and keep `e2e:` disjoint from `source:`.
+
+An empty or stale `source:` is not a `skip` reason, and `guidance.default_rebuild` is a project setting, not a per-change `skip` switch. Never edit `default_rebuild` to avoid a `Rebuild decision`.
+{{/if}}
+
 **Two-layer test boundary.** The `@e2e` scenarios stay in the Specification under `keep:` with their exact titles and run from the declared `e2e` package, which holds the runner and every `@e2e` step definition. Component scenarios stay in the Specification unchanged; only their step definitions and fakes are implementation. The `e2e:` entries stay disjoint from `source:`.
 
 ## The Ise rebuild decision

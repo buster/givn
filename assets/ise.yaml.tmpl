@@ -1,6 +1,6 @@
 # The project's ise declaration: what a rebuild keeps (`keep:` and `e2e:`),
-# which `source:` entries may be replaced, and the advisory `guidance:` values
-# served with the Ise instructions. Every entry is a project-relative path.
+# which `source:` entries may be replaced, and the rebuild `guidance:` served
+# with the Ise instructions. Every entry is a project-relative path.
 #
 # `keep:` holds the retained Specification entries: behaviour specifications,
 # vocabulary, templates, contracts, and technical limits. `e2e:` names the
@@ -9,12 +9,12 @@
 # and is never removed by `givn ise clean`.
 #
 # `keep:` is seeded with the durable Specification paths that already exist in
-# the project. `e2e:` and `source:` start empty. With
-# `guidance.default_rebuild: true`, declare `source:` before the first rebuild
-# decision: `givn check` refuses the decision while `source:` is empty. With
-# `default_rebuild: false`, declare `source:` before the first rebuild. The
-# first `givn ise clean` also refuses until at least one `keep:` or `e2e:` entry
-# is declared.
+# the project. `e2e:` and `source:` start empty. Declare and maintain `source:`
+# as the replaceable boundary becomes clear; an empty or stale `source:` is not
+# a skip reason. When `guidance.default_rebuild: true`, `givn check` also
+# refuses a `Rebuild decision` while `source:` is empty. The first
+# `givn ise clean` also refuses until at least one `keep:` or `e2e:` entry is
+# declared.
 
 # keep: the retained Specification entries.
 # example:
@@ -27,17 +27,18 @@
 #   - "e2e"
 e2e: []
 
-# source: the replaceable roots.
-# With `guidance.default_rebuild: true`, declare at least one entry before the
-# first rebuild decision; otherwise declare them before the first rebuild.
+# source: the replaceable roots. Declare them when the boundary is known and
+# keep them current as the project layout changes; an empty or stale `source:`
+# is not a skip reason. With `guidance.default_rebuild: true`, `givn check`
+# also refuses a `Rebuild decision` while `source:` is empty.
 # example:
 #   - "src/**"
 source: []
 
-# guidance: advisory rebuild guidance served with `givn instructions design`,
-# `givn instructions ise`, and `givn instructions steps`. It shapes the
-# instructions Givn serves for a new change; it is not a runtime guarantee and
-# `givn check` and `givn archive` do not enforce it.
+# guidance: the project's rebuild guidance served with `givn instructions
+# design`, `givn instructions ise`, and `givn instructions steps`. The three
+# axes are advisory; `default_rebuild: true` activates the enforced `Rebuild
+# decision` gate while `ise` is effective.
 #
 # scope: "component" recommends a single-component rebuild; "system"
 # recommends a whole-system rebuild.
@@ -47,9 +48,9 @@ source: []
 # subagent with no prior implementation context; `false` rebuilds in the
 # current context. A human request overrides the default in either direction;
 # never edit this key to record a one-off request.
-# default_rebuild: `false` states that a new change rebuilds only when it
-# explicitly records a rebuild decision; `true` states that a new change is
-# expected to rebuild by default.
+# default_rebuild: a project setting, not a per-change skip switch. `false`
+# sets no project-wide rebuild expectation; `true` adds the enforced
+# `Rebuild decision` check. Never edit it to avoid a decision.
 guidance:
   scope: component
   access: working-tree

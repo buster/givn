@@ -23,9 +23,22 @@ The Specification is exactly `keep:` + `e2e:` + `givn/ise.yaml`. `givn/ise.yaml`
 
 The first effective enable of `ise`, and a managed upgrade that finds `ise` effective without the file, writes `keep:` with the durable Specification paths that already exist: behavior specifications, personas, domain vocabulary, reference documentation, architecture constraints, the context and scope, the design system, and the command and configuration contracts. An absent durable path is not named, generated and historical paths are never named, and `e2e:` and `source:` stay empty for the project to declare. The seed is a starting point; the project may edit the list.
 
+## Maintaining the replaceable source
+
+Inspect the project layout against `source:` before the first rebuild and in
+every change. When a change adds, moves, or reveals a path inside a clearly
+evidenced replaceable boundary, update `source:` in `givn/ise.yaml` in the same
+change; reporting the gap is not maintenance. Givn never infers a `source:`
+entry. A destructive root that the project and the change do not clearly
+evidence needs human confirmation, and an existing `keep:` or `e2e:` entry
+stays unchanged. An empty or stale `source:` is not a skip reason.
+`guidance.default_rebuild` is a project setting, not a per-change skip switch;
+editing it to avoid a rebuild decision is a design review finding. The
+canonical rule is in `givn instructions ise`.
+
 ## Configured rebuild guidance
 
-`givn/ise.yaml` accepts an optional `guidance:` mapping. The `scope`, `access`, and `outcome` values are advisory input to the `Ise rebuild decision` a change records. `givn instructions design`, `design-review`, `tasks`, and `review` append the resolved values and the enforced `Rebuild decision` fields under `## Configured Ise guidance` only when the project is on, the change lock is not false, and `default_rebuild: true` is active; the `ise` instruction documents the enforcement when active; `givn instructions steps` keeps its default and override rule without the axes. The appended enforcement prose is served only by that active section; the instruction assets carry active and inactive branches, and an inactive project receives the same text as before. No gate enforces the three axes; the enforced gate reads `default_rebuild` and the rebuild evidence described below.
+`givn/ise.yaml` accepts an optional `guidance:` mapping. The `scope`, `access`, and `outcome` values are advisory input to the `Ise rebuild decision` a change records. `givn instructions design`, `design-review`, `tasks`, and `review` append the resolved values and the enforced `Rebuild decision` fields under `## Configured Ise guidance` only when the project is on, the change lock is not false, and `default_rebuild: true` is active; the `ise` instruction documents the enforcement when active; `givn instructions steps` keeps its default and override rule without the axes. The appended enforcement prose is served only by that active section; the instruction assets carry active and inactive branches, and an inactive setting receives the prior text plus the source-maintenance rule. No gate enforces the three axes; the enforced gate reads `default_rebuild` and the rebuild evidence described below.
 
 | Key | Default | Supported values |
 | --- | --- | --- |

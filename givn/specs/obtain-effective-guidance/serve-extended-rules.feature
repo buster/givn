@@ -529,6 +529,24 @@ Feature: The served instruction carries the built-in guidance and the project's 
     Then  the command exits 0
     And  the served text states that check and archive do not enforce the configured guidance
 
+  @serve-extended-rules
+  Scenario: The source maintenance guidance is served while default_rebuild is false
+    Given  an ise-enabled project whose Ise configuration sets guidance default_rebuild false
+    When  the user requests the `ise` instruction
+    Then  the command exits 0
+    And  the served text carries the source maintenance rule
+
+  @serve-extended-rules
+  Scenario Outline: The design guidance carries the source maintenance rule while default_rebuild is false
+    Given  an ise-enabled project with an active change whose Ise configuration sets guidance default_rebuild false
+    When  the author requests the "<instruction>" instructions through the Givn CLI
+    Then  the command exits 0
+    And  the served text carries the source maintenance rule
+    Examples:
+      | instruction |
+      | design |
+      | design-review |
+
   @e2e @serve-extended-rules
   Scenario: The implement instruction is served as its own id
     Given  an ise-enabled project with an active change whose change lock records ise true and whose Ise configuration sets guidance default_rebuild true

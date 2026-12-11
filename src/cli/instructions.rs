@@ -1722,6 +1722,79 @@ guidance:
     }
 
     #[test]
+    fn source_maintenance_guidance_is_visible_without_default_rebuild() {
+        let ise = normalized(&served_instruction(
+            "ise",
+            true,
+            Some(ISE_DEFAULT_FALSE_CONFIG),
+        ));
+        let design = normalized(&served_instruction(
+            "design",
+            true,
+            Some(ISE_DEFAULT_FALSE_CONFIG),
+        ));
+        let design_review = normalized(&served_instruction(
+            "design-review",
+            true,
+            Some(ISE_DEFAULT_FALSE_CONFIG),
+        ));
+
+        assert!(
+            ise.contains("## Maintaining the replaceable source"),
+            "ise lost the source-maintenance section: {ise}"
+        );
+        for (name, text) in [
+            ("ise", &ise),
+            ("design", &design),
+            ("design-review", &design_review),
+        ] {
+            assert!(
+                text.contains("empty or stale `source:` is not a `skip` reason"),
+                "{name} lost the empty-source correction hint: {text}"
+            );
+            assert!(
+                text.contains("not a per-change `skip` switch"),
+                "{name} lost the project-setting correction hint: {text}"
+            );
+        }
+        for required in [
+            "When a change adds, moves, or reveals a path inside a replaceable boundary",
+            "update `source:` in `givn/ise.yaml` in the same change",
+            "Reporting the gap without the entry is not maintenance",
+            "Givn never infers a `source:` entry",
+            "A destructive root that the project and the change do not clearly evidence needs human confirmation",
+            "keep the existing `keep:` and `e2e:` entries",
+        ] {
+            assert!(
+                ise.contains(required),
+                "ise lost the source-maintenance correction hint {required:?}: {ise}"
+            );
+        }
+        for required in [
+            "Keep `source:` current while designing",
+            "Givn never infers a `source:` entry",
+            "A destructive root that the project and the change do not clearly evidence needs human confirmation",
+        ] {
+            assert!(
+                design.contains(required),
+                "design lost the source-maintenance correction hint {required:?}: {design}"
+            );
+        }
+        for required in [
+            "**Source boundary**",
+            "a missing entry with a clear boundary is a finding",
+            "Givn never infers one",
+            "added without human confirmation, is a finding",
+            "editing it to avoid a decision is a finding",
+        ] {
+            assert!(
+                design_review.contains(required),
+                "design-review lost the source-maintenance correction hint {required:?}: {design_review}"
+            );
+        }
+    }
+
+    #[test]
     fn design_review_with_default_rebuild_true_serves_the_canonical_skip_rule() {
         let text = normalized(&served_instruction(
             "design-review",

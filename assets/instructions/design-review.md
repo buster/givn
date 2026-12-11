@@ -140,6 +140,16 @@ Required branches — cover every one (or explicitly record "no issue found"):
     prose separate from the `Rebuild skip reason:` line. Do not write
     `DESIGN-REVIEW: PASS` while this rule is open.
   {{/if}}
+  - **Source boundary** — verify that the change maintains `source:`. Every
+    path it adds, moves, or reveals inside a clearly evidenced replaceable
+    boundary has a matching `source:` entry in `givn/ise.yaml`; a missing
+    entry with a clear boundary is a finding, and Givn never infers one. A
+    destructive root that the project and the change do not clearly evidence,
+    added without human confirmation, is a finding, and so is a removed
+    `keep:` or `e2e:` entry or an `e2e:`/`source:` overlap. An empty or stale `source:` is not a `skip` reason; using one to
+    justify a skip is a finding. `guidance.default_rebuild` is a project
+    setting, not a per-change `skip` switch, and editing it to avoid a
+    decision is a finding.
   - With `ise` effective, verify that a rebuilding change records exactly one
     `Ise rebuild decision` as a `Decides D<n>` entry with one value on each
     axis: `Rebuild scope`, `Rebuild access`, and `Rebuild outcome`. An

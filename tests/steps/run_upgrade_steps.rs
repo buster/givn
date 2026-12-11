@@ -2009,7 +2009,7 @@ fn then_ise_config_preserves_entries_and_backfills_guidance(world: &mut GivnWorl
         "the backfill did not append exactly the default guidance block"
     );
     assert!(
-        content.contains("# guidance: advisory rebuild guidance served with"),
+        content.contains("# guidance: the project's rebuild guidance served with"),
         "the appended guidance block carries no explanatory comments:\n{content}"
     );
 }
@@ -2027,19 +2027,16 @@ fn then_ise_config_preserves_guidance_and_adds_default_rebuild(world: &mut GivnW
     );
     let inserted = &content[preserved.len()..];
     assert!(
-        inserted
-            .contains("# default_rebuild: `false` states that a new change rebuilds only when it"),
-        "the inserted comment does not state the false direction:\n{inserted}"
+        inserted.contains("# default_rebuild: a project setting, not a per-change skip switch."),
+        "the inserted comment does not name the project setting:\n{inserted}"
     );
     assert!(
-        inserted.contains(
-            "# explicitly records a rebuild decision; `true` states that a new change is"
-        ),
-        "the inserted comment does not state the true direction:\n{inserted}"
+        inserted.contains("# sets no project-wide rebuild expectation; `true` adds the enforced"),
+        "the inserted comment does not state the false and true directions:\n{inserted}"
     );
     assert!(
-        inserted.contains("# expected to rebuild by default."),
-        "the inserted comment does not name the rebuild-by-default direction:\n{inserted}"
+        inserted.contains("# `Rebuild decision` check. Never edit it to avoid a decision."),
+        "the inserted comment does not name the enforced decision:\n{inserted}"
     );
     assert_eq!(
         inserted.matches("  default_rebuild: false").count(),

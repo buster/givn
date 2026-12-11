@@ -2568,6 +2568,21 @@ fn served_text_carries(world: &mut GivnWorld, text: String) {
     );
 }
 
+#[then("the served text carries the source maintenance rule")]
+fn served_text_carries_source_maintenance(world: &mut GivnWorld) {
+    let content = served_normalized_text(world);
+    for required in [
+        "empty or stale `source:` is not a `skip` reason",
+        "not a per-change `skip` switch",
+        "Givn never infers",
+    ] {
+        assert!(
+            content.contains(required),
+            "the served text misses the source maintenance rule {required:?}: {content}"
+        );
+    }
+}
+
 #[then(
     "the previously served steps text carries none of the stub, strict mechanism, or run command"
 )]
