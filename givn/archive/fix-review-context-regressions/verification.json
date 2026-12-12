@@ -4,9 +4,29 @@
   "status": "pending",
   "candidate_revision": null,
   "tested_revision": null,
-  "test_levels": {},
+  "test_levels": {
+    "non_e2e": {
+      "status": "passed",
+      "total": 1423,
+      "passed": 1423,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 1084.12210773
+    }
+  },
   "coverage": null,
-  "test_level_evidence": {},
+  "test_level_evidence": {
+    "non_e2e": {
+      "inputs": {
+        "revision": "440c58e452d917d0e09210b5c6990314e3ea592b",
+        "features_digest": "f4026855b4f38c0af00cf2588242faae6a9d26bc21b35b178356d210064fe4e4",
+        "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
+        "content_digest": "c1b57667c4f243c43e924aedc2a73247f01dd1bda94bd56cce3e3fe19310b2ac",
+        "test_level": "non_e2e"
+      },
+      "result_digest": "1bc4daad030c7b85e2d9d271ed85bc64e215053763734855769ca0e87ba296f8"
+    }
+  },
   "coverage_inputs": null,
   "merge_completed": true,
   "merged_deltas": [
