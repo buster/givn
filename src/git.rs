@@ -618,12 +618,14 @@ fn run_git_with_index(root: &Path, args: &[&str], index: &Path) -> Result<Output
 }
 
 fn run_git_command(root: &Path, args: &[&str], index: Option<&Path>) -> Result<Output> {
-    // Let Git take its optional index lock. Suppressing it (`GIT_OPTIONAL_LOCKS=0`)
-    // lets `git status` rewrite a truncated index on filesystems where the
-    // optional write is not atomic; the next query then sees every file as
-    // deleted. Taking the lock keeps the refresh atomic.
+    // Git queries must not take optional locks: `git status` and `git diff`
+    // otherwise refresh and rewrite `.git/index`. Required locks for staging,
+    // committing, and index removal remain available.
     let mut command = Command::new("git");
-    command.args(args).current_dir(root);
+    command
+        .args(args)
+        .current_dir(root)
+        .env("GIT_OPTIONAL_LOCKS", "0");
     if let Some(index) = index {
         command.env("GIT_INDEX_FILE", index);
     }
