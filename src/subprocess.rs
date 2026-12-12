@@ -56,6 +56,10 @@ pub fn sh_streamed(
 
     let mut cmd = Command::new("sh");
     cmd.arg("-c").arg(command);
+    // The archive parent may opt into optional index locks to keep its own
+    // status refresh atomic; child commands and tests keep the read-only
+    // default so a read-only command never rewrites the index.
+    cmd.env_remove("GIVN_ALLOW_INDEX_REFRESH");
     for (key, value) in envs {
         cmd.env(key, value);
     }
