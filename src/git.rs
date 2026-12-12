@@ -513,6 +513,34 @@ impl Worktree {
                 temporary_index.display()
             )
         })?;
+        // The copy carries the original stat data but gets a newer timestamp.
+        // On filesystems with coarse timestamps a rewritten file can keep the
+        // same size, mtime, and ctime, so Git would trust the stat data and
+        // miss the change. Stamping the copy with an old, non-zero time makes
+        // every entry racily clean and forces a content check. Zero is not
+        // usable: Git treats a zero index timestamp as unknown and skips the
+        // racy check.
+        let copy = std::fs::File::options()
+            .write(true)
+            .open(&temporary_index)
+            .with_context(|| {
+                format!(
+                    "open the temporary Git index at '{}'",
+                    temporary_index.display()
+                )
+            })?;
+        copy.set_times(
+            std::fs::FileTimes::new().set_modified(
+                std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1),
+            ),
+        )
+        .with_context(|| {
+            format!(
+                "stamp the temporary Git index at '{}'",
+                temporary_index.display()
+            )
+        })?;
+        drop(copy);
         let output = run_git_with_index(
             &self.root,
             &["diff", "--name-only", "--no-renames", "-z", revision],

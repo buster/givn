@@ -830,6 +830,44 @@ mod tests {
     }
 
     #[test]
+    fn a_stat_identical_rewrite_is_still_reported_outside_scope() {
+        let (dir, base) = git_fixture();
+        let root = dir.path();
+        // Simulate a filesystem whose timestamps are too coarse to separate
+        // the rewrite from the original write: the stat data matches the
+        // index, so only a content comparison can find the change.
+        git_run(root, &["config", "core.checkStat", "minimal"]);
+        git_run(root, &["config", "core.trustctime", "false"]);
+        let file = root.join("src/tui.py");
+        // Age the entry so the copied index is written in a later second and
+        // Git sees a non-racy, matching entry instead of re-checking content.
+        let aged = std::time::SystemTime::now() - std::time::Duration::from_secs(60);
+        std::fs::File::options()
+            .write(true)
+            .open(&file)
+            .unwrap()
+            .set_modified(aged)
+            .unwrap();
+        git_run(root, &["add", "src/tui.py"]);
+        std::fs::write(&file, "def tui():\n    return 2\n").unwrap();
+        std::fs::File::options()
+            .write(true)
+            .open(&file)
+            .unwrap()
+            .set_modified(aged)
+            .unwrap();
+        let report = check_since(root, &base, &["src/parser".to_string()]).unwrap();
+        assert!(report.is_clean(), "{report:?}");
+        assert_eq!(
+            report.outside_scope,
+            vec![Drift {
+                path: "src/tui.py".to_string(),
+                kind: DriftKind::Changed,
+            }]
+        );
+    }
+
+    #[test]
     fn missing_and_added_outside_paths_are_reported() {
         let (dir, base) = git_fixture();
         let root = dir.path();
