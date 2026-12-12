@@ -1,0 +1,93 @@
+# ============================================================================
+#  givn commands  —  test runner and coverage configuration
+#
+#  This file is the SINGLE source of truth for configurable commands.
+#  `givn check`, `givn archive`, `givn run`, `givn upgrade`, and `givn status`
+#  read from here.
+#  `givn/config.yaml` stores addon and policy settings; test commands live HERE.
+#
+#  The shipped defaults print setup guidance and exit non-zero, so nothing
+#  ever falsely reports GREEN until you configure real runners. `verify` and
+#  `run` default to the `givn missing-*` sentinels; `coverage` defaults to the
+#  project scripts `./measure-coverage.sh` and `./merge-coverages.sh`, which
+#  you must create before the archive coverage gate can run.
+# ============================================================================
+
+# --- Test runner -------------------------------------------------------------
+# The command givn invokes to run your Gherkin suite. Keep its normal command
+# in a project script so this file and the README describe the same workflow.
+#
+# During the first product change, adapt or create the project's Gherkin runner.
+# The adapter must execute GIVN_FEATURES, remove/write a fresh GIVN_RESULT_FILE,
+# and report actual total, passed, failed, and skipped counts.
+# verify.command runs the `non_e2e` test level: scenarios not tagged @e2e.
+# verify.e2e_command runs only @e2e scenarios. Both receive the same GIVN_FEATURES path;
+# each command selects its test level with its own tag filter.
+# A failed, undefined, pending, ambiguous, or skipped scenario must fail the
+# command. Run the default sentinel for runner/tooling choices and see
+# `givn instructions testrunner` for the complete contract.
+#
+# The coverage commands below are separate archive inputs. They must produce
+# distinct `non_e2e` and `e2e` test-level Cobertura reports; selecting a coverage-instrumented
+# runner alone is not a complete coverage setup.
+verify:
+  command: "givn missing-testrunner"   # unconfigured sentinel: prints setup guidance and exits nonzero
+
+  # --- E2E test runner --------------------------------------------------------
+  # Command to run @e2e-tagged scenarios. If unconfigured, `givn check tasks`
+  # and `givn archive` will reject any change whose specs include @e2e scenarios.
+  e2e_command: "givn missing-e2e-runner"  # unconfigured sentinel
+
+# --- Coverage gate (requires addons.coverage: true) ---------------------------
+# Commands that produce Cobertura XML coverage data. The measurement script
+# writes both source reports; the merge script writes the report used by the
+# README badges and summary.
+#
+# Instrument every production process started by tests; merge every profile.
+# Use collision-safe output and flush on shutdown. Reject runner-only or
+# zero-production reports; verify one known production path is non-zero.
+#
+# The archive gate validates that both reports come from distinct
+# instrumentation runs — do not copy the non-e2e XML to the e2e path.
+coverage:
+  measure_command: "./measure-coverage.sh"
+  merge_command: "./merge-coverages.sh"
+  non_e2e_path: "coverage/non-e2e-cobertura.xml"
+  e2e_path: "coverage/e2e-cobertura.xml"
+  output_path: "coverage/cobertura-coverage.xml"
+
+# The scripts receive GIVN_COVERAGE_NON_E2E_PATH,
+# GIVN_COVERAGE_E2E_PATH, GIVN_COVERAGE_OUTPUT_PATH, and GIVN_FEATURES.
+# --- Product start ------------------------------------------------------------
+# How the built product is started. givn NEVER runs this command as part of
+# validation — the declaration is validated, documented in the README, and
+# gates `givn archive` while it is unconfigured. `givn run` and automation
+# around givn (CI, a preview host) read it and start the product.
+#
+#   product_type: server   long-running process that listens on a port
+#   product_type: cli      one-shot command-line tool
+#   product_type: library  consumed as a dependency; nothing to start
+#
+# For `server`, set exactly one of `port` (fixed) or `port_env` (the caller
+# passes the port through this environment variable), plus `ready_path`.
+#
+# Examples:
+#   run:
+#     command: "./run.sh"
+#     product_type: server
+#     port_env: "PORT"
+#     ready_path: "/healthz"
+#     ready_timeout_s: 60
+#
+#   run:
+#     command: "cargo run --release -- --help"
+#     product_type: cli
+#
+# Overlay semantics match `verify:` — this block replaces the default as a
+# whole, so list every field you need.
+run:
+  command: "givn missing-run-command"   # replace with the real start command
+  # product_type: server
+  # port_env: "PORT"
+  # ready_path: "/healthz"
+  # ready_timeout_s: 60
