@@ -49,6 +49,21 @@ impl Worktree {
         }
     }
 
+    /// Rebuild the index from HEAD before a content digest. A candidate
+    /// publication can leave a partial index; the digest must describe the
+    /// committed tree plus untracked files, not that partial stage.
+    pub fn refresh_index_from_head(&self) -> Result<()> {
+        let output = run_git(&self.root, &["read-tree", "HEAD"])?;
+        if !output.status.success() {
+            bail!(
+                "`git read-tree HEAD` failed in '{}': {}",
+                self.root.display(),
+                String::from_utf8_lossy(&output.stderr).trim()
+            );
+        }
+        Ok(())
+    }
+
     /// Tracked paths plus untracked non-ignored paths, relative to the
     /// worktree root. A gitlink carries its recorded object id.
     pub fn content_paths(&self) -> Result<Vec<crate::scm::ContentEntry>> {

@@ -856,6 +856,7 @@ impl VerificationInputs {
         command: &str,
         test_level: &str,
     ) -> Result<Self> {
+        backend.refresh_index_from_head()?;
         Ok(Self {
             revision: backend.revision()?,
             features_digest: digest_features(&project_root.join(&manifest.verify.features_path))?,

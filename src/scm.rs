@@ -80,6 +80,17 @@ impl Backend {
         }
     }
 
+    /// Rebuild the index from the committed revision before a content digest.
+    /// A candidate publication can leave a partial index; the digest must
+    /// describe the committed tree plus untracked files, not that partial
+    /// stage. Fossil has no staging index.
+    pub fn refresh_index_from_head(&self) -> Result<()> {
+        match self {
+            Self::Git(worktree) => worktree.refresh_index_from_head(),
+            Self::Fossil(_) => Ok(()),
+        }
+    }
+
     /// Modified tracked files plus untracked non-ignored files, as paths
     /// relative to the project root.
     pub fn dirty_entries(&self) -> Result<Vec<PathBuf>> {
