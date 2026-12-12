@@ -618,14 +618,21 @@ fn run_git_with_index(root: &Path, args: &[&str], index: &Path) -> Result<Output
 }
 
 fn run_git_command(root: &Path, args: &[&str], index: Option<&Path>) -> Result<Output> {
-    // Git queries must not take optional locks: `git status` and `git diff`
-    // otherwise refresh and rewrite `.git/index`. Required locks for staging,
-    // committing, and index removal remain available.
+    // Git queries normally must not take optional locks: `git status` and
+    // `git diff` otherwise refresh and rewrite `.git/index`. Some filesystems
+    // truncate that optional write; the next query then sees every file as
+    // deleted. `GIVN_ALLOW_INDEX_REFRESH=1` is the explicit opt-in for those
+    // environments: the refresh takes the lock and stays atomic.
+    let optional_locks = if std::env::var_os("GIVN_ALLOW_INDEX_REFRESH").is_some() {
+        "1"
+    } else {
+        "0"
+    };
     let mut command = Command::new("git");
     command
         .args(args)
         .current_dir(root)
-        .env("GIT_OPTIONAL_LOCKS", "0");
+        .env("GIT_OPTIONAL_LOCKS", optional_locks);
     if let Some(index) = index {
         command.env("GIT_INDEX_FILE", index);
     }
