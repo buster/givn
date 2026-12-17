@@ -23,6 +23,7 @@ Central entry point for the durable documentation under `docs/`.
 - [Development Record and Report](development-report.md): local recording, sensitivity limits, report screens, and analytics.
 - [Design System](design/design-system.md): report tokens, primitives, breakpoints, accessibility rules, and reference views.
 - [Manual Transition to 1.0](migrations/README.md): migration baseline, manual repair, skills-only transition, and recovery.
+- [Visual Interface Contract Ideation](ideation/visual-interface-contract.md): UI as a first-class interface contract for changes and ISE rebuilds.
 
 ## Architecture
 

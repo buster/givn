@@ -41,6 +41,17 @@
 - 2026-11-13 — Decision: the topic keeps three personas; the bare-clone
   consumer lens moves here and `external-contributor--open-source-consumer`
   is dropped. (User, Q7)
+- 2026-12-17 — Decision: Frame confirmed for `visual-interface-contract`;
+  visual references are core for all UI projects and `ise` adds rebuild
+  verification. (User, Q5)
+- 2026-12-17 — Need: UI is a first-class interface contract without duplicated
+  permanent documents; gates are fail-closed and agents cannot disable them by
+  omission. (visual-interface-contract Q1-Q3/Q5)
+- 2026-12-17 — Decision: Givn stays free of a built-in terminal renderer;
+  projects provide rendered images per screen capture size. (User, Q4)
+- 2026-12-17 — Decision: ISE rebuild re-records every canonical reference
+  against frozen references and classifies differences as Rebuild findings.
+  (User, Q7)
 
 ## Topic stances
 
