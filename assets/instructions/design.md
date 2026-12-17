@@ -172,10 +172,29 @@ A change that introduces or visibly changes a screen records this section in
 its design. The contract is style-level, not pixel-level: it names the rules,
 not the pixels.
 
+The legacy form is used by a project without a declared `user-interfaces` key:
+
 ```
 - Interface: web | terminal | none
 - Viewports: mobile (360x780), desktop (1920x1080)
 - Design system: docs/design/design-system.md
+```
+
+A project that declares `user-interfaces` with `web` or `tui` uses the
+declared form, which names the change's interface and affected screens:
+
+```
+- Interface: web | tui | cli | none
+- Screens: reader (default, toc-open), vault (default)
+- Removed references: docs/design/screens/reader/1920x1080--toc-open.png
+```
+
+A backend-only declared change records `Visual change: none` with a reason
+once the durable visual structure exists:
+
+```
+- Visual change: none
+- Visual change reason: no rendered screen changes
 ```
 
 **Interface classification (fail-closed):** a screen that renders HTML, CSS, or JavaScript in a browser is a Web UI.
@@ -205,6 +224,32 @@ Selenium or WebDriverIO are acceptable only when the design justifies the choice
 - **Motion**: record the motion rules; screenshots do not show motion, so
   `prefers-reduced-motion` is asserted and motion-heavy changes may add a
   human-reviewed video.
+
+For a declared `web` or `tui` project the durable visual contract is exactly
+three artifacts: `docs/design/tokens.json` for machine-lintable values,
+`docs/design/design-system.md` for global rules, and
+`docs/design/screens/<screen>.md` for each screen description with canonical
+Screen references under `docs/design/screens/<screen>/`. There is no manifest
+and no handbook; any other file under `docs/design/` is refused. A screen
+description carries the six required sections `Hierarchy`, `Layout`,
+`Overlays`, `Focus and keymap`, `Motion`, and `References`, and embeds every
+canonical reference of its screen. Interaction rules live there and in
+`@e2e` assertions on keymap, focus, overlay open or close, and reduced motion;
+no video evidence is required, and an optional human-reviewed motion video is
+never required.
+
+An `@e2e` scenario records each affected Screen state with the explicit step
+`Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>"`.
+The step renders the current state into change evidence under
+`evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>`; never
+write canonical references under `docs/design/` during a change.
+
+**Rebuild visual verification obligation:** on a declared `web` or `tui`
+rebuild, the retained `@e2e` suite re-records every canonical Screen
+reference under `docs/design/screens/` even when the proposal records
+`Behavior change: none`. A visual difference between fresh evidence and a
+frozen canonical reference requires a recorded `Rebuild finding` outcome
+before any fix; canonical references stay frozen.
 
 The durable design system lives in `docs/design/` and is updated when the
 contract changes. A style improvement that stays within the contract is not

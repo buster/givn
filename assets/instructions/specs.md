@@ -315,6 +315,16 @@ instead of screenshots, and the same baseline applies to the text the consumer
 reads. API-only capabilities are exempt from visual evidence: the HTTP
 response is their interface, and its assertions already cover it.
 
+For a declared `web` or `tui` interface, each `@e2e` scenario records each
+affected Screen state through the explicit step
+`Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>"`.
+The canonical path names the Screen reference under `docs/design/screens/`,
+and the change-scoped visual evidence lives under
+`evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>`
+relative to the active change. The legacy `evidence/visual/<scenario-slug>/`
+layout stays for undeclared projects, and the screenshot, declared-state,
+frozen-animation, and `reports/` rules above apply to both layouts.
+
 The design's `## Visual Design Contract` names the viewports and the evidence
 kind. This policy owns the evidence rule, not the design's format: see
 `givn instructions design` for the contract and capture mechanics.

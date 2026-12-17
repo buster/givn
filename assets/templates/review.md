@@ -145,7 +145,12 @@ driving mechanism:
 
 N/A when the change's design declares no visual interface. Otherwise record
 the contract, the evidence completeness, the baseline, and the persona lens
-findings here.
+findings here. For a declared `web` or `tui` project, evidence lives under
+`evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>` and
+the generated `visual-diff.md` lists every new, changed, and removed
+reference. Review records `VISUAL-REVIEW: PASS` after checking evidence,
+image headers and dimensions, the diff report, and a confirmed Persona; no
+Visual approval receipt is required in this change.
 
 | @e2e Scenario | Viewport | Evidence file | Present and non-empty? |
 |---|---|---|---|

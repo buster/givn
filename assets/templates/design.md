@@ -18,7 +18,18 @@
 > - Viewports: mobile (360x780), desktop (1920x1080)
 > - States: empty, loading, error
 > - Design system: docs/design/design-system.md
+> - Screens: reader (default, toc-open)
+> - Removed references: docs/design/screens/reader/1920x1080--toc-open.png
 > ```
+>
+> For a declared `web` or `tui` project, the durable contract is exactly
+> `docs/design/tokens.json`, `docs/design/design-system.md`, and
+> `docs/design/screens/<screen>.md`; there is no manifest and no handbook.
+> Each affected state is recorded by
+> `Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>"`
+> with change evidence under `evidence/visual/screens/`. A backend-only
+> change records `- Visual change: none` with `- Visual change reason: <reason>`
+> once the durable structure exists.
 >
 > Follow with the tokens (color roles, spacing, typography), the component
 > primitives and their states, the screens this contract covers, the capture

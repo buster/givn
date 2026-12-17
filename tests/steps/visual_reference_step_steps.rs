@@ -1,9 +1,14 @@
 //! Step definitions for the `visual-reference-step` capability.
 
-use cucumber::given;
+use cucumber::{given, then};
 
 use crate::steps::GivnWorld;
 use crate::steps::visual_contract_support as support;
+
+#[then(regex = r"^the user runs `([^`]+)`$")]
+fn user_runs_after_then(world: &mut GivnWorld, command: String) {
+    crate::steps::user_runs(world, command);
+}
 
 fn current_change_dir(world: &GivnWorld) -> std::path::PathBuf {
     let env = support::env(world);

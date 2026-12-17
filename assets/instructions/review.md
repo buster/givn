@@ -399,6 +399,24 @@ Run this when the design declares a visual interface (a
 - Evidence is complete: every delta `@e2e` scenario has one committed
   final-state screenshot per contract viewport, or a transcript for a terminal
   interface. Missing evidence blocks the review.
+- For a declared `web` or `tui` project, visual evidence lives under
+  `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>` for
+  every `record visual reference` step. Validate every file is non-empty, has
+  a valid image header, and matches the declared screen capture size; read the
+  generated `visual-diff.md` for every new, changed, and removed reference.
+  There is no Visual approval receipt in this change: review verifies
+  completeness, the generated `visual-diff.md`, the `VISUAL-REVIEW: PASS`
+  verdict, a confirmed Persona, and the listed removed references, and archive
+  accepts a passing visual change with no receipt.
+- Interaction review covers keymap, focus, overlay open or close, and reduced motion; those rules
+  live in each Screen description and in `@e2e` assertions. No video evidence
+  is required: an optional human-reviewed motion video is not required.
+- When a rebuild produces a visual difference between fresh evidence and a
+  canonical Screen reference, record exactly one `Rebuild finding` outcome
+  before any fix: `spec gap`, `implementation bug`, `e2e test bug`, or
+  `irrelevant deviation`. A visual difference with no recorded `Rebuild
+  finding:` line blocks review naming `Rebuild finding`; canonical references
+  stay frozen during a rebuild and are never overwritten.
 - The vision review runs in the recorded context: the reviewer sees the
   committed screenshots and judges, for each confirmed Persona, whether that
   Persona can reach its goal with what is shown. Record every finding with its

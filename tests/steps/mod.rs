@@ -619,7 +619,7 @@ pub(crate) fn user_runs_quoted(world: &mut GivnWorld, cmd: String) {
 }
 
 #[when(regex = r"^the user runs `([^`]+)`$")]
-fn user_runs(world: &mut GivnWorld, cmd: String) {
+pub(crate) fn user_runs(world: &mut GivnWorld, cmd: String) {
     let args = parse_command(&cmd);
     world.last_command = args.first().cloned();
     let env = world

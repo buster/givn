@@ -98,6 +98,18 @@ evidence lives under `evidence/visual/<scenario-slug>/<viewport>.png` — or
 `transcript.txt` for a terminal interface; per-assertion captures live under
 `reports/` and are debug artifacts, not review evidence.
 
+For a declared `web` or `tui` interface, record each affected Screen state
+with the explicit step
+`Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>"`.
+The step renders the current state into the change's visual evidence under
+`evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>`,
+never under `docs/design/`. The canonical path under `docs/design/screens/`
+names the screen, screen capture size, and state; the change-scoped evidence
+is compared against it in `visual-diff.md` and promoted on archive. The step
+appears only in an `@e2e` scenario and uses the project's single generic step
+implementation. Before every capture the same frozen-animation, font, and
+network rules apply, and the final-state evidence stays deterministic.
+
 ## Prefer the real interface
 
 The black-box-first policy — served by
