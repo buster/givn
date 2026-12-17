@@ -293,8 +293,15 @@ fn committed_evidence(world: &mut GivnWorld) {
     .unwrap();
 }
 
-#[given(regex = r"^the Ise configuration retains .+$")]
-fn retains_config(world: &mut GivnWorld) {
+#[given(regex = r"^the Ise configuration retains (.+)$")]
+fn retains_config(world: &mut GivnWorld, retained: String) {
+    if retained.contains("docs/design/**") {
+        crate::steps::ise_config_steps::write_visual_ise_config(
+            world,
+            &["docs/design/**", "givn/specs/**"],
+        );
+        return;
+    }
     let path = support::project_root(world).join("givn/ise.yaml");
     let content = fs::read_to_string(&path).unwrap_or_default();
     let updated = content.replace(

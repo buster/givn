@@ -3,6 +3,7 @@
 pub mod contract;
 pub mod paths;
 pub mod reference_steps;
+pub mod retention;
 pub mod screens;
 pub mod tokens;
 

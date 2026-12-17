@@ -449,6 +449,7 @@ fn severity_for(kind: &str) -> Severity {
         "ise_config_path_missing"
         | "ise_config_feature_unretained"
         | "ise_config_e2e_boundary"
+        | "ise_config_docs_design_unretained"
         | "legacy_visual_path" => Severity::Advisory,
         "wip" | "e2e_intent" => Severity::Finding,
         _ => Severity::Advisory,
@@ -481,13 +482,17 @@ fn findings_json(findings: &[Finding]) -> Result<String> {
 
 /// Render one finding in the human-readable format on stderr.
 fn render_prose(finding: &Finding) {
-    let severity = severity_for(&finding.kind).as_str();
+    let severity = match finding.kind.as_str() {
+        "ise_config_docs_design_unretained" => "ADVISORY",
+        _ => severity_for(&finding.kind).as_str(),
+    };
     let level = match finding.kind.as_str() {
         "duplicate_title" => "DUPL ",
         "ise_config"
         | "ise_config_path_missing"
         | "ise_config_feature_unretained"
-        | "ise_config_e2e_boundary" => "ISE  ",
+        | "ise_config_e2e_boundary"
+        | "ise_config_docs_design_unretained" => "ISE  ",
         "shape_match" => "SHAPE",
         "subset" => "SUBST",
         "long_scenario" => "LONG ",

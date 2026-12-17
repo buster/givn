@@ -44,3 +44,32 @@ fn developer_rebuilds(world: &mut GivnWorld) {
     let env = ise_worktree_support::project_env(world);
     ise_worktree_support::rebuild_source(env);
 }
+
+#[given("a committed base revision retaining `docs/design/**` in `keep:`")]
+fn committed_base_revision_retaining_docs_design(world: &mut GivnWorld) {
+    let env = ise_worktree_support::project_env(world);
+    ise_worktree_support::write_file(
+        env,
+        "givn/ise.yaml",
+        "keep: [\"docs/design/**\", \"givn/specs/**\"]\ne2e: []\nsource: [\"src/**\"]\n",
+    );
+    crate::common::git_commit_all(env, "fixture: base revision");
+    world.ise_worktree.base_revision = Some(ise_worktree_support::git_head(env));
+}
+
+#[given(regex = r#"^the screen description "([^"]+)" is changed after the base revision$"#)]
+fn screen_description_changed_after_base_revision(world: &mut GivnWorld, path: String) {
+    let env = ise_worktree_support::project_env(world);
+    let target = env.path(&path);
+    let mut content = std::fs::read_to_string(&target).expect("read the screen description");
+    content.push_str("\n<!-- changed after the base revision -->\n");
+    std::fs::write(&target, content).expect("write the changed screen description");
+    crate::common::git_commit_all(env, "fixture: post-base screen description change");
+}
+
+#[given(regex = r#"^the canonical screen reference "([^"]+)" is deleted after the base revision$"#)]
+fn canonical_reference_deleted_after_base_revision(world: &mut GivnWorld, path: String) {
+    let env = ise_worktree_support::project_env(world);
+    std::fs::remove_file(env.path(&path)).expect("delete the canonical screen reference");
+    crate::common::git_commit_all(env, "fixture: post-base canonical reference deletion");
+}

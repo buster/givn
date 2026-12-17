@@ -37,6 +37,19 @@ fn declared_web_project_with_complete_contract(world: &mut GivnWorld) {
     world.env = Some(env);
 }
 
+#[given("a declared web project with a complete valid visual contract and `ise` effective")]
+fn declared_web_project_with_complete_contract_and_ise(world: &mut GivnWorld) {
+    let env = common::make_init_root();
+    support::write_complete_visual_contract(&env, true, false);
+    let output = common::run_givn(&env, &["addons", "enable", "ise"]);
+    assert!(
+        output.status.success(),
+        "givn addons enable ise failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    world.env = Some(env);
+}
+
 #[given("a declared tui project with a complete valid visual contract")]
 fn declared_tui_project_with_complete_contract(world: &mut GivnWorld) {
     let env = common::make_init_root();

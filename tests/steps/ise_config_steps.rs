@@ -5,7 +5,7 @@
 //! fixture is one valid three-key file that each scenario breaks in exactly one
 //! way, so a refusal is attributable to the mutation the scenario names.
 
-use cucumber::{given, then};
+use cucumber::{given, then, when};
 
 use crate::common;
 use crate::steps::{GivnWorld, output, stderr};
@@ -433,5 +433,53 @@ fn stderr_contains_no_ise_config_finding(world: &mut GivnWorld) {
     assert!(
         !observed.contains("ISE  "),
         "stderr carries an Ise-configuration finding although ise is off:\n{observed}"
+    );
+}
+
+/// Write an `ise`-effective configuration retaining exactly `keep`.
+pub(crate) fn write_visual_ise_config(world: &GivnWorld, keep: &[&str]) {
+    let entries = keep
+        .iter()
+        .map(|path| format!("\"{path}\""))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let config = format!("keep: [{entries}]\ne2e: []\nsource: [\"src/**\"]\n");
+    write_ise_config(world, &config);
+}
+
+#[given("the Ise configuration omits `docs/design/**` from `keep:`")]
+fn ise_config_omits_docs_design(world: &mut GivnWorld) {
+    write_visual_ise_config(world, &["givn/specs/**"]);
+}
+
+#[given("a project with `ise` disabled and a file at `docs/design/design-system.md`")]
+fn project_with_ise_disabled_and_design_system(world: &mut GivnWorld) {
+    let env = common::make_init_root();
+    let output = common::run_givn(&env, &["addons", "disable", "ise"]);
+    assert!(
+        output.status.success(),
+        "givn addons disable ise failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let path = env.path("docs/design/design-system.md");
+    std::fs::create_dir_all(path.parent().expect("design system parent"))
+        .expect("create docs/design");
+    std::fs::write(path, "# Design system\n\nGlobal design rules.\n")
+        .expect("write docs/design/design-system.md");
+    world.env = Some(env);
+}
+
+#[when("the user enables the `ise` addon")]
+fn user_enables_ise_addon(world: &mut GivnWorld) {
+    crate::steps::user_runs(world, "givn addons enable ise".to_string());
+}
+
+#[then("stderr contains no visual keep finding")]
+fn stderr_contains_no_visual_keep_finding(world: &mut GivnWorld) {
+    let observed = stderr(world);
+    assert!(
+        !observed.contains("docs/design/")
+            && !observed.contains("ise_config_docs_design_unretained"),
+        "stderr carries a visual keep finding:\n{observed}"
     );
 }

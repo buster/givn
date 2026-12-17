@@ -107,6 +107,11 @@ fn run_mandatory_checks(
                 let interfaces =
                     UserInterfaceDeclaration::effective_for_change(project_root, &change_dir)?;
                 if interfaces.has_visual_interface() {
+                    crate::visual::retention::VisualRetention::check(
+                        project_root,
+                        &change_dir,
+                        manifest,
+                    )?;
                     let design_path = change_dir.join("design.md");
                     let design = if design_path.exists() {
                         std::fs::read_to_string(&design_path)
