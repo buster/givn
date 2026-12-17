@@ -1,9 +1,12 @@
 mod hygiene;
 mod ise_config;
 
+use crate::config::user_interfaces::UserInterfaceDeclaration;
 use crate::gherkin::delta::is_removed_placeholder;
 use crate::gherkin::parse::{LintKind, collect_feature_files, parse_file};
 use crate::overlap::analysis::Finding;
+use crate::visual::VisualFinding;
+use crate::visual::screens::ScreenValidationContext;
 use anyhow::Result;
 use hygiene::{check_persona_references, check_seed_status};
 use ise_config::{IseConfigHealth, ise_config_health};
@@ -81,22 +84,49 @@ fn run_with_root(
         }
     }
     let advisory_count = findings.len();
-    if default_scope
-        && crate::config::user_interfaces::UserInterfaceDeclaration::load(project_root)?.is_legacy()
-    {
-        // Rendered with Advisory severity and machine-readable in JSON, but
-        // not counted in the blocking summary: the legacy path stays clean
-        // and keeps its exit code.
-        findings.push(Finding {
-            kind: "legacy_visual_path".to_string(),
-            level: "warning".to_string(),
-            files: vec!["givn/config.yaml".to_string()],
-            titles: vec![
-                "legacy visual path: no user interface declaration; declare user-interfaces in givn/config.yaml to activate the visual contract gates"
-                    .to_string(),
-            ],
-            contradiction: false,
-        });
+    let mut visual_error_count = 0usize;
+    if default_scope {
+        let interfaces = UserInterfaceDeclaration::load(project_root)?;
+        if interfaces.is_legacy() {
+            // Rendered with Advisory severity and machine-readable in JSON,
+            // but not counted in the blocking summary: the legacy path stays
+            // clean and keeps its exit code.
+            findings.push(Finding {
+                kind: "legacy_visual_path".to_string(),
+                level: "warning".to_string(),
+                files: vec!["givn/config.yaml".to_string()],
+                titles: vec![
+                    "legacy visual path: no user interface declaration; declare user-interfaces in givn/config.yaml to activate the visual contract gates"
+                        .to_string(),
+                ],
+                contradiction: false,
+            });
+        } else {
+            let visual_findings = crate::visual::validate_durable_contract(
+                project_root,
+                &interfaces,
+                &ScreenValidationContext::default(),
+            );
+            visual_error_count += visual_findings.len();
+            findings.extend(visual_findings.into_iter().map(visual_finding_to_lint));
+        }
+    } else if change_scope {
+        let id = change.expect("change scope names a change id");
+        let change_dir = crate::state::resolve_change_dir(project_root, id)?;
+        if !change_dir.exists() {
+            anyhow::bail!("change '{id}' not found");
+        }
+        UserInterfaceDeclaration::load(project_root)?;
+        let interfaces = UserInterfaceDeclaration::effective_for_change(project_root, &change_dir)?;
+        if interfaces.has_visual_interface() {
+            let visual_findings = crate::visual::validate_durable_contract(
+                project_root,
+                &interfaces,
+                &ScreenValidationContext::default(),
+            );
+            visual_error_count += visual_findings.len();
+            findings.extend(visual_findings.into_iter().map(visual_finding_to_lint));
+        }
     }
 
     let feature_files = if !paths.is_empty() {
@@ -132,7 +162,7 @@ fn run_with_root(
                 }
                 println!("givn lint: no .feature files found under {scope}");
             }
-            return Ok(0);
+            return Ok(if visual_error_count > 0 { 1 } else { 0 });
         }
         // A change with a narrative-only delta still projects. Keep going so
         // the interaction inventory is checked before the empty-feature shortcut.
@@ -147,7 +177,7 @@ fn run_with_root(
     let mut has_empty_feature = false;
     let mut has_use_case_error = false;
     let mut total_files = 0;
-    let mut total_errors = advisory_count;
+    let mut total_errors = advisory_count + visual_error_count;
 
     for path in &feature_files {
         total_files += 1;
@@ -324,7 +354,7 @@ fn run_with_root(
 
     // Exit code: parse errors (1) outrank duplicate titles and empty
     // features (3), which outrank @wip/PENDING (2).
-    let exit_code = if has_parse_error || has_use_case_error {
+    let exit_code = if has_parse_error || has_use_case_error || visual_error_count > 0 {
         1
     } else if has_duplicate || has_empty_feature {
         3
@@ -372,13 +402,25 @@ fn severity_for(kind: &str) -> Severity {
         | "extend_fragment"
         | "interaction_mismatch"
         | "usecase_interaction_invalid"
-        | "undeclared_capability" => Severity::Blocking,
+        | "undeclared_capability"
+        | "visual_contract" => Severity::Blocking,
         "ise_config_path_missing"
         | "ise_config_feature_unretained"
         | "ise_config_e2e_boundary"
         | "legacy_visual_path" => Severity::Advisory,
         "wip" | "e2e_intent" => Severity::Finding,
         _ => Severity::Advisory,
+    }
+}
+
+/// One visual-contract refusal as a blocking lint finding.
+fn visual_finding_to_lint(finding: VisualFinding) -> Finding {
+    Finding {
+        kind: "visual_contract".to_string(),
+        level: "error".to_string(),
+        files: vec![finding.path],
+        titles: vec![finding.message],
+        contradiction: false,
     }
 }
 
@@ -411,6 +453,7 @@ fn render_prose(finding: &Finding) {
         "seed_status" => "SEED ",
         "persona_ref" => "PERS ",
         "usecase_invalid" | "fragment_invalid" => "UCDOC",
+        "visual_contract" => "VISU ",
         "dangling_use_case_ref" => "UCREF",
         "use_case_cycle" => "UCCYC",
         "parse_error" => "ERROR",

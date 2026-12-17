@@ -15,6 +15,10 @@ use crate::steps::GivnWorld;
 pub(crate) struct VisualContractState {
     /// The `givn/config.yaml` bytes recorded before a refusal scenario.
     pub(crate) recorded_config_bytes: Option<Vec<u8>>,
+    /// The `docs/design/tokens.json` bytes recorded before a refusal scenario.
+    pub(crate) recorded_tokens_bytes: Option<Vec<u8>>,
+    /// The most recent visual-change fixture created by these steps.
+    pub(crate) last_change_id: Option<String>,
 }
 
 pub(crate) fn env(world: &GivnWorld) -> &common::TestEnv {
@@ -188,6 +192,127 @@ pub(crate) fn write_screen_description(root: &Path, screen: &str, content: &str)
     std::fs::create_dir_all(path.parent().expect("screen description parent"))
         .expect("create screens dir");
     std::fs::write(path, content).expect("write screen description");
+}
+
+/// Write a non-empty `docs/design/design-system.md`.
+pub(crate) fn write_design_system(root: &Path) {
+    let path = root.join("docs/design/design-system.md");
+    std::fs::create_dir_all(path.parent().expect("design system parent"))
+        .expect("create design dir");
+    std::fs::write(path, "# Design system\n\nGlobal design rules.\n").expect("write design system");
+}
+
+/// Split `<width>x<height>` into its numeric pair.
+pub(crate) fn size_dimensions(size: &str) -> (u32, u32) {
+    let (width, height) = size.split_once('x').expect("a screen capture size");
+    (
+        width.parse().expect("width"),
+        height.parse().expect("height"),
+    )
+}
+
+/// Write a canonical reference file with image bytes matching its size.
+pub(crate) fn write_canonical_for_size(root: &Path, relative: &str) {
+    let filename = relative.rsplit('/').next().expect("canonical filename");
+    let size = filename
+        .split_once("--")
+        .map(|(size, _)| size)
+        .expect("canonical `<size>--<state>` filename");
+    let (width, height) = size_dimensions(size);
+    if filename.ends_with(".svg") {
+        write_canonical_reference(root, relative, svg_bytes(width, height).as_bytes());
+    } else {
+        write_canonical_reference(root, relative, &png_bytes(width, height));
+    }
+}
+
+/// A screen description with the six required sections except one omitted.
+pub(crate) fn screen_description_without_section(
+    screen: &str,
+    omitted: &str,
+    references: &[&str],
+) -> String {
+    let sections = [
+        ("Hierarchy", "Primary content first."),
+        ("Layout", "Single column at every size."),
+        ("Overlays", "No overlay."),
+        ("Focus and keymap", "Focus starts on the primary action."),
+        ("Motion", "Reduced motion removes transitions."),
+        ("References", ""),
+    ];
+    let mut content = format!("# Screen: {screen}\n\n");
+    for (heading, body) in sections {
+        if heading == omitted {
+            continue;
+        }
+        content.push_str(&format!("## {heading}\n\n"));
+        if heading == "References" {
+            for reference in references {
+                content.push_str(&format!("![{reference}]({reference})\n"));
+            }
+            content.push('\n');
+        } else {
+            content.push_str(&format!("{body}\n\n"));
+        }
+    }
+    content
+}
+
+/// Write a permanent corpus feature containing a visual reference step for
+/// each canonical reference.
+pub(crate) fn write_permanent_reader_corpus(env: &common::TestEnv, references: &[String]) {
+    let dir = env.path("givn/specs/reader");
+    std::fs::create_dir_all(&dir).expect("create permanent reader corpus directory");
+    let steps: String = references
+        .iter()
+        .map(|reference| {
+            format!("    Then record visual reference \"docs/design/screens/{reference}\"\n")
+        })
+        .collect();
+    let feature = format!(
+        "Feature: Reader\n\n  @e2e\n  Scenario: Reader renders its screen states\n    Given a screen state is prepared\n{steps}"
+    );
+    std::fs::write(dir.join("reader.feature"), feature).expect("write permanent reader feature");
+    let usecase = givn::gherkin::usecase_md::usecase_md_template()
+        .replace("<usecase-id>", "reader")
+        .replace("<capability-id>", "reader")
+        .replace("<scenario title>", "Reader renders its screen states")
+        .replace("<consumer action>", "observe the reader screen")
+        .replace("<actor role>", "Fixture operator")
+        .replace("<the domain goal>", "Exercise the reader visual contract.");
+    std::fs::write(dir.join("usecase.md"), usecase).expect("write permanent reader usecase");
+}
+
+/// Write the complete durable visual contract for a declared web and/or tui
+/// project, including its permanent reference step.
+pub(crate) fn write_complete_visual_contract(env: &common::TestEnv, web: bool, tui: bool) {
+    let declaration = match (web, tui) {
+        (true, false) => "user-interfaces: [web]",
+        (false, true) => "user-interfaces: [tui]",
+        _ => "user-interfaces: [tui, web]",
+    };
+    replace_config_declaration(env, declaration);
+    write_tokens(&env.root(), &tokens_document(web, tui));
+    write_design_system(&env.root());
+    let mut references: Vec<String> = Vec::new();
+    if web {
+        references.push("reader/360x780--default.png".to_string());
+        references.push("reader/1920x1080--default.png".to_string());
+    }
+    if tui {
+        references.push("reader/80x24--default.svg".to_string());
+        references.push("reader/120x40--default.svg".to_string());
+    }
+    let reference_refs: Vec<&str> = references.iter().map(String::as_str).collect();
+    write_screen_description(
+        &env.root(),
+        "reader",
+        &screen_description("reader", &reference_refs),
+    );
+    for reference in &references {
+        write_canonical_for_size(&env.root(), reference);
+    }
+    write_permanent_reader_corpus(env, &references);
 }
 
 /// A minimal PNG carrying a valid signature and IHDR dimensions.

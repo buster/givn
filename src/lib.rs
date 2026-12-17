@@ -25,3 +25,4 @@ pub mod spec;
 pub mod spec_paths;
 pub mod state;
 pub mod subprocess;
+pub mod visual;
