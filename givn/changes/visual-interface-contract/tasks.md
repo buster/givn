@@ -127,67 +127,67 @@ Owning use cases: `givn/specs/initialize-project/usecase.md`.
 - For declared `web` or `tui`, init stdout names `docs/design/tokens.json`, `docs/design/design-system.md`, and `docs/design/screens/`; `none` and `cli` print no token guidance.
 - Component interface: `UserInterfaceDeclaration`; consumer `givn init`.
 
-- [ ] **Scenario: Init records the declared user interfaces with the user-interfaces flag**
+- [x] **Scenario: Init records the declared user interfaces with the user-interfaces flag**
 
   Owning use case: `givn/specs/initialize-project/usecase.md`.
 
   Design constraints: `givn init --user-interfaces web` validates before writes, records `user-interfaces: [web]`, prints the three `docs/design/` artifact paths, and exits 0. Scenario file: `givn/changes/visual-interface-contract/specs/initialize-project/initialize-a-project.feature`.
 
-  - [ ] COMMIT: pending -- Batch: init-user-interfaces
+  - [x] COMMIT: 1983d0eb0aeef741ee629477d655ae73f63e0003 -- Batch: init-user-interfaces
 
 
-- [ ] **Scenario: Interactive init asks for user interfaces and records the answer**
+- [x] **Scenario: Interactive init asks for user interfaces and records the answer**
 
   Owning use case: `givn/specs/initialize-project/usecase.md`.
 
   Design constraints: After the agent prompt, init reads the interface answer (`web, cli`), writes canonical `user-interfaces: [cli, web]`, and exits 0. Scenario file: `givn/changes/visual-interface-contract/specs/initialize-project/initialize-a-project.feature`.
 
-  - [ ] COMMIT: pending -- Batch: init-user-interfaces
+  - [x] COMMIT: 1983d0eb0aeef741ee629477d655ae73f63e0003 -- Batch: init-user-interfaces
 
 
-- [ ] **Scenario: Init leaves the declaration unset when no interface is chosen**
+- [x] **Scenario: Init leaves the declaration unset when no interface is chosen**
 
   Owning use case: `givn/specs/initialize-project/usecase.md`.
 
   Design constraints: A fresh init with no flag and no answer writes no `user-interfaces` key; `givn status` reports `User interfaces: legacy` and stderr names `no user interface declaration`. Scenario file: `givn/changes/visual-interface-contract/specs/initialize-project/initialize-a-project.feature`.
 
-  - [ ] COMMIT: pending -- Batch: init-user-interfaces
+  - [x] COMMIT: 1983d0eb0aeef741ee629477d655ae73f63e0003 -- Batch: init-user-interfaces
 
 
-- [ ] **Scenario: Init declares none and keeps the project exempt**
+- [x] **Scenario: Init declares none and keeps the project exempt**
 
   Owning use case: `givn/specs/initialize-project/usecase.md`.
 
   Design constraints: `givn init --user-interfaces none` writes `[none]` and prints no `docs/design/tokens.json` guidance. Scenario file: `givn/changes/visual-interface-contract/specs/initialize-project/initialize-a-project.feature`.
 
-  - [ ] COMMIT: pending -- Batch: init-user-interfaces
+  - [x] COMMIT: 1983d0eb0aeef741ee629477d655ae73f63e0003 -- Batch: init-user-interfaces
 
 
-- [ ] **Scenario: Init refuses an invalid user interface declaration without writing configuration**
+- [x] **Scenario: Init refuses an invalid user interface declaration without writing configuration**
 
   Owning use case: `givn/specs/initialize-project/usecase.md`.
 
   Design constraints: `--user-interfaces "web app"` is refused by name before `givn/config.yaml` exists. Scenario file: `givn/changes/visual-interface-contract/specs/initialize-project/initialize-a-project.feature`.
 
-  - [ ] COMMIT: pending -- Batch: init-user-interfaces
+  - [x] COMMIT: 1983d0eb0aeef741ee629477d655ae73f63e0003 -- Batch: init-user-interfaces
 
 
-- [ ] **Scenario: Init refuses an empty user interface declaration by name**
+- [x] **Scenario: Init refuses an empty user interface declaration by name**
 
   Owning use case: `givn/specs/initialize-project/usecase.md`.
 
   Design constraints: `--user-interfaces ""` is refused naming `user-interfaces` before `givn/config.yaml` exists. Scenario file: `givn/changes/visual-interface-contract/specs/initialize-project/initialize-a-project.feature`.
 
-  - [ ] COMMIT: pending -- Batch: init-user-interfaces
+  - [x] COMMIT: 1983d0eb0aeef741ee629477d655ae73f63e0003 -- Batch: init-user-interfaces
 
 
-- [ ] **Scenario: Init does not scaffold tokens or screen descriptions**
+- [x] **Scenario: Init does not scaffold tokens or screen descriptions**
 
   Owning use case: `givn/specs/initialize-project/usecase.md`.
 
   Design constraints: A fresh init with `--user-interfaces web` never creates `docs/design/tokens.json` or `docs/design/screens/`. Scenario file: `givn/changes/visual-interface-contract/specs/initialize-project/initialize-a-project.feature`.
 
-  - [ ] COMMIT: pending -- Batch: init-user-interfaces
+  - [x] COMMIT: 1983d0eb0aeef741ee629477d655ae73f63e0003 -- Batch: init-user-interfaces
 
 
 ## Batch: durable-contract-tokens-screens
