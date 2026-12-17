@@ -1,0 +1,1105 @@
+# Tasks: visual-interface-contract
+
+Owning use cases: `archive-change`, `configure-ise`, `create-change`, `declare-user-interfaces`, `describe-screens`, `initialize-project`, `rebuild-in-working-tree`, `verify-change`. New use-case documents currently live under `givn/changes/visual-interface-contract/specs/<id>/usecase.md` and archive to `givn/specs/<id>/usecase.md`; each task names the durable path.
+
+This change adds 102 delta scenarios: 95 non-`@e2e` and 7 `@e2e`. All boxes start unchecked; record the actual batch commit on each scenario line when the batch passes. Non-`@e2e` batches run first, then the `@e2e` setup and batches.
+
+## Setup
+
+- [ ] **Task: re-prove runner strict mode and create the per-capability step skeletons**
+
+  **Design constraints**
+
+  - Runner `./run-tests.sh --non-e2e`; strict mode `.fail_on_skipped()` in `tests/features_runner.rs`; not-implemented stub `unimplemented!("TODO")`; no empty step bodies.
+
+  - Single-scenario command: `GIVN_FEATURES=givn/changes/visual-interface-contract/specs cargo test --locked --test features_runner -- --exact '<usecase>/<capability>.feature::<scenario title>'`.
+
+  - Create the regular and E2E step files named in `design.md` per capability and register them in `tests/steps/mod.rs` and `e2e/tests/steps/mod.rs`; add `tests/steps/visual_contract_support.rs` and `e2e/tests/steps/visual_contract_support.rs` with the declared-project, tokens, screen description, image, contract, delta, and evidence fixture builders.
+
+  - `verify.command` is `./run-tests.sh --non-e2e` and `verify.e2e_command` is `./run-tests.sh --e2e`; both stay configured.
+
+  **Strict-mode proof:** run one undefined-step probe through `tests/features_runner.rs` (feature outside the repository) and confirm a non-zero exit with `Step doesn't match any function`; paste the command and output, remove the probe, and re-run the baseline at exit 0. Do the same for `e2e/tests/e2e_runner.rs` if the E2E setup task is not yet run.
+
+
+## Batch: declaration-config-lock
+
+Owning use cases: `givn/specs/declare-user-interfaces/usecase.md`.
+
+**Design constraints (shared by the batch)**
+
+- `src/config/user_interfaces.rs` owns `UserInterfaceDeclaration`: `UserInterfaces::{Legacy, Declared(Vec<UserInterface>)}`, scalar or list of `web`, `tui`, `cli`, `none`, canonical lexicographic order; empty, unknown, duplicate, mixed `none`, and bare `interfaces` are refused by name without rewriting `givn/config.yaml`.
+- `src/config/overlay.rs` recognizes `user-interfaces` and refuses the bare `interfaces` key by name in `validate_config_ownership`.
+- `src/config/lock.rs` adds optional `user-interfaces: [...]` to `AddonLock`; `givn new` writes the canonical list when declared and omits the key for legacy; a lock with the key is authoritative, a lock without it or no lock resolves the current declaration; `config::lock::check` ignores declaration drift.
+- `src/cli/status.rs` prints `User interfaces: <values|legacy>` on project and change views and writes `no user interface declaration` to stderr for legacy; exit stays 0.
+- `src/cli/lint/mod.rs` reports the legacy advisory `legacy visual path` with severity Advisory and exit 0; a refused declaration is a blocking error naming the offending value.
+- Component interface: `UserInterfaceDeclaration`. No new external adapter.
+
+- [ ] **Scenario: A single interface value is accepted and reported**
+
+  Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
+
+  Design constraints: `user-interfaces: tui` parses to `[tui]`; `givn status` prints `User interfaces: tui` and exits 0. Component `UserInterfaceDeclaration`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [ ] COMMIT: pending -- Batch: declaration-config-lock
+
+
+- [ ] **Scenario: A hybrid interface list activates both contracts**
+
+  Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
+
+  Design constraints: `user-interfaces: [cli, web]` keeps the CLI transcript contract and activates the web visual gate; `givn check design` refuses an omitted Visual Design Contract with `Visual Design Contract` in stderr. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [ ] COMMIT: pending -- Batch: declaration-config-lock
+
+
+- [ ] **Scenario: The change lock records the declaration from change start**
+
+  Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
+
+  Design constraints: `givn new` writes the canonical `user-interfaces: [web]` into `config-lock.yaml`. Component `UserInterfaceDeclaration` + `config::lock`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [ ] COMMIT: pending -- Batch: declaration-config-lock
+
+
+- [ ] **Scenario: A mid-change declaration edit does not change the frozen change declaration**
+
+  Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
+
+  Design constraints: A lock that records `user-interfaces: [web]` wins over a later config edit to `[tui]`; `givn status --change` reports `User interfaces: web`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [ ] COMMIT: pending -- Batch: declaration-config-lock
+
+
+- [ ] **Scenario: A declaration edit applies to the next change**
+
+  Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
+
+  Design constraints: The edited `user-interfaces: [tui]` is frozen in the next change lock; `givn status --change` reports `User interfaces: tui`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [ ] COMMIT: pending -- Batch: declaration-config-lock
+
+
+- [ ] **Scenario: An invalid declaration is refused without rewriting configuration**
+
+  Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
+
+  Design constraints: Each invalid form (empty list, unknown value, mixed `none`, duplicate, empty scalar, bare `interfaces`) is refused by name; bytes of `givn/config.yaml` stay identical; exit non-zero. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [ ] COMMIT: pending -- Batch: declaration-config-lock
+
+
+- [ ] **Scenario: A project without a declaration reports the legacy path with an advisory**
+
+  Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
+
+  Design constraints: Absent `user-interfaces` resolves `Legacy`; `givn status` exits 0, prints `User interfaces: legacy`, and writes `no user interface declaration` to stderr. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [ ] COMMIT: pending -- Batch: declaration-config-lock
+
+
+- [ ] **Scenario: The legacy advisory from lint does not change the exit code**
+
+  Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
+
+  Design constraints: `givn lint` emits the advisory `legacy visual path` with exit 0 on a clean legacy project. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [ ] COMMIT: pending -- Batch: declaration-config-lock
+
+
+- [ ] **Scenario: The none declaration keeps the project exempt**
+
+  Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
+
+  Design constraints: `user-interfaces: [none]` skips the visual contract gate; a change omitting the Visual Design Contract exits 0 from `givn check design`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [ ] COMMIT: pending -- Batch: declaration-config-lock
+
+
+## Batch: init-user-interfaces
+
+Owning use cases: `givn/specs/initialize-project/usecase.md`.
+
+**Design constraints (shared by the batch)**
+
+- `src/main.rs` adds `--user-interfaces` to `Commands::Init` as comma-split values; `src/cli/init.rs` validates the flag or interactive answer before the first write and never writes `givn/config.yaml` on refusal.
+- After the agent-target prompt, init reads one interface answer line; EOF or an empty answer leaves the declaration unset; an invalid answer refuses before the first write; a terminal or piped two-line fixture works without breaking the existing single-line and PTY init flows.
+- Init appends a canonical `user-interfaces: [...]` block only when declared, preserves existing addon/skills/rules choices, and never scaffolds `docs/design/`.
+- For declared `web` or `tui`, init stdout names `docs/design/tokens.json`, `docs/design/design-system.md`, and `docs/design/screens/`; `none` and `cli` print no token guidance.
+- Component interface: `UserInterfaceDeclaration`; consumer `givn init`.
+
+- [ ] **Scenario: Init records the declared user interfaces with the user-interfaces flag**
+
+  Owning use case: `givn/specs/initialize-project/usecase.md`.
+
+  Design constraints: `givn init --user-interfaces web` validates before writes, records `user-interfaces: [web]`, prints the three `docs/design/` artifact paths, and exits 0. Scenario file: `givn/changes/visual-interface-contract/specs/initialize-project/initialize-a-project.feature`.
+
+  - [ ] COMMIT: pending -- Batch: init-user-interfaces
+
+
+- [ ] **Scenario: Interactive init asks for user interfaces and records the answer**
+
+  Owning use case: `givn/specs/initialize-project/usecase.md`.
+
+  Design constraints: After the agent prompt, init reads the interface answer (`web, cli`), writes canonical `user-interfaces: [cli, web]`, and exits 0. Scenario file: `givn/changes/visual-interface-contract/specs/initialize-project/initialize-a-project.feature`.
+
+  - [ ] COMMIT: pending -- Batch: init-user-interfaces
+
+
+- [ ] **Scenario: Init leaves the declaration unset when no interface is chosen**
+
+  Owning use case: `givn/specs/initialize-project/usecase.md`.
+
+  Design constraints: A fresh init with no flag and no answer writes no `user-interfaces` key; `givn status` reports `User interfaces: legacy` and stderr names `no user interface declaration`. Scenario file: `givn/changes/visual-interface-contract/specs/initialize-project/initialize-a-project.feature`.
+
+  - [ ] COMMIT: pending -- Batch: init-user-interfaces
+
+
+- [ ] **Scenario: Init declares none and keeps the project exempt**
+
+  Owning use case: `givn/specs/initialize-project/usecase.md`.
+
+  Design constraints: `givn init --user-interfaces none` writes `[none]` and prints no `docs/design/tokens.json` guidance. Scenario file: `givn/changes/visual-interface-contract/specs/initialize-project/initialize-a-project.feature`.
+
+  - [ ] COMMIT: pending -- Batch: init-user-interfaces
+
+
+- [ ] **Scenario: Init refuses an invalid user interface declaration without writing configuration**
+
+  Owning use case: `givn/specs/initialize-project/usecase.md`.
+
+  Design constraints: `--user-interfaces "web app"` is refused by name before `givn/config.yaml` exists. Scenario file: `givn/changes/visual-interface-contract/specs/initialize-project/initialize-a-project.feature`.
+
+  - [ ] COMMIT: pending -- Batch: init-user-interfaces
+
+
+- [ ] **Scenario: Init refuses an empty user interface declaration by name**
+
+  Owning use case: `givn/specs/initialize-project/usecase.md`.
+
+  Design constraints: `--user-interfaces ""` is refused naming `user-interfaces` before `givn/config.yaml` exists. Scenario file: `givn/changes/visual-interface-contract/specs/initialize-project/initialize-a-project.feature`.
+
+  - [ ] COMMIT: pending -- Batch: init-user-interfaces
+
+
+- [ ] **Scenario: Init does not scaffold tokens or screen descriptions**
+
+  Owning use case: `givn/specs/initialize-project/usecase.md`.
+
+  Design constraints: A fresh init with `--user-interfaces web` never creates `docs/design/tokens.json` or `docs/design/screens/`. Scenario file: `givn/changes/visual-interface-contract/specs/initialize-project/initialize-a-project.feature`.
+
+  - [ ] COMMIT: pending -- Batch: init-user-interfaces
+
+
+## Batch: durable-contract-tokens-screens
+
+Owning use cases: `givn/specs/describe-screens/usecase.md`.
+
+**Design constraints (shared by the batch)**
+
+- `src/visual/tokens.rs` implements `VisualTokens`: parse `docs/design/tokens.json`; validate `color` (`#rgb`/`#rrggbb`), non-negative `spacing`, positive `typography`, `motion.reduced_motion`, WCAG contrast pairs, and `screen_capture_sizes` (`<width>x<height>`); require `360x780`/`1920x1080` for declared web and `80x24`/`120x40` for declared tui; name the token key or missing size in every refusal; never write the file.
+- `src/visual/screens.rs` implements `ScreenDescriptions`: require `docs/design/tokens.json`, `docs/design/design-system.md`, and at least one `docs/design/screens/<screen>.md` for declared web/tui; require the six headings `Hierarchy`, `Layout`, `Overlays`, `Focus and keymap`, `Motion`, `References` with non-empty content; parse Markdown image/link targets; validate canonical `<screen>/<size>--<state>.<png|svg>` names, one-screen ownership, embedded references, dead links, orphans, and extra files under `docs/design/`; findings carry project-relative paths; active-change pending reference targets from reference steps and listed removed references are allowed; declared `none` and `cli` skip the durable contract.
+- `src/cli/lint/mod.rs` adds blocking visual findings with exit 1, keeps the legacy advisory at exit 0, and renders the findings in prose and JSON.
+- Component interfaces: `VisualTokens`, `ScreenDescriptions`; consumers `givn lint`, `givn check design`, `givn check review`.
+
+- [ ] **Scenario: A screen description missing a required section is refused**
+
+  Owning use case: `givn/specs/describe-screens/usecase.md`.
+
+  Design constraints: Each missing `Hierarchy`, `Layout`, `Overlays`, `Focus and keymap`, `Motion`, or `References` section refuses naming the screen and section. Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/screen-descriptions.feature`.
+
+  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+
+
+- [ ] **Scenario: A screen description with no embedded reference is refused**
+
+  Owning use case: `givn/specs/describe-screens/usecase.md`.
+
+  Design constraints: A screen description with sections but no embedded reference refuses naming the screen. Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/screen-descriptions.feature`.
+
+  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+
+
+- [ ] **Scenario: A dead link in a screen description is refused**
+
+  Owning use case: `givn/specs/describe-screens/usecase.md`.
+
+  Design constraints: An embedded `reader/1920x1080--default.png` without a file refuses naming the path. Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/screen-descriptions.feature`.
+
+  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+
+
+- [ ] **Scenario: An unembedded canonical reference file is refused as an orphan**
+
+  Owning use case: `givn/specs/describe-screens/usecase.md`.
+
+  Design constraints: An existing canonical file not embedded by its screen description refuses naming `docs/design/screens/reader/1920x1080--toc-open.png`. Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/screen-descriptions.feature`.
+
+  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+
+
+- [ ] **Scenario: A screen reference with a malformed file name is refused**
+
+  Owning use case: `givn/specs/describe-screens/usecase.md`.
+
+  Design constraints: `docs/design/screens/reader/desktop.png` fails the `<size>--<state>.<ext>` rule and is refused naming `desktop.png`. Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/screen-descriptions.feature`.
+
+  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+
+
+- [ ] **Scenario: A screen description may not embed another screen's reference**
+
+  Owning use case: `givn/specs/describe-screens/usecase.md`.
+
+  Design constraints: An embedded `vault/120x40--default.svg` in `reader.md` is refused naming that path. Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/screen-descriptions.feature`.
+
+  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+
+
+- [ ] **Scenario: An extra file under docs/design is refused**
+
+  Owning use case: `givn/specs/describe-screens/usecase.md`.
+
+  Design constraints: `docs/design/manifest.yaml` is refused naming the project-relative path. Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/screen-descriptions.feature`.
+
+  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+
+
+- [ ] **Scenario: A declared web or tui project requires a token file**
+
+  Owning use case: `givn/specs/describe-screens/usecase.md`.
+
+  Design constraints: Missing `docs/design/tokens.json` is a blocking lint finding naming that path. Component `VisualTokens`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/visual-tokens.feature`.
+
+  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+
+
+- [ ] **Scenario: A declared web or tui project requires a design system document**
+
+  Owning use case: `givn/specs/describe-screens/usecase.md`.
+
+  Design constraints: Missing `docs/design/design-system.md` is a blocking lint finding naming that path. Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/visual-tokens.feature`.
+
+  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+
+
+- [ ] **Scenario: A malformed token value is refused with a named finding**
+
+  Owning use case: `givn/specs/describe-screens/usecase.md`.
+
+  Design constraints: Each invalid JSON, color, negative spacing, missing reduced_motion, low contrast, or malformed screen_capture_sizes names the token key and leaves tokens bytes unchanged. Component `VisualTokens`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/visual-tokens.feature`.
+
+  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+
+
+- [ ] **Scenario: A web token set must declare the default browser viewports**
+
+  Owning use case: `givn/specs/describe-screens/usecase.md`.
+
+  Design constraints: Missing `360x780` or `1920x1080` in web sizes is refused naming both sizes. Component `VisualTokens`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/visual-tokens.feature`.
+
+  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+
+
+- [ ] **Scenario: A tui token set must declare the default terminal sizes**
+
+  Owning use case: `givn/specs/describe-screens/usecase.md`.
+
+  Design constraints: Missing `120x40` in tui sizes is refused naming `120x40`. Component `VisualTokens`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/visual-tokens.feature`.
+
+  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+
+
+- [ ] **Scenario: A declared none project requires no token file**
+
+  Owning use case: `givn/specs/describe-screens/usecase.md`.
+
+  Design constraints: `user-interfaces: [none]` skips durable contract validation; lint exits 0 with no visual finding. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/visual-tokens.feature`.
+
+  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+
+
+- [ ] **Scenario: A declared cli project requires no token file**
+
+  Owning use case: `givn/specs/describe-screens/usecase.md`.
+
+  Design constraints: `user-interfaces: [cli]` skips durable contract validation; lint exits 0 with no visual finding. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/visual-tokens.feature`.
+
+  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+
+
+## Batch: design-contract-and-reference-steps
+
+Owning use cases: `givn/specs/create-change/usecase.md`.
+
+**Design constraints (shared by the batch)**
+
+- `src/visual/contract.rs` implements `VisualDesignContract`: parse `## Visual Design Contract` through `state::actual_markdown`; support `- Interface:`, `- Screens: <screen> (<state>, ...)`, `- Removed references:`, `- Visual change: none`, and `- Visual change reason:`; refuse a missing section (`Visual Design Contract`), `Interface: none` on a declared visual change, an undeclared/mismatched `Interface`, a missing `Screens:` line, a missing reason, `Visual change: none` on a rebuild, and `Visual change: none` while the Q12 durable structure predicate (tokens, design system, one screen description, one visual reference step) is false; name all four structure items.
+- `src/visual/reference_steps.rs` implements `VisualReferenceSteps`: scan delta `.feature` scenarios for the step value `record visual reference "<path>"`; validate the canonical path pattern, reject duplicates and non-`@e2e` scenarios, map targets to evidence paths, compare the required affected states/sizes from the design `Screens:` line and tokens, and refuse missing or undeclared targets; a fresh UI change refusal contains `visual reference step`.
+- `src/cli/check.rs` runs the visual design checks after the existing ISE design gate for declared web/tui changes; `none` and legacy skip the declared checks; `cli` accepts the transcript contract.
+- `src/visual/contract.rs` reads the effective declaration through `UserInterfaceDeclaration`; `src/visual/reference_steps.rs` consumes the parsed contract, `VisualTokens`, and `ScreenDescriptions`.
+- Component interfaces: `VisualDesignContract`, `VisualReferenceSteps`, `ScreenDescriptions`, `VisualTokens`, `UserInterfaceDeclaration`.
+
+- [ ] **Scenario: A declared web change omitting the Visual Design Contract is refused**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: `givn check design` refuses a declared web change with no `## Visual Design Contract` and names `Visual Design Contract`. Component `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+
+
+- [ ] **Scenario: A declared web change declaring Interface none is refused**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: A declared web change with `Interface: none` refuses with `Interface: none` in stderr. Component `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+
+
+- [ ] **Scenario: A declared tui change naming a mismatched interface is refused**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: A declared tui change with `Interface: web` refuses naming `Interface` and `tui`. Component `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+
+
+- [ ] **Scenario: A declared visual change without a Screens line is refused**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: A declared web change with `Interface: web` and no `Screens:` line refuses naming `Screens`. Component `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+
+
+- [ ] **Scenario: A backend-only declared change records Visual change none with a reason**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: A declared web change with complete durable structure and `Visual change: none` plus a reason exits 0 from `givn check design`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+
+
+- [ ] **Scenario: Visual change none without a reason is refused**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: `Visual change: none` without `Visual change reason:` refuses naming `Visual change reason`. Component `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+
+
+- [ ] **Scenario: A fresh declared web project refuses Visual change none while the structure is empty**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: With no durable artifacts and no visual reference step, `Visual change: none` refuses and names `docs/design/tokens.json`, `docs/design/design-system.md`, `docs/design/screens/`, and `visual reference step`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+
+
+- [ ] **Scenario: A project changing from none to web must establish the visual structure on its first UI change**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: After editing `user-interfaces: [none]` to `[web]` and starting a change, `Visual change: none` refuses with the missing token, design-system, screens, and reference-step messages. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+
+
+- [ ] **Scenario: A fresh declared web change establishes the visual contract structure**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: A first web change that adds tokens, design-system, `screens/plan-form.md`, and delta reference steps at both web sizes passes `givn check design`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+
+
+- [ ] **Scenario: An ISE rebuild never records Visual change none**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: A design recording a rebuild and `Visual change: none` refuses naming `Visual change`. Component `VisualDesignContract` + rebuild detection. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+
+
+- [ ] **Scenario: A legacy project without a declaration keeps the existing contract behavior**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: An undeclared project with `Interface: none` exits 0 from `givn check design`; legacy path unchanged. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+
+
+- [ ] **Scenario: A visual reference step with a malformed path is refused**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: A malformed `docs/design/reader-toc.png` is refused with the path and the `docs/design/screens/<screen>/<screen-capture-size>--<state>` pattern. Component `VisualReferenceSteps`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-reference-step.feature`.
+
+  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+
+
+- [ ] **Scenario: Two scenarios recording the same canonical path are refused**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: Duplicate canonical targets across the change are refused naming the path. Component `VisualReferenceSteps`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-reference-step.feature`.
+
+  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+
+
+- [ ] **Scenario: A visual reference step outside an @e2e scenario is refused**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: A reference step in a regular scenario is refused with `@e2e` in stderr. Component `VisualReferenceSteps`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-reference-step.feature`.
+
+  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+
+
+- [ ] **Scenario: An affected screen state without a visual reference step is refused**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: A design `Screens: reader (toc-open)` with no matching reference step refuses naming `reader` and `toc-open`. Component `VisualReferenceSteps` + `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-reference-step.feature`.
+
+  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+
+
+- [ ] **Scenario: A visual reference step naming a screen state absent from the design is refused**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: A reference step for `reader` state `toc-open` when the design declares only `default` refuses naming `reader` and `toc-open`. Component `VisualReferenceSteps`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-reference-step.feature`.
+
+  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+
+
+- [ ] **Scenario: A fresh declared UI change without a visual reference step is refused**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: A fresh web change with structure but no reference step refuses with `visual reference step` in stderr. Component `VisualReferenceSteps`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-reference-step.feature`.
+
+  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+
+
+## Batch: instruction-guidance-assets
+
+Owning use cases: `givn/specs/create-change/usecase.md`, `givn/specs/describe-screens/usecase.md`, `givn/specs/verify-change/usecase.md`.
+
+**Design constraints (shared by the batch)**
+
+- Edit `assets/instructions/design.md` to serve both the legacy and declared contract forms, the exact fields `Screens:`, `Removed references:`, `Visual change: none`, `Visual change reason:`, the three durable artifacts `docs/design/tokens.json`, `docs/design/design-system.md`, `docs/design/screens/`, `no manifest`, `no handbook`, `record visual reference`, `evidence/visual/screens/`, and the rebuild `visual verification obligation`, `every canonical`, `Behavior change: none` text.
+- Edit `assets/instructions/steps.md` for the explicit `record visual reference` step and `evidence/visual/screens/` while keeping the legacy `evidence/visual/`, final-state, frozen animations, and `reports/` phrases.
+- Edit `assets/instructions/review.md` for `keymap`, `focus`, `overlay`, `reduced motion`, `optional`, `not required`, `evidence/visual/screens/`, `VISUAL-REVIEW: PASS`, `visual-diff.md`, `no Visual approval receipt`, `visual difference`, `Rebuild finding`, and the four outcomes; keep existing permanent phrases.
+- Edit `assets/instructions/specs.md` for the declared evidence layout beside the legacy layout; update `assets/templates/design.md` and `assets/templates/review.md` with the declared fields and diff report.
+- No new instruction id or command; the existing cascade serves the edited assets.
+
+- [ ] **Scenario: Design guidance states the rebuild visual verification obligation**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: Design guidance contains `visual verification obligation`, `every canonical`, and `Behavior change: none`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/ise-rebuild-decision.feature`.
+
+  - [ ] COMMIT: pending -- Batch: instruction-guidance-assets
+
+
+- [ ] **Scenario: Review guidance classifies a rebuild visual difference as a Rebuild finding**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: Review guidance contains `visual difference`, `Rebuild finding`, `spec gap`, `implementation bug`, `e2e test bug`, and `irrelevant deviation`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/rebuild-finding.feature`.
+
+  - [ ] COMMIT: pending -- Batch: instruction-guidance-assets
+
+
+- [ ] **Scenario: Design guidance describes the declared-interface visual contract**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: `givn instructions design --change visual-ui-review` contains `Visual change: none`, `Visual change reason:`, `Removed references:`, `Screens:`, and `declared`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: instruction-guidance-assets
+
+
+- [ ] **Scenario: Design and step guidance names the canonical path and evidence location**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: Design and steps guidance contain `record visual reference`, `docs/design/screens/`, and `evidence/visual/screens/`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-reference-step.feature`.
+
+  - [ ] COMMIT: pending -- Batch: instruction-guidance-assets
+
+
+- [ ] **Scenario: Review guidance requires interaction assertions and keeps video optional**
+
+  Owning use case: `givn/specs/describe-screens/usecase.md`.
+
+  Design constraints: Review guidance contains `keymap`, `focus`, `overlay`, `reduced motion`, `optional`, and `not required`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/screen-descriptions.feature`.
+
+  - [ ] COMMIT: pending -- Batch: instruction-guidance-assets
+
+
+- [ ] **Scenario: Design guidance names the three durable design artifacts**
+
+  Owning use case: `givn/specs/describe-screens/usecase.md`.
+
+  Design constraints: Design guidance contains `docs/design/tokens.json`, `docs/design/design-system.md`, `docs/design/screens/`, `no manifest`, and `no handbook`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/visual-tokens.feature`.
+
+  - [ ] COMMIT: pending -- Batch: instruction-guidance-assets
+
+
+- [ ] **Scenario: Review guidance names the declared evidence layout and verdict**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: Review guidance contains `evidence/visual/screens/`, `VISUAL-REVIEW: PASS`, `visual-diff.md`, and `no Visual approval receipt`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
+
+  - [ ] COMMIT: pending -- Batch: instruction-guidance-assets
+
+
+## Batch: ise-retention-and-frozen
+
+Owning use cases: `givn/specs/configure-ise/usecase.md`, `givn/specs/rebuild-in-working-tree/usecase.md`.
+
+**Design constraints (shared by the batch)**
+
+- `src/visual/retention.rs` implements `VisualRetention`: enumerate durable `docs/design/` files and compare them with `IseConfig::keep_entries()` only while `ise` is effective for the project or change; an uncovered file yields the `ise_config_docs_design_unretained` advisory for `givn lint` (naming `docs/design/`, exit 0) and a refusal for `givn check design` on a declared web/tui change (naming `docs/design/`, exit non-zero).
+- `src/cli/lint/ise_config.rs` adds the advisory finding kind and prose/JSON severity; `src/cli/check.rs` calls the retention refusal for declared visual changes.
+- `src/ise/scaffold.rs` already seeds `docs/design/**` from `SEED_ENTRIES` when a file exists; no new seed entry is required; `src/ise/check.rs` already compares every `keep:` match, so `givn ise check --since` reports changed screen descriptions and missing canonical references.
+- Component interface: `VisualRetention`; consumers `givn lint`, `givn check design`; existing `keep:` matcher owns the frozen comparison.
+
+- [ ] **Scenario: An Ise configuration omitting docs/design is reported while a durable visual contract exists**
+
+  Owning use case: `givn/specs/configure-ise/usecase.md`.
+
+  Design constraints: An `ise`-effective declared web project whose `keep:` omits `docs/design/**` gets an advisory `ADVISORY` finding naming `docs/design/`; lint exits 0. Component `VisualRetention`. Scenario file: `givn/changes/visual-interface-contract/specs/configure-ise/ise-config.feature`.
+
+  - [ ] COMMIT: pending -- Batch: ise-retention-and-frozen
+
+
+- [ ] **Scenario: A declared web change is refused while docs/design is not retained in keep**
+
+  Owning use case: `givn/specs/configure-ise/usecase.md`.
+
+  Design constraints: `givn check design` refuses a declared web change when `keep:` does not cover the durable `docs/design/` files, naming `docs/design/`. Component `VisualRetention`. Scenario file: `givn/changes/visual-interface-contract/specs/configure-ise/ise-config.feature`.
+
+  - [ ] COMMIT: pending -- Batch: ise-retention-and-frozen
+
+
+- [ ] **Scenario: An Ise configuration retaining docs/design is accepted**
+
+  Owning use case: `givn/specs/configure-ise/usecase.md`.
+
+  Design constraints: `keep: docs/design/**` produces exit 0 with no visual keep finding. Component `VisualRetention`. Scenario file: `givn/changes/visual-interface-contract/specs/configure-ise/ise-config.feature`.
+
+  - [ ] COMMIT: pending -- Batch: ise-retention-and-frozen
+
+
+- [ ] **Scenario: The Ise scaffold seeds docs/design when the directory holds a contract file**
+
+  Owning use case: `givn/specs/configure-ise/usecase.md`.
+
+  Design constraints: Enabling `ise` with `docs/design/design-system.md` present seeds `docs/design/**` in `keep:`; existing `src/ise/scaffold.rs` behavior. Component `VisualRetention` context. Scenario file: `givn/changes/visual-interface-contract/specs/configure-ise/ise-config.feature`.
+
+  - [ ] COMMIT: pending -- Batch: ise-retention-and-frozen
+
+
+- [ ] **Scenario: A retained screen description changed during the rebuild is reported**
+
+  Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
+
+  Design constraints: `givn ise check --since HEAD~1` reports a changed `docs/design/screens/reader.md` and exits non-zero. Existing `keep:` matcher. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/check-frozen-specification.feature`.
+
+  - [ ] COMMIT: pending -- Batch: ise-retention-and-frozen
+
+
+- [ ] **Scenario: A retained canonical screen reference missing during the rebuild is reported**
+
+  Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
+
+  Design constraints: `givn ise check --since HEAD~1` reports a deleted canonical reference path and exits non-zero. Existing `keep:` matcher. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/check-frozen-specification.feature`.
+
+  - [ ] COMMIT: pending -- Batch: ise-retention-and-frozen
+
+
+## Batch: review-gate-and-diff
+
+Owning use cases: `givn/specs/declare-user-interfaces/usecase.md`, `givn/specs/verify-change/usecase.md`.
+
+**Design constraints (shared by the batch)**
+
+- `src/visual/review.rs` implements `VisualReviewGate`: dispatch declared `none`/`cli`/`web`/`tui` separately from legacy; for declared web/tui require the contract, evidence at `evidence/visual/screens/<screen>/<size>--<state>.<ext>` for every reference step, non-empty files, PNG/SVG header and dimension validation against `<size>`, `VISUAL-REVIEW: PASS`, a confirmed Persona resolving to `givn/personas/<id>.md`, valid removed references, and rebuild completeness; `Visual change: none` with a reason skips visual evidence and verdict; provide the `for_archive` extension point for the later approval seed.
+- `src/visual/diff.rs` implements `VisualDiffReport`: write `givn/changes/<id>/visual-diff.md` fresh on every `givn check review --change`, with a deterministic table of new, changed, and removed entries using canonical project-relative paths and evidence paths relative to the change (`evidence/visual/screens/...`); overwrite stale content before returning findings.
+- `src/visual/image.rs` reads PNG signature+IHDR and SVG width/height or viewBox dimensions; `src/visual/paths.rs` owns canonical path parsing and mapping; `src/integrity_hook.rs` dispatches declared projects to the new gate and keeps the legacy `parse_visual_contract`, `scenario_slug`, evidence layout, and checks unchanged.
+- `src/cli/check.rs` preserves the existing review gate order and adds the generated diff report for declared projects; legacy projects create no declared diff.
+- Component interfaces: `VisualReviewGate`, `VisualDiffReport`, `VisualReferenceSteps`, `VisualDesignContract`, `VisualTokens`, `ScreenDescriptions`, `UserInterfaceDeclaration`.
+
+- [ ] **Scenario: The cli declaration keeps the transcript contract**
+
+  Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
+
+  Design constraints: Declared `cli` with `Interface: cli` requires a transcript at the legacy `evidence/visual/<scenario-slug>/transcript.txt` path, `VISUAL-REVIEW: PASS`, and a confirmed Persona; `givn check review` exits 0. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+
+
+- [ ] **Scenario: The visual diff report lists a new reference with no canonical before**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: A canonical path absent before the change is marked `new` in `visual-diff.md`. Component `VisualDiffReport`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-diff-report.feature`.
+
+  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+
+
+- [ ] **Scenario: The visual diff report lists a removed reference**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: A listed removed reference is marked `removed` in `visual-diff.md`. Component `VisualDiffReport`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-diff-report.feature`.
+
+  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+
+
+- [ ] **Scenario: The visual diff report is generated fresh on each review check**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: A stale `visual-diff.md` is overwritten; `STALE MARKER` is absent and the canonical path is present. Component `VisualDiffReport`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-diff-report.feature`.
+
+  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+
+
+- [ ] **Scenario: A removed reference listed in the change must be a canonical existing reference**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: Review refuses a listed removed path that does not exist, naming it. Component `VisualDesignContract` + `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-diff-report.feature`.
+
+  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+
+
+- [ ] **Scenario: An unlisted removed canonical reference is refused as an orphan**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: `givn lint --change` refuses an existing canonical file dropped from its screen description without a removed listing, naming the project path. Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-diff-report.feature`.
+
+  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+
+
+- [ ] **Scenario: A declared visual change with complete screen references passes review**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: A declared web change with complete reference steps, valid evidence for both sizes, `VISUAL-REVIEW: PASS`, a confirmed Persona, and a complete run declaration exits 0 from `givn check review`. Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
+
+  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+
+
+- [ ] **Scenario: A declared visual change with missing screen reference evidence is refused**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: Missing desktop evidence refuses naming `reader` and `1920x1080`. Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
+
+  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+
+
+- [ ] **Scenario: An empty screen reference evidence file is refused**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: Zero-byte evidence refuses naming `1920x1080`. Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
+
+  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+
+
+- [ ] **Scenario: Screen reference evidence with an invalid image header is refused**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: A non-PNG evidence file refuses naming `reader/1920x1080--toc-open.png`. Component `VisualReviewGate` + image helper. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
+
+  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+
+
+- [ ] **Scenario: Screen reference evidence with mismatched dimensions is refused**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: Evidence dimensions `100x100` against declared `1920x1080` refuse naming `1920x1080`. Component `VisualReviewGate` + image helper. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
+
+  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+
+
+- [ ] **Scenario: A terminal screen reference SVG must match the terminal size**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: A terminal SVG with dimensions `80x24` against declared `120x40` refuses naming `120x40`. Component `VisualReviewGate` + image helper. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
+
+  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+
+
+- [ ] **Scenario: A declared project change still requires the visual verdict**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: A declared visual change without `VISUAL-REVIEW: PASS` refuses naming `VISUAL-REVIEW`. Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
+
+  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+
+
+- [ ] **Scenario: An unverified visual verdict cannot pass a declared visual change**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: `VISUAL-REVIEW: UNVERIFIED` refuses naming `human sign-off`. Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
+
+  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+
+
+- [ ] **Scenario: A declared visual change requires a confirmed Persona**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: `PERSONAS: none` refuses with `confirmed Persona` in stderr. Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
+
+  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+
+
+- [ ] **Scenario: A backend-only declared change passes review without visual evidence**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: A declared web change with `Visual change: none` and reason needs no visual evidence or verdict; `givn check review` exits 0. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
+
+  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+
+
+## Batch: rebuild-visuals
+
+Owning use cases: `givn/specs/create-change/usecase.md`, `givn/specs/rebuild-in-working-tree/usecase.md`.
+
+**Design constraints (shared by the batch)**
+
+- `src/visual/rebuild.rs` implements `RebuildVisuals`: detect a rebuild from `Rebuild scope/access/outcome` or `Rebuild decision: rebuild`; enumerate every canonical reference under `docs/design/screens/`; require fresh evidence for every canonical target even with `Behavior change: none`; refuse missing targets (naming `docs/design/screens/...`), extra targets (naming the relative path), and invalid dimensions (naming `<size>`); compare evidence bytes to canonical bytes; require a `Rebuild finding:` line with one of `spec gap`, `implementation bug`, `e2e test bug`, or `irrelevant deviation` when bytes differ; canonical references stay frozen.
+- `src/visual/review.rs` delegates rebuild completeness to `RebuildVisuals`; `src/visual/diff.rs` lists every canonical reference for a rebuild; `src/visual/contract.rs` refuses `Visual change: none` on a rebuild.
+- `src/cli/check.rs` treats declared web/tui rebuilds through the same gate even when the proposal declares `Behavior change: none`.
+- Component interfaces: `RebuildVisuals`, `VisualReviewGate`, `VisualDiffReport`, `VisualDesignContract`.
+
+- [ ] **Scenario: A declared web or tui rebuild carries the Visual Design Contract**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: A declared web rebuild whose design omits the Visual Design Contract refuses naming `Visual Design Contract`. Component `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/ise-rebuild-decision.feature`.
+
+  - [ ] COMMIT: pending -- Batch: rebuild-visuals
+
+
+- [ ] **Scenario: A pure rebuild with Behavior change none still requires every canonical reference**
+
+  Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
+
+  Design constraints: A rebuild declaring `Behavior change: none` still needs fresh evidence for every canonical reference; a missing one refuses naming `docs/design/screens/reader/1920x1080--default.png`. Component `RebuildVisuals`. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
+
+  - [ ] COMMIT: pending -- Batch: rebuild-visuals
+
+
+- [ ] **Scenario: An extra fresh rebuild reference with no canonical target is refused**
+
+  Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
+
+  Design constraints: An extra fresh reference refuses naming `reader/1920x1080--extra.png`. Component `RebuildVisuals`. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
+
+  - [ ] COMMIT: pending -- Batch: rebuild-visuals
+
+
+- [ ] **Scenario: A fresh rebuild reference with invalid dimensions is refused**
+
+  Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
+
+  Design constraints: A rebuild reference with invalid dimensions refuses naming `1920x1080`. Component `RebuildVisuals`. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
+
+  - [ ] COMMIT: pending -- Batch: rebuild-visuals
+
+
+- [ ] **Scenario: The rebuild visual diff compares every frozen canonical reference**
+
+  Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
+
+  Design constraints: `visual-diff.md` lists every canonical path and its evidence path for a rebuild. Component `RebuildVisuals` + `VisualDiffReport`. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
+
+  - [ ] COMMIT: pending -- Batch: rebuild-visuals
+
+
+- [ ] **Scenario: A differing rebuild reference requires a Rebuild finding outcome**
+
+  Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
+
+  Design constraints: A byte difference without a `Rebuild finding:` line refuses naming `Rebuild finding`. Component `RebuildVisuals`. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
+
+  - [ ] COMMIT: pending -- Batch: rebuild-visuals
+
+
+- [ ] **Scenario: A recorded Rebuild finding outcome classifies a differing rebuild reference**
+
+  Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
+
+  Design constraints: A recorded `Rebuild finding: implementation bug` classifies the difference and review exits 0. Component `RebuildVisuals`. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
+
+  - [ ] COMMIT: pending -- Batch: rebuild-visuals
+
+
+## Batch: archive-promotion
+
+Owning use cases: `givn/specs/archive-change/usecase.md`.
+
+**Design constraints (shared by the batch)**
+
+- `src/visual/archive.rs` implements `ScreenReferencePromotion`: compute a deterministic `VisualArchivePlan` from the change reference steps and design `Removed references:`; refuse an orphan, a non-canonical removed path, a missing removed file, or a missing promotion source before mutation; for a non-rebuild declared visual change promote evidence bytes to canonical paths, remove listed canonical files, and prune empty screen directories; for a rebuild keep the plan empty and canonical references frozen; revalidate the resulting durable contract.
+- `src/cli/archive.rs` computes the plan before the fresh move/receipt, applies it idempotently after the merge, adds the planned visual paths to the resume `ensure_clean_allowed` list, and includes dirty `docs/design` paths in `publish_candidate`; finalization evidence paths remain unchanged.
+- `src/visual/review.rs` and `src/visual/contract.rs` run the declared visual gate before archive mutation; a declared `none` project archives with no promotion and a legacy project keeps the legacy evidence layout.
+- Component interfaces: `ScreenReferencePromotion`, `VisualReviewGate`, `VisualDesignContract`, `ScreenDescriptions`, `UserInterfaceDeclaration`.
+
+- [ ] **Scenario: Archive refuses a declared visual change whose visual review gate fails**
+
+  Owning use case: `givn/specs/archive-change/usecase.md`.
+
+  Design constraints: `givn archive` refuses a declared visual change with no visual verdict naming `VISUAL-REVIEW` and leaves the change under `givn/changes/`. Component `VisualReviewGate` in static review gates. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/archive-proof.feature`.
+
+  - [ ] COMMIT: pending -- Batch: archive-promotion
+
+
+- [ ] **Scenario: Archive accepts a declared visual change with a passing verdict and no approval receipt**
+
+  Owning use case: `givn/specs/archive-change/usecase.md`.
+
+  Design constraints: A declared visual change with complete evidence, `VISUAL-REVIEW: PASS`, and no approval receipt archives with exit 0. Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/archive-proof.feature`.
+
+  - [ ] COMMIT: pending -- Batch: archive-promotion
+
+
+- [ ] **Scenario: Archive promotes a new canonical screen reference**
+
+  Owning use case: `givn/specs/archive-change/usecase.md`.
+
+  Design constraints: A new canonical target is created from change evidence on archive. Component `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
+
+  - [ ] COMMIT: pending -- Batch: archive-promotion
+
+
+- [ ] **Scenario: Archive replaces a changed canonical screen reference**
+
+  Owning use case: `givn/specs/archive-change/usecase.md`.
+
+  Design constraints: An existing canonical target is replaced with change evidence bytes on archive. Component `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
+
+  - [ ] COMMIT: pending -- Batch: archive-promotion
+
+
+- [ ] **Scenario: Archive removes canonical references listed as removed**
+
+  Owning use case: `givn/specs/archive-change/usecase.md`.
+
+  Design constraints: A listed canonical file is deleted on archive. Component `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
+
+  - [ ] COMMIT: pending -- Batch: archive-promotion
+
+
+- [ ] **Scenario: A renamed screen reference is removed and its replacement promoted**
+
+  Owning use case: `givn/specs/archive-change/usecase.md`.
+
+  Design constraints: A rename removes the old canonical file and promotes the new target in one archive. Component `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
+
+  - [ ] COMMIT: pending -- Batch: archive-promotion
+
+
+- [ ] **Scenario: Archive refuses an unembedded canonical reference left as an orphan**
+
+  Owning use case: `givn/specs/archive-change/usecase.md`.
+
+  Design constraints: An orphan canonical file refuses archive before mutation and the file remains. Component `ScreenDescriptions` + `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
+
+  - [ ] COMMIT: pending -- Batch: archive-promotion
+
+
+- [ ] **Scenario: Archive refuses a removed reference that is not a canonical path**
+
+  Owning use case: `givn/specs/archive-change/usecase.md`.
+
+  Design constraints: A non-canonical removed path refuses archive naming the path. Component `VisualDesignContract` + `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
+
+  - [ ] COMMIT: pending -- Batch: archive-promotion
+
+
+- [ ] **Scenario: Archive refuses a removed reference that does not exist**
+
+  Owning use case: `givn/specs/archive-change/usecase.md`.
+
+  Design constraints: A missing removed canonical path refuses archive naming the path. Component `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
+
+  - [ ] COMMIT: pending -- Batch: archive-promotion
+
+
+- [ ] **Scenario: Archive keeps canonical references frozen for an ISE rebuild**
+
+  Owning use case: `givn/specs/archive-change/usecase.md`.
+
+  Design constraints: A rebuild archive leaves the canonical reference bytes unchanged and keeps fresh rebuild evidence in the archive. Component `RebuildVisuals` + `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
+
+  - [ ] COMMIT: pending -- Batch: archive-promotion
+
+
+- [ ] **Scenario: A declared none project archives without visual promotion**
+
+  Owning use case: `givn/specs/archive-change/usecase.md`.
+
+  Design constraints: A declared `none` project archives with exit 0 and no `docs/design` directory. Component `UserInterfaceDeclaration` dispatch. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
+
+  - [ ] COMMIT: pending -- Batch: archive-promotion
+
+
+- [ ] **Scenario: A legacy project archive leaves the legacy evidence layout untouched**
+
+  Owning use case: `givn/specs/archive-change/usecase.md`.
+
+  Design constraints: An undeclared legacy archive keeps the legacy evidence layout and creates no canonical files from it. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
+
+  - [ ] COMMIT: pending -- Batch: archive-promotion
+
+
+## Batch: e2e-declaration-and-screens
+
+Owning use cases: `givn/specs/create-change/usecase.md`, `givn/specs/declare-user-interfaces/usecase.md`, `givn/specs/describe-screens/usecase.md`.
+
+**Design constraints (shared by the batch)**
+
+- Add the four `@e2e` step files from the design Step Definitions table: `e2e/tests/steps/user_interface_declaration_e2e_steps.rs`, `e2e/tests/steps/visual_tokens_e2e_steps.rs`, `e2e/tests/steps/screen_descriptions_e2e_steps.rs`, `e2e/tests/steps/visual_reference_step_e2e_steps.rs`, plus `e2e/tests/steps/visual_contract_support.rs`.
+- The `e2e` package spawns the compiled `givn` binary via `GIVN_BIN` in a temporary project root; each Then asserts the CLI exit status and stdout/stderr or a written project file as the primary visible result. No `@e2e` step imports product code.
+- Each scenario uses a fresh declared-project fixture; the `@e2e` tag stays on every scenario, no tag is removed.
+
+- [ ] **Task: E2E infrastructure and strict-mode proof**
+
+  - Confirm the local environment needs no server or digital twin; `./run-tests.sh --e2e` builds and drives `GIVN_BIN` in temporary project roots.
+
+  - Prove the E2E runner fails an undefined step: create a temporary `@e2e` probe scenario with an undefined step, run `./run-tests.sh --e2e` under that scoped feature, confirm non-zero with `Step doesn't match any function`, remove the probe, and return the baseline to exit 0.
+
+  - Confirm the runner reaches the built binary before writing scenario steps.
+
+
+- [ ] **Scenario: Consumer records a visual reference step and validates its canonical path**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: `@e2e`: run `givn check design --change ref-change` on a declared web fixture whose `@e2e` delta has `record visual reference` steps for `reader` state `toc-open` at both web sizes; assert exit 0. Component `VisualReferenceSteps`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-reference-step.feature`.
+
+  - [ ] COMMIT: pending -- Batch: e2e-declaration-and-screens
+
+
+- [ ] **Scenario: Consumer declares user interfaces and the visual contract gates become active**
+
+  Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
+
+  Design constraints: `@e2e`: built `givn` binary; write `user-interfaces: [web]` to `givn/config.yaml`, run `givn check design --change web-change`; assert non-zero and `Visual Design Contract` in stderr. Component `UserInterfaceDeclaration`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [ ] COMMIT: pending -- Batch: e2e-declaration-and-screens
+
+
+- [ ] **Scenario: Consumer validates the screen description and embedded references**
+
+  Owning use case: `givn/specs/describe-screens/usecase.md`.
+
+  Design constraints: `@e2e`: run `givn lint` in a declared web fixture with a valid screen description and embedded references; assert exit 0. Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/screen-descriptions.feature`.
+
+  - [ ] COMMIT: pending -- Batch: e2e-declaration-and-screens
+
+
+- [ ] **Scenario: Consumer validates the design system token set**
+
+  Owning use case: `givn/specs/describe-screens/usecase.md`.
+
+  Design constraints: `@e2e`: run `givn lint` in a declared web fixture with a complete valid `docs/design/` set; assert exit 0 and no visual contract finding. Component `VisualTokens`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/visual-tokens.feature`.
+
+  - [ ] COMMIT: pending -- Batch: e2e-declaration-and-screens
+
+
+## Batch: e2e-review-and-archive
+
+Owning use cases: `givn/specs/archive-change/usecase.md`, `givn/specs/rebuild-in-working-tree/usecase.md`, `givn/specs/verify-change/usecase.md`.
+
+**Design constraints (shared by the batch)**
+
+- Add the three `@e2e` step files from the design Step Definitions table: `e2e/tests/steps/visual_diff_report_e2e_steps.rs`, `e2e/tests/steps/screen_reference_promotion_e2e_steps.rs`, `e2e/tests/steps/verify_rebuild_visuals_e2e_steps.rs`, plus the shared `e2e/tests/steps/visual_contract_support.rs` fixtures.
+- The `e2e` package drives the compiled `givn` binary via `GIVN_BIN`; the scenarios assert exit status, the generated `visual-diff.md`, and the promoted canonical file bytes against the change evidence.
+- These scenarios exercise the real CLI review and archive actions, not internal library calls; the `@e2e` tag stays on every scenario.
+
+- [ ] **Task: E2E infrastructure and strict-mode proof**
+
+  - Confirm the local environment needs no server or digital twin; `./run-tests.sh --e2e` builds and drives `GIVN_BIN` in temporary project roots.
+
+  - Prove the E2E runner fails an undefined step: create a temporary `@e2e` probe scenario with an undefined step, run `./run-tests.sh --e2e` under that scoped feature, confirm non-zero with `Step doesn't match any function`, remove the probe, and return the baseline to exit 0.
+
+  - Confirm the runner reaches the built binary before writing scenario steps.
+
+
+- [ ] **Scenario: Consumer archives a visual change and the approved references are promoted**
+
+  Owning use case: `givn/specs/archive-change/usecase.md`.
+
+  Design constraints: `@e2e`: run `givn archive --change visual-ready`; assert exit 0, canonical file equals change evidence, archived evidence remains. Component `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
+
+  - [ ] COMMIT: pending -- Batch: e2e-review-and-archive
+
+
+- [ ] **Scenario: Consumer rebuilds a declared screen and every canonical reference is re-recorded and compared**
+
+  Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
+
+  Design constraints: `@e2e`: built `givn` binary; declared `ise`-effective rebuild fixture with canonical references and fresh matching evidence, run `givn check review --change visual-rebuild`; assert exit 0 and generated `visual-diff.md` lists every canonical reference. Components `RebuildVisuals`, `VisualReviewGate`, `VisualDiffReport`. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
+
+  - [ ] COMMIT: pending -- Batch: e2e-review-and-archive
+
+
+- [ ] **Scenario: Consumer reads the generated visual diff report for an affected screen state**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: `@e2e`: run `givn check review --change diff-change`; assert exit 0 and read generated `visual-diff.md` containing the canonical and evidence paths. Component `VisualDiffReport`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-diff-report.feature`.
+
+  - [ ] COMMIT: pending -- Batch: e2e-review-and-archive
+
+
+## Batch: documentation-and-templates
+
+Owning use cases: all eight owning use cases above.
+
+- [ ] **Task: update the reference, configuration template, and rendered templates**
+
+  **Design constraints**
+
+  - Update `assets/config.yaml.tmpl` to document the top-level `user-interfaces` key, scalar/list grammar, values, and legacy absence.
+
+  - Update `docs/reference.md` with `givn init --user-interfaces`, the `user-interfaces` config and lock field, the lint/design/review/archive surfaces, the three `docs/design/` artifacts, canonical reference paths, and `visual-diff.md`.
+
+  - Confirm `docs/glossary.md`, `docs/domain-model.md`, `docs/arc42/**`, and `givn/changes/visual-interface-contract/arc42.md` match the implementation; the planning pass already updated the glossary, domain model, and arc42 chapters.
+
+  - [ ] COMMIT: pending -- Batch: documentation-and-templates
+
+
+---
+
+**Done when:** every scenario box is checked with its batch commit, the setup and e2e strictness proofs are pasted, both `./run-tests.sh --non-e2e` and `./run-tests.sh --e2e` exit 0 on the full suite, and the full interaction matrix remains covered.
+
