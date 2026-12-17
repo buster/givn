@@ -504,67 +504,67 @@ Owning use cases: `givn/specs/create-change/usecase.md`, `givn/specs/describe-sc
 - Edit `assets/instructions/specs.md` for the declared evidence layout beside the legacy layout; update `assets/templates/design.md` and `assets/templates/review.md` with the declared fields and diff report.
 - No new instruction id or command; the existing cascade serves the edited assets.
 
-- [ ] **Scenario: Design guidance states the rebuild visual verification obligation**
+- [x] **Scenario: Design guidance states the rebuild visual verification obligation**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: Design guidance contains `visual verification obligation`, `every canonical`, and `Behavior change: none`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/ise-rebuild-decision.feature`.
 
-  - [ ] COMMIT: pending -- Batch: instruction-guidance-assets
+  - [x] COMMIT: b24660b3124c2d7e3c3092ed64500d9958d23572 -- Batch: instruction-guidance-assets
 
 
-- [ ] **Scenario: Review guidance classifies a rebuild visual difference as a Rebuild finding**
+- [x] **Scenario: Review guidance classifies a rebuild visual difference as a Rebuild finding**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: Review guidance contains `visual difference`, `Rebuild finding`, `spec gap`, `implementation bug`, `e2e test bug`, and `irrelevant deviation`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/rebuild-finding.feature`.
 
-  - [ ] COMMIT: pending -- Batch: instruction-guidance-assets
+  - [x] COMMIT: b24660b3124c2d7e3c3092ed64500d9958d23572 -- Batch: instruction-guidance-assets
 
 
-- [ ] **Scenario: Design guidance describes the declared-interface visual contract**
+- [x] **Scenario: Design guidance describes the declared-interface visual contract**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: `givn instructions design --change visual-ui-review` contains `Visual change: none`, `Visual change reason:`, `Removed references:`, `Screens:`, and `declared`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
 
-  - [ ] COMMIT: pending -- Batch: instruction-guidance-assets
+  - [x] COMMIT: b24660b3124c2d7e3c3092ed64500d9958d23572 -- Batch: instruction-guidance-assets
 
 
-- [ ] **Scenario: Design and step guidance names the canonical path and evidence location**
+- [x] **Scenario: Design and step guidance names the canonical path and evidence location**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: Design and steps guidance contain `record visual reference`, `docs/design/screens/`, and `evidence/visual/screens/`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-reference-step.feature`.
 
-  - [ ] COMMIT: pending -- Batch: instruction-guidance-assets
+  - [x] COMMIT: b24660b3124c2d7e3c3092ed64500d9958d23572 -- Batch: instruction-guidance-assets
 
 
-- [ ] **Scenario: Review guidance requires interaction assertions and keeps video optional**
+- [x] **Scenario: Review guidance requires interaction assertions and keeps video optional**
 
   Owning use case: `givn/specs/describe-screens/usecase.md`.
 
   Design constraints: Review guidance contains `keymap`, `focus`, `overlay`, `reduced motion`, `optional`, and `not required`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/screen-descriptions.feature`.
 
-  - [ ] COMMIT: pending -- Batch: instruction-guidance-assets
+  - [x] COMMIT: b24660b3124c2d7e3c3092ed64500d9958d23572 -- Batch: instruction-guidance-assets
 
 
-- [ ] **Scenario: Design guidance names the three durable design artifacts**
+- [x] **Scenario: Design guidance names the three durable design artifacts**
 
   Owning use case: `givn/specs/describe-screens/usecase.md`.
 
   Design constraints: Design guidance contains `docs/design/tokens.json`, `docs/design/design-system.md`, `docs/design/screens/`, `no manifest`, and `no handbook`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/visual-tokens.feature`.
 
-  - [ ] COMMIT: pending -- Batch: instruction-guidance-assets
+  - [x] COMMIT: b24660b3124c2d7e3c3092ed64500d9958d23572 -- Batch: instruction-guidance-assets
 
 
-- [ ] **Scenario: Review guidance names the declared evidence layout and verdict**
+- [x] **Scenario: Review guidance names the declared evidence layout and verdict**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: Review guidance contains `evidence/visual/screens/`, `VISUAL-REVIEW: PASS`, `visual-diff.md`, and `no Visual approval receipt`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: instruction-guidance-assets
+  - [x] COMMIT: b24660b3124c2d7e3c3092ed64500d9958d23572 -- Batch: instruction-guidance-assets
 
 
 ## Batch: ise-retention-and-frozen
