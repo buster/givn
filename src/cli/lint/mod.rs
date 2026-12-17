@@ -119,11 +119,53 @@ fn run_with_root(
         UserInterfaceDeclaration::load(project_root)?;
         let interfaces = UserInterfaceDeclaration::effective_for_change(project_root, &change_dir)?;
         if interfaces.has_visual_interface() {
-            let visual_findings = crate::visual::validate_durable_contract(
+            let scan = crate::visual::reference_steps::VisualReferenceSteps::scan(&change_dir)?;
+            let design = std::fs::read_to_string(change_dir.join("design.md")).unwrap_or_default();
+            let contract = crate::visual::contract::VisualDesignContract::parse(&design);
+            let removed_references: Vec<String> = contract
+                .as_ref()
+                .map(|contract| contract.removed_references.clone())
+                .unwrap_or_default();
+            let mut visual_findings = scan.findings.clone();
+            let embedded = crate::visual::screens::ScreenDescriptions::load(project_root)
+                .map(|descriptions| descriptions.embedded_project_paths())
+                .unwrap_or_default();
+            for entry in &removed_references {
+                match crate::visual::paths::CanonicalReference::parse_project_relative(entry) {
+                    Ok(reference) => {
+                        let canonical = reference.project_relative();
+                        if !project_root.join(&canonical).is_file() {
+                            visual_findings.push(VisualFinding {
+                                path: canonical.clone(),
+                                message: format!("removed reference '{canonical}' does not exist"),
+                            });
+                        }
+                        if embedded.contains(&canonical) {
+                            visual_findings.push(VisualFinding {
+                                path: canonical.clone(),
+                                message: format!(
+                                    "removed reference '{canonical}' is still embedded by a current screen description"
+                                ),
+                            });
+                        }
+                    }
+                    Err(_) => visual_findings.push(VisualFinding {
+                        path: entry.clone(),
+                        message: format!(
+                            "removed reference '{entry}' is not a canonical screen reference; expected docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>"
+                        ),
+                    }),
+                }
+            }
+            let context = ScreenValidationContext {
+                pending_targets: scan.pending_targets(),
+                removed_references: removed_references.into_iter().collect(),
+            };
+            visual_findings.extend(crate::visual::validate_durable_contract(
                 project_root,
                 &interfaces,
-                &ScreenValidationContext::default(),
-            );
+                &context,
+            ));
             visual_error_count += visual_findings.len();
             findings.extend(visual_findings.into_iter().map(visual_finding_to_lint));
         }

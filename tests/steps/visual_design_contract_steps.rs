@@ -1,4 +1,4 @@
-use cucumber::then;
+use cucumber::{given, then, when};
 
 use crate::steps::GivnWorld;
 
@@ -55,4 +55,147 @@ fn ejected_proposal_template_contains(world: &mut GivnWorld, needle: String) {
 #[then(regex = r##"^the ejected design-review template contains "(.+)"$"##)]
 fn ejected_design_review_template_contains(world: &mut GivnWorld, needle: String) {
     ejected_template_contains(world, "design-review", "design-review.md", &needle);
+}
+
+// --- Declared visual interface contract scenarios --------------------------
+
+use crate::common;
+use crate::steps::visual_contract_support as support;
+
+fn contract_design(body: &str) -> String {
+    format!("# Design: fixture\n\n## Visual Design Contract\n\n{body}\n")
+}
+
+fn change_with_design(world: &mut GivnWorld, id: &str, design: String) {
+    let env = support::env(world);
+    let change = support::start_change(env, id);
+    support::write_design(&change, &design);
+    world.visual_contract.last_change_id = Some(id.to_string());
+    world.last_change_id = Some(id.to_string());
+}
+
+#[given(regex = r#"^a change "([^"]+)" whose design declares `Interface: ([^`]+)`$"#)]
+fn change_declares_interface(world: &mut GivnWorld, id: String, interface: String) {
+    change_with_design(
+        world,
+        &id,
+        contract_design(&format!("- Interface: {interface}")),
+    );
+}
+
+#[given(
+    regex = r#"^a change "([^"]+)" whose design declares `Interface: ([^`]+)` without a Screens line$"#
+)]
+fn change_declares_interface_without_screens(world: &mut GivnWorld, id: String, interface: String) {
+    change_with_design(
+        world,
+        &id,
+        contract_design(&format!("- Interface: {interface}")),
+    );
+}
+
+#[given(
+    regex = r#"^a change "([^"]+)" whose design declares `Interface: ([^`]+)` and `Screens: ([^`]+)`$"#
+)]
+fn change_declares_interface_and_screens(
+    world: &mut GivnWorld,
+    id: String,
+    interface: String,
+    screens: String,
+) {
+    change_with_design(
+        world,
+        &id,
+        contract_design(&format!("- Interface: {interface}\n- Screens: {screens}")),
+    );
+}
+
+#[given(
+    regex = r#"^a change "([^"]+)" whose design records `Visual change: none` with reason "([^"]+)"$"#
+)]
+fn change_records_visual_change_none_with_reason(
+    world: &mut GivnWorld,
+    id: String,
+    reason: String,
+) {
+    change_with_design(
+        world,
+        &id,
+        contract_design(&format!(
+            "- Visual change: none\n- Visual change reason: {reason}"
+        )),
+    );
+}
+
+#[given(
+    regex = r#"^a change "([^"]+)" whose design records `Visual change: none` without a reason$"#
+)]
+fn change_records_visual_change_none_without_reason(world: &mut GivnWorld, id: String) {
+    change_with_design(world, &id, contract_design("- Visual change: none"));
+}
+
+#[given(
+    regex = r#"^a change "([^"]+)" whose design records a rebuild and `Visual change: none` with reason "([^"]+)"$"#
+)]
+fn change_records_rebuild_visual_change_none(world: &mut GivnWorld, id: String, reason: String) {
+    let design = format!(
+        "# Design: fixture\n\n## Decisions\n\n- Rebuild scope: component\n- Rebuild access: working-tree\n- Rebuild outcome: adopt\n\n## Visual Design Contract\n\n- Visual change: none\n- Visual change reason: {reason}\n"
+    );
+    change_with_design(world, &id, design);
+}
+
+#[when(
+    regex = r#"^the user starts a change "([^"]+)" whose design records `Visual change: none` with reason "([^"]+)"$"#
+)]
+fn user_starts_change_with_visual_change_none(world: &mut GivnWorld, id: String, reason: String) {
+    change_with_design(
+        world,
+        &id,
+        contract_design(&format!(
+            "- Visual change: none\n- Visual change reason: {reason}"
+        )),
+    );
+}
+
+#[given("a declared web project with no durable visual contract artifacts")]
+fn declared_web_without_contract_artifacts(world: &mut GivnWorld) {
+    let env = common::make_init_root();
+    support::replace_config_declaration(&env, "user-interfaces: [web]");
+    let design = env.path("docs/design");
+    if design.exists() {
+        std::fs::remove_dir_all(&design).expect("remove durable design artifacts");
+    }
+    world.env = Some(env);
+}
+
+#[given("a givn project without a `user-interfaces` key")]
+fn project_without_declaration(world: &mut GivnWorld) {
+    let env = common::make_init_root();
+    assert!(
+        support::declared_interfaces(&env).is_none(),
+        "the legacy fixture unexpectedly declares user interfaces"
+    );
+    world.env = Some(env);
+}
+
+#[given(
+    "the change adds `docs/design/tokens.json`, `docs/design/design-system.md`, and `docs/design/screens/plan-form.md`"
+)]
+fn change_adds_durable_contract_artifacts(world: &mut GivnWorld) {
+    let env = support::env(world);
+    assert!(
+        world.visual_contract.last_change_id.is_some(),
+        "a change fixture must exist first"
+    );
+    support::write_tokens(&env.root(), &support::tokens_document(true, false));
+    support::write_design_system(&env.root());
+    let references = [
+        "plan-form/360x780--default.png",
+        "plan-form/1920x1080--default.png",
+    ];
+    support::write_screen_description(
+        &env.root(),
+        "plan-form",
+        &support::screen_description("plan-form", &references),
+    );
 }

@@ -102,10 +102,8 @@ fn run_mandatory_checks(
                 if active {
                     println!("  ✓ ise rebuild decision passed");
                 }
-                // Declared web/tui changes are fail-closed: a design that
-                // omits the Visual Design Contract is refused. `none`, `cli`,
-                // and the legacy path keep their existing behavior; later
-                // contract checks extend this dispatch.
+                // Declared web/tui changes are fail-closed. `none`, `cli`, and
+                // the legacy path keep their existing behavior.
                 let interfaces =
                     UserInterfaceDeclaration::effective_for_change(project_root, &change_dir)?;
                 if interfaces.has_visual_interface() {
@@ -116,17 +114,59 @@ fn run_mandatory_checks(
                     } else {
                         String::new()
                     };
-                    let markdown = crate::state::actual_markdown(&design);
-                    if !markdown
-                        .lines()
-                        .any(|line| line.trim() == "## Visual Design Contract")
-                    {
-                        bail!(
-                            "Visual Design Contract missing from '{}': a declared web or tui change requires a '## Visual Design Contract' section in design.md",
-                            design_path.display()
+                    let contract = crate::visual::contract::VisualDesignContract::validate(
+                        project_root,
+                        &change_dir,
+                        &design,
+                        &interfaces,
+                    )?;
+                    let cli_contract = contract
+                        .interface
+                        .as_deref()
+                        .is_some_and(|value| value.trim().eq_ignore_ascii_case("cli"));
+                    if cli_contract {
+                        println!("  ✓ Visual Design Contract passed (cli transcript contract)");
+                    } else {
+                        let scan = crate::visual::reference_steps::VisualReferenceSteps::scan(
+                            &change_dir,
+                        )?;
+                        let context = crate::visual::screens::ScreenValidationContext {
+                            pending_targets: scan.pending_targets(),
+                            removed_references: contract
+                                .removed_references
+                                .iter()
+                                .cloned()
+                                .collect(),
+                        };
+                        let mut findings = crate::visual::validate_durable_contract(
+                            project_root,
+                            &interfaces,
+                            &context,
                         );
+                        findings.extend(scan.findings.iter().cloned());
+                        if !contract.visual_change_none
+                            && let Ok(tokens) =
+                                crate::visual::tokens::VisualTokens::load(project_root)
+                        {
+                            let screens =
+                                crate::visual::screens::ScreenDescriptions::load(project_root)
+                                    .unwrap_or_default();
+                            findings.extend(
+                                crate::visual::reference_steps::VisualReferenceSteps::validate_targets(
+                                    &contract, &interfaces, &tokens, &screens, &scan,
+                                ),
+                            );
+                        }
+                        if !findings.is_empty() {
+                            let messages = findings
+                                .iter()
+                                .map(|finding| format!("{}: {}", finding.path, finding.message))
+                                .collect::<Vec<_>>()
+                                .join("\n  ");
+                            bail!("visual design contract failed:\n  {messages}");
+                        }
+                        println!("  ✓ Visual Design Contract passed");
                     }
-                    println!("  ✓ Visual Design Contract present");
                 }
             }
         }

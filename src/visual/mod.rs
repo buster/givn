@@ -1,6 +1,8 @@
 //! Durable visual interface contract Components and helpers.
 
+pub mod contract;
 pub mod paths;
+pub mod reference_steps;
 pub mod screens;
 pub mod tokens;
 
