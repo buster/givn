@@ -1206,7 +1206,7 @@ Owning use cases: `givn/specs/archive-change/usecase.md`, `givn/specs/rebuild-in
 - The `e2e` package drives the compiled `givn` binary via `GIVN_BIN`; the scenarios assert exit status, the generated `visual-diff.md`, and the promoted canonical file bytes against the change evidence.
 - These scenarios exercise the real CLI review and archive actions, not internal library calls; the `@e2e` tag stays on every scenario.
 
-- [ ] **Task: E2E infrastructure and strict-mode proof**
+- [x] **Task: E2E infrastructure and strict-mode proof**
 
   - Confirm the local environment needs no server or digital twin; `./run-tests.sh --e2e` builds and drives `GIVN_BIN` in temporary project roots.
 
@@ -1214,32 +1214,34 @@ Owning use cases: `givn/specs/archive-change/usecase.md`, `givn/specs/rebuild-in
 
   - Confirm the runner reaches the built binary before writing scenario steps.
 
+  **Strict-mode proof.** No server or digital twin is needed; `./run-tests.sh --e2e` builds `target/debug/givn` and drives it through `GIVN_BIN` in temporary project roots. Probe `/tmp/givn-e2e-strict-probe/probe.feature` held `@e2e` `Scenario: Strict mode probe scenario` with `Given an undefined e2e step probe`. Command `GIVN_FEATURES=/tmp/givn-e2e-strict-probe ./run-tests.sh --e2e` output `1 scenario (1 failed)` / `1 step (1 failed)` / `Step doesn't match any function`, exit 1. Probe removed. Baseline `GIVN_FEATURES=givn/specs/verify-change/check-specification-health.feature GIVN_RESULT_FILE=/tmp/givn-e2e-baseline-result.json ./run-tests.sh --e2e` exited 0 with 1 passed scenario and the result file named product `/home/buster/projects/givn/target/debug/givn`. The three scoped batch runs `GIVN_FEATURES=givn/changes/visual-interface-contract/specs GIVN_CUCUMBER_TAGS='@e2e and @<capability>' ./run-tests.sh --e2e` for `visual-diff-report`, `verify-rebuild-visuals`, and `screen-reference-promotion` each exited 0.
 
-- [ ] **Scenario: Consumer archives a visual change and the approved references are promoted**
+
+- [x] **Scenario: Consumer archives a visual change and the approved references are promoted**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: `@e2e`: run `givn archive --change visual-ready`; assert exit 0, canonical file equals change evidence, archived evidence remains. Component `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
 
-  - [ ] COMMIT: pending -- Batch: e2e-review-and-archive
+  - [x] COMMIT: 5adc773c0735e6f6b29add19b802d13daf826b1f -- Batch: e2e-review-and-archive
 
 
-- [ ] **Scenario: Consumer rebuilds a declared screen and every canonical reference is re-recorded and compared**
+- [x] **Scenario: Consumer rebuilds a declared screen and every canonical reference is re-recorded and compared**
 
   Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
 
   Design constraints: `@e2e`: built `givn` binary; declared `ise`-effective rebuild fixture with canonical references and fresh matching evidence, run `givn check review --change visual-rebuild`; assert exit 0 and generated `visual-diff.md` lists every canonical reference. Components `RebuildVisuals`, `VisualReviewGate`, `VisualDiffReport`. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
 
-  - [ ] COMMIT: pending -- Batch: e2e-review-and-archive
+  - [x] COMMIT: 5adc773c0735e6f6b29add19b802d13daf826b1f -- Batch: e2e-review-and-archive
 
 
-- [ ] **Scenario: Consumer reads the generated visual diff report for an affected screen state**
+- [x] **Scenario: Consumer reads the generated visual diff report for an affected screen state**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: `@e2e`: run `givn check review --change diff-change`; assert exit 0 and read generated `visual-diff.md` containing the canonical and evidence paths. Component `VisualDiffReport`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-diff-report.feature`.
 
-  - [ ] COMMIT: pending -- Batch: e2e-review-and-archive
+  - [x] COMMIT: 5adc773c0735e6f6b29add19b802d13daf826b1f -- Batch: e2e-review-and-archive
 
 
 ## Batch: documentation-and-templates
