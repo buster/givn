@@ -201,130 +201,130 @@ Owning use cases: `givn/specs/describe-screens/usecase.md`.
 - `src/cli/lint/mod.rs` adds blocking visual findings with exit 1, keeps the legacy advisory at exit 0, and renders the findings in prose and JSON.
 - Component interfaces: `VisualTokens`, `ScreenDescriptions`; consumers `givn lint`, `givn check design`, `givn check review`.
 
-- [ ] **Scenario: A screen description missing a required section is refused**
+- [x] **Scenario: A screen description missing a required section is refused**
 
   Owning use case: `givn/specs/describe-screens/usecase.md`.
 
   Design constraints: Each missing `Hierarchy`, `Layout`, `Overlays`, `Focus and keymap`, `Motion`, or `References` section refuses naming the screen and section. Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/screen-descriptions.feature`.
 
-  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+  - [x] COMMIT: e0fdef5df42eff81ce237968c034e8c1733cab6b -- Batch: durable-contract-tokens-screens
 
 
-- [ ] **Scenario: A screen description with no embedded reference is refused**
+- [x] **Scenario: A screen description with no embedded reference is refused**
 
   Owning use case: `givn/specs/describe-screens/usecase.md`.
 
   Design constraints: A screen description with sections but no embedded reference refuses naming the screen. Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/screen-descriptions.feature`.
 
-  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+  - [x] COMMIT: e0fdef5df42eff81ce237968c034e8c1733cab6b -- Batch: durable-contract-tokens-screens
 
 
-- [ ] **Scenario: A dead link in a screen description is refused**
+- [x] **Scenario: A dead link in a screen description is refused**
 
   Owning use case: `givn/specs/describe-screens/usecase.md`.
 
   Design constraints: An embedded `reader/1920x1080--default.png` without a file refuses naming the path. Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/screen-descriptions.feature`.
 
-  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+  - [x] COMMIT: e0fdef5df42eff81ce237968c034e8c1733cab6b -- Batch: durable-contract-tokens-screens
 
 
-- [ ] **Scenario: An unembedded canonical reference file is refused as an orphan**
+- [x] **Scenario: An unembedded canonical reference file is refused as an orphan**
 
   Owning use case: `givn/specs/describe-screens/usecase.md`.
 
   Design constraints: An existing canonical file not embedded by its screen description refuses naming `docs/design/screens/reader/1920x1080--toc-open.png`. Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/screen-descriptions.feature`.
 
-  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+  - [x] COMMIT: e0fdef5df42eff81ce237968c034e8c1733cab6b -- Batch: durable-contract-tokens-screens
 
 
-- [ ] **Scenario: A screen reference with a malformed file name is refused**
+- [x] **Scenario: A screen reference with a malformed file name is refused**
 
   Owning use case: `givn/specs/describe-screens/usecase.md`.
 
   Design constraints: `docs/design/screens/reader/desktop.png` fails the `<size>--<state>.<ext>` rule and is refused naming `desktop.png`. Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/screen-descriptions.feature`.
 
-  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+  - [x] COMMIT: e0fdef5df42eff81ce237968c034e8c1733cab6b -- Batch: durable-contract-tokens-screens
 
 
-- [ ] **Scenario: A screen description may not embed another screen's reference**
+- [x] **Scenario: A screen description may not embed another screen's reference**
 
   Owning use case: `givn/specs/describe-screens/usecase.md`.
 
   Design constraints: An embedded `vault/120x40--default.svg` in `reader.md` is refused naming that path. Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/screen-descriptions.feature`.
 
-  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+  - [x] COMMIT: e0fdef5df42eff81ce237968c034e8c1733cab6b -- Batch: durable-contract-tokens-screens
 
 
-- [ ] **Scenario: An extra file under docs/design is refused**
+- [x] **Scenario: An extra file under docs/design is refused**
 
   Owning use case: `givn/specs/describe-screens/usecase.md`.
 
   Design constraints: `docs/design/manifest.yaml` is refused naming the project-relative path. Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/screen-descriptions.feature`.
 
-  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+  - [x] COMMIT: e0fdef5df42eff81ce237968c034e8c1733cab6b -- Batch: durable-contract-tokens-screens
 
 
-- [ ] **Scenario: A declared web or tui project requires a token file**
+- [x] **Scenario: A declared web or tui project requires a token file**
 
   Owning use case: `givn/specs/describe-screens/usecase.md`.
 
   Design constraints: Missing `docs/design/tokens.json` is a blocking lint finding naming that path. Component `VisualTokens`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/visual-tokens.feature`.
 
-  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+  - [x] COMMIT: e0fdef5df42eff81ce237968c034e8c1733cab6b -- Batch: durable-contract-tokens-screens
 
 
-- [ ] **Scenario: A declared web or tui project requires a design system document**
+- [x] **Scenario: A declared web or tui project requires a design system document**
 
   Owning use case: `givn/specs/describe-screens/usecase.md`.
 
   Design constraints: Missing `docs/design/design-system.md` is a blocking lint finding naming that path. Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/visual-tokens.feature`.
 
-  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+  - [x] COMMIT: e0fdef5df42eff81ce237968c034e8c1733cab6b -- Batch: durable-contract-tokens-screens
 
 
-- [ ] **Scenario: A malformed token value is refused with a named finding**
+- [x] **Scenario: A malformed token value is refused with a named finding**
 
   Owning use case: `givn/specs/describe-screens/usecase.md`.
 
   Design constraints: Each invalid JSON, color, negative spacing, missing reduced_motion, low contrast, or malformed screen_capture_sizes names the token key and leaves tokens bytes unchanged. Component `VisualTokens`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/visual-tokens.feature`.
 
-  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+  - [x] COMMIT: e0fdef5df42eff81ce237968c034e8c1733cab6b -- Batch: durable-contract-tokens-screens
 
 
-- [ ] **Scenario: A web token set must declare the default browser viewports**
+- [x] **Scenario: A web token set must declare the default browser viewports**
 
   Owning use case: `givn/specs/describe-screens/usecase.md`.
 
   Design constraints: Missing `360x780` or `1920x1080` in web sizes is refused naming both sizes. Component `VisualTokens`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/visual-tokens.feature`.
 
-  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+  - [x] COMMIT: e0fdef5df42eff81ce237968c034e8c1733cab6b -- Batch: durable-contract-tokens-screens
 
 
-- [ ] **Scenario: A tui token set must declare the default terminal sizes**
+- [x] **Scenario: A tui token set must declare the default terminal sizes**
 
   Owning use case: `givn/specs/describe-screens/usecase.md`.
 
   Design constraints: Missing `120x40` in tui sizes is refused naming `120x40`. Component `VisualTokens`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/visual-tokens.feature`.
 
-  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+  - [x] COMMIT: e0fdef5df42eff81ce237968c034e8c1733cab6b -- Batch: durable-contract-tokens-screens
 
 
-- [ ] **Scenario: A declared none project requires no token file**
+- [x] **Scenario: A declared none project requires no token file**
 
   Owning use case: `givn/specs/describe-screens/usecase.md`.
 
   Design constraints: `user-interfaces: [none]` skips durable contract validation; lint exits 0 with no visual finding. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/visual-tokens.feature`.
 
-  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+  - [x] COMMIT: e0fdef5df42eff81ce237968c034e8c1733cab6b -- Batch: durable-contract-tokens-screens
 
 
-- [ ] **Scenario: A declared cli project requires no token file**
+- [x] **Scenario: A declared cli project requires no token file**
 
   Owning use case: `givn/specs/describe-screens/usecase.md`.
 
   Design constraints: `user-interfaces: [cli]` skips durable contract validation; lint exits 0 with no visual finding. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/visual-tokens.feature`.
 
-  - [ ] COMMIT: pending -- Batch: durable-contract-tokens-screens
+  - [x] COMMIT: e0fdef5df42eff81ce237968c034e8c1733cab6b -- Batch: durable-contract-tokens-screens
 
 
 ## Batch: design-contract-and-reference-steps
