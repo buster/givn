@@ -510,7 +510,7 @@ Owning use cases: `givn/specs/create-change/usecase.md`, `givn/specs/describe-sc
 
   Design constraints: In an ISE-enabled fixture (`Given a Givn project with the ise addon enabled and the skills synchronized`), `givn instructions design --change visual-ui-review` contains `visual verification obligation`, `every canonical`, and `Behavior change: none`; the block is inside `{{#if addons.ise}}...{{/if}}` so non-ISE guidance omits it. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/ise-rebuild-decision.feature`.
 
-  - [x] COMMIT: b24660b3124c2d7e3c3092ed64500d9958d23572 -- Batch: instruction-guidance-assets
+  - [x] COMMIT: dc7ddff0df0f591a0a0ce01b51453c80e2e022f7 -- Batch: instruction-guidance-assets
 
 
 - [x] **Scenario: Review guidance classifies a rebuild visual difference as a Rebuild finding**
@@ -519,7 +519,7 @@ Owning use cases: `givn/specs/create-change/usecase.md`, `givn/specs/describe-sc
 
   Design constraints: In an ISE-enabled fixture (`Given a Givn project with the ise addon enabled and the skills synchronized`), `givn instructions review --change visual-ui-review` contains `visual difference`, `Rebuild finding`, `spec gap`, `implementation bug`, `e2e test bug`, and `irrelevant deviation`; the bullet is inside `{{#if addons.ise}}...{{/if}}` so non-ISE guidance omits it. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/rebuild-finding.feature`.
 
-  - [x] COMMIT: b24660b3124c2d7e3c3092ed64500d9958d23572 -- Batch: instruction-guidance-assets
+  - [x] COMMIT: dc7ddff0df0f591a0a0ce01b51453c80e2e022f7 -- Batch: instruction-guidance-assets
 
 
 - [x] **Scenario: Design guidance describes the declared-interface visual contract**
