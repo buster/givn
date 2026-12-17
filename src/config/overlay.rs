@@ -32,6 +32,7 @@ const POLICY_KEYS: &[&str] = &[
     "skills",
     "rules",
     "extensions",
+    "user-interfaces",
     "record",
     "givn_config_version",
 ];
@@ -148,6 +149,10 @@ fn validate_config_ownership(overlay_yaml: &str) -> Result<()> {
             );
         }
     }
+    // Parse the raw top-level declaration before the manifest is used, so a
+    // refused value or the bare `interfaces` key fails before any gate reads
+    // the manifest and never rewrites givn/config.yaml.
+    crate::config::user_interfaces::UserInterfaceDeclaration::validate_config_document(&document)?;
     Ok(())
 }
 
@@ -569,6 +574,10 @@ pub(crate) struct OverlayDoc {
     /// Project-owned instruction extensions (`extensions:`). Consumed by
     /// `config: extensions::load`; ignored by the manifest itself.
     pub(crate) extensions: Option<ExtensionEntries>,
+    /// Project-level user interface declaration (`user-interfaces:`). Read
+    /// through `UserInterfaceDeclaration`; ignored by the manifest itself.
+    #[allow(dead_code)]
+    pub(crate) user_interfaces: Option<serde_yaml_ng::Value>,
     /// The development record's project-owned block (`record:`), read as a raw
     /// value so an invalid `mode` — a non-string, an unknown word, or a block
     /// that is not a mapping — is the record resolver's one-warning fallback

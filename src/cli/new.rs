@@ -1,4 +1,5 @@
 use crate::config::overlay::load_effective;
+use crate::config::user_interfaces::UserInterfaceDeclaration;
 use anyhow::{Result, bail};
 
 /// Create a new change scaffold under `givn/changes/<id>/`.
@@ -20,9 +21,13 @@ pub fn run(id: &str, skip: &[String]) -> Result<()> {
         bail!("givn/ not found. Run `givn init` first.");
     }
 
+    // Validate the project configuration and declaration before creating the
+    // change directory, so a refused declaration leaves no partial scaffold.
+    let manifest = load_effective()?;
+    let user_interfaces = UserInterfaceDeclaration::load(&project_root)?;
+
     // Validate skip ids against the effective manifest (if any skip requested).
     if !skip.is_empty() {
-        let manifest = load_effective()?;
         let known: std::collections::HashSet<&str> =
             manifest.artifacts.iter().map(|a| a.id.as_str()).collect();
         for s in skip {
@@ -40,9 +45,9 @@ pub fn run(id: &str, skip: &[String]) -> Result<()> {
 
     std::fs::create_dir_all(&change_dir)?;
 
-    // Record the operator-owned add-on configuration for this change.
-    let manifest = load_effective()?;
-    crate::config::lock::write_for_change(&change_dir, &manifest)?;
+    // Record the operator-owned add-on configuration and the frozen user
+    // interface declaration for this change.
+    crate::config::lock::write_for_change(&change_dir, &manifest, &user_interfaces)?;
 
     // Write proposal stub from cascade, unless skipped.
     let skip_set: std::collections::HashSet<&str> = skip.iter().map(|s| s.as_str()).collect();

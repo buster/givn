@@ -1,4 +1,5 @@
 use crate::config::overlay::load_effective;
+use crate::config::user_interfaces::{UserInterfaceDeclaration, UserInterfaces};
 use crate::state::{ArtifactStatus, ChangeState, list_archived, list_changes};
 use anyhow::Result;
 
@@ -27,6 +28,9 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
         if !change_dir.exists() {
             let archived_dir = project_root.join("givn/archive").join(id);
             if archived_dir.exists() {
+                let interfaces =
+                    UserInterfaceDeclaration::effective_for_change(&project_root, &archived_dir)?;
+                report_user_interfaces(&interfaces, !json);
                 let proof = archive_state(&project_root, id);
                 if json {
                     println!(
@@ -52,6 +56,9 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
             }
             anyhow::bail!("change '{}' not found", id);
         }
+        let interfaces =
+            UserInterfaceDeclaration::effective_for_change(&project_root, &change_dir)?;
+        report_user_interfaces(&interfaces, !json);
         let state = ChangeState::from_manifest(&change_dir, &manifest);
         if json {
             print_json(&state, scm)?;
@@ -59,6 +66,7 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
             print_detail(&state);
         }
     } else {
+        let interfaces = UserInterfaceDeclaration::load(&project_root)?;
         let changes = list_changes(&project_root, &manifest);
         let archived = list_archived(&project_root);
         let unproven = crate::state::list_unproven_archives(&project_root);
@@ -74,9 +82,11 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
                     "scm": scm,
                 });
                 println!("{}", serde_json::to_string_pretty(&out)?);
+                report_user_interfaces(&interfaces, false);
             } else {
                 print_detail(&changes[0]);
                 print_unproven_archives(&unproven);
+                report_user_interfaces(&interfaces, true);
             }
             return Ok(());
         }
@@ -92,8 +102,10 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
                         "scm": scm,
                     }))?
                 );
+                report_user_interfaces(&interfaces, false);
             } else {
                 println!("No changes found. Run `givn new <id>` to create one.");
+                report_user_interfaces(&interfaces, true);
             }
             return Ok(());
         }
@@ -107,6 +119,7 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
                 "scm": scm,
             });
             println!("{}", serde_json::to_string_pretty(&out)?);
+            report_user_interfaces(&interfaces, false);
         } else {
             if !changes.is_empty() {
                 println!("Active changes:\n");
@@ -118,6 +131,7 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
                 println!("\nArchived: {}", archived.join(", "));
             }
             print_unproven_archives(&unproven);
+            report_user_interfaces(&interfaces, true);
         }
     }
 
@@ -169,6 +183,17 @@ fn scm_name(project_root: &std::path::Path) -> &'static str {
         Ok(crate::scm::Backend::Git(_)) => "git",
         Ok(crate::scm::Backend::Fossil(_)) => "fossil",
         Err(_) => "none",
+    }
+}
+
+/// Report the effective user interfaces. The legacy path writes an advisory
+/// to stderr and leaves the command exit code at 0.
+fn report_user_interfaces(interfaces: &UserInterfaces, print_line: bool) {
+    if print_line {
+        println!("User interfaces: {}", interfaces.display());
+    }
+    if interfaces.is_legacy() {
+        eprintln!("no user interface declaration");
     }
 }
 

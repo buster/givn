@@ -81,6 +81,23 @@ fn run_with_root(
         }
     }
     let advisory_count = findings.len();
+    if default_scope
+        && crate::config::user_interfaces::UserInterfaceDeclaration::load(project_root)?.is_legacy()
+    {
+        // Rendered with Advisory severity and machine-readable in JSON, but
+        // not counted in the blocking summary: the legacy path stays clean
+        // and keeps its exit code.
+        findings.push(Finding {
+            kind: "legacy_visual_path".to_string(),
+            level: "warning".to_string(),
+            files: vec!["givn/config.yaml".to_string()],
+            titles: vec![
+                "legacy visual path: no user interface declaration; declare user-interfaces in givn/config.yaml to activate the visual contract gates"
+                    .to_string(),
+            ],
+            contradiction: false,
+        });
+    }
 
     let feature_files = if !paths.is_empty() {
         paths.iter().map(std::path::PathBuf::from).collect()
@@ -356,9 +373,10 @@ fn severity_for(kind: &str) -> Severity {
         | "interaction_mismatch"
         | "usecase_interaction_invalid"
         | "undeclared_capability" => Severity::Blocking,
-        "ise_config_path_missing" | "ise_config_feature_unretained" | "ise_config_e2e_boundary" => {
-            Severity::Advisory
-        }
+        "ise_config_path_missing"
+        | "ise_config_feature_unretained"
+        | "ise_config_e2e_boundary"
+        | "legacy_visual_path" => Severity::Advisory,
         "wip" | "e2e_intent" => Severity::Finding,
         _ => Severity::Advisory,
     }

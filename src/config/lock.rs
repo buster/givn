@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use crate::config::user_interfaces::UserInterfaces;
+
 pub const LOCK_FILE: &str = "config-lock.yaml";
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
@@ -18,6 +20,14 @@ pub struct AddonLock {
     pub addons: BTreeMap<String, bool>,
     #[serde(default)]
     pub overrides: Vec<AddonOverride>,
+    /// The user interface declaration frozen when the change started. Omitted
+    /// for the legacy path and for changes created before the key existed.
+    #[serde(
+        default,
+        rename = "user-interfaces",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub user_interfaces: Option<Vec<String>>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -37,6 +47,7 @@ pub struct AddonOverride {
 pub fn write_for_change(
     change_dir: &Path,
     manifest: &crate::config::manifest::Manifest,
+    declaration: &UserInterfaces,
 ) -> Result<()> {
     let mut addons = effective_addons(manifest);
     if !manifest.addons.ise {
@@ -46,6 +57,7 @@ pub fn write_for_change(
         version: 1,
         addons,
         overrides: Vec::new(),
+        user_interfaces: declaration.canonical_names(),
     };
     write(change_dir, &lock)
 }
@@ -261,7 +273,7 @@ mod tests {
     #[test]
     fn a_new_lock_omits_an_off_opt_in_addon() {
         let (_dir, change, manifest) = fixture();
-        write_for_change(&change, &manifest).unwrap();
+        write_for_change(&change, &manifest, &UserInterfaces::Legacy).unwrap();
         let lock = read(&change).unwrap().expect("lock");
         assert_eq!(lock.version, 1);
         assert_eq!(lock.addons.len(), 6);
@@ -274,7 +286,7 @@ mod tests {
     fn a_new_lock_records_an_on_ise() {
         let (_dir, change, mut manifest) = fixture();
         manifest.addons.ise = true;
-        write_for_change(&change, &manifest).unwrap();
+        write_for_change(&change, &manifest, &UserInterfaces::Legacy).unwrap();
         let lock = read(&change).unwrap().expect("lock");
         assert_eq!(lock.addons.get("ise"), Some(&true));
         assert_eq!(lock.addons.len(), 7);
@@ -335,6 +347,7 @@ mod tests {
             version: 1,
             addons,
             overrides: Vec::new(),
+            user_interfaces: None,
         }
     }
 
@@ -349,6 +362,27 @@ mod tests {
     }
 
     #[test]
+    fn a_new_lock_records_the_declaration_and_omits_it_for_legacy() {
+        let (_dir, change, manifest) = fixture();
+        let declared = UserInterfaces::Declared(vec![
+            crate::config::user_interfaces::UserInterface::Cli,
+            crate::config::user_interfaces::UserInterface::Web,
+        ]);
+        write_for_change(&change, &manifest, &declared).unwrap();
+        let lock = read(&change).unwrap().expect("lock");
+        assert_eq!(
+            lock.user_interfaces.as_deref(),
+            Some(["cli".to_string(), "web".to_string()].as_slice())
+        );
+
+        write_for_change(&change, &manifest, &UserInterfaces::Legacy).unwrap();
+        let lock = read(&change).unwrap().expect("lock");
+        assert_eq!(lock.user_interfaces, None);
+        let content = std::fs::read_to_string(change.join(LOCK_FILE)).unwrap();
+        assert!(!content.contains("user-interfaces"), "{content}");
+    }
+
+    #[test]
     fn a_lock_is_optional_for_old_changes() {
         let (_dir, change, _manifest) = fixture();
         assert!(read(&change).unwrap().is_none());
@@ -357,7 +391,7 @@ mod tests {
     #[test]
     fn an_override_updates_the_baseline_and_records_the_reason() {
         let (_dir, change, manifest) = fixture();
-        write_for_change(&change, &manifest).unwrap();
+        write_for_change(&change, &manifest, &UserInterfaces::Legacy).unwrap();
         record_override(&change, "coverage", true, false, "dependency unavailable").unwrap();
         let lock = read(&change).unwrap().expect("lock");
         assert_eq!(lock.addons.get("coverage"), Some(&false));

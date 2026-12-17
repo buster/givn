@@ -231,7 +231,6 @@ pub struct GivnWorld {
     /// State for the enforced default-rebuild scenarios.
     pub(crate) default_rebuild: Option<default_rebuild_support::State>,
     /// State for the declared visual interface contract scenarios.
-    #[allow(dead_code)]
     pub(crate) visual_contract: visual_contract_support::VisualContractState,
 }
 

@@ -1,5 +1,6 @@
 use crate::config::overlay::load_effective;
-use anyhow::{Result, bail};
+use crate::config::user_interfaces::UserInterfaceDeclaration;
+use anyhow::{Context, Result, bail};
 use std::collections::HashMap;
 
 /// Run an artifact's post hooks (e.g. verify.command, lint).
@@ -100,6 +101,32 @@ fn run_mandatory_checks(
                 )?;
                 if active {
                     println!("  ✓ ise rebuild decision passed");
+                }
+                // Declared web/tui changes are fail-closed: a design that
+                // omits the Visual Design Contract is refused. `none`, `cli`,
+                // and the legacy path keep their existing behavior; later
+                // contract checks extend this dispatch.
+                let interfaces =
+                    UserInterfaceDeclaration::effective_for_change(project_root, &change_dir)?;
+                if interfaces.has_visual_interface() {
+                    let design_path = change_dir.join("design.md");
+                    let design = if design_path.exists() {
+                        std::fs::read_to_string(&design_path)
+                            .with_context(|| format!("read '{}'", design_path.display()))?
+                    } else {
+                        String::new()
+                    };
+                    let markdown = crate::state::actual_markdown(&design);
+                    if !markdown
+                        .lines()
+                        .any(|line| line.trim() == "## Visual Design Contract")
+                    {
+                        bail!(
+                            "Visual Design Contract missing from '{}': a declared web or tui change requires a '## Visual Design Contract' section in design.md",
+                            design_path.display()
+                        );
+                    }
+                    println!("  ✓ Visual Design Contract present");
                 }
             }
         }
