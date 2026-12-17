@@ -12,7 +12,7 @@
 | **Change verification receipt** | The record `givn check tasks` writes for one change, binding the tested revision, digests, test-level outcomes, evidence, and finish time. It is current while that evidence matches and proves the change before review. Anti-terms: review proof, test cache. |
 | **Component** | The replaceable unit behind one Component interface: one named responsibility whose Source code can be replaced without changing its consumers. Not an arc42 building block or a Maven module. |
 | **Component interface** | The narrow callable surface through which a consumer uses a Component. Reserve External contract for cross-System agreements and Port for a network port. |
-| **Config lock** | The change-local `config-lock.yaml` recording effective add-on values and operator overrides when a change starts; review and archive fail on drift. Anti-term: config snapshot. |
+| **Config lock** | The change-local `config-lock.yaml` recording effective add-on values, the frozen `user-interfaces` declaration, and operator overrides when a change starts; review and archive fail on add-on drift while a mid-change declaration edit applies only to later changes. Anti-term: config snapshot. |
 | **Delta** | An active Gherkin feature marked `@givn.delta` that describes Added, Modified, or Removed scenarios for the change. |
 | **Design** | The change artifact `design.md`: implementation approach, technology and step locations, decisions, interaction coverage, visual contract, and local runnability. It states how; the proposal states what and why. |
 | **Design review** | The mandatory step that interrogates the design before tasks are written and applies the answers as updates. It checks the plan; the review checks the implementation. |

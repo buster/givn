@@ -343,8 +343,10 @@ duplicate, and `none` mixed with another value are refused by name without
 rewriting the file. The declaration is frozen in the change
 `config-lock.yaml` as `user-interfaces`; a lock without the key follows the
 current project declaration, and an absent project key keeps the legacy path
-with a `givn status` and `givn lint` advisory. `none` is exempt and `cli`
-keeps the transcript contract.
+with a `givn status` and `givn lint` advisory. Declared-only Visual Design
+Contract markers in an undeclared project emit a non-blocking migration
+advisory naming `givn 1.1.0`. `none` is exempt and `cli` keeps the transcript
+contract.
 
 A declared `web` or `tui` project carries exactly three durable artifacts under
 `docs/design/`: `docs/design/tokens.json` (colors, spacing, typography, motion

@@ -25,6 +25,23 @@ givn_config_version: "{{GIVN_VERSION}}"
 # real runner in givn/commands.yaml.
 #
 
+# --- User interfaces ----------------------------------------------------------
+# Declare the project's external interfaces with the top-level `user-interfaces`
+# key as a scalar or list of `web`, `tui`, `cli`, and `none`. `web` and `tui`
+# activate the durable `docs/design/` visual contract and its fail-closed gates;
+# `cli` keeps the transcript contract; `none` exempts libraries, APIs, and
+# machine-only tools; hybrids such as `[cli, web]` are accepted. `none` cannot
+# be combined with another value, and duplicates, unknown values, and empty
+# declarations are refused without rewriting this file. The bare `interfaces`
+# key is refused by name. An absent key keeps the legacy visual path with an
+# advisory on `givn status` and `givn lint`.
+#
+# The declaration is frozen in each change's `config-lock.yaml` as
+# `user-interfaces`; a lock without the key follows the current project
+# declaration.
+#
+# user-interfaces: [web]
+
 # --- Coverage gate (archive-level, requires addons.coverage: true) ------------
 # Commands that run tests with coverage instrumentation. Configured in
 # givn/commands.yaml — NOT in this file. See givn/commands.yaml for the

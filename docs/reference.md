@@ -9,14 +9,14 @@ step obligations are owned by the served instructions (`givn instructions <id>`)
 
 | Command | Purpose |
 | --- | --- |
-| `givn init [--force] [--no-addons] [--agents <list>]` | Scaffold `givn/{specs,changes,archive}`, write `config.yaml` and `commands.yaml`, install enabled addons, and generate skills. `--agents` accepts comma-separated `opencode\|agents\|claude\|omp\|maki\|all` (`all` selects every target). `ise` is opt-in; `--no-addons` writes explicit `false` for all seven. |
-| `givn new <id> [--skip a,b]` | Create a change directory and record the effective addon values in `config-lock.yaml`; `--skip` writes `.givn-skip`. |
+| `givn init [--force] [--no-addons] [--agents <list>] [--user-interfaces <list>]` | Scaffold `givn/{specs,changes,archive}`, write `config.yaml` and `commands.yaml`, install enabled addons, and generate skills. `--agents` accepts comma-separated `opencode\|agents\|claude\|omp\|maki\|all` (`all` selects every target). `--user-interfaces` accepts comma-separated `web\|tui\|cli\|none`, is validated before the first write, and skips the interface prompt; an unset flag with a blank answer leaves the declaration absent. `ise` is opt-in; `--no-addons` writes explicit `false` for all seven. |
+| `givn new <id> [--skip a,b]` | Create a change directory and record the effective addon values and declared `user-interfaces` in `config-lock.yaml`; `--skip` writes `.givn-skip`. |
 | `givn instructions [<id>] [--change <id>] [--json]` | No id: project state and routing, with `next_command` and `next_skill` in JSON. With an artifact, policy, or step id: its rendered instruction. `implement` is served only while the project has `ise` enabled, the change lock does not record `ise: false`, and `default_rebuild: true`; otherwise it keeps the pre-change unknown-artifact output. A project-wide off keeps this id and every Ise function off even when the lock records true, treats `ise` as an unknown instruction id, and omits it from the known-id list; a project-on lock-false change keeps both off. A report still naming a built-in-core addon key carries a text-only 1.0 advisory. |
-| `givn lint [--change <id>] [paths...] [--json]` | Static feature and use-case analysis; runs no project tests. Exit `0` clean, `1` parse, use-case, interaction, capability, or Ise-config error, `2` `@wip`/`PENDING`, `3` duplicate title or empty feature; precedence `1 > 3 > 2 > 0`. |
+| `givn lint [--change <id>] [paths...] [--json]` | Static feature, use-case, and declared visual contract analysis; runs no project tests. Exit `0` clean, `1` parse, use-case, interaction, capability, Ise-config, or visual contract error, `2` `@wip`/`PENDING`, `3` duplicate title or empty feature; precedence `1 > 3 > 2 > 0`. |
 | `givn check` | Prints guidance and executes nothing. |
-| `givn check <artifact> [--change <id>]` | Runs the artifact's mandatory checks and configured `post` hooks. `tasks` runs WIP protection and change verification; `review` runs integrity, run declaration, change-scoped lint, overlap, retirement, routing, receipt, and scenario-commit checks. |
+| `givn check <artifact> [--change <id>]` | Runs the artifact's mandatory checks and configured `post` hooks. `design` validates the declared Visual Design Contract and affected-state reference steps; `tasks` runs WIP protection and change verification; `review` runs integrity including the declared visual review gate, writes `visual-diff.md`, and checks the run declaration, change-scoped lint, overlap, retirement, routing, receipt, and scenario commits. |
 | `givn check rules` | Reports generated agent-file cleanliness; exits non-zero while tracked or reachable-history files violate `rules:`. |
-| `givn status [--change <id>] [--json]` | Filesystem-derived SCM, stage, checklist, task progress, next steps, and unproven archive candidates; computes no tests. |
+| `givn status [--change <id>] [--json]` | Filesystem-derived SCM, stage, checklist, task progress, next steps, effective user interfaces, legacy advisory, and unproven archive candidates; computes no tests. |
 | `givn readme check` | Reports placeholders, scaffold remnants, and damaged managed markers; exits non-zero while findings remain and never rewrites the README. |
 | `givn spec duplicates\|tree [--format text\|json]` | Advisory permanent-spec analysis: duplicate audit, or Group/Actor/Goal and per-capability scenario/E2E inventory. |
 | `givn spec find <query>` / `route [--change <id> \| --file <proposal>]` | Lexical search over permanent scenarios, or advisory capability-routing candidates; the recorded routing decision stays authoritative. |
@@ -25,7 +25,7 @@ step obligations are owned by the served instructions (`givn instructions <id>`)
 | `givn history harness-hook --harness claude` | Map one process-per-hook Claude payload into record entries. |
 | `givn history settings [--json]` | Report `record.mode` and its source without recording. |
 | `givn timeline [--change <id> \| --topic <id>] [--out <path>]` | Render one self-contained HTML file; default `givn/history/reports/<id>.html`. Opens and records nothing. |
-| `givn archive --change <id> [--verbose]` | Publish and verify a completed change forward-only on Git or Fossil; add-on drift from the change lock blocks it. |
+| `givn archive --change <id> [--verbose]` | Publish and verify a completed change forward-only on Git or Fossil; add-on drift from the change lock blocks it. A declared visual change passes the visual review gate, promotes approved evidence to canonical screen references, and removes listed canonical references. |
 | `givn ise clean [<path>...] [--dry-run]` | Remove replaceable source not covered by `keep:` or `e2e:`; named paths remove one Component. Exit `0` success, `1` refusal, `2` usage. Unrecognized while the project disables `ise`. |
 | `givn ise check --since <revision> [<path>...]` | Read-only frozen-Specification comparison; exits `0` only when both frozen sets match. Unrecognized while the project disables `ise`. |
 | `givn eject <target> [--force]` | Materialize an embedded facet for editing, for example `design:template` or `manifest`. |
@@ -134,7 +134,7 @@ built-in core. No alias is accepted.
 
 `givn/config.yaml` owns policy and structure: `givn_config_version`, graph
 patches, artifact `post:` hooks, `addons:`, `skills: targets:`, `rules:`,
-`record.mode`, `extensions:`, and the managed documentation scaffold.
+`record.mode`, `extensions:`, `user-interfaces:`, and the managed documentation scaffold.
 Commented lines are refreshed by `givn upgrade`; uncommented keys are
 user-owned.
 
@@ -177,8 +177,48 @@ refused with manual-edit instructions.
 - `skills.targets:`: persisted generated-skill destinations.
 - `rules:`: `local-only` (default) or `versioned`.
 - `record.mode:`: `on` (default), `off`, or `full`.
+- `user-interfaces:`: top-level scalar or list of `web`, `tui`, `cli`, `none`.
+  `web` and `tui` activate the durable `docs/design/` contract and its gates;
+  `cli` keeps the transcript contract; `none` exempts machine-only tools.
+  `none` cannot be combined with another value; empty, duplicate, and unknown
+  declarations and the bare `interfaces` key are refused by name without
+  rewriting the file. An absent key keeps the legacy path with an advisory.
+  The declaration is frozen in `config-lock.yaml` as `user-interfaces`; a lock
+  without the key follows the current project declaration.
 - `givn_config_version`: the managed scaffold version, not proof that project
   migration work is complete.
+
+## Visual interface contract
+
+A declared `web` or `tui` project carries exactly three durable artifacts under
+`docs/design/`:
+
+| Artifact | Shape |
+|---|---|
+| `docs/design/tokens.json` | Colors, spacing, typography, motion with `reduced_motion`, contrast pairs, and declared `screen_capture_sizes` per interface |
+| `docs/design/design-system.md` | Non-empty global design rules |
+| `docs/design/screens/<screen>.md` | Required sections `Hierarchy`, `Layout`, `Overlays`, `Focus and keymap`, `Motion`, `References`, embedding its canonical screen references |
+
+Canonical screen references live at
+`docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>` (`png` for
+web, `svg` for tui) and are embedded by their owning screen description. An
+`@e2e` scenario records a visible state with the explicit step
+`Then record visual reference "<canonical path>"`; change evidence lives at
+`evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>` and the
+canonical path is never written by the step. Screen capture sizes default to
+`360x780` and `1920x1080` for web, and `80x24` and `120x40` for tui.
+
+| Surface | Declared visual behavior |
+|---|---|
+| `givn lint` | Validates tokens, screen descriptions, embedded and canonical references, orphans, extra files, removed references, and the legacy advisory; change-scoped lint also validates reference-step syntax, duplicates, `@e2e` membership, and the `givn 1.1.0` migration advisory for declared-only markers in undeclared projects. |
+| `givn check design --change <id>` | Refuses a missing Visual Design Contract, `Interface: none`, an undeclared interface, a missing `Screens:` line, an incomplete first-change structure, missing affected-state or screen-capture-size reference steps, `Visual change: none` without a reason, and `Visual change: none` on an ISE rebuild; validates the durable contract and Ise `keep:` retention. |
+| `givn check review --change <id>` | Validates evidence completeness for every affected state and size, PNG/SVG headers and dimensions, `VISUAL-REVIEW: PASS`, the confirmed Persona disposition, removed references, and rebuild completeness; writes `givn/changes/<id>/visual-diff.md` fresh on every run. |
+| `givn archive --change <id>` | Runs the visual review gate before mutation, promotes approved evidence to canonical references, replaces changed canonical files, removes listed canonical references, refuses orphans, and keeps canonical references frozen for an ISE rebuild. Declared `none` and legacy projects archive without promotion. |
+| Rebuild | A rebuild on a declared `web` or `tui` project re-records every canonical screen reference from the retained `@e2e` suite even with `Behavior change: none`; canonical references stay frozen; missing, extra, or dimension-invalid evidence refuses; a byte difference requires a `Rebuild finding:` outcome in `review.md`. |
+
+The legacy layout under `evidence/visual/<scenario-slug>/<viewport>.png` or
+`transcript.txt` remains active for undeclared projects, with the non-blocking
+legacy advisory on `givn status` and `givn lint`.
 
 ## Verification and recovery
 
@@ -419,9 +459,10 @@ givn/
 ├── specs/fragments/*.feature
 ├── changes/<id>/               # active change
 │   ├── proposal.md
-│   ├── config-lock.yaml        # effective add-on values
+│   ├── config-lock.yaml        # effective add-on values and user-interfaces
 │   ├── specs/<usecase>/<cap>.feature
 │   ├── design.md  design-review.md  tasks.md  review.md
+│   ├── visual-diff.md          # generated by `givn check review` for declared visual changes
 │   ├── arc42.md                # when arc42 is enabled
 │   ├── evidence/  verification/  results/
 │   └── .givn-skip
@@ -431,6 +472,10 @@ givn/
 └── ideation/<topic>/           # optional ideation state
 
 docs/arc42/                     # durable architecture path (arc42 addon)
+docs/design/                    # declared visual contract (web/tui)
+├── tokens.json
+├── design-system.md
+└── screens/<screen>.md         # embeds canonical references under screens/<screen>/
 AGENTS.md                       # user-owned except managed fenced blocks
 ```
 
