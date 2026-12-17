@@ -1,0 +1,60 @@
+{
+  "schema": 4,
+  "change": "visual-interface-contract",
+  "status": "passed",
+  "head": "983d34553df28ac5395825c9adff588bf162d158",
+  "features_path": "givn/changes/visual-interface-contract/specs",
+  "features_digest": "a0fa59821a23f893bcff3fc3f31ea724abd834ba0f023dee0cf274b0ca57dd1d",
+  "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
+  "command": "./run-tests.sh --non-e2e",
+  "tested_content_digest": "77f8fa6929e88b55feb5a2c738f2dc682980b7a0c056f88a17619c3e32455b06",
+  "content_scope": "change-proof/v1",
+  "runner_exit": 0,
+  "result": {
+    "total": 231,
+    "passed": 231,
+    "failed": 0,
+    "skipped": 0
+  },
+  "test_levels": {
+    "e2e": {
+      "status": "passed",
+      "total": 7,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 9.729461866
+    },
+    "non_e2e": {
+      "status": "passed",
+      "total": 231,
+      "passed": 231,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 166.539436425
+    }
+  },
+  "test_level_evidence": {
+    "e2e": {
+      "inputs": {
+        "revision": "983d34553df28ac5395825c9adff588bf162d158",
+        "features_digest": "a0fa59821a23f893bcff3fc3f31ea724abd834ba0f023dee0cf274b0ca57dd1d",
+        "command_digest": "d81a6a674480a9b649087ff98e5e170dd9d92d8506b870fbb17fc5eff5999398",
+        "content_digest": "77f8fa6929e88b55feb5a2c738f2dc682980b7a0c056f88a17619c3e32455b06",
+        "test_level": "e2e"
+      },
+      "result_digest": "960a020ab3007597c26857b4bbddf04ea2317dd0e35d93bbb611a4c110201b55"
+    },
+    "non_e2e": {
+      "inputs": {
+        "revision": "983d34553df28ac5395825c9adff588bf162d158",
+        "features_digest": "a0fa59821a23f893bcff3fc3f31ea724abd834ba0f023dee0cf274b0ca57dd1d",
+        "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
+        "content_digest": "77f8fa6929e88b55feb5a2c738f2dc682980b7a0c056f88a17619c3e32455b06",
+        "test_level": "non_e2e"
+      },
+      "result_digest": "82f4cf958f09d523d5f644ee5004dcf9b4bc7b19672b7d4133fb6a7ed2a3b0c8"
+    }
+  },
+  "finished_at_unix": 1797542044
+}
