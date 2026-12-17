@@ -31,6 +31,12 @@ enum Commands {
         /// `--force`), same as the prompt it replaces.
         #[arg(long, value_delimiter = ',')]
         agents: Vec<String>,
+        /// User interfaces to declare, comma-separated (`web`, `tui`, `cli`,
+        /// `none`). Validated before the first write; skips the interface
+        /// prompt. Only takes effect on fresh config creation (or with
+        /// `--force`).
+        #[arg(long, value_delimiter = ',')]
+        user_interfaces: Option<Vec<String>>,
     },
     /// Create one attributed revision through the selected SCM backend.
     ///
@@ -539,7 +545,8 @@ fn dispatch(cli: Cli) -> anyhow::Result<()> {
             force,
             no_addons,
             agents,
-        } => cli::init::run(force, no_addons, &agents),
+            user_interfaces,
+        } => cli::init::run(force, no_addons, &agents, user_interfaces.as_deref()),
         Commands::Commit { message, paths } => cli::commit::run(&message, &paths),
         Commands::New { id, skip } => cli::new::run(&id, &skip),
         Commands::Instructions {
