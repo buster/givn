@@ -1031,112 +1031,112 @@ Owning use cases: `givn/specs/archive-change/usecase.md`.
 - `src/visual/review.rs` and `src/visual/contract.rs` run the declared visual gate before archive mutation; a declared `none` project archives with no promotion and a legacy project keeps the legacy evidence layout.
 - Component interfaces: `ScreenReferencePromotion`, `VisualReviewGate`, `VisualDesignContract`, `ScreenDescriptions`, `UserInterfaceDeclaration`.
 
-- [ ] **Scenario: Archive refuses a declared visual change whose visual review gate fails**
+- [x] **Scenario: Archive refuses a declared visual change whose visual review gate fails**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: `givn archive` refuses a declared visual change with no visual verdict naming `VISUAL-REVIEW` and leaves the change under `givn/changes/`. Component `VisualReviewGate` in static review gates. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/archive-proof.feature`.
 
-  - [ ] COMMIT: pending -- Batch: archive-promotion
+  - [x] COMMIT: 8fc9f0a45963c27f2fbcc1214df0f2d4ca31fc17 -- Batch: archive-promotion
 
 
-- [ ] **Scenario: Archive accepts a declared visual change with a passing verdict and no approval receipt**
+- [x] **Scenario: Archive accepts a declared visual change with a passing verdict and no approval receipt**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: A declared visual change with complete evidence, `VISUAL-REVIEW: PASS`, and no approval receipt archives with exit 0. Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/archive-proof.feature`.
 
-  - [ ] COMMIT: pending -- Batch: archive-promotion
+  - [x] COMMIT: 8fc9f0a45963c27f2fbcc1214df0f2d4ca31fc17 -- Batch: archive-promotion
 
 
-- [ ] **Scenario: Archive promotes a new canonical screen reference**
+- [x] **Scenario: Archive promotes a new canonical screen reference**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: A new canonical target is created from change evidence on archive. Component `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
 
-  - [ ] COMMIT: pending -- Batch: archive-promotion
+  - [x] COMMIT: 8fc9f0a45963c27f2fbcc1214df0f2d4ca31fc17 -- Batch: archive-promotion
 
 
-- [ ] **Scenario: Archive replaces a changed canonical screen reference**
+- [x] **Scenario: Archive replaces a changed canonical screen reference**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: An existing canonical target is replaced with change evidence bytes on archive. Component `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
 
-  - [ ] COMMIT: pending -- Batch: archive-promotion
+  - [x] COMMIT: 8fc9f0a45963c27f2fbcc1214df0f2d4ca31fc17 -- Batch: archive-promotion
 
 
-- [ ] **Scenario: Archive removes canonical references listed as removed**
+- [x] **Scenario: Archive removes canonical references listed as removed**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: A listed canonical file is deleted on archive. Component `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
 
-  - [ ] COMMIT: pending -- Batch: archive-promotion
+  - [x] COMMIT: 8fc9f0a45963c27f2fbcc1214df0f2d4ca31fc17 -- Batch: archive-promotion
 
 
-- [ ] **Scenario: A renamed screen reference is removed and its replacement promoted**
+- [x] **Scenario: A renamed screen reference is removed and its replacement promoted**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: A rename removes the old canonical file and promotes the new target in one archive. Component `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
 
-  - [ ] COMMIT: pending -- Batch: archive-promotion
+  - [x] COMMIT: 8fc9f0a45963c27f2fbcc1214df0f2d4ca31fc17 -- Batch: archive-promotion
 
 
-- [ ] **Scenario: Archive refuses an unembedded canonical reference left as an orphan**
+- [x] **Scenario: Archive refuses an unembedded canonical reference left as an orphan**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: An orphan canonical file refuses archive before mutation and the file remains. Component `ScreenDescriptions` + `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
 
-  - [ ] COMMIT: pending -- Batch: archive-promotion
+  - [x] COMMIT: 8fc9f0a45963c27f2fbcc1214df0f2d4ca31fc17 -- Batch: archive-promotion
 
 
-- [ ] **Scenario: Archive refuses a removed reference that is not a canonical path**
+- [x] **Scenario: Archive refuses a removed reference that is not a canonical path**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: A non-canonical removed path refuses archive naming the path. Component `VisualDesignContract` + `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
 
-  - [ ] COMMIT: pending -- Batch: archive-promotion
+  - [x] COMMIT: 8fc9f0a45963c27f2fbcc1214df0f2d4ca31fc17 -- Batch: archive-promotion
 
 
-- [ ] **Scenario: Archive refuses a removed reference that does not exist**
+- [x] **Scenario: Archive refuses a removed reference that does not exist**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: A missing removed canonical path refuses archive naming the path. Component `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
 
-  - [ ] COMMIT: pending -- Batch: archive-promotion
+  - [x] COMMIT: 8fc9f0a45963c27f2fbcc1214df0f2d4ca31fc17 -- Batch: archive-promotion
 
 
-- [ ] **Scenario: Archive keeps canonical references frozen for an ISE rebuild**
+- [x] **Scenario: Archive keeps canonical references frozen for an ISE rebuild**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: A rebuild archive leaves the canonical reference bytes unchanged and keeps fresh rebuild evidence in the archive. Component `RebuildVisuals` + `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
 
-  - [ ] COMMIT: pending -- Batch: archive-promotion
+  - [x] COMMIT: 8fc9f0a45963c27f2fbcc1214df0f2d4ca31fc17 -- Batch: archive-promotion
 
 
-- [ ] **Scenario: A declared none project archives without visual promotion**
+- [x] **Scenario: A declared none project archives without visual promotion**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: A declared `none` project archives with exit 0 and no `docs/design` directory. Component `UserInterfaceDeclaration` dispatch. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
 
-  - [ ] COMMIT: pending -- Batch: archive-promotion
+  - [x] COMMIT: 8fc9f0a45963c27f2fbcc1214df0f2d4ca31fc17 -- Batch: archive-promotion
 
 
-- [ ] **Scenario: A legacy project archive leaves the legacy evidence layout untouched**
+- [x] **Scenario: A legacy project archive leaves the legacy evidence layout untouched**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: An undeclared legacy archive keeps the legacy evidence layout and creates no canonical files from it. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
 
-  - [ ] COMMIT: pending -- Batch: archive-promotion
+  - [x] COMMIT: 8fc9f0a45963c27f2fbcc1214df0f2d4ca31fc17 -- Batch: archive-promotion
 
 
 ## Batch: e2e-declaration-and-screens
