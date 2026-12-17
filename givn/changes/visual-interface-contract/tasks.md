@@ -34,85 +34,85 @@ Owning use cases: `givn/specs/declare-user-interfaces/usecase.md`.
 - `src/cli/lint/mod.rs` reports the legacy advisory `legacy visual path` with severity Advisory and exit 0; a refused declaration is a blocking error naming the offending value.
 - Component interface: `UserInterfaceDeclaration`. No new external adapter.
 
-- [ ] **Scenario: A single interface value is accepted and reported**
+- [x] **Scenario: A single interface value is accepted and reported**
 
   Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
 
   Design constraints: `user-interfaces: tui` parses to `[tui]`; `givn status` prints `User interfaces: tui` and exits 0. Component `UserInterfaceDeclaration`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
 
-  - [ ] COMMIT: pending -- Batch: declaration-config-lock
+  - [x] COMMIT: d1098c96840699130a9d5e888d0b47ae33992943 -- Batch: declaration-config-lock
 
 
-- [ ] **Scenario: A hybrid interface list activates both contracts**
+- [x] **Scenario: A hybrid interface list activates both contracts**
 
   Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
 
   Design constraints: `user-interfaces: [cli, web]` keeps the CLI transcript contract and activates the web visual gate; `givn check design` refuses an omitted Visual Design Contract with `Visual Design Contract` in stderr. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
 
-  - [ ] COMMIT: pending -- Batch: declaration-config-lock
+  - [x] COMMIT: d1098c96840699130a9d5e888d0b47ae33992943 -- Batch: declaration-config-lock
 
 
-- [ ] **Scenario: The change lock records the declaration from change start**
+- [x] **Scenario: The change lock records the declaration from change start**
 
   Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
 
   Design constraints: `givn new` writes the canonical `user-interfaces: [web]` into `config-lock.yaml`. Component `UserInterfaceDeclaration` + `config::lock`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
 
-  - [ ] COMMIT: pending -- Batch: declaration-config-lock
+  - [x] COMMIT: d1098c96840699130a9d5e888d0b47ae33992943 -- Batch: declaration-config-lock
 
 
-- [ ] **Scenario: A mid-change declaration edit does not change the frozen change declaration**
+- [x] **Scenario: A mid-change declaration edit does not change the frozen change declaration**
 
   Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
 
   Design constraints: A lock that records `user-interfaces: [web]` wins over a later config edit to `[tui]`; `givn status --change` reports `User interfaces: web`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
 
-  - [ ] COMMIT: pending -- Batch: declaration-config-lock
+  - [x] COMMIT: d1098c96840699130a9d5e888d0b47ae33992943 -- Batch: declaration-config-lock
 
 
-- [ ] **Scenario: A declaration edit applies to the next change**
+- [x] **Scenario: A declaration edit applies to the next change**
 
   Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
 
   Design constraints: The edited `user-interfaces: [tui]` is frozen in the next change lock; `givn status --change` reports `User interfaces: tui`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
 
-  - [ ] COMMIT: pending -- Batch: declaration-config-lock
+  - [x] COMMIT: d1098c96840699130a9d5e888d0b47ae33992943 -- Batch: declaration-config-lock
 
 
-- [ ] **Scenario: An invalid declaration is refused without rewriting configuration**
+- [x] **Scenario: An invalid declaration is refused without rewriting configuration**
 
   Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
 
   Design constraints: Each invalid form (empty list, unknown value, mixed `none`, duplicate, empty scalar, bare `interfaces`) is refused by name; bytes of `givn/config.yaml` stay identical; exit non-zero. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
 
-  - [ ] COMMIT: pending -- Batch: declaration-config-lock
+  - [x] COMMIT: d1098c96840699130a9d5e888d0b47ae33992943 -- Batch: declaration-config-lock
 
 
-- [ ] **Scenario: A project without a declaration reports the legacy path with an advisory**
+- [x] **Scenario: A project without a declaration reports the legacy path with an advisory**
 
   Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
 
   Design constraints: Absent `user-interfaces` resolves `Legacy`; `givn status` exits 0, prints `User interfaces: legacy`, and writes `no user interface declaration` to stderr. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
 
-  - [ ] COMMIT: pending -- Batch: declaration-config-lock
+  - [x] COMMIT: d1098c96840699130a9d5e888d0b47ae33992943 -- Batch: declaration-config-lock
 
 
-- [ ] **Scenario: The legacy advisory from lint does not change the exit code**
+- [x] **Scenario: The legacy advisory from lint does not change the exit code**
 
   Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
 
   Design constraints: `givn lint` emits the advisory `legacy visual path` with exit 0 on a clean legacy project. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
 
-  - [ ] COMMIT: pending -- Batch: declaration-config-lock
+  - [x] COMMIT: d1098c96840699130a9d5e888d0b47ae33992943 -- Batch: declaration-config-lock
 
 
-- [ ] **Scenario: The none declaration keeps the project exempt**
+- [x] **Scenario: The none declaration keeps the project exempt**
 
   Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
 
   Design constraints: `user-interfaces: [none]` skips the visual contract gate; a change omitting the Visual Design Contract exits 0 from `givn check design`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
 
-  - [ ] COMMIT: pending -- Batch: declaration-config-lock
+  - [x] COMMIT: d1098c96840699130a9d5e888d0b47ae33992943 -- Batch: declaration-config-lock
 
 
 ## Batch: init-user-interfaces
