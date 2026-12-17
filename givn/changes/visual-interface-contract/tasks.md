@@ -957,67 +957,67 @@ Owning use cases: `givn/specs/create-change/usecase.md`, `givn/specs/rebuild-in-
 - `src/cli/check.rs` treats declared web/tui rebuilds through the same gate even when the proposal declares `Behavior change: none`.
 - Component interfaces: `RebuildVisuals`, `VisualReviewGate`, `VisualDiffReport`, `VisualDesignContract`.
 
-- [ ] **Scenario: A declared web or tui rebuild carries the Visual Design Contract**
+- [x] **Scenario: A declared web or tui rebuild carries the Visual Design Contract**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: A declared web rebuild whose design omits the Visual Design Contract refuses naming `Visual Design Contract`. Component `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/ise-rebuild-decision.feature`.
 
-  - [ ] COMMIT: pending -- Batch: rebuild-visuals
+  - [x] COMMIT: 5c223eeb316f8d55bd41e64321568d85b8f4a1a5 -- Batch: rebuild-visuals
 
 
-- [ ] **Scenario: A pure rebuild with Behavior change none still requires every canonical reference**
+- [x] **Scenario: A pure rebuild with Behavior change none still requires every canonical reference**
 
   Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
 
   Design constraints: A rebuild declaring `Behavior change: none` still needs fresh evidence for every canonical reference; a missing one refuses naming `docs/design/screens/reader/1920x1080--default.png`. Component `RebuildVisuals`. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
 
-  - [ ] COMMIT: pending -- Batch: rebuild-visuals
+  - [x] COMMIT: 5c223eeb316f8d55bd41e64321568d85b8f4a1a5 -- Batch: rebuild-visuals
 
 
-- [ ] **Scenario: An extra fresh rebuild reference with no canonical target is refused**
+- [x] **Scenario: An extra fresh rebuild reference with no canonical target is refused**
 
   Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
 
   Design constraints: An extra fresh reference refuses naming `reader/1920x1080--extra.png`. Component `RebuildVisuals`. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
 
-  - [ ] COMMIT: pending -- Batch: rebuild-visuals
+  - [x] COMMIT: 5c223eeb316f8d55bd41e64321568d85b8f4a1a5 -- Batch: rebuild-visuals
 
 
-- [ ] **Scenario: A fresh rebuild reference with invalid dimensions is refused**
+- [x] **Scenario: A fresh rebuild reference with invalid dimensions is refused**
 
   Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
 
   Design constraints: A rebuild reference with invalid dimensions refuses naming `1920x1080`. Component `RebuildVisuals`. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
 
-  - [ ] COMMIT: pending -- Batch: rebuild-visuals
+  - [x] COMMIT: 5c223eeb316f8d55bd41e64321568d85b8f4a1a5 -- Batch: rebuild-visuals
 
 
-- [ ] **Scenario: The rebuild visual diff compares every frozen canonical reference**
+- [x] **Scenario: The rebuild visual diff compares every frozen canonical reference**
 
   Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
 
   Design constraints: `visual-diff.md` lists every canonical path and its evidence path for a rebuild. Component `RebuildVisuals` + `VisualDiffReport`. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
 
-  - [ ] COMMIT: pending -- Batch: rebuild-visuals
+  - [x] COMMIT: 5c223eeb316f8d55bd41e64321568d85b8f4a1a5 -- Batch: rebuild-visuals
 
 
-- [ ] **Scenario: A differing rebuild reference requires a Rebuild finding outcome**
+- [x] **Scenario: A differing rebuild reference requires a Rebuild finding outcome**
 
   Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
 
   Design constraints: A byte difference without a `Rebuild finding:` line refuses naming `Rebuild finding`. Component `RebuildVisuals`. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
 
-  - [ ] COMMIT: pending -- Batch: rebuild-visuals
+  - [x] COMMIT: 5c223eeb316f8d55bd41e64321568d85b8f4a1a5 -- Batch: rebuild-visuals
 
 
-- [ ] **Scenario: A recorded Rebuild finding outcome classifies a differing rebuild reference**
+- [x] **Scenario: A recorded Rebuild finding outcome classifies a differing rebuild reference**
 
   Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
 
   Design constraints: A recorded `Rebuild finding: implementation bug` classifies the difference and review exits 0. Component `RebuildVisuals`. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
 
-  - [ ] COMMIT: pending -- Batch: rebuild-visuals
+  - [x] COMMIT: 5c223eeb316f8d55bd41e64321568d85b8f4a1a5 -- Batch: rebuild-visuals
 
 
 ## Batch: archive-promotion
