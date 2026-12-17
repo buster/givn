@@ -578,58 +578,58 @@ Owning use cases: `givn/specs/configure-ise/usecase.md`, `givn/specs/rebuild-in-
 - `src/ise/scaffold.rs` already seeds `docs/design/**` from `SEED_ENTRIES` when a file exists; no new seed entry is required; `src/ise/check.rs` already compares every `keep:` match, so `givn ise check --since` reports changed screen descriptions and missing canonical references.
 - Component interface: `VisualRetention`; consumers `givn lint`, `givn check design`; existing `keep:` matcher owns the frozen comparison.
 
-- [ ] **Scenario: An Ise configuration omitting docs/design is reported while a durable visual contract exists**
+- [x] **Scenario: An Ise configuration omitting docs/design is reported while a durable visual contract exists**
 
   Owning use case: `givn/specs/configure-ise/usecase.md`.
 
   Design constraints: An `ise`-effective declared web project whose `keep:` omits `docs/design/**` gets an advisory `ADVISORY` finding naming `docs/design/`; lint exits 0. Component `VisualRetention`. Scenario file: `givn/changes/visual-interface-contract/specs/configure-ise/ise-config.feature`.
 
-  - [ ] COMMIT: pending -- Batch: ise-retention-and-frozen
+  - [x] COMMIT: 61110ce336a9edd20064129ae545aa312a3a9884 -- Batch: ise-retention-and-frozen
 
 
-- [ ] **Scenario: A declared web change is refused while docs/design is not retained in keep**
+- [x] **Scenario: A declared web change is refused while docs/design is not retained in keep**
 
   Owning use case: `givn/specs/configure-ise/usecase.md`.
 
   Design constraints: `givn check design` refuses a declared web change when `keep:` does not cover the durable `docs/design/` files, naming `docs/design/`. Component `VisualRetention`. Scenario file: `givn/changes/visual-interface-contract/specs/configure-ise/ise-config.feature`.
 
-  - [ ] COMMIT: pending -- Batch: ise-retention-and-frozen
+  - [x] COMMIT: 61110ce336a9edd20064129ae545aa312a3a9884 -- Batch: ise-retention-and-frozen
 
 
-- [ ] **Scenario: An Ise configuration retaining docs/design is accepted**
+- [x] **Scenario: An Ise configuration retaining docs/design is accepted**
 
   Owning use case: `givn/specs/configure-ise/usecase.md`.
 
   Design constraints: `keep: docs/design/**` produces exit 0 with no visual keep finding. Component `VisualRetention`. Scenario file: `givn/changes/visual-interface-contract/specs/configure-ise/ise-config.feature`.
 
-  - [ ] COMMIT: pending -- Batch: ise-retention-and-frozen
+  - [x] COMMIT: 61110ce336a9edd20064129ae545aa312a3a9884 -- Batch: ise-retention-and-frozen
 
 
-- [ ] **Scenario: The Ise scaffold seeds docs/design when the directory holds a contract file**
+- [x] **Scenario: The Ise scaffold seeds docs/design when the directory holds a contract file**
 
   Owning use case: `givn/specs/configure-ise/usecase.md`.
 
   Design constraints: Enabling `ise` with `docs/design/design-system.md` present seeds `docs/design/**` in `keep:`; existing `src/ise/scaffold.rs` behavior. Component `VisualRetention` context. Scenario file: `givn/changes/visual-interface-contract/specs/configure-ise/ise-config.feature`.
 
-  - [ ] COMMIT: pending -- Batch: ise-retention-and-frozen
+  - [x] COMMIT: 61110ce336a9edd20064129ae545aa312a3a9884 -- Batch: ise-retention-and-frozen
 
 
-- [ ] **Scenario: A retained screen description changed during the rebuild is reported**
+- [x] **Scenario: A retained screen description changed during the rebuild is reported**
 
   Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
 
   Design constraints: `givn ise check --since HEAD~1` reports a changed `docs/design/screens/reader.md` and exits non-zero. Existing `keep:` matcher. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/check-frozen-specification.feature`.
 
-  - [ ] COMMIT: pending -- Batch: ise-retention-and-frozen
+  - [x] COMMIT: 61110ce336a9edd20064129ae545aa312a3a9884 -- Batch: ise-retention-and-frozen
 
 
-- [ ] **Scenario: A retained canonical screen reference missing during the rebuild is reported**
+- [x] **Scenario: A retained canonical screen reference missing during the rebuild is reported**
 
   Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
 
   Design constraints: `givn ise check --since HEAD~1` reports a deleted canonical reference path and exits non-zero. Existing `keep:` matcher. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/check-frozen-specification.feature`.
 
-  - [ ] COMMIT: pending -- Batch: ise-retention-and-frozen
+  - [x] COMMIT: 61110ce336a9edd20064129ae545aa312a3a9884 -- Batch: ise-retention-and-frozen
 
 
 ## Batch: review-gate-and-diff
