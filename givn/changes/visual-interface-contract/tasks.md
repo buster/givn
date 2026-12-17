@@ -2,7 +2,7 @@
 
 Owning use cases: `archive-change`, `configure-ise`, `create-change`, `declare-user-interfaces`, `describe-screens`, `initialize-project`, `rebuild-in-working-tree`, `verify-change`. New use-case documents currently live under `givn/changes/visual-interface-contract/specs/<id>/usecase.md` and archive to `givn/specs/<id>/usecase.md`; each task names the durable path.
 
-This change adds 118 delta scenarios: 111 non-`@e2e` and 7 `@e2e`. All boxes start unchecked; record the actual batch commit on each scenario line when the batch passes. Non-`@e2e` batches run first, then the `@e2e` setup and batches.
+This change adds 168 delta scenarios: 161 non-`@e2e` and 7 `@e2e`. All boxes start unchecked; record the actual batch commit on each scenario line when the batch passes. Non-`@e2e` batches run first, then the `@e2e` setup and batches.
 
 ## Setup
 
@@ -1243,6 +1243,464 @@ Owning use cases: `givn/specs/archive-change/usecase.md`, `givn/specs/rebuild-in
 
   - [x] COMMIT: 5adc773c0735e6f6b29add19b802d13daf826b1f -- Batch: e2e-review-and-archive
 
+
+## Batch: review-closure-tests
+
+Owning use cases: the owning use cases of the changed capabilities.
+
+**Design constraints (shared by the batch)**
+
+- Cover the validation and refusal branches uncovered by the review coverage measurement; the changes preserve observable behavior and Component interfaces.
+- Each scenario records the review-closure batch revision and remains a regular scenario variant, not a new interaction inventory entry.
+
+- [x] **Scenario: Archive accepts a backend-only declared change without promotion**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `screen-reference-promotion`; Component `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: Archive promotes a TUI screen reference**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `screen-reference-promotion`; Component `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: Archive refuses a promoted screen reference with missing evidence**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `screen-reference-promotion`; Component `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: Archive refuses a promotion whose reference is not embedded**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `screen-reference-promotion`; Component `ScreenReferencePromotion`. Scenario file: `givn/changes/visual-interface-contract/specs/archive-change/screen-reference-promotion.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A declared web change is accepted while docs/design is retained in keep**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `ise-config`; Component `VisualRetention`. Scenario file: `givn/changes/visual-interface-contract/specs/configure-ise/ise-config.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A declared web change is refused while givn/ise.yaml is absent**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `ise-config`; Component `VisualRetention`. Scenario file: `givn/changes/visual-interface-contract/specs/configure-ise/ise-config.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A declared web change is refused while givn/ise.yaml is unreadable**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `ise-config`; Component `VisualRetention`. Scenario file: `givn/changes/visual-interface-contract/specs/configure-ise/ise-config.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A declared web change with an unknown Interface value is refused**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-design-contract`; Component `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A declared web change without an Interface line is refused**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-design-contract`; Component `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A malformed Screens line is refused**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-design-contract`; Component `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A trailing comma in a Screens line is accepted**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-design-contract`; Component `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: Project lint ignores a change with a frozen declaration after the project key is removed**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-design-contract`; Component `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: Project lint reports the migration advisory for an active legacy change**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-design-contract`; Component `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A TUI visual reference step names the canonical SVG path**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-reference-step`; Component `VisualReferenceSteps`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-reference-step.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: An affected screen without a screen description is refused**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-reference-step`; Component `VisualReferenceSteps`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-reference-step.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: Visual change none requires a visual reference step in the durable structure**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-reference-step`; Component `VisualReferenceSteps`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-reference-step.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A cli change recording Visual change none passes review**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `user-interface-declaration`; Component `UserInterfaceDeclaration`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A cli change requires a confirmed Persona**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `user-interface-declaration`; Component `UserInterfaceDeclaration`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A cli change still requires the visual verdict**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `user-interface-declaration`; Component `UserInterfaceDeclaration`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A cli change with an invalid contract is refused**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `user-interface-declaration`; Component `UserInterfaceDeclaration`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A cli change without its transcript is refused**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `user-interface-declaration`; Component `UserInterfaceDeclaration`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A cli declaration passes check design with a cli contract**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `user-interface-declaration`; Component `UserInterfaceDeclaration`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A cli declaration without a visual contract passes review**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `user-interface-declaration`; Component `UserInterfaceDeclaration`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A hybrid cli change passes check design with the cli transcript contract**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `user-interface-declaration`; Component `UserInterfaceDeclaration`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A hybrid cli change uses the transcript contract**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `user-interface-declaration`; Component `UserInterfaceDeclaration`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: Status json reports declared interfaces with multiple active changes**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `user-interface-declaration`; Component `UserInterfaceDeclaration`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: Status without givn/config.yaml reports the legacy path**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `user-interface-declaration`; Component `UserInterfaceDeclaration`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A declared web or tui project requires at least one screen description**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `screen-descriptions`; Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/screen-descriptions.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A screen description with an unterminated reference link is refused**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `screen-descriptions`; Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/screen-descriptions.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A screen reference using an undeclared screen capture size is refused**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `screen-descriptions`; Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/screen-descriptions.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A declared web project with no docs/design directory fails lint naming each artifact**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-tokens`; Component `VisualTokens`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/visual-tokens.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: Interactive init leaves the declaration unset on a blank interface answer**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `initialize-a-project`; Component `UserInterfaceDeclaration`. Scenario file: `givn/changes/visual-interface-contract/specs/initialize-project/initialize-a-project.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A rebuild with a malformed extra evidence file is refused**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `verify-rebuild-visuals`; Component `RebuildVisuals`. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A rebuild with an empty fresh evidence file is refused**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `verify-rebuild-visuals`; Component `RebuildVisuals`. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A rebuild with invalid image evidence is refused**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `verify-rebuild-visuals`; Component `RebuildVisuals`. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A rebuild with no fresh evidence is refused**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `verify-rebuild-visuals`; Component `RebuildVisuals`. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: An extra rebuild reference step with no canonical target is refused**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `verify-rebuild-visuals`; Component `RebuildVisuals`. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: An unrecognized Rebuild finding outcome is refused**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `verify-rebuild-visuals`; Component `RebuildVisuals`. Scenario file: `givn/changes/visual-interface-contract/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: Change-scoped lint refuses a removed reference that is not canonical**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-diff-report`; Component `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-diff-report.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: Change-scoped lint refuses a removed reference that is still embedded**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-diff-report`; Component `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-diff-report.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A declared visual change omitting the Visual Design Contract fails review**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-review-gate`; Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A declared visual change without a design document fails review**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-review-gate`; Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A declared visual change without an Interface line fails review**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-review-gate`; Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A duplicate reference step is refused at review**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-review-gate`; Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A removed reference that is still embedded is refused**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-review-gate`; Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A review carrying both visual verdicts is refused**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-review-gate`; Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A screen reference image with invalid PNG content is refused**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-review-gate`; Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A terminal screen reference image with invalid SVG content is refused**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-review-gate`; Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: A web reference using the SVG extension is refused**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-review-gate`; Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
+
+
+- [x] **Scenario: An unknown persona disposition is refused**
+
+  Owning use case: `givn/specs/specs/usecase.md`.
+
+  Design constraints: review-closure coverage scenario for `visual-review-gate`; Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
+
+  - [x] COMMIT: b2faa039940f8c2ff6ea032b3864cfc7fdd197a4 -- Batch: review-closure-tests
 
 ## Batch: documentation-and-templates
 
