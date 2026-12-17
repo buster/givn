@@ -1,4 +1,4 @@
-<!-- givn:base-sha256:1d7d8d8bd7db3ed06a2afb4401b2c4a001bf2458fc55ece51b418424b5751e82 -->
+<!-- givn:base-sha256:a5d275c8ecc485054f35668151017da41eb973eb79133412cbb1fe5707da23ba -->
 # Use case: archive-change
 
 ## Level
@@ -91,6 +91,8 @@ The developer archives a reviewed change.
 - The retained-path guard runs on the fresh move only, against the active change directory; a pending candidate is resumed without it because the guarded transition already completed.
 - The guard reads `givn/ise.yaml` through the one strict Ise-configuration loader and only while `ise` is effective; an Ise configuration the loader refuses blocks the archive by name, and a project with `ise` off reads no Ise configuration.
 
+- For a declared `web` or `tui` project, archive requires the passing visual gate, promotes evidence references to `docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>`, keeps its archived copy, removes canonical references listed as removed by the change, and refuses an orphan or dead link before mutation.
+- An ISE rebuild keeps canonical references frozen; archive adopts the rebuilt source without overwriting canonical references, and a visual difference is a `Rebuild finding`.
 ## Examples
 
 - Git candidate: a change with merged specs and a clean worktree publishes candidate `a1b2c3d4e5f6...`; both test levels pass; the finalization revision contains the archive directory and the README; the proven receipt records `tested_revision: a1b2c3d4e5f6...`.
@@ -127,6 +129,7 @@ The permanent corpus contains the accepted change, bound to a verification recei
 
 ## Capabilities
 
+- screen-reference-promotion
 - archive-proof
 - grouped-merge-for-new-capabilities
 - preserve-scenario-docstrings
@@ -150,6 +153,7 @@ The permanent corpus contains the accepted change, bound to a verification recei
 | require-merged-step-definitions | archive a change whose delta step definitions are already in the permanent test tree | Consumer archives a change whose delta step definitions are already in the permanent test tree |
 | require-durable-retained-paths | archive a change whose declared retained paths survive the move (the refusal cases are regular variants) | Consumer archives a change whose declared retained paths survive the move |
 
+| screen-reference-promotion | archive a visual change and promote the approved references | Consumer archives a visual change and the approved references are promoted |
 ## Includes
 
 - fragment: support

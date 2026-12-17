@@ -1,4 +1,4 @@
-<!-- givn:base-sha256:8d4f981c7ab6b05709359bbdcc0efa721a0d85ee4f5127c807f55525c7c0be68 -->
+<!-- givn:base-sha256:2341e7069af1436b830179e4ac9d13a4aa61fd224ec2fd7bda9acee268e4c307 -->
 # Use case: create-change
 
 ## Level
@@ -80,6 +80,12 @@ The developer starts a new change.
 - The `ise` instruction states the same two-layer test boundary: `@e2e` scenarios run from the declared package and survive a rebuild, while component scenarios stay in the Specification and only their step definitions and fakes are replaceable.
 - The `ise`-effective policy content, the `ise`-off allowance, and the `ise` instruction's two-layer wording are variants of the canonical-guidance action; they add no interaction-inventory entry and are regular scenarios.
 
+- A declared `web` or `tui` project change carries a fail-closed `Visual Design Contract`; a backend-only change records `Visual change: none` with a reason once the durable visual structure exists, a fresh UI change establishes that structure, and an ISE rebuild never records `Visual change: none`.
+- A project that starts as a library may declare `user-interfaces: [none]` and later change the declaration to `web` or `tui`; from that point its first UI change triggers the same structure requirement.
+- A `Visual reference step` is the explicit `@e2e` step `record visual reference "<canonical path>"` naming `docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>`; every affected screen state named in the design has one, duplicate targets refuse, and removed canonical references are listed by the change.
+- Served visual contract guidance shows exactly one applicable form for the project or change: a declared project (using the effective declaration for `--change`) receives only the declared form with `Interface: web | tui | cli | none`, `Screens:`, `Removed references:`, `Visual change: none`, and `Visual change reason:`; an undeclared project receives only the legacy form with `Interface: web | terminal | none`, `Viewports:`, `States:`, and `Design system:`. The two forms never mix in one rendered guidance output.
+- A declared project refuses the legacy `Viewports:`, `States:`, and `Design system:` fields and the legacy `Interface: terminal` form with a named error pointing at the correct declared field or value (`Screens:`, `docs/design/design-system.md`, or `Interface: tui`); declared values are `web`, `tui`, `cli`, and `none`.
+- An undeclared project keeps its legacy contract behavior and emits a non-blocking advisory naming `givn 1.1.0` when a change contract carries declared-only markers such as `Screens:`, `Removed references:`, `Visual change:`, `Visual change reason:`, or `Interface: tui`/`cli`.
 ## Examples
 
 - A formatting fix records no Ise rebuild decision; tasks 2 and 3 realize it, and no rebuild runs.
@@ -116,6 +122,7 @@ declared package boundary.
 
 ## Capabilities
 
+- visual-reference-step
 - change-release-note
 - ise-rebuild-decision
 - create-a-change
@@ -137,6 +144,7 @@ declared package boundary.
 | ise-rebuild-decision | read the design guidance for a rebuilding change (design-review guidance and the three axes are variants) | The design guidance requires one Ise rebuild decision for a rebuilding change |
 | rebuild-finding | read the review guidance after a rebuild (the proposal guidance and the four outcomes are variants) | The review guidance requires one rebuild finding outcome before any fix |
 
+| visual-reference-step | add a visual reference step mid-scenario | Consumer records a visual reference step and validates its canonical path |
 ## Includes
 
 - fragment: support

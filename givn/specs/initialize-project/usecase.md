@@ -1,4 +1,4 @@
-<!-- givn:base-sha256:458e56aca216339c71e6e5b92a3366a0551e27dad70a644d510b951fcab8dae1 -->
+<!-- givn:base-sha256:e163c69eb1fad42d05dc4e118becce00ae5766e76ee795c54c84f3a2bad58823 -->
 # Use case: initialize-project
 
 ## Level
@@ -91,6 +91,8 @@ enables or disables an optional addon.
 - Init and synchronization create no implicit revisions. Later `givn commit` requires explicit file selections on Git and Fossil; raw Git hooks stamp attribution when available, while raw Fossil commits are not stamped.
 - Generated guidance remains technology-agnostic; project-specific guidance comes through extensions. Reports name what was installed, skipped, or failed and why.
 
+- `givn init` records the `User interface` declaration through `declare-user-interfaces` when given `--user-interfaces` or answered in the prompt; an unset declaration keeps the legacy path with an advisory, an invalid declaration is refused before `givn/config.yaml` is written, and initialization never scaffolds tokens or screen descriptions.
+- A declared `web` or `tui` project receives guidance naming `docs/design/tokens.json`, `docs/design/design-system.md`, and the first screen description; `none` stays exempt and `cli` keeps the transcript contract.
 ## Examples
 
 - Fresh project: `givn init --agents opencode` writes the six explicit `true` keys, omits `ise:`, writes no `givn/ise.yaml`, and `givn addons list` prints `[disabled]  ise`.

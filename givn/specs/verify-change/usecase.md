@@ -1,4 +1,4 @@
-<!-- givn:base-sha256:96ff77af6310252e4cd4a021a24b237f0a503af8881ad90dbca4019da644887f -->
+<!-- givn:base-sha256:2221d6a91907103f2111351850818af517bee0decf0e2d4f6090334f8bae33cd -->
 # Use case: verify-change
 
 ## Level
@@ -94,6 +94,8 @@ The developer requests verification of a change, or the project-health check.
 - The change receipt binds the `non_e2e` and `e2e` delta test levels, their command digests, and their `test_level_evidence`. A test level without a delta scenario is recorded as not applicable. Archive applies the same two test levels to the merged corpus.
 - The declared `e2e` paths are the project's acceptance authority. The paths are project-relative and may name a directory, a file, or a glob; no manifest, package name, or language-specific convention is required.
 
+- For a declared `web` or `tui` project, visual evidence lives under `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>`; completeness validates every visual reference step, the image header and dimensions, and duplicates; `givn check review` generates `visual-diff.md` with new, changed, and removed pairs.
+- This change requires the reviewer verdict and Persona disposition but no human approval receipt; the `visual-approval` change adds the approval policy and receipt gate. Legacy projects without a declaration keep the existing evidence layout and gate behavior.
 ## Examples
 
 - A project's `keep:` globs miss `tests/features/extra.feature`: `givn lint` prints an advisory finding naming the file, and the exit code stays 0.
@@ -135,6 +137,7 @@ evidence carries no language-specific identity.
 
 ## Capabilities
 
+- visual-diff-report
 - validate-artifact-ids
 - spec-overlap-gates
 - review-disposition-gates
@@ -162,6 +165,7 @@ evidence carries no language-specific identity.
 | givn-workflow-enforcement | write a runner result | The result helper writes four counts without a scope |
 | givn-workflow-enforcement | run the review check on a change with use-case schema errors | Consumer runs review and receives every use-case schema problem in one pass |
 
+| visual-diff-report | read the generated visual diff report for an affected screen state | Consumer reads the generated visual diff report for an affected screen state |
 ## Includes
 
 - fragment: support

@@ -1,4 +1,4 @@
-<!-- givn:base-sha256:ade2be8459fa5b9d2783b6d156cc5037a82282186d09eb668caa5374106a51f4 -->
+<!-- givn:base-sha256:ae76d1816b706125bff6631988f99ca8ae12f358054b7911a5467ec35ca0953b -->
 # Use case: rebuild-in-working-tree
 
 ## Level
@@ -86,6 +86,8 @@ The developer starts a working-tree rebuild.
 - `givn ise check` is read-only. It never edits the working tree and never runs a test command.
 - The gate on `Rebuild outcome: adopt` and the archive gates are unchanged: an adopted rebuild still executes the retained component corpus, and the archive still enforces the non_e2e, e2e, and coverage results.
 
+- For a declared `web` or `tui` rebuild, the retained `@e2e` suite re-records every canonical screen reference under `docs/design/screens/` as fresh evidence even when `Behavior change: none`; missing or extra references refuse.
+- The rebuild visual diff compares every frozen canonical reference with its fresh reference; canonical references stay frozen in `keep:`, and a visual difference is classified as one of the four `Rebuild finding` outcomes before any fix; no human approval receipt is required in this change.
 ## Examples
 
 - A Python project declares `keep: ["givn/specs/**", "docs/glossary.md"]`, `e2e: ["tests/e2e"]`, and `source: ["src/**"]`, and commits `src/keys/parser.py`, `src/keys/mod.py`, and `docs/glossary.md`. `givn ise clean` prints `Removed: 2` and `Kept specification: 3`, leaves `docs/glossary.md` and `givn/specs/**`, and removes `src/keys/parser.py` and `src/keys/mod.py`; the empty `src/` directory leaves with them.
@@ -124,6 +126,7 @@ A refused command leaves the working tree byte-for-byte unchanged and prints no 
 
 ## Capabilities
 
+- verify-rebuild-visuals
 - clean-replaceable-source
 - check-frozen-specification
 
@@ -135,6 +138,7 @@ A refused command leaves the working tree byte-for-byte unchanged and prints no 
 | check-frozen-specification | confirm that the Specification and the End-to-end tests stayed unchanged since the base revision (changed, missing, and added paths and an unknown revision are variants of this action) | Verifier confirms the Specification stayed frozen during the rebuild |
 | check-frozen-specification | report a sibling source change as outside a component's rebuild scope | A component check reports a sibling source change as outside scope |
 
+| verify-rebuild-visuals | rebuild a declared screen and re-record every canonical reference | Consumer rebuilds a declared screen and every canonical reference is re-recorded and compared |
 ## Includes
 
 - none
