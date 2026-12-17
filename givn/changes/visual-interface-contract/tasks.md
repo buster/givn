@@ -1248,7 +1248,7 @@ Owning use cases: `givn/specs/archive-change/usecase.md`, `givn/specs/rebuild-in
 
 Owning use cases: all eight owning use cases above.
 
-- [ ] **Task: update the reference, configuration template, and rendered templates**
+- [x] **Task: update the reference, configuration template, and rendered templates**
 
   **Design constraints**
 
@@ -1258,7 +1258,7 @@ Owning use cases: all eight owning use cases above.
 
   - Confirm `docs/glossary.md`, `docs/domain-model.md`, `docs/arc42/**`, and `givn/changes/visual-interface-contract/arc42.md` match the implementation; the planning pass already updated the glossary, domain model, and arc42 chapters.
 
-  - [ ] COMMIT: pending -- Batch: documentation-and-templates
+  - [x] COMMIT: f79c76b9637a417db98366744560dd7486476208 -- Batch: documentation-and-templates
 
 
 ---
