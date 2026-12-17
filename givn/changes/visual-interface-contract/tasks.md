@@ -1149,7 +1149,7 @@ Owning use cases: `givn/specs/create-change/usecase.md`, `givn/specs/declare-use
 - The `e2e` package spawns the compiled `givn` binary via `GIVN_BIN` in a temporary project root; each Then asserts the CLI exit status and stdout/stderr or a written project file as the primary visible result. No `@e2e` step imports product code.
 - Each scenario uses a fresh declared-project fixture; the `@e2e` tag stays on every scenario, no tag is removed.
 
-- [ ] **Task: E2E infrastructure and strict-mode proof**
+- [x] **Task: E2E infrastructure and strict-mode proof**
 
   - Confirm the local environment needs no server or digital twin; `./run-tests.sh --e2e` builds and drives `GIVN_BIN` in temporary project roots.
 
@@ -1157,41 +1157,43 @@ Owning use cases: `givn/specs/create-change/usecase.md`, `givn/specs/declare-use
 
   - Confirm the runner reaches the built binary before writing scenario steps.
 
+  **Strict-mode proof.** No server or digital twin is needed; `./run-tests.sh --e2e` builds `target/debug/givn` and drives it through `GIVN_BIN` in temporary project roots. Probe `/tmp/givn-e2e-strict-probe/probe.feature` held `@e2e` `Scenario: Strict mode probe scenario` with `Given an undefined e2e step probe`. Command `GIVN_FEATURES=/tmp/givn-e2e-strict-probe ./run-tests.sh --e2e` output `1 scenario (1 failed)` / `1 step (1 failed)` / `Step doesn't match any function`, exit 1. Probe removed. Baseline `GIVN_FEATURES=givn/specs/verify-change/check-specification-health.feature GIVN_RESULT_FILE=/tmp/givn-e2e-baseline-result.json ./run-tests.sh --e2e` exited 0 with 1 passed scenario and the result file named product `/home/buster/projects/givn/target/debug/givn`. The four scoped batch runs `GIVN_FEATURES=givn/changes/visual-interface-contract/specs GIVN_CUCUMBER_TAGS='@e2e and @<capability>' ./run-tests.sh --e2e` for `user-interface-declaration`, `visual-reference-step`, `screen-descriptions`, and `visual-tokens` each exited 0.
 
-- [ ] **Scenario: Consumer records a visual reference step and validates its canonical path**
+
+- [x] **Scenario: Consumer records a visual reference step and validates its canonical path**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: `@e2e`: run `givn check design --change ref-change` on a declared web fixture whose `@e2e` delta has `record visual reference` steps for `reader` state `toc-open` at both web sizes; assert exit 0. Component `VisualReferenceSteps`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-reference-step.feature`.
 
-  - [ ] COMMIT: pending -- Batch: e2e-declaration-and-screens
+  - [x] COMMIT: 79e044fb1dc0f1c87ba45d2dbe545d08d996887f -- Batch: e2e-declaration-and-screens
 
 
-- [ ] **Scenario: Consumer declares user interfaces and the visual contract gates become active**
+- [x] **Scenario: Consumer declares user interfaces and the visual contract gates become active**
 
   Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
 
   Design constraints: `@e2e`: built `givn` binary; write `user-interfaces: [web]` to `givn/config.yaml`, run `givn check design --change web-change`; assert non-zero and `Visual Design Contract` in stderr. Component `UserInterfaceDeclaration`. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
 
-  - [ ] COMMIT: pending -- Batch: e2e-declaration-and-screens
+  - [x] COMMIT: 79e044fb1dc0f1c87ba45d2dbe545d08d996887f -- Batch: e2e-declaration-and-screens
 
 
-- [ ] **Scenario: Consumer validates the screen description and embedded references**
+- [x] **Scenario: Consumer validates the screen description and embedded references**
 
   Owning use case: `givn/specs/describe-screens/usecase.md`.
 
   Design constraints: `@e2e`: run `givn lint` in a declared web fixture with a valid screen description and embedded references; assert exit 0. Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/screen-descriptions.feature`.
 
-  - [ ] COMMIT: pending -- Batch: e2e-declaration-and-screens
+  - [x] COMMIT: 79e044fb1dc0f1c87ba45d2dbe545d08d996887f -- Batch: e2e-declaration-and-screens
 
 
-- [ ] **Scenario: Consumer validates the design system token set**
+- [x] **Scenario: Consumer validates the design system token set**
 
   Owning use case: `givn/specs/describe-screens/usecase.md`.
 
   Design constraints: `@e2e`: run `givn lint` in a declared web fixture with a complete valid `docs/design/` set; assert exit 0 and no visual contract finding. Component `VisualTokens`. Scenario file: `givn/changes/visual-interface-contract/specs/describe-screens/visual-tokens.feature`.
 
-  - [ ] COMMIT: pending -- Batch: e2e-declaration-and-screens
+  - [x] COMMIT: 79e044fb1dc0f1c87ba45d2dbe545d08d996887f -- Batch: e2e-declaration-and-screens
 
 
 ## Batch: e2e-review-and-archive
