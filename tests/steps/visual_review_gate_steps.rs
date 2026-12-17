@@ -222,6 +222,39 @@ fn review_md_no_verdict(world: &mut GivnWorld) {
     std::fs::write(change_dir(world).join("review.md"), review).expect("write review.md");
 }
 
+#[given(regex = r##"^the change's design declares `Interface: ([^`]+)` and `Screens: ([^`]+)`$"##)]
+fn change_design_declares_interface_and_screens(
+    world: &mut GivnWorld,
+    interface: String,
+    screens: String,
+) {
+    let design = support::design_with_contract(&interface, &screens);
+    std::fs::write(change_dir(world).join("design.md"), design).expect("write design.md");
+}
+
+#[given("the change has no design.md")]
+fn change_has_no_design(world: &mut GivnWorld) {
+    let path = change_dir(world).join("design.md");
+    if path.exists() {
+        std::fs::remove_file(path).expect("remove design.md");
+    }
+}
+
+#[given(regex = r##"^the change's design lists removed reference "([^"]+)"$"##)]
+fn design_lists_removed_reference(world: &mut GivnWorld, removed: String) {
+    let path = change_dir(world).join("design.md");
+    let content = std::fs::read_to_string(&path).expect("read design.md");
+    let mut lines: Vec<String> = content.lines().map(str::to_string).collect();
+    let index = lines
+        .iter()
+        .position(|line| line.trim_start().starts_with("- Screens:"))
+        .unwrap_or_else(|| lines.len().saturating_sub(1));
+    lines.insert(index + 1, format!("- Removed references: {removed}"));
+    let mut updated = lines.join("\n");
+    updated.push('\n');
+    std::fs::write(&path, updated).expect("write design.md");
+}
+
 #[given(regex = r##"^the change's design\.md declares the UI states "([^"]+)"$"##)]
 fn design_declares_ui_states(world: &mut GivnWorld, states: String) {
     let path = change_dir(world).join("design.md");
@@ -369,6 +402,97 @@ fn delta_spec_reference_steps_web(world: &mut GivnWorld, screen: String, state: 
 )]
 fn delta_spec_reference_steps_terminal(world: &mut GivnWorld, screen: String, state: String) {
     write_reference_step_delta(world, &screen, &state, &terminal_size_entries());
+}
+
+#[given(
+    regex = r##"^the change's delta spec contains an @e2e scenario with SVG visual reference steps for `([^`]+)` state `([^`]+)` at both default web sizes$"##
+)]
+fn delta_spec_reference_steps_web_svg(world: &mut GivnWorld, screen: String, state: String) {
+    let entries: Vec<(String, &'static str)> = vec![
+        ("360x780".to_string(), "svg"),
+        ("1920x1080".to_string(), "svg"),
+    ];
+    write_reference_step_delta(world, &screen, &state, &entries);
+    for (size, _) in &entries {
+        let relative = format!("{screen}/{size}--{state}.svg");
+        let (width, height) = support::size_dimensions(size);
+        support::write_evidence(
+            &change_dir(world),
+            &relative,
+            support::svg_bytes(width, height).as_bytes(),
+        );
+    }
+}
+
+#[given(
+    regex = r##"^the change has valid terminal screen reference evidence for `([^`]+)` state `([^`]+)` at both default terminal sizes$"##
+)]
+fn change_has_valid_terminal_evidence(world: &mut GivnWorld, screen: String, state: String) {
+    for (size, _) in terminal_size_entries() {
+        let relative = format!("{screen}/{size}--{state}.svg");
+        let (width, height) = support::size_dimensions(&size);
+        let view_box_svg = format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width} {height}\"/>\n"
+        );
+        support::write_evidence(&change_dir(world), &relative, view_box_svg.as_bytes());
+    }
+}
+
+#[given(
+    regex = r##"^the change's desktop screen reference evidence for `([^`]+)` state `([^`]+)` contains the image defect "(.*)"$"##
+)]
+fn desktop_evidence_image_defect(
+    world: &mut GivnWorld,
+    screen: String,
+    state: String,
+    defect: String,
+) {
+    let relative = format!("{screen}/1920x1080--{state}.png");
+    let bytes = match defect.as_str() {
+        "truncated header" => {
+            let mut bytes = support::png_bytes(1920, 1080);
+            bytes.truncate(8);
+            bytes
+        }
+        "missing IHDR" => {
+            let mut bytes = support::png_bytes(1920, 1080);
+            bytes[12..16].copy_from_slice(b"JUNK");
+            bytes
+        }
+        "zero dimensions" => support::png_bytes(0, 1080),
+        other => panic!("unknown PNG defect: {other}"),
+    };
+    support::write_evidence(&change_dir(world), &relative, &bytes);
+}
+
+#[given(
+    regex = r##"^the change's terminal screen reference evidence for `([^`]+)` state `([^`]+)` contains the SVG defect "(.*)"$"##
+)]
+fn terminal_evidence_svg_defect(
+    world: &mut GivnWorld,
+    screen: String,
+    state: String,
+    defect: String,
+) {
+    let relative = format!("{screen}/120x40--{state}.svg");
+    let bytes = match defect.as_str() {
+        "root is not svg" => "<div width=\"120\" height=\"40\"/>\n".to_string(),
+        "no root element" => "<?xml version=\"1.0\"?>\n".to_string(),
+        "malformed XML" => "<svg".to_string(),
+        "no dimensions" => "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>\n".to_string(),
+        "invalid viewBox" => {
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 a b\"/>\n".to_string()
+        }
+        "zero viewBox dimension" => {
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 0 40\"/>\n".to_string()
+        }
+        "non-integer dimension" => {
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120.5\" height=\"40\"/>\n"
+                .to_string()
+        }
+        other => panic!("unknown SVG defect: {other}"),
+    };
+    support::write_evidence(&change_dir(world), &relative, bytes.as_bytes());
 }
 
 fn write_screen_evidence(

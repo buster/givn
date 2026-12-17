@@ -37,6 +37,8 @@ fn change_omitting_contract(world: &mut GivnWorld, id: String) {
     let env = project(world);
     let change = support::start_change(env, &id);
     support::write_design_without_contract(&change);
+    world.last_change_id = Some(id.clone());
+    world.visual_contract.last_change_id = Some(id);
 }
 
 #[when(regex = r#"^the user starts a change "([^"]+)"$"#)]
@@ -108,6 +110,13 @@ fn config_bytes_equal_recorded(world: &mut GivnWorld) {
         "the refused declaration rewrote givn/config.yaml:\n{}",
         String::from_utf8_lossy(&actual)
     );
+}
+
+#[given("a givn project with a givn directory but no configuration file")]
+fn project_without_configuration_file(world: &mut GivnWorld) {
+    let env = common::make_bare_root();
+    std::fs::create_dir_all(env.path("givn")).expect("create givn directory");
+    world.env = Some(env);
 }
 
 #[given(regex = r#"^a givn project without a `user-interfaces` key in `givn/config\.yaml`$"#)]

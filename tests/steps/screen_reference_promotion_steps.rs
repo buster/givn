@@ -117,7 +117,7 @@ fn design_with_contract(interface: &str, screens: &str, removed: Option<&str>) -
     if let Some(removed) = removed {
         design.push_str(&format!("- Removed references: {removed}\n"));
     }
-    design.push_str("\nFixture contract.\n");
+    design.push_str("\nFixture contract.\n\n## Notes\n\nFollow-up context.\n");
     design
 }
 
@@ -223,6 +223,77 @@ fn completed_change_declares_screens_and_removed(
 #[given(regex = r#"^a completed change "([^"]+)" whose design lists removed reference "([^"]+)"$"#)]
 fn completed_change_lists_removed(world: &mut GivnWorld, id: String, removed: String) {
     build_declared_change(world, &id, "web", "reader (default)", Some(&removed));
+}
+
+#[given(
+    regex = r#"^a completed change "([^"]+)" whose design records `Visual change: none` with reason "([^"]+)"$"#
+)]
+fn completed_change_visual_change_none(world: &mut GivnWorld, id: String, reason: String) {
+    let env = support::env(world);
+    prepare_archive_environment(env);
+    let change = start_completed_change(env, &id);
+    let design = format!(
+        "# Design: fixture\n\n## Visual Design Contract\n\n- Visual change: none\n- Visual change reason: {reason}\n"
+    );
+    support::write_design(&change, &design);
+    let proposal_path = change.join("proposal.md");
+    let mut proposal = std::fs::read_to_string(&proposal_path).unwrap_or_default();
+    if !proposal.ends_with('\n') {
+        proposal.push('\n');
+    }
+    if !proposal.contains("Behavior change:") {
+        proposal.push_str("\nBehavior change: none\n");
+    }
+    std::fs::write(&proposal_path, proposal).expect("write proposal.md");
+    std::fs::write(change.join(".givn-skip"), "specs\n").expect("write .givn-skip");
+    remember_change(world, &id);
+}
+
+#[given(
+    regex = r#"^the change has no visual reference step or evidence for `([^`]+)` state `([^`]+)`$"#
+)]
+fn change_has_no_visual_reference_for_state(world: &mut GivnWorld, screen: String, state: String) {
+    let env = support::env(world);
+    let id = current_change_id(world);
+    let change = support::change_dir(env, &id);
+    let evidence_dir = change.join("evidence/visual/screens").join(&screen);
+    if let Ok(entries) = std::fs::read_dir(&evidence_dir) {
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if name.contains(&format!("--{state}.")) {
+                std::fs::remove_file(entry.path()).expect("remove state evidence");
+            }
+        }
+    }
+    let specs = change.join("specs");
+    let Ok(entries) = std::fs::read_dir(&specs) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let dir = entry.path();
+        if !dir.is_dir() {
+            continue;
+        }
+        let Ok(features) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for feature in features.flatten() {
+            if feature
+                .path()
+                .extension()
+                .is_none_or(|ext| ext != "feature")
+            {
+                continue;
+            }
+            let content = std::fs::read_to_string(feature.path()).expect("read delta feature");
+            let needle = format!("--{state}.");
+            let blocks: Vec<&str> = content
+                .split("\n\n")
+                .filter(|block| !block.contains(&needle))
+                .collect();
+            std::fs::write(feature.path(), blocks.join("\n\n")).expect("rewrite delta feature");
+        }
+    }
 }
 
 #[given(

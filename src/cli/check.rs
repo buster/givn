@@ -248,7 +248,6 @@ fn run_mandatory_checks(
                 && let Ok(change_dir) = crate::state::resolve_change_dir(project_root, id)
                 && let Ok(interfaces) =
                     UserInterfaceDeclaration::effective_for_change(project_root, &change_dir)
-                && interfaces.has_visual_interface()
                 && let Err(error) = crate::visual::diff::VisualDiffReport::write_for_change(
                     project_root,
                     &change_dir,

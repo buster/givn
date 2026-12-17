@@ -6,8 +6,6 @@
 //! attributes are absent. The canonical reference extension selects the
 //! expected format; content is validated, never trusted from the file name.
 
-use std::path::Path;
-
 use anyhow::{Result, bail};
 
 use crate::visual::paths::ReferenceExtension;
@@ -22,17 +20,8 @@ pub struct ImageHeader {
 }
 
 impl ImageHeader {
-    /// Read and validate the image header at `path` using the expected format.
-    pub fn read(path: &Path, extension: ReferenceExtension) -> Result<Self> {
-        let bytes = std::fs::read(path).map_err(|error| anyhow::anyhow!("read image: {error}"))?;
-        Self::from_bytes(extension, &bytes)
-    }
-
     /// Parse the image header from bytes using the expected format.
     pub fn from_bytes(extension: ReferenceExtension, bytes: &[u8]) -> Result<Self> {
-        if bytes.is_empty() {
-            bail!("image file is empty");
-        }
         match extension {
             ReferenceExtension::Png => Self::parse_png(bytes),
             ReferenceExtension::Svg => Self::parse_svg(bytes),

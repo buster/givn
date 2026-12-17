@@ -104,9 +104,7 @@ impl CanonicalReference {
     /// Parse a reference target relative to `docs/design/screens/`.
     pub fn parse_relative(relative: &str) -> Result<Self> {
         let mut parts = relative.split('/');
-        let Some(screen) = parts.next() else {
-            bail!("screen reference '{relative}' does not match {CANONICAL_PATTERN_HINT}");
-        };
+        let screen = parts.next().unwrap_or("");
         let Some(filename) = parts.next() else {
             bail!("screen reference '{relative}' does not match {CANONICAL_PATTERN_HINT}");
         };

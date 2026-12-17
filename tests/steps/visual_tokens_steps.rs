@@ -57,6 +57,9 @@ fn mutated_tokens(defect: &str) -> String {
     if defect == "invalid JSON" {
         return "{ not valid json".to_string();
     }
+    if defect == "a top-level JSON array" {
+        return "[]".to_string();
+    }
     let mut document: serde_json::Value =
         serde_json::from_str(&support::tokens_document(true, false))
             .expect("parse valid tokens document");
@@ -64,8 +67,32 @@ fn mutated_tokens(defect: &str) -> String {
         "a colour value \"not-a-color\"" => {
             document["color"]["surface"] = serde_json::json!("not-a-color");
         }
+        "a five-digit colour value" => {
+            document["color"]["surface"] = serde_json::json!("#12345");
+        }
+        "a non-hex colour value" => {
+            document["color"]["surface"] = serde_json::json!("#ggg");
+        }
+        "a colour object that is a string" => {
+            document["color"] = serde_json::json!("red");
+        }
+        "no color key" => {
+            document
+                .as_object_mut()
+                .expect("tokens object")
+                .remove("color");
+        }
+        "a spacing value that is not an array" => {
+            document["spacing"] = serde_json::json!(4);
+        }
         "a negative spacing value" => {
             document["spacing"] = serde_json::json!([-4, 8, 12, 16]);
+        }
+        "a typography value that is not an array" => {
+            document["typography"] = serde_json::json!(14);
+        }
+        "a zero typography value" => {
+            document["typography"] = serde_json::json!([0, 14, 16, 20]);
         }
         "motion without a reduced_motion value" => {
             document["motion"]
@@ -73,11 +100,59 @@ fn mutated_tokens(defect: &str) -> String {
                 .expect("motion object")
                 .remove("reduced_motion");
         }
+        "no motion key" => {
+            document
+                .as_object_mut()
+                .expect("tokens object")
+                .remove("motion");
+        }
+        "an empty reduced_motion value" => {
+            document["motion"]["reduced_motion"] = serde_json::json!("");
+        }
+        "a contrast value that is not an array" => {
+            document["contrast"] = serde_json::json!(4.5);
+        }
+        "a contrast entry that is not an object" => {
+            document["contrast"] = serde_json::json!(["bad"]);
+        }
+        "a contrast entry missing fields" => {
+            document["contrast"] = serde_json::json!([{"foreground": "text"}]);
+        }
+        "a non-positive contrast minimum" => {
+            document["contrast"][0]["minimum"] = serde_json::json!(0);
+        }
+        "an unknown contrast foreground role" => {
+            document["contrast"][0]["foreground"] = serde_json::json!("ghost");
+        }
+        "an unknown contrast background role" => {
+            document["contrast"][0]["background"] = serde_json::json!("ghost");
+        }
         "a contrast pair below its threshold" => {
             document["color"]["text"] = serde_json::json!("#ffffff");
         }
+        "a screen_capture_sizes value that is not an object" => {
+            document["screen_capture_sizes"] = serde_json::json!([]);
+        }
+        "an unknown screen capture interface" => {
+            document["screen_capture_sizes"] = serde_json::json!({"desktop": ["1920x1080"]});
+        }
+        "a web screen capture size that is not an array" => {
+            document["screen_capture_sizes"] = serde_json::json!({"web": "1920x1080"});
+        }
+        "a numeric screen capture size" => {
+            document["screen_capture_sizes"] = serde_json::json!({"web": [123]});
+        }
         "a screen capture size \"wide\"" => {
             document["screen_capture_sizes"]["web"] = serde_json::json!(["wide"]);
+        }
+        "a screen capture size \"0x24\"" => {
+            document["screen_capture_sizes"]["web"] = serde_json::json!(["0x24"]);
+        }
+        "a screen capture size \"x24\"" => {
+            document["screen_capture_sizes"]["web"] = serde_json::json!(["x24"]);
+        }
+        "a screen capture size \"024x24\"" => {
+            document["screen_capture_sizes"]["web"] = serde_json::json!(["024x24"]);
         }
         other => panic!("unknown token defect example: {other}"),
     }

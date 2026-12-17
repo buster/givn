@@ -76,3 +76,20 @@ Feature: Visual diff report
     When  the user runs `givn lint --change diff-change`
     Then  the command exits non-zero
     And  stderr contains "docs/design/screens/reader/1920x1080--toc-open.png"
+
+  @givn.added
+  Scenario: Change-scoped lint refuses a removed reference that is still embedded
+    Given  a declared web project with a complete valid visual contract
+    And  a change "diff-change" whose design declares `Interface: web` and `Screens: reader (default)`
+    And  the change's design lists removed reference "docs/design/screens/reader/1920x1080--default.png"
+    When  the user runs `givn lint --change diff-change`
+    Then  the command exits non-zero
+    And  stderr contains "still embedded"
+
+  @givn.added
+  Scenario: Change-scoped lint refuses a removed reference that is not canonical
+    Given  a declared web project with a complete valid visual contract
+    And  a change "diff-change" whose design lists removed reference "docs/design/reader.png"
+    When  the user runs `givn lint --change diff-change`
+    Then  the command exits non-zero
+    And  stderr contains "docs/design/reader.png"

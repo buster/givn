@@ -80,10 +80,10 @@ impl VisualTokens {
             if !interfaces.contains(interface) {
                 continue;
             }
-            let required: &[&str] = match interface {
-                UserInterface::Web => &["360x780", "1920x1080"],
-                UserInterface::Tui => &["80x24", "120x40"],
-                UserInterface::Cli | UserInterface::None => &[],
+            let required: &[&str] = if interface == UserInterface::Web {
+                &["360x780", "1920x1080"]
+            } else {
+                &["80x24", "120x40"]
             };
             let declared = tokens.sizes_for(interface);
             let missing: Vec<&str> = required

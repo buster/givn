@@ -33,11 +33,34 @@ Feature: Visual tokens
     Examples:
       | defect                                   | named               |
       | invalid JSON                             | tokens.json         |
+      | a top-level JSON array                   | must contain a JSON object |
       | a colour value "not-a-color"             | color               |
+      | a five-digit colour value                | must be a CSS hex color |
+      | a non-hex colour value                   | must be a CSS hex color |
+      | a colour object that is a string         | token key 'color' must be an object |
+      | no color key                             | 'color' is required |
+      | a spacing value that is not an array     | token key 'spacing' must be an array |
       | a negative spacing value                 | spacing             |
-      | motion without a reduced_motion value    | reduced_motion      |
+      | a typography value that is not an array  | token key 'typography' must be an array |
+      | a zero typography value                  | values must be positive numbers |
+      | motion without a reduced_motion value    | reduced_motion' is required |
+      | no motion key                            | reduced_motion' is required |
+      | an empty reduced_motion value            | must be a non-empty string |
+      | a contrast value that is not an array    | token key 'contrast' must be an array |
+      | a contrast entry that is not an object   | entries must be objects |
+      | a contrast entry missing fields          | require 'foreground' |
+      | a non-positive contrast minimum          | minimum must be positive |
+      | an unknown contrast foreground role      | unknown color role 'ghost' |
+      | an unknown contrast background role      | unknown color role 'ghost' |
       | a contrast pair below its threshold      | contrast            |
+      | a screen_capture_sizes value that is not an object | must be an object keyed by web |
+      | an unknown screen capture interface      | unknown interface key 'desktop' |
+      | a web screen capture size that is not an array | entry for web must be an array |
+      | a numeric screen capture size            | screen_capture_sizes |
       | a screen capture size "wide"             | screen_capture_sizes |
+      | a screen capture size "0x24"             | screen_capture_sizes |
+      | a screen capture size "x24"              | screen_capture_sizes |
+      | a screen capture size "024x24"           | screen_capture_sizes |
 
   @givn.added
   Scenario: A web token set must declare the default browser viewports
@@ -67,6 +90,15 @@ Feature: Visual tokens
     When  the user runs `givn lint`
     Then  the command exits 0
     And  stderr contains no visual contract finding
+
+  @givn.added
+  Scenario: A declared web project with no docs/design directory fails lint naming each artifact
+    Given  a declared web project with no durable visual contract artifacts
+    When  the user runs `givn lint`
+    Then  the command exits non-zero
+    And  stderr contains "docs/design/tokens.json"
+    And  stderr contains "docs/design/design-system.md"
+    And  stderr contains "docs/design/screens/"
 
   @givn.added
   Scenario: Design guidance names the three durable design artifacts

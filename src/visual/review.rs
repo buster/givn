@@ -42,10 +42,7 @@ impl VisualReviewGate {
             if interfaces.contains(UserInterface::None) {
                 return Ok(VisualReviewOutcome::default());
             }
-            if interfaces.contains(UserInterface::Cli) {
-                return check_cli_declared(project_root, change_dir, interfaces);
-            }
-            return Ok(VisualReviewOutcome::default());
+            return check_cli_declared(project_root, change_dir, interfaces);
         }
         check_visual_declared(project_root, change_dir, interfaces)
     }
@@ -65,11 +62,8 @@ impl VisualReviewGate {
     pub fn diff_entries(
         project_root: &Path,
         change_dir: &Path,
-        interfaces: &UserInterfaces,
+        _interfaces: &UserInterfaces,
     ) -> Result<Vec<VisualDiffEntry>> {
-        if !interfaces.has_visual_interface() {
-            return Ok(Vec::new());
-        }
         let design = read_design(change_dir)?;
         let Some(section) = VisualDesignContract::parse(&design) else {
             return Ok(Vec::new());

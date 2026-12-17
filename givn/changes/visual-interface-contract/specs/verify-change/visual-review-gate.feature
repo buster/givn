@@ -134,3 +134,146 @@ Feature: Visual Review Gate
     And  stdout contains "VISUAL-REVIEW: PASS"
     And  stdout contains "visual-diff.md"
     And  stdout contains "no Visual approval receipt"
+
+  @givn.added
+  Scenario: A declared visual change omitting the Visual Design Contract fails review
+    Given  a declared web project with a complete valid visual contract
+    And  a change "visual-change" whose design omits the Visual Design Contract
+    And  the change's delta spec contains an @e2e scenario "Consumer runs the export command"
+    And  the change's review.md contains "REVIEW: PASS"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change visual-change`
+    Then  the command exits non-zero
+    And  stderr contains "Visual Design Contract"
+
+  @givn.added
+  Scenario: A declared visual change without a design document fails review
+    Given  a declared web project with a complete valid visual contract
+    And  a change "visual-change" whose design declares `Interface: web` and `Screens: reader (default)`
+    And  the change has no design.md
+    And  the change's delta spec contains an @e2e scenario "Consumer opens the dashboard"
+    And  the change's review.md contains "REVIEW: PASS"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change visual-change`
+    Then  the command exits non-zero
+    And  stderr contains "Visual Design Contract"
+
+  @givn.added
+  Scenario: A review carrying both visual verdicts is refused
+    Given  a declared web project with a complete valid visual contract
+    And  a change "visual-change" whose design declares `Interface: web` and `Screens: reader (default)`
+    And  the change's delta spec contains an @e2e scenario with visual reference steps for `reader` state `default` at both default web sizes
+    And  the change has valid screen reference evidence for `reader` state `default` at both default web sizes
+    And  the change's review.md contains "VISUAL-REVIEW: PASS"
+    And  the change's review.md also contains "VISUAL-REVIEW: UNVERIFIED"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change visual-change`
+    Then  the command exits non-zero
+    And  stderr contains "exactly one"
+
+  @givn.added
+  Scenario: An unknown persona disposition is refused
+    Given  a declared web project with a complete valid visual contract
+    And  a change "visual-change" whose design declares `Interface: web` and `Screens: reader (default)`
+    And  the change's delta spec contains an @e2e scenario with visual reference steps for `reader` state `default` at both default web sizes
+    And  the change has valid screen reference evidence for `reader` state `default` at both default web sizes
+    And  the change's review.md declares the persona disposition "ghost-persona"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change visual-change`
+    Then  the command exits non-zero
+    And  stderr contains "matches no file"
+
+  @givn.added
+  Scenario: A web reference using the SVG extension is refused
+    Given  a declared web project with a complete valid visual contract
+    And  a change "visual-change" whose design declares `Interface: web` and `Screens: reader (default)`
+    And  the change's delta spec contains an @e2e scenario with SVG visual reference steps for `reader` state `default` at both default web sizes
+    And  the change's review.md contains "VISUAL-REVIEW: PASS"
+    And  the change's review.md contains "PERSONAS: fixture-persona"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change visual-change`
+    Then  the command exits non-zero
+    And  stderr contains "wrong image extension"
+
+  @givn.added
+  Scenario: A removed reference that is still embedded is refused
+    Given  a declared web project with a complete valid visual contract
+    And  a change "visual-change" whose design declares `Interface: web` and `Screens: reader (default)`
+    And  the change's design lists removed reference "docs/design/screens/reader/1920x1080--default.png"
+    And  the change's delta spec contains an @e2e scenario with visual reference steps for `reader` state `default` at both default web sizes
+    And  the change has valid screen reference evidence for `reader` state `default` at both default web sizes
+    And  the change's review.md contains "VISUAL-REVIEW: PASS"
+    And  the change's review.md contains "PERSONAS: fixture-persona"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change visual-change`
+    Then  the command exits non-zero
+    And  stderr contains "still embedded"
+
+  @givn.added
+  Scenario Outline: A screen reference image with invalid PNG content is refused
+    Given  a declared web project with a complete valid visual contract
+    And  a change "visual-change" whose design declares `Interface: web` and `Screens: reader (default)`
+    And  the change's delta spec contains an @e2e scenario with visual reference steps for `reader` state `default` at both default web sizes
+    And  the change has valid screen reference evidence for `reader` state `default` at both default web sizes
+    And  the change's desktop screen reference evidence for `reader` state `default` contains the image defect "<defect>"
+    And  the change's review.md contains "VISUAL-REVIEW: PASS"
+    And  the change's review.md contains "PERSONAS: fixture-persona"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change visual-change`
+    Then  the command exits non-zero
+    And  stderr contains "not a valid PNG image"
+
+    Examples:
+      | defect |
+      | truncated header |
+      | missing IHDR |
+      | zero dimensions |
+
+  @givn.added
+  Scenario Outline: A terminal screen reference image with invalid SVG content is refused
+    Given  a declared tui project with a complete valid visual contract
+    And  a change "tui-change" whose design declares `Interface: tui` and `Screens: reader (default)`
+    And  the change's delta spec contains an @e2e scenario with visual reference steps for `reader` state `default` at both default terminal sizes
+    And  the change has valid terminal screen reference evidence for `reader` state `default` at both default terminal sizes
+    And  the change's terminal screen reference evidence for `reader` state `default` contains the SVG defect "<defect>"
+    And  the change's review.md contains "VISUAL-REVIEW: PASS"
+    And  the change's review.md contains "PERSONAS: fixture-persona"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change tui-change`
+    Then  the command exits non-zero
+    And  stderr contains "not a valid SVG image"
+
+    Examples:
+      | defect |
+      | root is not svg |
+      | no root element |
+      | malformed XML |
+      | no dimensions |
+      | invalid viewBox |
+      | zero viewBox dimension |
+      | non-integer dimension |
+
+  @givn.added
+  Scenario: A declared visual change without an Interface line fails review
+    Given  a declared web project with a complete valid visual contract
+    And  a change "visual-change" whose design declares a Visual Design Contract without an Interface line
+    And  the change's delta spec contains an @e2e scenario "Consumer opens the dashboard"
+    And  the change's review.md contains "REVIEW: PASS"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change visual-change`
+    Then  the command exits non-zero
+    And  stderr contains "Interface"
+
+  @givn.added
+  Scenario: A duplicate reference step is refused at review
+    Given  a declared web project with a complete valid visual contract
+    And  a change "visual-change" whose two @e2e scenarios record `docs/design/screens/reader/1920x1080--default.png`
+    And  the change's design declares `Interface: web` and `Screens: reader (default)`
+    And  the change has valid screen reference evidence for `reader` state `default` at both default web sizes
+    And  the change's review.md contains "VISUAL-REVIEW: PASS"
+    And  the change's review.md contains "PERSONAS: fixture-persona"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change visual-change`
+    Then  the command exits non-zero
+    And  stderr contains "duplicate visual reference step"
+

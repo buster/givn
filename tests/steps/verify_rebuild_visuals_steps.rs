@@ -127,6 +127,32 @@ fn rebuild_has_differing_evidence(world: &mut GivnWorld) {
     std::fs::write(&path, bytes).expect("write differing evidence");
 }
 
+#[given(
+    regex = r#"^the rebuild change has fresh evidence with the defect "(.*)" for one canonical reference$"#
+)]
+fn rebuild_has_defect_evidence(world: &mut GivnWorld, defect: String) {
+    write_matching_evidence(world);
+    let change = change_dir(world);
+    let relative = "reader/1920x1080--default.png";
+    match defect.as_str() {
+        "empty" => support::write_evidence(&change, relative, b""),
+        "invalid image" => support::write_evidence(&change, relative, b"not a png image\n"),
+        "malformed extra evidence" => {
+            support::write_evidence(&change, "reader/desktop.png", b"extra evidence\n")
+        }
+        other => panic!("unknown rebuild evidence defect: {other}"),
+    }
+}
+
+#[given(regex = r#"^the rebuild change records an extra visual reference step "([^"]+)"$"#)]
+fn rebuild_records_extra_reference_step(world: &mut GivnWorld, canonical: String) {
+    let change = change_dir(world);
+    let feature = format!(
+        "@givn.delta @visual-fixture\nFeature: Visual fixture\n\n  @givn.added @e2e\n  Scenario: Consumer records an extra rebuild reference\n    Given a fixture screen state\n    Then record visual reference \"{canonical}\"\n"
+    );
+    support::write_delta_feature(&change, "visual-fixture", &feature);
+}
+
 #[then("the generated `visual-diff.md` lists every canonical screen reference")]
 fn generated_diff_lists_every_canonical(world: &mut GivnWorld) {
     let root = project_root(world);

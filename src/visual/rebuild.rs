@@ -9,7 +9,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 
 use crate::state::actual_markdown;
 use crate::visual::VisualFinding;
@@ -51,16 +51,6 @@ pub fn design_records_rebuild(design: &str) -> bool {
         }
     }
     false
-}
-
-/// Whether the change's design records a rebuild.
-pub fn change_records_rebuild(change_dir: &Path) -> Result<bool> {
-    let path = change_dir.join("design.md");
-    match std::fs::read_to_string(&path) {
-        Ok(design) => Ok(design_records_rebuild(&design)),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
-        Err(error) => Err(error).with_context(|| format!("read '{}'", path.display())),
-    }
 }
 
 /// The `RebuildVisuals` Component interface.
@@ -200,11 +190,6 @@ impl RebuildVisuals {
             }
         }
         Ok(findings)
-    }
-
-    /// The canonical reference set a rebuild compares.
-    pub fn canonical_references(project_root: &Path) -> Vec<CanonicalReference> {
-        canonical_references(project_root)
     }
 }
 

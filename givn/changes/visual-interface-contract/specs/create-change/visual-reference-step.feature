@@ -10,13 +10,26 @@ Feature: Visual reference step
     Then  the command exits 0
 
   @givn.added
-  Scenario: A visual reference step with a malformed path is refused
+  Scenario Outline: A visual reference step with a malformed path is refused
     Given  a declared web project with a complete valid visual contract
-    And  a change "ref-change" whose delta spec contains an @e2e scenario with `Then record visual reference "docs/design/reader-toc.png"`
+    And  a change "ref-change" whose delta spec contains an @e2e scenario with `Then record visual reference "<path>"`
     When  the user runs `givn lint --change ref-change`
     Then  the command exits non-zero
-    And  stderr contains "docs/design/reader-toc.png"
-    And  stderr contains "docs/design/screens/<screen>/<screen-capture-size>--<state>"
+    And  stderr contains "<path>"
+    And  stderr contains "docs/design/screens/"
+
+    Examples:
+      | path |
+      | docs/design/reader-toc.png |
+      | docs/design/screens/reader/1920x1080--default |
+      | docs/design/screens/reader/1920x1080--default.gif |
+      | docs/design/screens/reader/1920x1080-default.png |
+      | docs/design/screens/reader/wide--default.png |
+      | docs/design/screens/reader/1920x1080--Default.png |
+      | docs/design/screens/Bad/1920x1080--default.png |
+      | docs/design/screens/reader/sub/1920x1080--default.png |
+      | docs/design/screens/reader |
+      | docs/design/screens/ |
 
   @givn.added
   Scenario: Two scenarios recording the same canonical path are refused
@@ -43,6 +56,32 @@ Feature: Visual reference step
     Then  the command exits non-zero
     And  stderr contains "reader"
     And  stderr contains "toc-open"
+
+  @givn.added
+  Scenario: An affected screen without a screen description is refused
+    Given  a declared web project with a complete valid visual contract
+    And  a change "ref-change" whose design declares `Interface: web` and `Screens: vault (default)`
+    And  the change's delta spec contains an @e2e scenario with visual reference steps for `vault` state `default` at both default web sizes
+    When  the user runs `givn check design --change ref-change`
+    Then  the command exits non-zero
+    And  stderr contains "no screen description"
+
+  @givn.added
+  Scenario: A TUI visual reference step names the canonical SVG path
+    Given  a declared tui project with a complete valid visual contract
+    And  a change "tui-change" whose design declares `Interface: tui` and `Screens: reader (default)`
+    And  the change's delta spec contains an @e2e scenario with visual reference steps for `reader` state `default` at both default terminal sizes
+    When  the user runs `givn check design --change tui-change`
+    Then  the command exits 0
+
+  @givn.added
+  Scenario: Visual change none requires a visual reference step in the durable structure
+    Given  a declared web project with no durable visual contract artifacts
+    And  a change "first-change" whose design records `Visual change: none` with reason "backend only"
+    And  the change adds `docs/design/tokens.json`, `docs/design/design-system.md`, and `docs/design/screens/plan-form.md`
+    When  the user runs `givn check design --change first-change`
+    Then  the command exits non-zero
+    And  stderr contains "visual reference step"
 
   @givn.added
   Scenario: A visual reference step naming a screen state absent from the design is refused

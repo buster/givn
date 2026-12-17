@@ -129,16 +129,6 @@ impl VisualReferenceSteps {
         screens: &ScreenDescriptions,
         scan: &VisualReferenceScan,
     ) -> Vec<VisualFinding> {
-        if contract.visual_change_none {
-            return Vec::new();
-        }
-        if contract
-            .interface
-            .as_deref()
-            .is_some_and(|interface| interface.eq_ignore_ascii_case("cli"))
-        {
-            return Vec::new();
-        }
         let mut findings = Vec::new();
         let mut required_sizes: Vec<(UserInterface, crate::visual::paths::ScreenCaptureSize)> =
             Vec::new();
@@ -168,10 +158,10 @@ impl VisualReferenceSteps {
             }
             for state in &screen.states {
                 for (interface, size) in &required_sizes {
-                    let extension = match interface {
-                        UserInterface::Web => "png",
-                        UserInterface::Tui => "svg",
-                        _ => continue,
+                    let extension = if *interface == UserInterface::Web {
+                        "png"
+                    } else {
+                        "svg"
                     };
                     let canonical = format!(
                         "docs/design/screens/{}/{}--{}.{}",

@@ -97,10 +97,7 @@ impl UserInterfaces {
 
     /// Whether `interface` is one of the declared values.
     pub fn contains(&self, interface: UserInterface) -> bool {
-        match self {
-            Self::Legacy => false,
-            Self::Declared(values) => values.contains(&interface),
-        }
+        matches!(self, Self::Declared(values) if values.contains(&interface))
     }
 }
 

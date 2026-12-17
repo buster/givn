@@ -64,6 +64,9 @@ Feature: User interface declaration
       | user-interfaces: [web, none] | none        |
       | user-interfaces: [web, web] | web          |
       | user-interfaces:         | user-interfaces |
+      | user-interfaces: ['']    | empty value     |
+      | user-interfaces: [web, {tui: true}] | scalar values |
+      | user-interfaces: {web: true} | scalar or a list |
       | interfaces: [web]        | interfaces      |
 
   @givn.added
@@ -99,3 +102,113 @@ Feature: User interface declaration
     And  the project declares a complete run declaration
     When  the user runs `givn check review --change cli-change`
     Then  the command exits 0
+
+  @givn.added
+  Scenario: A cli declaration passes check design with a cli contract
+    Given  a givn project declaring `user-interfaces: [cli]` in `givn/config.yaml`
+    And  a change "cli-change" whose design declares `Interface: cli`
+    When  the user runs `givn check design --change cli-change`
+    Then  the command exits 0
+
+  @givn.added
+  Scenario: A hybrid cli change passes check design with the cli transcript contract
+    Given  a givn project declaring `user-interfaces: [cli, web]` in `givn/config.yaml`
+    And  a change "cli-change" whose design declares `Interface: cli`
+    When  the user runs `givn check design --change cli-change`
+    Then  the command exits 0
+
+  @givn.added
+  Scenario: A cli declaration without a visual contract passes review
+    Given  a givn project declaring `user-interfaces: [cli]` in `givn/config.yaml`
+    And  a change "cli-change" whose design omits the Visual Design Contract
+    And  the change's delta spec contains an @e2e scenario "Consumer runs the export command"
+    And  the change's review.md contains "REVIEW: PASS"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change cli-change`
+    Then  the command exits 0
+
+  @givn.added
+  Scenario: A cli change recording Visual change none passes review
+    Given  a givn project declaring `user-interfaces: [cli]` in `givn/config.yaml`
+    And  a change "cli-change" whose design records `Visual change: none` with reason "no screen changes"
+    And  the change's review.md contains "REVIEW: PASS"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change cli-change`
+    Then  the command exits 0
+
+  @givn.added
+  Scenario: A cli change with an invalid contract is refused
+    Given  a givn project declaring `user-interfaces: [cli]` in `givn/config.yaml`
+    And  a change "cli-change" whose design declares `Interface: web` with the legacy `Viewports:` field
+    And  the change's delta spec contains an @e2e scenario "Consumer runs the export command"
+    And  the change's review.md contains "REVIEW: PASS"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change cli-change`
+    Then  the command exits non-zero
+    And  stderr contains "Viewports:"
+
+  @givn.added
+  Scenario: A cli change without its transcript is refused
+    Given  a givn project declaring `user-interfaces: [cli]` in `givn/config.yaml`
+    And  a change "cli-change" whose design declares `Interface: cli`
+    And  the change's delta spec contains an @e2e scenario "Consumer runs the export command"
+    And  the change's review.md contains "VISUAL-REVIEW: PASS"
+    And  the change's review.md contains "PERSONAS: fixture-persona"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change cli-change`
+    Then  the command exits non-zero
+    And  stderr contains "transcript"
+
+  @givn.added
+  Scenario: A cli change still requires the visual verdict
+    Given  a givn project declaring `user-interfaces: [cli]` in `givn/config.yaml`
+    And  a change "cli-change" whose design declares `Interface: cli`
+    And  the change's delta spec contains an @e2e scenario "Consumer runs the export command"
+    And  the change has a captured transcript for "Consumer runs the export command"
+    And  the change's review.md contains "PERSONAS: fixture-persona"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change cli-change`
+    Then  the command exits non-zero
+    And  stderr contains "visual verdict"
+
+  @givn.added
+  Scenario: A cli change requires a confirmed Persona
+    Given  a givn project declaring `user-interfaces: [cli]` in `givn/config.yaml`
+    And  a change "cli-change" whose design declares `Interface: cli`
+    And  the change's delta spec contains an @e2e scenario "Consumer runs the export command"
+    And  the change has a captured transcript for "Consumer runs the export command"
+    And  the change's review.md declares the persona disposition "none"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change cli-change`
+    Then  the command exits non-zero
+    And  stderr contains "confirmed Persona"
+
+  @givn.added
+  Scenario: A hybrid cli change uses the transcript contract
+    Given  a declared web project with a complete valid visual contract declaring `user-interfaces: [cli, web]`
+    And  a change "cli-change" whose design declares `Interface: cli`
+    And  the change's delta spec contains an @e2e scenario "Consumer runs the export command"
+    And  the change has a captured transcript for "Consumer runs the export command"
+    And  the change's review.md contains "VISUAL-REVIEW: PASS"
+    And  the change's review.md contains "PERSONAS: fixture-persona"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change cli-change`
+    Then  the command exits 0
+
+  @givn.added
+  Scenario: Status without givn/config.yaml reports the legacy path
+    Given  a givn project with a givn directory but no configuration file
+    When  the user runs `givn status`
+    Then  the command exits 0
+    And  stdout contains "User interfaces: legacy"
+    And  stderr contains "no user interface declaration"
+
+  @givn.added
+  Scenario: Status json reports declared interfaces with multiple active changes
+    Given  a givn project declaring `user-interfaces: [web]` in `givn/config.yaml`
+    When  the user starts a change "first-change"
+    And  the user starts a change "second-change"
+    And  the user runs `givn status --json`
+    Then  the command exits 0
+    And  stdout contains "first-change"
+    And  stdout contains "second-change"

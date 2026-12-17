@@ -32,9 +32,6 @@ pub fn validate_durable_contract(
     interfaces: &UserInterfaces,
     context: &ScreenValidationContext,
 ) -> Vec<VisualFinding> {
-    if !interfaces.has_visual_interface() {
-        return Vec::new();
-    }
     let mut findings = VisualTokens::validate(project_root, interfaces);
     let tokens = VisualTokens::load(project_root).ok();
     findings.extend(ScreenDescriptions::validate(

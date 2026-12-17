@@ -97,7 +97,9 @@ use crate::common;
 use crate::steps::visual_contract_support as support;
 
 fn contract_design(body: &str) -> String {
-    format!("# Design: fixture\n\n## Visual Design Contract\n\n{body}\n")
+    format!(
+        "# Design: fixture\n\n## Visual Design Contract\n\n{body}\n\n## Notes\n\nFollow-up context.\n"
+    )
 }
 
 fn change_with_design(world: &mut GivnWorld, id: &str, design: String) {
@@ -142,6 +144,29 @@ fn change_declares_interface_and_screens(
         &id,
         contract_design(&format!("- Interface: {interface}\n- Screens: {screens}")),
     );
+}
+
+#[given(
+    regex = r#"^a change "([^"]+)" whose design declares `Interface: ([^`]+)` with the malformed Screens line "([^"]*)"$"#
+)]
+fn change_declares_interface_with_malformed_screens(
+    world: &mut GivnWorld,
+    id: String,
+    interface: String,
+    screens: String,
+) {
+    change_with_design(
+        world,
+        &id,
+        contract_design(&format!("- Interface: {interface}\n- Screens: {screens}")),
+    );
+}
+
+#[given(
+    regex = r#"^a change "([^"]+)" whose design declares a Visual Design Contract without an Interface line$"#
+)]
+fn change_declares_contract_without_interface(world: &mut GivnWorld, id: String) {
+    change_with_design(world, &id, contract_design("- Screens: reader (default)"));
 }
 
 #[given(

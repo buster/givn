@@ -45,6 +45,46 @@ Feature: Visual Design Contract
     And  stderr contains "Screens"
 
   @givn.added
+  Scenario: A declared web change without an Interface line is refused
+    Given  a declared web project with a complete valid visual contract
+    And  a change "web-change" whose design declares a Visual Design Contract without an Interface line
+    When  the user runs `givn check design --change web-change`
+    Then  the command exits non-zero
+    And  stderr contains "Interface"
+
+  @givn.added
+  Scenario: A declared web change with an unknown Interface value is refused
+    Given  a declared web project with a complete valid visual contract
+    And  a change "web-change" whose design declares `Interface: desktop`
+    When  the user runs `givn check design --change web-change`
+    Then  the command exits non-zero
+    And  stderr contains "not accepted"
+
+  @givn.added
+  Scenario Outline: A malformed Screens line is refused
+    Given  a declared web project with a complete valid visual contract
+    And  a change "web-change" whose design declares `Interface: web` with the malformed Screens line "<screens>"
+    When  the user runs `givn check design --change web-change`
+    Then  the command exits non-zero
+    And  stderr contains "malformed Screens entry"
+
+    Examples:
+      | screens                             |
+      | reader                              |
+      | reader (default                     |
+      | Bad (default)                       |
+      | reader (Default)                    |
+      | reader (default), vault (default    |
+
+  @givn.added
+  Scenario: A trailing comma in a Screens line is accepted
+    Given  a declared web project with a complete valid visual contract
+    And  a change "web-change" whose design declares `Interface: web` and `Screens: reader (default),`
+    And  the change's delta spec contains an @e2e scenario with visual reference steps for `reader` state `default` at both default web sizes
+    When  the user runs `givn check design --change web-change`
+    Then  the command exits 0
+
+  @givn.added
   Scenario: A backend-only declared change records Visual change none with a reason
     Given  a declared web project with a complete valid visual contract
     And  a change "backend-change" whose design records `Visual change: none` with reason "no rendered screen changes"
@@ -259,6 +299,25 @@ Feature: Visual Design Contract
     Then  the command exits 0
     And  stderr contains "givn 1.1.0"
     And  stderr contains "Screens:"
+
+  @givn.added
+  Scenario: Project lint reports the migration advisory for an active legacy change
+    Given  a givn project without a `user-interfaces` key
+    And  a change "legacy-change" whose design contains the declared-only marker "- Screens: reader (default)"
+    When  the user runs `givn lint`
+    Then  the command exits 0
+    And  stderr contains "givn 1.1.0"
+    And  stderr contains "Screens:"
+
+  @givn.added
+  Scenario: Project lint ignores a change with a frozen declaration after the project key is removed
+    Given  a givn project declaring `user-interfaces: [web]` in `givn/config.yaml`
+    And  a change "locked-change" started from that declaration
+    When  the user removes the `user-interfaces` key from `givn/config.yaml`
+    And  the user runs `givn lint`
+    Then  the command exits 0
+    And  stderr contains "legacy visual path"
+    And  stderr does not contain "givn 1.1.0"
 
   @givn.added
   Scenario: The ejected design template shows only the declared visual contract form

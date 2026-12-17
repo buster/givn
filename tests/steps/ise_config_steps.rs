@@ -452,6 +452,19 @@ fn ise_config_omits_docs_design(world: &mut GivnWorld) {
     write_visual_ise_config(world, &["givn/specs/**"]);
 }
 
+#[given("the Ise configuration file is absent")]
+fn ise_config_file_is_absent(world: &mut GivnWorld) {
+    let path = env(world).path(ISE_CONFIG_PATH);
+    if path.exists() {
+        std::fs::remove_file(path).expect("remove givn/ise.yaml");
+    }
+}
+
+#[given("the Ise configuration is not valid YAML")]
+fn ise_config_is_not_valid_yaml(world: &mut GivnWorld) {
+    write_ise_config(world, "keep: [\n");
+}
+
 #[given("a project with `ise` disabled and a file at `docs/design/design-system.md`")]
 fn project_with_ise_disabled_and_design_system(world: &mut GivnWorld) {
     let env = common::make_init_root();

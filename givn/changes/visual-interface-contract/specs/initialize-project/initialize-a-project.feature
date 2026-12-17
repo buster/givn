@@ -29,6 +29,13 @@ Feature: initialize-a-project
     And  stderr contains "no user interface declaration"
 
   @givn.added
+  Scenario: Interactive init leaves the declaration unset on a blank interface answer
+    Given  a project root without a givn/ directory
+    When  the user runs `givn init` and answers the agent prompt with "opencode" and the interface prompt with ""
+    Then  the command exits 0
+    And  the file "givn/config.yaml" has no `user-interfaces` key
+
+  @givn.added
   Scenario: Init declares none and keeps the project exempt
     Given  a project root without a givn/ directory
     When  the user runs `givn init --agents opencode --user-interfaces none`

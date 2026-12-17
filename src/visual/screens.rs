@@ -255,15 +255,11 @@ impl ScreenDescriptions {
                 findings.push(extra_file(&path));
                 continue;
             };
-            if !rest.contains('/') {
+            let Some((screen, filename)) = rest.split_once('/') else {
                 let valid_description = rest.strip_suffix(".md").is_some_and(is_kebab_case);
                 if !valid_description {
                     findings.push(extra_file(&path));
                 }
-                continue;
-            }
-            let Some((screen, filename)) = rest.split_once('/') else {
-                findings.push(extra_file(&path));
                 continue;
             };
             if !is_kebab_case(screen) || filename.contains('/') {

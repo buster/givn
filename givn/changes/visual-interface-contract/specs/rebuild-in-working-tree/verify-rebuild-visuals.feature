@@ -86,3 +86,76 @@ Feature: Verify rebuild visuals
     And  the project declares a complete run declaration
     When  the user runs `givn check review --change visual-rebuild`
     Then  the command exits 0
+
+  @givn.added
+  Scenario: A rebuild with no fresh evidence is refused
+    Given  a declared web project with a complete valid visual contract and `ise` effective
+    And  a rebuild change "visual-rebuild" with canonical screen references
+    And  the change's review.md contains "VISUAL-REVIEW: PASS"
+    And  the change's review.md contains "PERSONAS: fixture-persona"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change visual-rebuild`
+    Then  the command exits non-zero
+    And  stderr contains "docs/design/screens/reader/1920x1080--default.png"
+
+  @givn.added
+  Scenario: A rebuild with an empty fresh evidence file is refused
+    Given  a declared web project with a complete valid visual contract and `ise` effective
+    And  a rebuild change "visual-rebuild" with canonical screen references
+    And  the rebuild change has fresh evidence with the defect "empty" for one canonical reference
+    And  the change's review.md contains "VISUAL-REVIEW: PASS"
+    And  the change's review.md contains "PERSONAS: fixture-persona"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change visual-rebuild`
+    Then  the command exits non-zero
+    And  stderr contains "is empty"
+
+  @givn.added
+  Scenario: A rebuild with invalid image evidence is refused
+    Given  a declared web project with a complete valid visual contract and `ise` effective
+    And  a rebuild change "visual-rebuild" with canonical screen references
+    And  the rebuild change has fresh evidence with the defect "invalid image" for one canonical reference
+    And  the change's review.md contains "VISUAL-REVIEW: PASS"
+    And  the change's review.md contains "PERSONAS: fixture-persona"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change visual-rebuild`
+    Then  the command exits non-zero
+    And  stderr contains "not a valid PNG image"
+
+  @givn.added
+  Scenario: A rebuild with a malformed extra evidence file is refused
+    Given  a declared web project with a complete valid visual contract and `ise` effective
+    And  a rebuild change "visual-rebuild" with canonical screen references
+    And  the rebuild change has fresh evidence with the defect "malformed extra evidence" for one canonical reference
+    And  the change's review.md contains "VISUAL-REVIEW: PASS"
+    And  the change's review.md contains "PERSONAS: fixture-persona"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change visual-rebuild`
+    Then  the command exits non-zero
+    And  stderr contains "reader/desktop.png"
+
+  @givn.added
+  Scenario: An extra rebuild reference step with no canonical target is refused
+    Given  a declared web project with a complete valid visual contract and `ise` effective
+    And  a rebuild change "visual-rebuild" with canonical screen references
+    And  the rebuild change has fresh matching evidence for every canonical screen reference
+    And  the rebuild change records an extra visual reference step "docs/design/screens/reader/1920x1080--extra.png"
+    And  the change's review.md contains "VISUAL-REVIEW: PASS"
+    And  the change's review.md contains "PERSONAS: fixture-persona"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change visual-rebuild`
+    Then  the command exits non-zero
+    And  stderr contains "reader/1920x1080--extra.png"
+
+  @givn.added
+  Scenario: An unrecognized Rebuild finding outcome is refused
+    Given  a declared web project with a complete valid visual contract and `ise` effective
+    And  a rebuild change "visual-rebuild" with canonical screen references
+    And  the rebuild change has fresh evidence that differs from one canonical screen reference
+    And  the change's review.md contains "VISUAL-REVIEW: PASS"
+    And  the change's review.md contains "PERSONAS: fixture-persona"
+    And  the change's review.md contains "Rebuild finding: mystery"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change visual-rebuild`
+    Then  the command exits non-zero
+    And  stderr contains "Rebuild finding"

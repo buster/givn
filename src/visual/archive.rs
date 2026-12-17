@@ -205,19 +205,17 @@ impl ScreenReferencePromotion {
             for screen in &section.screens {
                 for state in &screen.states {
                     for (interface, size) in &sizes {
-                        let extension = match interface {
-                            UserInterface::Web => "png",
-                            UserInterface::Tui => "svg",
-                            _ => continue,
+                        let extension = if *interface == UserInterface::Web {
+                            "png"
+                        } else {
+                            "svg"
                         };
                         let canonical = format!(
                             "{CANONICAL_SCREEN_PREFIX}{}/{}--{}.{}",
                             screen.screen, size, state, extension
                         );
-                        let Ok(reference) = CanonicalReference::parse_project_relative(&canonical)
-                        else {
-                            continue;
-                        };
+                        let reference = CanonicalReference::parse_project_relative(&canonical)
+                            .expect("canonical path built from validated parts");
                         targets.entry(canonical).or_insert(reference);
                     }
                 }

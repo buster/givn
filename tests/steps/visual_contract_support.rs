@@ -138,7 +138,7 @@ pub(crate) fn write_design(change_dir: &Path, content: &str) {
 /// Build a Visual Design Contract design document.
 pub(crate) fn design_with_contract(interface: &str, screens: &str) -> String {
     format!(
-        "# Design: fixture\n\n## Visual Design Contract\n\n- Interface: {interface}\n- Screens: {screens}\n\nFixture contract.\n"
+        "# Design: fixture\n\n## Visual Design Contract\n\n- Interface: {interface}\n- Screens: {screens}\n\nFixture contract.\n\n## Notes\n\nFollow-up context.\n"
     )
 }
 
@@ -163,11 +163,19 @@ pub(crate) fn tokens_document(web: bool, tui: bool) -> String {
         sizes.insert("tui".to_string(), serde_json::json!(["80x24", "120x40"]));
     }
     let document = serde_json::json!({
-        "color": {"surface": "#ffffff", "text": "#14171c"},
+        "color": {
+            "surface": "#ffffff",
+            "text": "#14171c",
+            "paper": "#FFF",
+            "ink": "#000",
+        },
         "spacing": [4, 8, 12, 16],
         "typography": [12, 14, 16, 20],
         "motion": {"duration_ms": 120, "easing": "ease-out", "reduced_motion": "none"},
-        "contrast": [{"foreground": "text", "background": "surface", "minimum": 4.5}],
+        "contrast": [
+            {"foreground": "text", "background": "surface", "minimum": 4.5},
+            {"foreground": "ink", "background": "paper", "minimum": 4.5},
+        ],
         "screen_capture_sizes": sizes,
     });
     serde_json::to_string_pretty(&document).expect("serialize tokens")
@@ -182,10 +190,11 @@ pub(crate) fn write_tokens(root: &Path, document: &str) {
 
 /// A screen description carrying the six required sections and its references.
 pub(crate) fn screen_description(screen: &str, references: &[&str]) -> String {
-    let links: String = references
+    let mut links: String = references
         .iter()
         .map(|reference| format!("![{state}]({reference})\n", state = reference))
         .collect();
+    links.push_str("[design notes](https://example.com/design)\n");
     format!(
         "# Screen: {screen}\n\n## Hierarchy\n\nPrimary content first.\n\n## Layout\n\nSingle column at every size.\n\n## Overlays\n\nNo overlay.\n\n## Focus and keymap\n\nFocus starts on the primary action.\n\n## Motion\n\nReduced motion removes transitions.\n\n## References\n\n{links}"
     )

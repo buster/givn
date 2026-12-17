@@ -70,7 +70,7 @@ Before `givn init`, install Rust with [rustup](https://rustup.rs) if `cargo` is 
 givn init
 ```
 
-`givn init` creates `givn/config.yaml` and `givn/commands.yaml`, generates skills for your chosen coding agent, sets up doc scaffolds, installs commit-attribution hooks, and enables the six default addons. `ise` is the one opt-in addon and stays off unless you enable it. To opt out of every addon, use `givn init --no-addons`; it writes an explicit `false` for all seven addons. (To disable local activity logging in `givn/history/`, set `record.mode: off` in `givn/config.yaml`.)
+`givn init` creates `givn/config.yaml` and `givn/commands.yaml`, generates skills for your chosen coding agent, sets up doc scaffolds, installs commit-attribution hooks, and enables the six default addons. `ise` is the one opt-in addon and stays off unless you enable it. To opt out of every addon, use `givn init --no-addons`; it writes an explicit `false` for all seven addons. (To disable local activity logging in `givn/history/`, set `record.mode: off` in `givn/config.yaml`.) Pass `--user-interfaces web` (or `tui`, `cli`, `none`, or a comma-separated hybrid) to record the project interface declaration; `web` and `tui` activate the durable `docs/design/` visual contract gates.
 
 ### 2. Start a change from your agent
 
@@ -104,7 +104,7 @@ You don't need to write tests for every legacy feature up front. Run an initial 
 
 | File / Command | Purpose |
 |---|---|
-| `givn/config.yaml` | Toggle addons (`false` to opt out), configure agent targets, and extend agent instructions. |
+| `givn/config.yaml` | Toggle addons (`false` to opt out), configure agent targets, extend agent instructions, and declare `user-interfaces` (`web`, `tui`, `cli`, `none`, or a hybrid list). |
 | `givn/commands.yaml` | Define project-specific test runner, coverage, and startup commands. |
 | `givn skills sync` | Regenerate agent skill files after changing config. |
 | `givn commit -m "<msg>" <paths...>` | Commit explicit paths for a behavior batch without sweeping in unrelated working-tree edits. |

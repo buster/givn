@@ -37,6 +37,59 @@ fn declared_web_project_with_complete_contract(world: &mut GivnWorld) {
     world.env = Some(env);
 }
 
+#[given(
+    regex = r#"^a declared web project with a complete valid visual contract declaring `([^`]+)`$"#
+)]
+fn declared_web_project_with_complete_contract_and_declaration(
+    world: &mut GivnWorld,
+    declaration: String,
+) {
+    let env = common::make_init_root();
+    support::write_complete_visual_contract(&env, true, false);
+    support::replace_config_declaration(&env, &declaration);
+    world.env = Some(env);
+}
+
+#[given("a declared web project without any screen description")]
+fn declared_web_project_without_screen_description(world: &mut GivnWorld) {
+    let env = declared_web_base(world);
+    support::write_tokens(&env.root(), &support::tokens_document(true, false));
+    support::write_design_system(&env.root());
+}
+
+#[given(
+    regex = r#"^a declared web project whose screen description "([^"]+)" embeds the undeclared screen capture size "([^"]+)"$"#
+)]
+fn declared_web_project_embeds_undeclared_size(
+    world: &mut GivnWorld,
+    screen: String,
+    size: String,
+) {
+    let env = declared_web_base(world);
+    support::write_tokens(&env.root(), &support::tokens_document(true, false));
+    support::write_design_system(&env.root());
+    let relative = format!("{screen}/{size}--default.png");
+    support::write_canonical_for_size(&env.root(), &relative);
+    support::write_screen_description(
+        &env.root(),
+        &screen,
+        &support::screen_description(&screen, &[relative.as_str()]),
+    );
+}
+
+#[given(
+    regex = r#"^a declared web project whose screen description "([^"]+)" has an unterminated reference link$"#
+)]
+fn declared_web_project_unterminated_reference_link(world: &mut GivnWorld, screen: String) {
+    let env = declared_web_base(world);
+    support::write_tokens(&env.root(), &support::tokens_document(true, false));
+    support::write_design_system(&env.root());
+    let content = format!(
+        "# Screen: {screen}\n\n## Hierarchy\n\nPrimary content first.\n\n## Layout\n\nSingle column at every size.\n\n## Overlays\n\nNo overlay.\n\n## Focus and keymap\n\nFocus starts on the primary action.\n\n## Motion\n\nReduced motion removes transitions.\n\n## References\n\n![broken](reader/360x780--default.png\n"
+    );
+    support::write_screen_description(&env.root(), &screen, &content);
+}
+
 #[given("a declared web project with a complete valid visual contract and `ise` effective")]
 fn declared_web_project_with_complete_contract_and_ise(world: &mut GivnWorld) {
     let env = common::make_init_root();

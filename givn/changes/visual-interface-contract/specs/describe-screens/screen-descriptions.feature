@@ -64,12 +64,40 @@ Feature: Screen descriptions
     And  stderr contains "vault/120x40--default.svg"
 
   @givn.added
-  Scenario: An extra file under docs/design is refused
-    Given  a declared web project with a complete valid visual contract
-    And  an extra file "docs/design/manifest.yaml"
+  Scenario: A declared web or tui project requires at least one screen description
+    Given  a declared web project without any screen description
     When  the user runs `givn lint`
     Then  the command exits non-zero
-    And  stderr contains "docs/design/manifest.yaml"
+    And  stderr contains "docs/design/screens/"
+
+  @givn.added
+  Scenario: A screen reference using an undeclared screen capture size is refused
+    Given  a declared web project whose screen description "reader" embeds the undeclared screen capture size "1024x768"
+    When  the user runs `givn lint`
+    Then  the command exits non-zero
+    And  stderr contains "1024x768"
+
+  @givn.added
+  Scenario: A screen description with an unterminated reference link is refused
+    Given  a declared web project whose screen description "reader" has an unterminated reference link
+    When  the user runs `givn lint`
+    Then  the command exits non-zero
+    And  stderr contains "reader"
+
+  @givn.added
+  Scenario Outline: An extra file under docs/design is refused
+    Given  a declared web project with a complete valid visual contract
+    And  an extra file "<path>"
+    When  the user runs `givn lint`
+    Then  the command exits non-zero
+    And  stderr contains "<path>"
+
+    Examples:
+      | path |
+      | docs/design/manifest.yaml |
+      | docs/design/screens/notes.txt |
+      | docs/design/screens/Bad/1920x1080--default.png |
+      | docs/design/screens/reader/nested/1920x1080--default.png |
 
   @givn.added
   Scenario: Review guidance requires interaction assertions and keeps video optional

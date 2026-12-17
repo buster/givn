@@ -116,6 +116,48 @@ Feature: Screen reference promotion
     And  the archived change keeps the fresh rebuild evidence
 
   @givn.added
+  Scenario: Archive promotes a TUI screen reference
+    Given  a declared tui project with a complete valid visual contract
+    And  a completed change "visual-tui" whose design declares `Interface: tui` and `Screens: reader (default)`
+    And  the change's review.md contains "VISUAL-REVIEW: PASS"
+    And  the change's review.md contains "PERSONAS: fixture-persona"
+    And  the project declares a complete run declaration
+    When  the user runs `givn archive --change visual-tui`
+    Then  the command exits 0
+    And  the canonical file "docs/design/screens/reader/120x40--default.svg" exists
+
+  @givn.added
+  Scenario: Archive accepts a backend-only declared change without promotion
+    Given  a declared web project with a complete valid visual contract
+    And  a completed change "backend-change" whose design records `Visual change: none` with reason "no rendered screen changes"
+    And  the project declares a complete run declaration
+    When  the user runs `givn archive --change backend-change`
+    Then  the command exits 0
+
+  @givn.added
+  Scenario: Archive refuses a promotion whose reference is not embedded
+    Given  a declared web project with a complete valid visual contract
+    And  a completed change "visual-missing-embed" whose screen description drops `reader/1920x1080--default.png` without listing it as removed
+    And  the change's review.md contains "VISUAL-REVIEW: PASS"
+    And  the change's review.md contains "PERSONAS: fixture-persona"
+    And  the project declares a complete run declaration
+    When  the user runs `givn archive --change visual-missing-embed`
+    Then  the command exits non-zero
+    And  stderr contains "is not embedded"
+
+  @givn.added
+  Scenario: Archive refuses a promoted screen reference with missing evidence
+    Given  a declared web project with a complete valid visual contract
+    And  a completed change "visual-missing-evidence" whose design declares `Interface: web` and `Screens: reader (default, toc-open)`
+    And  the change has no visual reference step or evidence for `reader` state `toc-open`
+    And  the change's review.md contains "VISUAL-REVIEW: PASS"
+    And  the change's review.md contains "PERSONAS: fixture-persona"
+    And  the project declares a complete run declaration
+    When  the user runs `givn archive --change visual-missing-evidence`
+    Then  the command exits non-zero
+    And  stderr contains "missing visual evidence"
+
+  @givn.added
   Scenario: A declared none project archives without visual promotion
     Given  a givn project declaring `user-interfaces: [none]` in `givn/config.yaml`
     And  a completed change "none-change"
