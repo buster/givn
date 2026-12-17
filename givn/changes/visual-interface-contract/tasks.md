@@ -802,148 +802,148 @@ Owning use cases: `givn/specs/declare-user-interfaces/usecase.md`, `givn/specs/v
 - `src/cli/check.rs` preserves the existing review gate order and adds the generated diff report for declared projects; legacy projects create no declared diff.
 - Component interfaces: `VisualReviewGate`, `VisualDiffReport`, `VisualReferenceSteps`, `VisualDesignContract`, `VisualTokens`, `ScreenDescriptions`, `UserInterfaceDeclaration`.
 
-- [ ] **Scenario: The cli declaration keeps the transcript contract**
+- [x] **Scenario: The cli declaration keeps the transcript contract**
 
   Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
 
   Design constraints: Declared `cli` with `Interface: cli` requires a transcript at the legacy `evidence/visual/<scenario-slug>/transcript.txt` path, `VISUAL-REVIEW: PASS`, and a confirmed Persona; `givn check review` exits 0. Scenario file: `givn/changes/visual-interface-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+  - [x] COMMIT: 698e5a294d0c2e85716f9518af7beb62d4d65d34 -- Batch: review-gate-and-diff
 
 
-- [ ] **Scenario: The visual diff report lists a new reference with no canonical before**
+- [x] **Scenario: The visual diff report lists a new reference with no canonical before**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: A canonical path absent before the change is marked `new` in `visual-diff.md`. Component `VisualDiffReport`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-diff-report.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+  - [x] COMMIT: 698e5a294d0c2e85716f9518af7beb62d4d65d34 -- Batch: review-gate-and-diff
 
 
-- [ ] **Scenario: The visual diff report lists a removed reference**
+- [x] **Scenario: The visual diff report lists a removed reference**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: A listed removed reference is marked `removed` in `visual-diff.md`. Component `VisualDiffReport`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-diff-report.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+  - [x] COMMIT: 698e5a294d0c2e85716f9518af7beb62d4d65d34 -- Batch: review-gate-and-diff
 
 
-- [ ] **Scenario: The visual diff report is generated fresh on each review check**
+- [x] **Scenario: The visual diff report is generated fresh on each review check**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: A stale `visual-diff.md` is overwritten; `STALE MARKER` is absent and the canonical path is present. Component `VisualDiffReport`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-diff-report.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+  - [x] COMMIT: 698e5a294d0c2e85716f9518af7beb62d4d65d34 -- Batch: review-gate-and-diff
 
 
-- [ ] **Scenario: A removed reference listed in the change must be a canonical existing reference**
+- [x] **Scenario: A removed reference listed in the change must be a canonical existing reference**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: Review refuses a listed removed path that does not exist, naming it. Component `VisualDesignContract` + `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-diff-report.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+  - [x] COMMIT: 698e5a294d0c2e85716f9518af7beb62d4d65d34 -- Batch: review-gate-and-diff
 
 
-- [ ] **Scenario: An unlisted removed canonical reference is refused as an orphan**
+- [x] **Scenario: An unlisted removed canonical reference is refused as an orphan**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: `givn lint --change` refuses an existing canonical file dropped from its screen description without a removed listing, naming the project path. Component `ScreenDescriptions`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-diff-report.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+  - [x] COMMIT: 698e5a294d0c2e85716f9518af7beb62d4d65d34 -- Batch: review-gate-and-diff
 
 
-- [ ] **Scenario: A declared visual change with complete screen references passes review**
+- [x] **Scenario: A declared visual change with complete screen references passes review**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: A declared web change with complete reference steps, valid evidence for both sizes, `VISUAL-REVIEW: PASS`, a confirmed Persona, and a complete run declaration exits 0 from `givn check review`. Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+  - [x] COMMIT: 698e5a294d0c2e85716f9518af7beb62d4d65d34 -- Batch: review-gate-and-diff
 
 
-- [ ] **Scenario: A declared visual change with missing screen reference evidence is refused**
+- [x] **Scenario: A declared visual change with missing screen reference evidence is refused**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: Missing desktop evidence refuses naming `reader` and `1920x1080`. Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+  - [x] COMMIT: 698e5a294d0c2e85716f9518af7beb62d4d65d34 -- Batch: review-gate-and-diff
 
 
-- [ ] **Scenario: An empty screen reference evidence file is refused**
+- [x] **Scenario: An empty screen reference evidence file is refused**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: Zero-byte evidence refuses naming `1920x1080`. Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+  - [x] COMMIT: 698e5a294d0c2e85716f9518af7beb62d4d65d34 -- Batch: review-gate-and-diff
 
 
-- [ ] **Scenario: Screen reference evidence with an invalid image header is refused**
+- [x] **Scenario: Screen reference evidence with an invalid image header is refused**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: A non-PNG evidence file refuses naming `reader/1920x1080--toc-open.png`. Component `VisualReviewGate` + image helper. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+  - [x] COMMIT: 698e5a294d0c2e85716f9518af7beb62d4d65d34 -- Batch: review-gate-and-diff
 
 
-- [ ] **Scenario: Screen reference evidence with mismatched dimensions is refused**
+- [x] **Scenario: Screen reference evidence with mismatched dimensions is refused**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: Evidence dimensions `100x100` against declared `1920x1080` refuse naming `1920x1080`. Component `VisualReviewGate` + image helper. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+  - [x] COMMIT: 698e5a294d0c2e85716f9518af7beb62d4d65d34 -- Batch: review-gate-and-diff
 
 
-- [ ] **Scenario: A terminal screen reference SVG must match the terminal size**
+- [x] **Scenario: A terminal screen reference SVG must match the terminal size**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: A terminal SVG with dimensions `80x24` against declared `120x40` refuses naming `120x40`. Component `VisualReviewGate` + image helper. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+  - [x] COMMIT: 698e5a294d0c2e85716f9518af7beb62d4d65d34 -- Batch: review-gate-and-diff
 
 
-- [ ] **Scenario: A declared project change still requires the visual verdict**
+- [x] **Scenario: A declared project change still requires the visual verdict**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: A declared visual change without `VISUAL-REVIEW: PASS` refuses naming `VISUAL-REVIEW`. Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+  - [x] COMMIT: 698e5a294d0c2e85716f9518af7beb62d4d65d34 -- Batch: review-gate-and-diff
 
 
-- [ ] **Scenario: An unverified visual verdict cannot pass a declared visual change**
+- [x] **Scenario: An unverified visual verdict cannot pass a declared visual change**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: `VISUAL-REVIEW: UNVERIFIED` refuses naming `human sign-off`. Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+  - [x] COMMIT: 698e5a294d0c2e85716f9518af7beb62d4d65d34 -- Batch: review-gate-and-diff
 
 
-- [ ] **Scenario: A declared visual change requires a confirmed Persona**
+- [x] **Scenario: A declared visual change requires a confirmed Persona**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: `PERSONAS: none` refuses with `confirmed Persona` in stderr. Component `VisualReviewGate`. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+  - [x] COMMIT: 698e5a294d0c2e85716f9518af7beb62d4d65d34 -- Batch: review-gate-and-diff
 
 
-- [ ] **Scenario: A backend-only declared change passes review without visual evidence**
+- [x] **Scenario: A backend-only declared change passes review without visual evidence**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: A declared web change with `Visual change: none` and reason needs no visual evidence or verdict; `givn check review` exits 0. Scenario file: `givn/changes/visual-interface-contract/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-gate-and-diff
+  - [x] COMMIT: 698e5a294d0c2e85716f9518af7beb62d4d65d34 -- Batch: review-gate-and-diff
 
 
 ## Batch: rebuild-visuals
