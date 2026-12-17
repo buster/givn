@@ -411,12 +411,14 @@ Run this when the design declares a visual interface (a
 - Interaction review covers keymap, focus, overlay open or close, and reduced motion; those rules
   live in each Screen description and in `@e2e` assertions. No video evidence
   is required: an optional human-reviewed motion video is not required.
+{{#if addons.ise}}
 - When a rebuild produces a visual difference between fresh evidence and a
   canonical Screen reference, record exactly one `Rebuild finding` outcome
   before any fix: `spec gap`, `implementation bug`, `e2e test bug`, or
   `irrelevant deviation`. A visual difference with no recorded `Rebuild
   finding:` line blocks review naming `Rebuild finding`; canonical references
   stay frozen during a rebuild and are never overwritten.
+{{/if}}
 - The vision review runs in the recorded context: the reviewer sees the
   committed screenshots and judges, for each confirmed Persona, whether that
   Persona can reach its goal with what is shown. Record every finding with its

@@ -11,7 +11,7 @@ Feature: ise-rebuild-decision
 
   @givn.added @wip
   Scenario: Design guidance states the rebuild visual verification obligation
-    Given  a givn project
+    Given  a Givn project with the ise addon enabled and the skills synchronized
     When  the user runs `givn instructions design --change visual-ui-review`
     Then  stdout contains "visual verification obligation"
     And  stdout contains "every canonical"

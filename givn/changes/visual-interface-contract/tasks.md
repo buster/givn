@@ -498,9 +498,9 @@ Owning use cases: `givn/specs/create-change/usecase.md`, `givn/specs/describe-sc
 
 **Design constraints (shared by the batch)**
 
-- Edit `assets/instructions/design.md` to serve both the legacy and declared contract forms, the exact fields `Screens:`, `Removed references:`, `Visual change: none`, `Visual change reason:`, the three durable artifacts `docs/design/tokens.json`, `docs/design/design-system.md`, `docs/design/screens/`, `no manifest`, `no handbook`, `record visual reference`, `evidence/visual/screens/`, and the rebuild `visual verification obligation`, `every canonical`, `Behavior change: none` text.
+- Edit `assets/instructions/design.md` to serve both the legacy and declared contract forms, the exact fields `Screens:`, `Removed references:`, `Visual change: none`, `Visual change reason:`, the three durable artifacts `docs/design/tokens.json`, `docs/design/design-system.md`, `docs/design/screens/`, `no manifest`, `no handbook`, `record visual reference`, `evidence/visual/screens/`, and the rebuild `visual verification obligation`, `every canonical`, `Behavior change: none` text. Wrap the rebuild obligation block in standalone `{{#if addons.ise}}...{{/if}}` directive lines; keep non-rebuild visual guidance unconditional.
 - Edit `assets/instructions/steps.md` for the explicit `record visual reference` step and `evidence/visual/screens/` while keeping the legacy `evidence/visual/`, final-state, frozen animations, and `reports/` phrases.
-- Edit `assets/instructions/review.md` for `keymap`, `focus`, `overlay`, `reduced motion`, `optional`, `not required`, `evidence/visual/screens/`, `VISUAL-REVIEW: PASS`, `visual-diff.md`, `no Visual approval receipt`, `visual difference`, `Rebuild finding`, and the four outcomes; keep existing permanent phrases.
+- Edit `assets/instructions/review.md` for `keymap`, `focus`, `overlay`, `reduced motion`, `optional`, `not required`, `evidence/visual/screens/`, `VISUAL-REVIEW: PASS`, `visual-diff.md`, `no Visual approval receipt`, `visual difference`, `Rebuild finding`, and the four outcomes. Wrap the rebuild visual difference and `Rebuild finding` bullet in standalone `{{#if addons.ise}}...{{/if}}` directive lines; keep non-rebuild visual review guidance unconditional and keep existing permanent phrases.
 - Edit `assets/instructions/specs.md` for the declared evidence layout beside the legacy layout; update `assets/templates/design.md` and `assets/templates/review.md` with the declared fields and diff report.
 - No new instruction id or command; the existing cascade serves the edited assets.
 
@@ -508,7 +508,7 @@ Owning use cases: `givn/specs/create-change/usecase.md`, `givn/specs/describe-sc
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
-  Design constraints: Design guidance contains `visual verification obligation`, `every canonical`, and `Behavior change: none`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/ise-rebuild-decision.feature`.
+  Design constraints: In an ISE-enabled fixture (`Given a Givn project with the ise addon enabled and the skills synchronized`), `givn instructions design --change visual-ui-review` contains `visual verification obligation`, `every canonical`, and `Behavior change: none`; the block is inside `{{#if addons.ise}}...{{/if}}` so non-ISE guidance omits it. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/ise-rebuild-decision.feature`.
 
   - [x] COMMIT: b24660b3124c2d7e3c3092ed64500d9958d23572 -- Batch: instruction-guidance-assets
 
@@ -517,7 +517,7 @@ Owning use cases: `givn/specs/create-change/usecase.md`, `givn/specs/describe-sc
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
-  Design constraints: Review guidance contains `visual difference`, `Rebuild finding`, `spec gap`, `implementation bug`, `e2e test bug`, and `irrelevant deviation`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/rebuild-finding.feature`.
+  Design constraints: In an ISE-enabled fixture (`Given a Givn project with the ise addon enabled and the skills synchronized`), `givn instructions review --change visual-ui-review` contains `visual difference`, `Rebuild finding`, `spec gap`, `implementation bug`, `e2e test bug`, and `irrelevant deviation`; the bullet is inside `{{#if addons.ise}}...{{/if}}` so non-ISE guidance omits it. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/rebuild-finding.feature`.
 
   - [x] COMMIT: b24660b3124c2d7e3c3092ed64500d9958d23572 -- Batch: instruction-guidance-assets
 

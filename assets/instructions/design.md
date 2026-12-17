@@ -244,12 +244,14 @@ The step renders the current state into change evidence under
 `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>`; never
 write canonical references under `docs/design/` during a change.
 
+{{#if addons.ise}}
 **Rebuild visual verification obligation:** on a declared `web` or `tui`
 rebuild, the retained `@e2e` suite re-records every canonical Screen
 reference under `docs/design/screens/` even when the proposal records
 `Behavior change: none`. A visual difference between fresh evidence and a
 frozen canonical reference requires a recorded `Rebuild finding` outcome
 before any fix; canonical references stay frozen.
+{{/if}}
 
 The durable design system lives in `docs/design/` and is updated when the
 contract changes. A style improvement that stays within the contract is not

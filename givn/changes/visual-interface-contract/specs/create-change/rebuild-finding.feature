@@ -3,7 +3,7 @@ Feature: Rebuild finding
 
   @givn.added @wip
   Scenario: Review guidance classifies a rebuild visual difference as a Rebuild finding
-    Given  a givn project
+    Given  a Givn project with the ise addon enabled and the skills synchronized
     When  the user runs `givn instructions review --change visual-ui-review`
     Then  stdout contains "visual difference"
     And  stdout contains "Rebuild finding"
