@@ -1,7 +1,7 @@
 @givn.delta @ise-config
 Feature: ise-config
 
-  @givn.added @wip
+  @givn.added
   Scenario: An Ise configuration omitting docs/design is reported while a durable visual contract exists
     Given  a declared web project with a complete valid visual contract and `ise` effective
     And  the Ise configuration omits `docs/design/**` from `keep:`
@@ -10,7 +10,7 @@ Feature: ise-config
     And  stderr contains "ADVISORY"
     And  stderr contains "docs/design/"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A declared web change is refused while docs/design is not retained in keep
     Given  a declared web project with a complete valid visual contract and `ise` effective
     And  the Ise configuration omits `docs/design/**` from `keep:`
@@ -19,7 +19,7 @@ Feature: ise-config
     Then  the command exits non-zero
     And  stderr contains "docs/design/"
 
-  @givn.added @wip
+  @givn.added
   Scenario: An Ise configuration retaining docs/design is accepted
     Given  a declared web project with a complete valid visual contract and `ise` effective
     And  the Ise configuration retains `docs/design/**` in `keep:`
@@ -27,7 +27,7 @@ Feature: ise-config
     Then  the command exits 0
     And  stderr contains no visual keep finding
 
-  @givn.added @wip
+  @givn.added
   Scenario: The Ise scaffold seeds docs/design when the directory holds a contract file
     Given  a project with `ise` disabled and a file at `docs/design/design-system.md`
     When  the user enables the `ise` addon

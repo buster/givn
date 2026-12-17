@@ -1,7 +1,7 @@
 @givn.delta @visual-review-gate
 Feature: Visual Review Gate
 
-  @givn.added @wip
+  @givn.added
   Scenario: A declared visual change with complete screen references passes review
     Given  a declared web project with a complete valid visual contract
     And  a change "visual-change" whose design declares `Interface: web` and `Screens: reader (toc-open)`
@@ -13,7 +13,7 @@ Feature: Visual Review Gate
     When  the user runs `givn check review --change visual-change`
     Then  the command exits 0
 
-  @givn.added @wip
+  @givn.added
   Scenario: A declared visual change with missing screen reference evidence is refused
     Given  a declared web project with a complete valid visual contract
     And  a change "visual-change" whose design declares `Interface: web` and `Screens: reader (toc-open)`
@@ -27,7 +27,7 @@ Feature: Visual Review Gate
     And  stderr contains "reader"
     And  stderr contains "1920x1080"
 
-  @givn.added @wip
+  @givn.added
   Scenario: An empty screen reference evidence file is refused
     Given  a declared web project with a complete valid visual contract
     And  a change "visual-change" whose design declares `Interface: web` and `Screens: reader (toc-open)`
@@ -40,7 +40,7 @@ Feature: Visual Review Gate
     Then  the command exits non-zero
     And  stderr contains "1920x1080"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Screen reference evidence with an invalid image header is refused
     Given  a declared web project with a complete valid visual contract
     And  a change "visual-change" whose design declares `Interface: web` and `Screens: reader (toc-open)`
@@ -53,7 +53,7 @@ Feature: Visual Review Gate
     Then  the command exits non-zero
     And  stderr contains "reader/1920x1080--toc-open.png"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Screen reference evidence with mismatched dimensions is refused
     Given  a declared web project with a complete valid visual contract
     And  a change "visual-change" whose design declares `Interface: web` and `Screens: reader (toc-open)`
@@ -66,7 +66,7 @@ Feature: Visual Review Gate
     Then  the command exits non-zero
     And  stderr contains "1920x1080"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A terminal screen reference SVG must match the terminal size
     Given  a declared tui project with a complete valid visual contract
     And  a change "tui-change" whose design declares `Interface: tui` and `Screens: vault (default)`
@@ -79,7 +79,7 @@ Feature: Visual Review Gate
     Then  the command exits non-zero
     And  stderr contains "120x40"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A declared project change still requires the visual verdict
     Given  a declared web project with a complete valid visual contract
     And  a change "visual-change" whose design declares `Interface: web` and `Screens: reader (default)`
@@ -91,7 +91,7 @@ Feature: Visual Review Gate
     Then  the command exits non-zero
     And  stderr contains "VISUAL-REVIEW"
 
-  @givn.added @wip
+  @givn.added
   Scenario: An unverified visual verdict cannot pass a declared visual change
     Given  a declared web project with a complete valid visual contract
     And  a change "visual-change" whose design declares `Interface: web` and `Screens: reader (default)`
@@ -104,7 +104,7 @@ Feature: Visual Review Gate
     Then  the command exits non-zero
     And  stderr contains "human sign-off"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A declared visual change requires a confirmed Persona
     Given  a declared web project with a complete valid visual contract
     And  a change "visual-change" whose design declares `Interface: web` and `Screens: reader (default)`
@@ -117,7 +117,7 @@ Feature: Visual Review Gate
     Then  the command exits non-zero
     And  stderr contains "confirmed Persona"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A backend-only declared change passes review without visual evidence
     Given  a declared web project with a complete valid visual contract
     And  a change "backend-change" whose design records `Visual change: none` with reason "no rendered screen changes"
@@ -126,7 +126,7 @@ Feature: Visual Review Gate
     When  the user runs `givn check review --change backend-change`
     Then  the command exits 0
 
-  @givn.added @wip
+  @givn.added
   Scenario: Review guidance names the declared evidence layout and verdict
     Given  a givn project declaring `user-interfaces: [web]` in `givn/config.yaml`
     When  the user runs `givn instructions review --change visual-ui-review`

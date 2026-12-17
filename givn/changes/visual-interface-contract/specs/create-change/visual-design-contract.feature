@@ -1,7 +1,7 @@
 @givn.delta @visual-design-contract
 Feature: Visual Design Contract
 
-  @givn.added @wip
+  @givn.added
   Scenario: Design guidance describes the declared-interface visual contract
     Given  a givn project declaring `user-interfaces: [web]` in `givn/config.yaml`
     When  the user runs `givn instructions design --change visual-ui-review`
@@ -11,7 +11,7 @@ Feature: Visual Design Contract
     And  stdout contains "Screens:"
     And  stdout contains "declared"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A declared web change omitting the Visual Design Contract is refused
     Given  a declared web project with a complete valid visual contract
     And  a change "web-change" whose design omits the Visual Design Contract
@@ -19,7 +19,7 @@ Feature: Visual Design Contract
     Then  the command exits non-zero
     And  stderr contains "Visual Design Contract"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A declared web change declaring Interface none is refused
     Given  a declared web project with a complete valid visual contract
     And  a change "web-change" whose design declares `Interface: none`
@@ -27,7 +27,7 @@ Feature: Visual Design Contract
     Then  the command exits non-zero
     And  stderr contains "Interface: none"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A declared tui change naming a mismatched interface is refused
     Given  a declared tui project with a complete valid visual contract
     And  a change "tui-change" whose design declares `Interface: web`
@@ -36,7 +36,7 @@ Feature: Visual Design Contract
     And  stderr contains "Interface"
     And  stderr contains "tui"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A declared visual change without a Screens line is refused
     Given  a declared web project with a complete valid visual contract
     And  a change "web-change" whose design declares `Interface: web` without a Screens line
@@ -44,14 +44,14 @@ Feature: Visual Design Contract
     Then  the command exits non-zero
     And  stderr contains "Screens"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A backend-only declared change records Visual change none with a reason
     Given  a declared web project with a complete valid visual contract
     And  a change "backend-change" whose design records `Visual change: none` with reason "no rendered screen changes"
     When  the user runs `givn check design --change backend-change`
     Then  the command exits 0
 
-  @givn.added @wip
+  @givn.added
   Scenario: Visual change none without a reason is refused
     Given  a declared web project with a complete valid visual contract
     And  a change "backend-change" whose design records `Visual change: none` without a reason
@@ -59,7 +59,7 @@ Feature: Visual Design Contract
     Then  the command exits non-zero
     And  stderr contains "Visual change reason"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A fresh declared web project refuses Visual change none while the structure is empty
     Given  a declared web project with no durable visual contract artifacts
     And  a change "first-change" whose design records `Visual change: none` with reason "backend only"
@@ -70,7 +70,7 @@ Feature: Visual Design Contract
     And  stderr contains "docs/design/screens/"
     And  stderr contains "visual reference step"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A project changing from none to web must establish the visual structure on its first UI change
     Given  a givn project declaring `user-interfaces: [none]` in `givn/config.yaml`
     When  the user edits `givn/config.yaml` to `user-interfaces: [web]`
@@ -82,7 +82,7 @@ Feature: Visual Design Contract
     And  stderr contains "docs/design/screens/"
     And  stderr contains "visual reference step"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A fresh declared web change establishes the visual contract structure
     Given  a declared web project with no durable visual contract artifacts
     And  a change "first-change" whose design declares `Interface: web` and `Screens: plan-form (default)`
@@ -91,7 +91,7 @@ Feature: Visual Design Contract
     When  the user runs `givn check design --change first-change`
     Then  the command exits 0
 
-  @givn.added @wip
+  @givn.added
   Scenario: An ISE rebuild never records Visual change none
     Given  a declared web project with a complete valid visual contract
     And  a change "rebuild-change" whose design records a rebuild and `Visual change: none` with reason "rebuild"
@@ -99,14 +99,14 @@ Feature: Visual Design Contract
     Then  the command exits non-zero
     And  stderr contains "Visual change"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A legacy project without a declaration keeps the existing contract behavior
     Given  a givn project without a `user-interfaces` key
     And  a change "legacy-change" whose design declares `Interface: none`
     When  the user runs `givn check design --change legacy-change`
     Then  the command exits 0
 
-  @givn.added @wip
+  @givn.added
   Scenario: Declared project design guidance shows only the declared visual contract form
     Given  a givn project declaring `user-interfaces: [web]` in `givn/config.yaml`
     When  the user runs `givn instructions design --change visual-ui-review`
@@ -122,7 +122,7 @@ Feature: Visual Design Contract
     And  stdout does not contain "Design system:"
     And  stdout does not contain "evidence/visual/<scenario-slug>/"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Undeclared project design guidance shows only the legacy visual contract form
     Given  a givn project without a `user-interfaces` key
     When  the user runs `givn instructions design --change legacy-ui-review`
@@ -138,7 +138,7 @@ Feature: Visual Design Contract
     And  stdout does not contain "evidence/visual/screens/"
     And  stdout does not contain "record visual reference"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Declared project step and review guidance shows only the declared layout
     Given  a givn project declaring `user-interfaces: [web]` in `givn/config.yaml`
     When  the user runs `givn instructions steps --change visual-ui-review`
@@ -154,7 +154,7 @@ Feature: Visual Design Contract
     And  stdout does not contain "evidence/visual/<scenario-slug>/"
     And  stdout does not contain "contract viewport"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Undeclared project step and review guidance keeps the legacy layout
     Given  a givn project without a `user-interfaces` key
     When  the user runs `givn instructions steps --change legacy-ui-review`
@@ -170,7 +170,7 @@ Feature: Visual Design Contract
     And  stdout does not contain "visual-diff.md"
     And  stdout does not contain "Rebuild finding"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Declared project specs guidance shows only the declared evidence layout
     Given  a givn project declaring `user-interfaces: [web]` in `givn/config.yaml`
     When  the user runs `givn instructions specs --change visual-ui-review`
@@ -179,7 +179,7 @@ Feature: Visual Design Contract
     And  stdout does not contain "evidence/visual/<scenario-slug>"
     And  stdout does not contain "<viewport>--<state>.png"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Undeclared project specs guidance keeps the legacy evidence layout
     Given  a givn project without a `user-interfaces` key
     When  the user runs `givn instructions specs --change legacy-ui-review`
@@ -188,7 +188,7 @@ Feature: Visual Design Contract
     And  stdout does not contain "evidence/visual/screens/"
     And  stdout does not contain "record visual reference"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Guidance uses the change's frozen declaration when the project declaration is removed
     Given  a givn project declaring `user-interfaces: [web]` in `givn/config.yaml`
     And  a change "locked-change" started from that declaration
@@ -201,7 +201,7 @@ Feature: Visual Design Contract
     Then  stdout contains "Viewports:"
     And  stdout does not contain "Screens:"
 
-  @givn.added @wip
+  @givn.added
   Scenario Outline: A declared project refuses a legacy Visual Design Contract field
     Given  a declared web project with a complete valid visual contract
     And  a change "web-change" whose design declares `Interface: web` with the legacy `<field>:` field
@@ -216,7 +216,7 @@ Feature: Visual Design Contract
       | States        | Screens:                      |
       | Design system | docs/design/design-system.md  |
 
-  @givn.added @wip
+  @givn.added
   Scenario: Change-scoped lint refuses a legacy field in a declared project
     Given  a declared web project with a complete valid visual contract
     And  a change "web-change" whose design declares `Interface: web` with the legacy `Viewports:` field
@@ -225,7 +225,7 @@ Feature: Visual Design Contract
     And  stderr contains "Viewports:"
     And  stderr contains "Screens:"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A declared project refuses the legacy Interface terminal form
     Given  a declared web project with a complete valid visual contract
     And  a change "web-change" whose design declares `Interface: terminal` and `Screens: reader (default)`
@@ -234,7 +234,7 @@ Feature: Visual Design Contract
     And  stderr contains "Interface: terminal"
     And  stderr contains "tui"
 
-  @givn.added @wip
+  @givn.added
   Scenario Outline: An undeclared legacy change reports a migration advisory for declared-only markers
     Given  a givn project without a `user-interfaces` key
     And  a change "legacy-change" whose design contains the declared-only marker "<marker>"
@@ -251,7 +251,7 @@ Feature: Visual Design Contract
       | - Visual change: none                                                       | Visual change:      |
       | - Interface: tui                                                            | Interface: tui      |
 
-  @givn.added @wip
+  @givn.added
   Scenario: Legacy lint reports the migration advisory without changing the exit code
     Given  a givn project without a `user-interfaces` key
     And  a change "legacy-change" whose design contains the declared-only marker "- Screens: reader (default)"
@@ -260,7 +260,7 @@ Feature: Visual Design Contract
     And  stderr contains "givn 1.1.0"
     And  stderr contains "Screens:"
 
-  @givn.added @wip
+  @givn.added
   Scenario: The ejected design template shows only the declared visual contract form
     Given  a givn project declaring `user-interfaces: [web]` in `givn/config.yaml`
     When  the user runs `givn eject design:template`
@@ -273,7 +273,7 @@ Feature: Visual Design Contract
     And  the ejected design template does not contain "States:"
     And  the ejected design template does not contain "Design system:"
 
-  @givn.added @wip
+  @givn.added
   Scenario: The ejected design template keeps only the legacy visual contract form
     Given  a project root with givn/ initialised
     When  the user runs `givn eject design:template`
@@ -286,7 +286,7 @@ Feature: Visual Design Contract
     And  the ejected design template does not contain "Screens:"
     And  the ejected design template does not contain "Removed references:"
 
-  @givn.added @wip
+  @givn.added
   Scenario: The ejected review template shows only the declared evidence layout
     Given  a givn project declaring `user-interfaces: [web]` in `givn/config.yaml`
     When  the user runs `givn eject review:template`
@@ -295,7 +295,7 @@ Feature: Visual Design Contract
     And  the ejected review template contains "visual-diff.md"
     And  the ejected review template does not contain "evidence/visual/<scenario-slug>/"
 
-  @givn.added @wip
+  @givn.added
   Scenario: The ejected review template keeps only the legacy evidence layout
     Given  a project root with givn/ initialised
     When  the user runs `givn eject review:template`

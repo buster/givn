@@ -1,7 +1,7 @@
 @givn.delta @rebuild-finding
 Feature: Rebuild finding
 
-  @givn.added @wip
+  @givn.added
   Scenario: Review guidance classifies a rebuild visual difference as a Rebuild finding
     Given  a declared web project with a complete valid visual contract and `ise` effective
     When  the user runs `givn instructions review --change visual-ui-review`

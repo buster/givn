@@ -1,7 +1,7 @@
 @givn.delta @visual-diff-report
 Feature: Visual diff report
 
-  @givn.added @e2e @wip
+  @givn.added @e2e
   Scenario: Consumer reads the generated visual diff report for an affected screen state
     Given  a declared web project with a complete valid visual contract
     And  a change "diff-change" whose design declares `Interface: web` and `Screens: reader (toc-open)`
@@ -16,7 +16,7 @@ Feature: Visual diff report
     And  the generated `visual-diff.md` contains "docs/design/screens/reader/1920x1080--toc-open.png"
     And  the generated `visual-diff.md` contains "evidence/visual/screens/reader/1920x1080--toc-open.png"
 
-  @givn.added @wip
+  @givn.added
   Scenario: The visual diff report lists a new reference with no canonical before
     Given  a declared web project with a complete valid visual contract
     And  a change "diff-change" whose design declares `Interface: web` and `Screens: reader (toc-open)`
@@ -30,7 +30,7 @@ Feature: Visual diff report
     Then  the command exits 0
     And  the generated `visual-diff.md` marks "docs/design/screens/reader/1920x1080--toc-open.png" as new
 
-  @givn.added @wip
+  @givn.added
   Scenario: The visual diff report lists a removed reference
     Given  a declared web project with a complete valid visual contract
     And  a change "diff-change" whose design declares `Interface: web` and lists removed reference "docs/design/screens/reader/1920x1080--toc-open.png"
@@ -42,7 +42,7 @@ Feature: Visual diff report
     Then  the command exits 0
     And  the generated `visual-diff.md` marks "docs/design/screens/reader/1920x1080--toc-open.png" as removed
 
-  @givn.added @wip
+  @givn.added
   Scenario: The visual diff report is generated fresh on each review check
     Given  a declared web project with a complete valid visual contract
     And  a change "diff-change" whose design declares `Interface: web` and `Screens: reader (default)`
@@ -57,7 +57,7 @@ Feature: Visual diff report
     And  the generated `visual-diff.md` does not contain "STALE MARKER"
     And  the generated `visual-diff.md` contains "docs/design/screens/reader/1920x1080--default.png"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A removed reference listed in the change must be a canonical existing reference
     Given  a declared web project with a complete valid visual contract
     And  a change "diff-change" whose design lists removed reference "docs/design/screens/reader/1920x1080--missing.png"
@@ -68,7 +68,7 @@ Feature: Visual diff report
     Then  the command exits non-zero
     And  stderr contains "docs/design/screens/reader/1920x1080--missing.png"
 
-  @givn.added @wip
+  @givn.added
   Scenario: An unlisted removed canonical reference is refused as an orphan
     Given  a declared web project with a complete valid visual contract
     And  a change "diff-change" whose screen description drops `reader/1920x1080--toc-open.png` without listing it as removed

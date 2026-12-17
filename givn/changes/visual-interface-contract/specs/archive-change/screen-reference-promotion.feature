@@ -1,7 +1,7 @@
 @givn.delta @screen-reference-promotion
 Feature: Screen reference promotion
 
-  @givn.added @e2e @wip
+  @givn.added @e2e
   Scenario: Consumer archives a visual change and the approved references are promoted
     Given  a declared web project with a complete valid visual contract
     And  a completed change "visual-ready" whose design declares `Interface: web` and `Screens: reader (default)`
@@ -15,7 +15,7 @@ Feature: Screen reference promotion
     And  the canonical file "docs/design/screens/reader/1920x1080--default.png" equals the change visual evidence
     And  the archived change keeps the visual evidence file
 
-  @givn.added @wip
+  @givn.added
   Scenario: Archive promotes a new canonical screen reference
     Given  a declared web project with a complete valid visual contract
     And  a completed change "visual-new" whose design declares `Interface: web` and `Screens: reader (toc-open)`
@@ -28,7 +28,7 @@ Feature: Screen reference promotion
     Then  the command exits 0
     And  the canonical file "docs/design/screens/reader/1920x1080--toc-open.png" exists
 
-  @givn.added @wip
+  @givn.added
   Scenario: Archive replaces a changed canonical screen reference
     Given  a declared web project with a complete valid visual contract
     And  a completed change "visual-changed" whose design declares `Interface: web` and `Screens: reader (default)`
@@ -41,7 +41,7 @@ Feature: Screen reference promotion
     Then  the command exits 0
     And  the canonical file "docs/design/screens/reader/1920x1080--default.png" equals the change visual evidence
 
-  @givn.added @wip
+  @givn.added
   Scenario: Archive removes canonical references listed as removed
     Given  a declared web project with a complete valid visual contract
     And  a completed change "visual-removed" whose design declares `Interface: web` and lists removed reference "docs/design/screens/reader/1920x1080--toc-open.png"
@@ -53,7 +53,7 @@ Feature: Screen reference promotion
     Then  the command exits 0
     And  the file "docs/design/screens/reader/1920x1080--toc-open.png" does not exist
 
-  @givn.added @wip
+  @givn.added
   Scenario: A renamed screen reference is removed and its replacement promoted
     Given  a declared web project with a complete valid visual contract
     And  a completed change "visual-renamed" whose design declares `Interface: web`, `Screens: reader (toc-info)`, and lists removed reference "docs/design/screens/reader/1920x1080--toc-open.png"
@@ -67,7 +67,7 @@ Feature: Screen reference promotion
     And  the file "docs/design/screens/reader/1920x1080--toc-open.png" does not exist
     And  the canonical file "docs/design/screens/reader/1920x1080--toc-info.png" exists
 
-  @givn.added @wip
+  @givn.added
   Scenario: Archive refuses an unembedded canonical reference left as an orphan
     Given  a declared web project with a complete valid visual contract
     And  a completed change "visual-orphan" whose screen description drops `reader/1920x1080--toc-open.png` without listing it as removed
@@ -80,7 +80,7 @@ Feature: Screen reference promotion
     And  stderr contains "docs/design/screens/reader/1920x1080--toc-open.png"
     And  the file "docs/design/screens/reader/1920x1080--toc-open.png" exists
 
-  @givn.added @wip
+  @givn.added
   Scenario: Archive refuses a removed reference that is not a canonical path
     Given  a declared web project with a complete valid visual contract
     And  a completed change "visual-bad-remove" whose design lists removed reference "docs/design/reader.png"
@@ -91,7 +91,7 @@ Feature: Screen reference promotion
     Then  the command exits non-zero
     And  stderr contains "docs/design/reader.png"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Archive refuses a removed reference that does not exist
     Given  a declared web project with a complete valid visual contract
     And  a completed change "visual-missing-remove" whose design lists removed reference "docs/design/screens/reader/1920x1080--missing.png"
@@ -102,7 +102,7 @@ Feature: Screen reference promotion
     Then  the command exits non-zero
     And  stderr contains "docs/design/screens/reader/1920x1080--missing.png"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Archive keeps canonical references frozen for an ISE rebuild
     Given  a declared web project with a complete valid visual contract and `ise` effective
     And  a completed rebuild change "visual-rebuild" with canonical references and fresh differing rebuild evidence
@@ -115,7 +115,7 @@ Feature: Screen reference promotion
     And  the canonical file "docs/design/screens/reader/1920x1080--default.png" is unchanged
     And  the archived change keeps the fresh rebuild evidence
 
-  @givn.added @wip
+  @givn.added
   Scenario: A declared none project archives without visual promotion
     Given  a givn project declaring `user-interfaces: [none]` in `givn/config.yaml`
     And  a completed change "none-change"
@@ -125,7 +125,7 @@ Feature: Screen reference promotion
     Then  the command exits 0
     And  the directory "docs/design" does not exist
 
-  @givn.added @wip
+  @givn.added
   Scenario: A legacy project archive leaves the legacy evidence layout untouched
     Given  a givn project without a `user-interfaces` key
     And  a completed change "legacy-change" with legacy visual evidence

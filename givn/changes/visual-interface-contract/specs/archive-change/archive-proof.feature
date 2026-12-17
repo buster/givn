@@ -1,7 +1,7 @@
 @givn.delta @archive-proof
 Feature: archive-proof
 
-  @givn.added @wip
+  @givn.added
   Scenario: Archive refuses a declared visual change whose visual review gate fails
     Given  a declared web project with a complete valid visual contract
     And  a completed change "visual-fail" whose design declares `Interface: web` and `Screens: reader (default)`
@@ -13,7 +13,7 @@ Feature: archive-proof
     And  stderr contains "VISUAL-REVIEW"
     And  the change directory still exists under givn/changes/
 
-  @givn.added @wip
+  @givn.added
   Scenario: Archive accepts a declared visual change with a passing verdict and no approval receipt
     Given  a declared web project with a complete valid visual contract
     And  a completed change "visual-ready" whose design declares `Interface: web` and `Screens: reader (default)`

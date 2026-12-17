@@ -1,7 +1,7 @@
 @givn.delta @user-interface-declaration
 Feature: User interface declaration
 
-  @givn.added @e2e @wip
+  @givn.added @e2e
   Scenario: Consumer declares user interfaces and the visual contract gates become active
     Given  a givn project with a change "web-change" whose design omits the Visual Design Contract
     When  the user declares `user-interfaces: [web]` in `givn/config.yaml`
@@ -9,14 +9,14 @@ Feature: User interface declaration
     Then  the command exits non-zero
     And  stderr contains "Visual Design Contract"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A single interface value is accepted and reported
     Given  a givn project declaring `user-interfaces: tui` in `givn/config.yaml`
     When  the user runs `givn status`
     Then  the command exits 0
     And  stdout contains "User interfaces: tui"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A hybrid interface list activates both contracts
     Given  a givn project declaring `user-interfaces: [cli, web]` in `givn/config.yaml`
     And  a change "hybrid-change" whose design omits the Visual Design Contract
@@ -24,13 +24,13 @@ Feature: User interface declaration
     Then  the command exits non-zero
     And  stderr contains "Visual Design Contract"
 
-  @givn.added @wip
+  @givn.added
   Scenario: The change lock records the declaration from change start
     Given  a givn project declaring `user-interfaces: [web]` in `givn/config.yaml`
     When  the user starts a change "frozen-change"
     Then  the change lock for "frozen-change" records `user-interfaces: [web]`
 
-  @givn.added @wip
+  @givn.added
   Scenario: A mid-change declaration edit does not change the frozen change declaration
     Given  a givn project declaring `user-interfaces: [web]` in `givn/config.yaml`
     And  a change "locked-change" started from that declaration
@@ -39,7 +39,7 @@ Feature: User interface declaration
     Then  the command exits 0
     And  stdout contains "User interfaces: web"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A declaration edit applies to the next change
     Given  a givn project declaring `user-interfaces: [web]` in `givn/config.yaml`
     And  a change "earlier-change" started from that declaration
@@ -49,7 +49,7 @@ Feature: User interface declaration
     Then  the command exits 0
     And  stdout contains "User interfaces: tui"
 
-  @givn.added @wip
+  @givn.added
   Scenario Outline: An invalid declaration is refused without rewriting configuration
     Given  a givn project whose `givn/config.yaml` declaration is "<declaration>" and whose bytes are recorded
     When  the user runs `givn lint`
@@ -66,7 +66,7 @@ Feature: User interface declaration
       | user-interfaces:         | user-interfaces |
       | interfaces: [web]        | interfaces      |
 
-  @givn.added @wip
+  @givn.added
   Scenario: A project without a declaration reports the legacy path with an advisory
     Given  a givn project without a `user-interfaces` key in `givn/config.yaml`
     When  the user runs `givn status`
@@ -74,21 +74,21 @@ Feature: User interface declaration
     And  stdout contains "User interfaces: legacy"
     And  stderr contains "no user interface declaration"
 
-  @givn.added @wip
+  @givn.added
   Scenario: The legacy advisory from lint does not change the exit code
     Given  a givn project without a `user-interfaces` key and a clean feature
     When  the user runs `givn lint`
     Then  the command exits 0
     And  stderr contains "legacy visual path"
 
-  @givn.added @wip
+  @givn.added
   Scenario: The none declaration keeps the project exempt
     Given  a givn project declaring `user-interfaces: [none]` in `givn/config.yaml`
     And  a change "exempt-change" whose design omits the Visual Design Contract
     When  the user runs `givn check design --change exempt-change`
     Then  the command exits 0
 
-  @givn.added @wip
+  @givn.added
   Scenario: The cli declaration keeps the transcript contract
     Given  a givn project declaring `user-interfaces: [cli]` in `givn/config.yaml`
     And  a change "cli-change" whose design declares `Interface: cli`

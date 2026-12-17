@@ -1,7 +1,7 @@
 @givn.delta @initialize-a-project
 Feature: initialize-a-project
 
-  @givn.added @wip
+  @givn.added
   Scenario: Init records the declared user interfaces with the user-interfaces flag
     Given  a project root without a givn/ directory
     When  the user runs `givn init --agents opencode --user-interfaces web`
@@ -11,14 +11,14 @@ Feature: initialize-a-project
     And  stdout contains "docs/design/design-system.md"
     And  stdout contains "docs/design/screens/"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Interactive init asks for user interfaces and records the answer
     Given  a project root without a givn/ directory
     When  the user runs `givn init` and answers the agent prompt with "opencode" and the interface prompt with "web, cli"
     Then  the command exits 0
     And  givn config declares the user interfaces `cli, web`
 
-  @givn.added @wip
+  @givn.added
   Scenario: Init leaves the declaration unset when no interface is chosen
     Given  a project root without a givn/ directory
     When  the user runs `givn init --agents opencode`
@@ -28,7 +28,7 @@ Feature: initialize-a-project
     Then  stdout contains "User interfaces: legacy"
     And  stderr contains "no user interface declaration"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Init declares none and keeps the project exempt
     Given  a project root without a givn/ directory
     When  the user runs `givn init --agents opencode --user-interfaces none`
@@ -36,7 +36,7 @@ Feature: initialize-a-project
     And  givn config declares the user interfaces `none`
     And  stdout does not contain "docs/design/tokens.json"
 
-  @givn.added @wip
+  @givn.added
   Scenario: Init refuses an invalid user interface declaration without writing configuration
     Given  a project root without a givn/ directory
     When  the user runs `givn init --agents opencode --user-interfaces "web app"`
@@ -44,7 +44,7 @@ Feature: initialize-a-project
     And  stderr names "web app"
     And  no file "givn/config.yaml" exists
 
-  @givn.added @wip
+  @givn.added
   Scenario: Init refuses an empty user interface declaration by name
     Given  a project root without a givn/ directory
     When  the user runs `givn init --agents opencode --user-interfaces ""`
@@ -52,7 +52,7 @@ Feature: initialize-a-project
     And  stderr contains "user-interfaces"
     And  no file "givn/config.yaml" exists
 
-  @givn.added @wip
+  @givn.added
   Scenario: Init does not scaffold tokens or screen descriptions
     Given  a project root without a givn/ directory
     When  the user runs `givn init --agents opencode --user-interfaces web`

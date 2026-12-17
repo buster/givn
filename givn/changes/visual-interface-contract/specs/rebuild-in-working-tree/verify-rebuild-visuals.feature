@@ -1,7 +1,7 @@
 @givn.delta @verify-rebuild-visuals
 Feature: Verify rebuild visuals
 
-  @givn.added @e2e @wip
+  @givn.added @e2e
   Scenario: Consumer rebuilds a declared screen and every canonical reference is re-recorded and compared
     Given  a declared web project with a complete valid visual contract and `ise` effective
     And  a rebuild change "visual-rebuild" with canonical screen references
@@ -13,7 +13,7 @@ Feature: Verify rebuild visuals
     Then  the command exits 0
     And  the generated `visual-diff.md` lists every canonical screen reference
 
-  @givn.added @wip
+  @givn.added
   Scenario: A pure rebuild with Behavior change none still requires every canonical reference
     Given  a declared web project with a complete valid visual contract and `ise` effective
     And  a rebuild change "visual-rebuild" declaring "Behavior change: none" with canonical screen references
@@ -25,7 +25,7 @@ Feature: Verify rebuild visuals
     Then  the command exits non-zero
     And  stderr contains "docs/design/screens/reader/1920x1080--default.png"
 
-  @givn.added @wip
+  @givn.added
   Scenario: An extra fresh rebuild reference with no canonical target is refused
     Given  a declared web project with a complete valid visual contract and `ise` effective
     And  a rebuild change "visual-rebuild" with canonical screen references
@@ -37,7 +37,7 @@ Feature: Verify rebuild visuals
     Then  the command exits non-zero
     And  stderr contains "reader/1920x1080--extra.png"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A fresh rebuild reference with invalid dimensions is refused
     Given  a declared web project with a complete valid visual contract and `ise` effective
     And  a rebuild change "visual-rebuild" with canonical screen references
@@ -49,7 +49,7 @@ Feature: Verify rebuild visuals
     Then  the command exits non-zero
     And  stderr contains "1920x1080"
 
-  @givn.added @wip
+  @givn.added
   Scenario: The rebuild visual diff compares every frozen canonical reference
     Given  a declared web project with a complete valid visual contract and `ise` effective
     And  a rebuild change "visual-rebuild" declaring "Behavior change: none" with canonical screen references
@@ -62,7 +62,7 @@ Feature: Verify rebuild visuals
     And  the generated `visual-diff.md` contains "docs/design/screens/reader/1920x1080--default.png"
     And  the generated `visual-diff.md` contains "evidence/visual/screens/reader/1920x1080--default.png"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A differing rebuild reference requires a Rebuild finding outcome
     Given  a declared web project with a complete valid visual contract and `ise` effective
     And  a rebuild change "visual-rebuild" with canonical screen references
@@ -75,7 +75,7 @@ Feature: Verify rebuild visuals
     Then  the command exits non-zero
     And  stderr contains "Rebuild finding"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A recorded Rebuild finding outcome classifies a differing rebuild reference
     Given  a declared web project with a complete valid visual contract and `ise` effective
     And  a rebuild change "visual-rebuild" with canonical screen references
