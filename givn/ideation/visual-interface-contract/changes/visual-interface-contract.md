@@ -1,6 +1,6 @@
 # Change seed: visual-interface-contract
 
-Status: proposed by visual-interface-contract
+Status: implemented in visual-interface-contract
 
 - Use-case IDs: `declare-user-interfaces`, `describe-screens`, `create-change`, `verify-change`, `archive-change`, `configure-ise`, `rebuild-in-working-tree`, `initialize-project`
 - Topic: `visual-interface-contract`
