@@ -6,7 +6,7 @@ This change adds 102 delta scenarios: 95 non-`@e2e` and 7 `@e2e`. All boxes star
 
 ## Setup
 
-- [ ] **Task: re-prove runner strict mode and create the per-capability step skeletons**
+- [x] **Task: re-prove runner strict mode and create the per-capability step skeletons**
 
   **Design constraints**
 
@@ -18,7 +18,7 @@ This change adds 102 delta scenarios: 95 non-`@e2e` and 7 `@e2e`. All boxes star
 
   - `verify.command` is `./run-tests.sh --non-e2e` and `verify.e2e_command` is `./run-tests.sh --e2e`; both stay configured.
 
-  **Strict-mode proof:** run one undefined-step probe through `tests/features_runner.rs` (feature outside the repository) and confirm a non-zero exit with `Step doesn't match any function`; paste the command and output, remove the probe, and re-run the baseline at exit 0. Do the same for `e2e/tests/e2e_runner.rs` if the E2E setup task is not yet run.
+  **Strict-mode proof.** Regular runner probe `/tmp/givn-strict-probe/probe.feature` held the unbound phrase `Given an undefined step probe`. Command: `GIVN_FEATURES=/tmp/givn-strict-probe/probe.feature cargo test --locked --test features_runner -- --exact 'probe.feature::Strict mode probe'`. Output: `1 scenario (1 failed)` / `1 step (1 failed)` / `Step doesn't match any function`, exit 101. E2E runner probe `/tmp/givn-strict-probe-e2e/probe.feature` was tagged `@e2e` and held `Given an undefined e2e step probe`. Command: `GIVN_FEATURES=/tmp/givn-strict-probe-e2e/probe.feature ./run-tests.sh --e2e`. Output: `1 scenario (1 failed)` / `1 step (1 failed)` / `Step doesn't match any function`, exit 1. Both probe directories were removed; no repository file changed. Baseline re-runs at exit 0: `GIVN_FEATURES=givn/specs/initialize-project cargo test --locked --test features_runner -- --exact 'initialize-a-project.feature::Interactive init installs only the agents the user selects'` (1 passed) and `GIVN_FEATURES=givn/specs/verify-change/check-specification-health.feature ./run-tests.sh --e2e` (1 passed). Per-capability step files, the two `visual_contract_support.rs` fixture builders, and their module registrations are in place.
 
 
 ## Batch: declaration-config-lock

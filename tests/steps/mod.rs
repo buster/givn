@@ -81,16 +81,25 @@ pub mod run_execution_support;
 pub mod run_readme_steps;
 pub mod run_upgrade_steps;
 pub mod scm_backend_selection_steps;
+pub mod screen_descriptions_steps;
+pub mod screen_reference_promotion_steps;
 pub mod serve_extended_rules_steps;
 pub mod skill_rewrites_steps;
 pub mod spec_discovery_deterministic_steps;
 pub mod spec_overlap_gates_steps;
 pub mod template_conditional_rendering_steps;
 pub mod template_conditional_rendering_support;
+pub mod user_interface_declaration_steps;
 pub mod validate_artifact_id_input_steps;
 pub mod validate_change_id_input_steps;
+pub mod verify_rebuild_visuals_steps;
+#[allow(dead_code)]
+pub mod visual_contract_support;
 pub mod visual_design_contract_steps;
+pub mod visual_diff_report_steps;
+pub mod visual_reference_step_steps;
 pub mod visual_review_gate_steps;
+pub mod visual_tokens_steps;
 pub mod workflow_enforcement_steps;
 
 #[derive(Debug, Default, World)]
@@ -221,6 +230,9 @@ pub struct GivnWorld {
     pub(crate) ise_worktree: ise_worktree_support::IseWorktreeState,
     /// State for the enforced default-rebuild scenarios.
     pub(crate) default_rebuild: Option<default_rebuild_support::State>,
+    /// State for the declared visual interface contract scenarios.
+    #[allow(dead_code)]
+    pub(crate) visual_contract: visual_contract_support::VisualContractState,
 }
 
 /// A readiness probe running on a background thread.

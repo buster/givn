@@ -86,6 +86,8 @@ pub mod run_execution_support;
 pub mod run_upgrade_steps;
 pub mod scm_backend_selection_e2e_steps;
 pub mod scm_backend_selection_steps;
+pub mod screen_descriptions_e2e_steps;
+pub mod screen_reference_promotion_e2e_steps;
 pub mod serve_extended_rules_steps;
 pub mod skill_rewrites_steps;
 pub mod spec_discovery_deterministic_steps;
@@ -93,9 +95,16 @@ pub mod spec_overlap_gates_steps;
 pub mod template_conditional_rendering_e2e_steps;
 pub mod template_conditional_rendering_steps;
 pub mod template_conditional_rendering_support;
+pub mod user_interface_declaration_e2e_steps;
 pub mod validate_artifact_id_input_steps;
 pub mod validate_change_id_input_steps;
+pub mod verify_rebuild_visuals_e2e_steps;
+#[allow(dead_code)]
+pub mod visual_contract_support;
+pub mod visual_diff_report_e2e_steps;
+pub mod visual_reference_step_e2e_steps;
 pub mod visual_review_gate_steps;
+pub mod visual_tokens_e2e_steps;
 pub mod workflow_enforcement_e2e_steps;
 pub mod workflow_enforcement_steps;
 
