@@ -244,6 +244,19 @@ fn run_mandatory_checks(
         "review" => {
             println!("Mandatory checks for 'review':");
             let mut failures = Vec::new();
+            if let Some(id) = change
+                && let Ok(change_dir) = crate::state::resolve_change_dir(project_root, id)
+                && let Ok(interfaces) =
+                    UserInterfaceDeclaration::effective_for_change(project_root, &change_dir)
+                && interfaces.has_visual_interface()
+                && let Err(error) = crate::visual::diff::VisualDiffReport::write_for_change(
+                    project_root,
+                    &change_dir,
+                    &interfaces,
+                )
+            {
+                failures.push(error.to_string());
+            }
             match crate::integrity_hook::run_integrity_hook(
                 features_path,
                 manifest.addons.arc42,

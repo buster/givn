@@ -267,24 +267,7 @@ fn validate_removed_references(section: &VisualContractSection) -> Result<()> {
 }
 
 fn design_records_rebuild(design: &str) -> bool {
-    for line in actual_markdown(design).lines() {
-        let trimmed = line.trim();
-        let line = trimmed
-            .strip_prefix("- ")
-            .or_else(|| trimmed.strip_prefix("* "))
-            .unwrap_or(trimmed);
-        let Some((raw_key, raw_value)) = line.split_once(':') else {
-            continue;
-        };
-        let key = raw_key.trim().trim_matches(['*', '`', '_']).trim();
-        let value = normalize_value(raw_value);
-        match key {
-            "Rebuild scope" | "Rebuild access" | "Rebuild outcome" => return true,
-            "Rebuild decision" if value.eq_ignore_ascii_case("rebuild") => return true,
-            _ => {}
-        }
-    }
-    false
+    crate::visual::rebuild::design_records_rebuild(design)
 }
 
 fn durable_structure_exists(project_root: &Path, change_dir: &Path) -> bool {

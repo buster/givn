@@ -351,6 +351,96 @@ pub(crate) fn write_evidence(change_dir: &Path, relative: &str, bytes: &[u8]) {
     std::fs::write(path, bytes).expect("write evidence");
 }
 
+/// Write valid evidence bytes for a `<screen>/<size>--<state>.<ext>` reference.
+pub(crate) fn write_evidence_for_size(change_dir: &Path, relative: &str) {
+    let filename = relative.rsplit('/').next().expect("evidence filename");
+    let size = filename
+        .split_once("--")
+        .map(|(size, _)| size)
+        .expect("`<size>--<state>` evidence filename");
+    let (width, height) = size_dimensions(size);
+    if filename.ends_with(".svg") {
+        write_evidence(change_dir, relative, svg_bytes(width, height).as_bytes());
+    } else {
+        write_evidence(change_dir, relative, &png_bytes(width, height));
+    }
+}
+
+/// The `<screen>/<size>--<state>.<ext>` canonical references currently on disk.
+pub(crate) fn canonical_relative_references(root: &Path) -> Vec<String> {
+    let screens = root.join("docs/design/screens");
+    let mut references = Vec::new();
+    collect_canonical_files(&screens, &screens, &mut references);
+    references.retain(|relative| {
+        let Some((screen, filename)) = relative.split_once('/') else {
+            return false;
+        };
+        !screen.is_empty()
+            && !filename.contains('/')
+            && filename.contains("--")
+            && (filename.ends_with(".png") || filename.ends_with(".svg"))
+    });
+    references.sort();
+    references
+}
+
+fn collect_canonical_files(root: &Path, directory: &Path, references: &mut Vec<String>) {
+    let Ok(entries) = std::fs::read_dir(directory) else {
+        return;
+    };
+    let mut paths: Vec<PathBuf> = entries.flatten().map(|entry| entry.path()).collect();
+    paths.sort();
+    for path in paths {
+        if path.is_dir() {
+            collect_canonical_files(root, &path, references);
+        } else if path.is_file()
+            && let Ok(relative) = path.strip_prefix(root)
+        {
+            references.push(relative.to_string_lossy().replace('\\', "/"));
+        }
+    }
+}
+
+/// Create the project persona file the declared visual fixtures name.
+pub(crate) fn ensure_fixture_persona(root: &Path) {
+    let personas = root.join("givn/personas");
+    std::fs::create_dir_all(&personas).expect("create personas directory");
+    let path = personas.join("fixture-persona.md");
+    if !path.is_file() {
+        std::fs::write(path, "# Persona: fixture\n").expect("write fixture persona");
+    }
+}
+
+/// Add a reference to an existing screen description's References section.
+pub(crate) fn embed_reference_in_screen_description(root: &Path, screen: &str, relative: &str) {
+    let path = root.join(format!("docs/design/screens/{screen}.md"));
+    let Ok(mut content) = std::fs::read_to_string(&path) else {
+        return;
+    };
+    if content.contains(&format!("]({relative})")) {
+        return;
+    }
+    if !content.ends_with('\n') {
+        content.push('\n');
+    }
+    content.push_str(&format!("![{relative}]({relative})\n"));
+    std::fs::write(path, content).expect("write screen description");
+}
+
+/// Drop a reference line from a screen description without listing it removed.
+pub(crate) fn drop_reference_from_screen_description(root: &Path, screen: &str, relative: &str) {
+    let path = root.join(format!("docs/design/screens/{screen}.md"));
+    let content = std::fs::read_to_string(&path).expect("read screen description");
+    let target = format!("]({relative})");
+    let filtered: Vec<&str> = content
+        .lines()
+        .filter(|line| !line.contains(&target))
+        .collect();
+    let mut updated = filtered.join("\n");
+    updated.push('\n');
+    std::fs::write(path, updated).expect("write screen description");
+}
+
 /// Write one clean permanent use case and feature with no `@e2e` scenario.
 pub(crate) fn write_clean_corpus(env: &common::TestEnv) {
     let dir = env.path("givn/specs/clean");

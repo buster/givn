@@ -172,6 +172,31 @@ fn change_design_contains_declared_only_marker(world: &mut GivnWorld, id: String
     change_with_design(world, &id, contract_design(&body));
 }
 
+fn mark_behavior_none(change_dir: &std::path::Path) {
+    let proposal_path = change_dir.join("proposal.md");
+    let mut proposal = std::fs::read_to_string(&proposal_path).unwrap_or_default();
+    if !proposal.contains("Behavior change:") {
+        if !proposal.ends_with('\n') {
+            proposal.push('\n');
+        }
+        proposal.push_str("\nBehavior change: none\n");
+        std::fs::write(&proposal_path, proposal).expect("write proposal.md");
+    }
+    let skip_path = change_dir.join(".givn-skip");
+    if !skip_path.exists() {
+        std::fs::write(skip_path, "specs\n").expect("write .givn-skip");
+    }
+}
+
+#[given(
+    regex = r#"^a change "([^"]+)" whose design records a rebuild and omits the Visual Design Contract$"#
+)]
+fn change_records_rebuild_without_contract(world: &mut GivnWorld, id: String) {
+    let design = "# Design: fixture\n\n## Decisions\n\n- Rebuild scope: component\n- Rebuild access: working-tree\n- Rebuild outcome: discard\n"
+        .to_string();
+    change_with_design(world, &id, design);
+}
+
 #[given(
     regex = r#"^a change "([^"]+)" whose design records `Visual change: none` with reason "([^"]+)"$"#
 )]
@@ -187,6 +212,8 @@ fn change_records_visual_change_none_with_reason(
             "- Visual change: none\n- Visual change reason: {reason}"
         )),
     );
+    let env = support::env(world);
+    mark_behavior_none(&support::change_dir(env, &id));
 }
 
 #[given(

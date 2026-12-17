@@ -1,7 +1,9 @@
 use cucumber::given;
 use std::path::PathBuf;
 
+use crate::common;
 use crate::steps::GivnWorld;
+use crate::steps::visual_contract_support as support;
 
 fn project_root(world: &GivnWorld) -> PathBuf {
     world
@@ -143,12 +145,75 @@ fn has_captured_transcript(world: &mut GivnWorld, title: String) {
     std::fs::write(&path, b"$ givn export\nok\n").expect("write transcript");
 }
 
+fn review_line_key(line: &str) -> Option<&str> {
+    let line = line
+        .trim()
+        .trim_start_matches(['-', '*', ' '])
+        .trim_matches(['*', '`', '_']);
+    let (key, _) = line.split_once(':')?;
+    Some(key.trim())
+}
+
+fn verdict_index(lines: &[String]) -> Option<usize> {
+    lines.iter().position(|line| {
+        let trimmed = line.trim().trim_matches(['*', '`', '_']);
+        trimmed.starts_with("REVIEW:") || trimmed.starts_with("VERDICT:")
+    })
+}
+
 #[given(regex = r##"^the change's review\.md contains "([^"]+)"$"##)]
 fn review_md_contains(world: &mut GivnWorld, text: String) {
-    let review = format!(
-        "# Review: fixture\n\nREADME-IMPACT: none\n\nPERSONAS: fixture-persona\n\n{text}\n\nREVIEW: PASS\n"
-    );
-    std::fs::write(change_dir(world).join("review.md"), review).expect("write review.md");
+    let env = world.env.as_ref().expect("a fixture project is required");
+    support::ensure_fixture_persona(&env.root());
+    let path = change_dir(world).join("review.md");
+    let base =
+        "# Review: fixture\n\nREADME-IMPACT: none\n\nPERSONAS: fixture-persona\n\nREVIEW: PASS\n";
+    let existing = std::fs::read_to_string(&path).unwrap_or_else(|_| base.to_string());
+    let mut lines: Vec<String> = existing.lines().map(str::to_string).collect();
+    let target_key = review_line_key(&text).map(str::to_string);
+    if target_key.as_deref() != Some("PERSONAS")
+        && !lines
+            .iter()
+            .any(|line| review_line_key(line) == Some("PERSONAS"))
+    {
+        let insert_at = verdict_index(&lines).unwrap_or(lines.len());
+        lines.insert(insert_at, "PERSONAS: fixture-persona".to_string());
+    }
+    let mut replaced = false;
+    if let Some(key) = &target_key {
+        for line in &mut lines {
+            if review_line_key(line) == Some(key.as_str()) {
+                *line = text.clone();
+                replaced = true;
+                break;
+            }
+        }
+    }
+    if !replaced {
+        match verdict_index(&lines) {
+            Some(index) => lines.insert(index, text.clone()),
+            None => lines.push(text.clone()),
+        }
+    }
+    let mut review = lines.join("\n");
+    review.push('\n');
+    std::fs::write(&path, review).expect("write review.md");
+}
+
+#[given("the change's review.md does not contain a `Rebuild finding:` line")]
+fn review_md_without_rebuild_finding(world: &mut GivnWorld) {
+    let path = change_dir(world).join("review.md");
+    let existing = std::fs::read_to_string(&path).unwrap_or_else(|_| {
+        "# Review: fixture\n\nREADME-IMPACT: none\n\nPERSONAS: fixture-persona\n\nREVIEW: PASS\n"
+            .to_string()
+    });
+    let filtered: Vec<&str> = existing
+        .lines()
+        .filter(|line| !line.contains("Rebuild finding:"))
+        .collect();
+    let mut review = filtered.join("\n");
+    review.push('\n');
+    std::fs::write(&path, review).expect("write review.md");
 }
 
 #[given("the change's review.md contains no visual verdict")]
@@ -237,4 +302,161 @@ fn review_md_also_contains(world: &mut GivnWorld, text: String) {
     });
     review.push_str(&format!("\n{text}\n"));
     std::fs::write(&path, review).expect("write review.md");
+}
+
+// --- Declared visual interface contract fixtures ----------------------------
+
+fn current_change_id(world: &GivnWorld) -> String {
+    world
+        .visual_contract
+        .last_change_id
+        .clone()
+        .or_else(|| world.last_change_id.clone())
+        .expect("a change fixture must exist first")
+}
+
+fn write_reference_step_delta(
+    world: &mut GivnWorld,
+    screen: &str,
+    state: &str,
+    entries: &[(String, &str)],
+) {
+    let env = world.env.as_ref().expect("a fixture project is required");
+    let id = current_change_id(world);
+    let change_dir = support::change_dir(env, &id);
+    let steps: String = entries
+        .iter()
+        .map(|(size, extension)| {
+            format!(
+                "    Then record visual reference \"docs/design/screens/{screen}/{size}--{state}.{extension}\"\n"
+            )
+        })
+        .collect();
+    let feature = format!(
+        "@givn.delta @visual-fixture\nFeature: Visual fixture\n\n  @givn.added @e2e\n  Scenario: Consumer records the {screen} {state} visual reference\n    Given a fixture screen state\n{steps}"
+    );
+    support::write_delta_feature(&change_dir, "visual-fixture", &feature);
+    for (size, extension) in entries {
+        let relative = format!("{screen}/{size}--{state}.{extension}");
+        support::embed_reference_in_screen_description(&env.root(), screen, &relative);
+    }
+    common::clear_no_behavior_fixture(env, &id);
+    common::declare_fixture_routing(env, &id);
+    world.last_change_id = Some(id.clone());
+    world.visual_contract.last_change_id = Some(id);
+}
+
+fn web_size_entries() -> Vec<(String, &'static str)> {
+    vec![
+        ("360x780".to_string(), "png"),
+        ("1920x1080".to_string(), "png"),
+    ]
+}
+
+fn terminal_size_entries() -> Vec<(String, &'static str)> {
+    vec![("80x24".to_string(), "svg"), ("120x40".to_string(), "svg")]
+}
+
+#[given(
+    regex = r##"^the change's delta spec contains an @e2e scenario with visual reference steps for `([^`]+)` state `([^`]+)` at both default web sizes$"##
+)]
+fn delta_spec_reference_steps_web(world: &mut GivnWorld, screen: String, state: String) {
+    write_reference_step_delta(world, &screen, &state, &web_size_entries());
+}
+
+#[given(
+    regex = r##"^the change's delta spec contains an @e2e scenario with visual reference steps for `([^`]+)` state `([^`]+)` at both default terminal sizes$"##
+)]
+fn delta_spec_reference_steps_terminal(world: &mut GivnWorld, screen: String, state: String) {
+    write_reference_step_delta(world, &screen, &state, &terminal_size_entries());
+}
+
+fn write_screen_evidence(
+    world: &GivnWorld,
+    screen: &str,
+    state: &str,
+    size: &str,
+    extension: &str,
+) {
+    let change_dir = change_dir(world);
+    let relative = format!("{screen}/{size}--{state}.{extension}");
+    support::write_evidence_for_size(&change_dir, &relative);
+}
+
+#[given(
+    regex = r##"^the change has valid screen reference evidence for `([^`]+)` state `([^`]+)` at both default web sizes$"##
+)]
+fn change_has_valid_web_evidence(world: &mut GivnWorld, screen: String, state: String) {
+    for (size, extension) in web_size_entries() {
+        write_screen_evidence(world, &screen, &state, &size, extension);
+    }
+}
+
+#[given(
+    regex = r##"^the change has screen reference evidence for `([^`]+)` state `([^`]+)` at only the mobile size$"##
+)]
+fn change_has_mobile_only_evidence(world: &mut GivnWorld, screen: String, state: String) {
+    write_screen_evidence(world, &screen, &state, "360x780", "png");
+}
+
+#[given(
+    regex = r##"^the change has an empty screen reference evidence file for `([^`]+)` state `([^`]+)` at the desktop size$"##
+)]
+fn change_has_empty_desktop_evidence(world: &mut GivnWorld, screen: String, state: String) {
+    write_screen_evidence(world, &screen, &state, "360x780", "png");
+    let relative = format!("{screen}/1920x1080--{state}.png");
+    support::write_evidence(&change_dir(world), &relative, b"");
+}
+
+#[given(
+    regex = r##"^the change has an invalid image file for `([^`]+)` state `([^`]+)` at the desktop size$"##
+)]
+fn change_has_invalid_desktop_evidence(world: &mut GivnWorld, screen: String, state: String) {
+    write_screen_evidence(world, &screen, &state, "360x780", "png");
+    let relative = format!("{screen}/1920x1080--{state}.png");
+    support::write_evidence(&change_dir(world), &relative, b"not a png image\n");
+}
+
+#[given(
+    regex = r##"^the change has a screen reference image for `([^`]+)` state `([^`]+)` at the desktop size with dimensions ([0-9]+)x([0-9]+)$"##
+)]
+fn change_has_desktop_evidence_dimensions(
+    world: &mut GivnWorld,
+    screen: String,
+    state: String,
+    width: u32,
+    height: u32,
+) {
+    write_screen_evidence(world, &screen, &state, "360x780", "png");
+    let relative = format!("{screen}/1920x1080--{state}.png");
+    support::write_evidence(
+        &change_dir(world),
+        &relative,
+        &support::png_bytes(width, height),
+    );
+}
+
+#[given(
+    regex = r##"^the change has a terminal screen reference SVG for `([^`]+)` state `([^`]+)` at the "([^"]+)" size with dimensions ([0-9]+)x([0-9]+)$"##
+)]
+fn change_has_terminal_evidence_dimensions(
+    world: &mut GivnWorld,
+    screen: String,
+    state: String,
+    size: String,
+    width: u32,
+    height: u32,
+) {
+    for (candidate, extension) in terminal_size_entries() {
+        let relative = format!("{screen}/{candidate}--{state}.{extension}");
+        if candidate == size {
+            support::write_evidence(
+                &change_dir(world),
+                &relative,
+                support::svg_bytes(width, height).as_bytes(),
+            );
+        } else {
+            support::write_evidence_for_size(&change_dir(world), &relative);
+        }
+    }
 }

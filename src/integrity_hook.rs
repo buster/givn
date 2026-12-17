@@ -111,9 +111,47 @@ fn check_readme_impact(change_dir: &Path) -> Result<()> {
 pub use crate::visual::legacy::{VisualContract, VisualInterface, parse_visual_contract};
 pub use crate::visual::paths::scenario_slug;
 
-/// Check the legacy visual review verdict for an undeclared project change.
+/// Check the visual review evidence for a change.
+///
+/// A declared project dispatches to the declared `VisualReviewGate`; an
+/// undeclared project keeps the legacy contract, evidence layout, and checks.
 fn check_visual_review(change_dir: &Path) -> Result<()> {
+    if let Some(project_root) = project_root_for_change(change_dir) {
+        let interfaces =
+            crate::config::user_interfaces::UserInterfaceDeclaration::effective_for_change(
+                &project_root,
+                change_dir,
+            )?;
+        if !interfaces.is_legacy() {
+            let outcome = crate::visual::review::VisualReviewGate::check(
+                &project_root,
+                change_dir,
+                &interfaces,
+            )?;
+            if !outcome.findings.is_empty() {
+                let messages = outcome
+                    .findings
+                    .iter()
+                    .map(|finding| format!("{}: {}", finding.path, finding.message))
+                    .collect::<Vec<_>>()
+                    .join("\n  ");
+                bail!("visual review gate failed:\n  {messages}");
+            }
+            return Ok(());
+        }
+    }
     crate::visual::legacy::check_visual_review(change_dir)
+}
+
+/// Resolve the project root that owns `change_dir` at `givn/changes/<id>`.
+fn project_root_for_change(change_dir: &Path) -> Option<PathBuf> {
+    let absolute = change_dir
+        .canonicalize()
+        .unwrap_or_else(|_| change_dir.to_path_buf());
+    absolute
+        .ancestors()
+        .find(|ancestor| ancestor.join("givn/changes").is_dir())
+        .map(Path::to_path_buf)
 }
 
 /// Every `DEFERRAL:` in `review.md` needs a matching `OPERATOR-DECISION:`.
