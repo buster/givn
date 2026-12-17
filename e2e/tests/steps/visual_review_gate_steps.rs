@@ -169,6 +169,14 @@ fn review_md_contains(world: &mut GivnWorld, text: String) {
     let existing = std::fs::read_to_string(&path).unwrap_or_else(|_| base.to_string());
     let mut lines: Vec<String> = existing.lines().map(str::to_string).collect();
     let target_key = review_line_key(&text).map(str::to_string);
+    if target_key.as_deref() != Some("PERSONAS")
+        && !lines
+            .iter()
+            .any(|line| review_line_key(line) == Some("PERSONAS"))
+    {
+        let insert_at = verdict_index(&lines).unwrap_or(lines.len());
+        lines.insert(insert_at, "PERSONAS: fixture-persona".to_string());
+    }
     let mut replaced = false;
     if let Some(key) = &target_key {
         for line in &mut lines {
