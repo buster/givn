@@ -339,157 +339,157 @@ Owning use cases: `givn/specs/create-change/usecase.md`.
 - `src/visual/contract.rs` reads the effective declaration through `UserInterfaceDeclaration`; `src/visual/reference_steps.rs` consumes the parsed contract, `VisualTokens`, and `ScreenDescriptions`.
 - Component interfaces: `VisualDesignContract`, `VisualReferenceSteps`, `ScreenDescriptions`, `VisualTokens`, `UserInterfaceDeclaration`.
 
-- [ ] **Scenario: A declared web change omitting the Visual Design Contract is refused**
+- [x] **Scenario: A declared web change omitting the Visual Design Contract is refused**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: `givn check design` refuses a declared web change with no `## Visual Design Contract` and names `Visual Design Contract`. Component `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
 
-  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+  - [x] COMMIT: f5f28e919492b2fe39056663fd119f75a74c69b5 -- Batch: design-contract-and-reference-steps
 
 
-- [ ] **Scenario: A declared web change declaring Interface none is refused**
+- [x] **Scenario: A declared web change declaring Interface none is refused**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: A declared web change with `Interface: none` refuses with `Interface: none` in stderr. Component `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
 
-  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+  - [x] COMMIT: f5f28e919492b2fe39056663fd119f75a74c69b5 -- Batch: design-contract-and-reference-steps
 
 
-- [ ] **Scenario: A declared tui change naming a mismatched interface is refused**
+- [x] **Scenario: A declared tui change naming a mismatched interface is refused**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: A declared tui change with `Interface: web` refuses naming `Interface` and `tui`. Component `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
 
-  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+  - [x] COMMIT: f5f28e919492b2fe39056663fd119f75a74c69b5 -- Batch: design-contract-and-reference-steps
 
 
-- [ ] **Scenario: A declared visual change without a Screens line is refused**
+- [x] **Scenario: A declared visual change without a Screens line is refused**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: A declared web change with `Interface: web` and no `Screens:` line refuses naming `Screens`. Component `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
 
-  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+  - [x] COMMIT: f5f28e919492b2fe39056663fd119f75a74c69b5 -- Batch: design-contract-and-reference-steps
 
 
-- [ ] **Scenario: A backend-only declared change records Visual change none with a reason**
+- [x] **Scenario: A backend-only declared change records Visual change none with a reason**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: A declared web change with complete durable structure and `Visual change: none` plus a reason exits 0 from `givn check design`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
 
-  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+  - [x] COMMIT: f5f28e919492b2fe39056663fd119f75a74c69b5 -- Batch: design-contract-and-reference-steps
 
 
-- [ ] **Scenario: Visual change none without a reason is refused**
+- [x] **Scenario: Visual change none without a reason is refused**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: `Visual change: none` without `Visual change reason:` refuses naming `Visual change reason`. Component `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
 
-  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+  - [x] COMMIT: f5f28e919492b2fe39056663fd119f75a74c69b5 -- Batch: design-contract-and-reference-steps
 
 
-- [ ] **Scenario: A fresh declared web project refuses Visual change none while the structure is empty**
+- [x] **Scenario: A fresh declared web project refuses Visual change none while the structure is empty**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: With no durable artifacts and no visual reference step, `Visual change: none` refuses and names `docs/design/tokens.json`, `docs/design/design-system.md`, `docs/design/screens/`, and `visual reference step`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
 
-  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+  - [x] COMMIT: f5f28e919492b2fe39056663fd119f75a74c69b5 -- Batch: design-contract-and-reference-steps
 
 
-- [ ] **Scenario: A project changing from none to web must establish the visual structure on its first UI change**
+- [x] **Scenario: A project changing from none to web must establish the visual structure on its first UI change**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: After editing `user-interfaces: [none]` to `[web]` and starting a change, `Visual change: none` refuses with the missing token, design-system, screens, and reference-step messages. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
 
-  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+  - [x] COMMIT: f5f28e919492b2fe39056663fd119f75a74c69b5 -- Batch: design-contract-and-reference-steps
 
 
-- [ ] **Scenario: A fresh declared web change establishes the visual contract structure**
+- [x] **Scenario: A fresh declared web change establishes the visual contract structure**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: A first web change that adds tokens, design-system, `screens/plan-form.md`, and delta reference steps at both web sizes passes `givn check design`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
 
-  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+  - [x] COMMIT: f5f28e919492b2fe39056663fd119f75a74c69b5 -- Batch: design-contract-and-reference-steps
 
 
-- [ ] **Scenario: An ISE rebuild never records Visual change none**
+- [x] **Scenario: An ISE rebuild never records Visual change none**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: A design recording a rebuild and `Visual change: none` refuses naming `Visual change`. Component `VisualDesignContract` + rebuild detection. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
 
-  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+  - [x] COMMIT: f5f28e919492b2fe39056663fd119f75a74c69b5 -- Batch: design-contract-and-reference-steps
 
 
-- [ ] **Scenario: A legacy project without a declaration keeps the existing contract behavior**
+- [x] **Scenario: A legacy project without a declaration keeps the existing contract behavior**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: An undeclared project with `Interface: none` exits 0 from `givn check design`; legacy path unchanged. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
 
-  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+  - [x] COMMIT: f5f28e919492b2fe39056663fd119f75a74c69b5 -- Batch: design-contract-and-reference-steps
 
 
-- [ ] **Scenario: A visual reference step with a malformed path is refused**
+- [x] **Scenario: A visual reference step with a malformed path is refused**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: A malformed `docs/design/reader-toc.png` is refused with the path and the `docs/design/screens/<screen>/<screen-capture-size>--<state>` pattern. Component `VisualReferenceSteps`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-reference-step.feature`.
 
-  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+  - [x] COMMIT: f5f28e919492b2fe39056663fd119f75a74c69b5 -- Batch: design-contract-and-reference-steps
 
 
-- [ ] **Scenario: Two scenarios recording the same canonical path are refused**
+- [x] **Scenario: Two scenarios recording the same canonical path are refused**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: Duplicate canonical targets across the change are refused naming the path. Component `VisualReferenceSteps`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-reference-step.feature`.
 
-  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+  - [x] COMMIT: f5f28e919492b2fe39056663fd119f75a74c69b5 -- Batch: design-contract-and-reference-steps
 
 
-- [ ] **Scenario: A visual reference step outside an @e2e scenario is refused**
+- [x] **Scenario: A visual reference step outside an @e2e scenario is refused**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: A reference step in a regular scenario is refused with `@e2e` in stderr. Component `VisualReferenceSteps`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-reference-step.feature`.
 
-  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+  - [x] COMMIT: f5f28e919492b2fe39056663fd119f75a74c69b5 -- Batch: design-contract-and-reference-steps
 
 
-- [ ] **Scenario: An affected screen state without a visual reference step is refused**
+- [x] **Scenario: An affected screen state without a visual reference step is refused**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: A design `Screens: reader (toc-open)` with no matching reference step refuses naming `reader` and `toc-open`. Component `VisualReferenceSteps` + `VisualDesignContract`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-reference-step.feature`.
 
-  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+  - [x] COMMIT: f5f28e919492b2fe39056663fd119f75a74c69b5 -- Batch: design-contract-and-reference-steps
 
 
-- [ ] **Scenario: A visual reference step naming a screen state absent from the design is refused**
+- [x] **Scenario: A visual reference step naming a screen state absent from the design is refused**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: A reference step for `reader` state `toc-open` when the design declares only `default` refuses naming `reader` and `toc-open`. Component `VisualReferenceSteps`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-reference-step.feature`.
 
-  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+  - [x] COMMIT: f5f28e919492b2fe39056663fd119f75a74c69b5 -- Batch: design-contract-and-reference-steps
 
 
-- [ ] **Scenario: A fresh declared UI change without a visual reference step is refused**
+- [x] **Scenario: A fresh declared UI change without a visual reference step is refused**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
   Design constraints: A fresh web change with structure but no reference step refuses with `visual reference step` in stderr. Component `VisualReferenceSteps`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-reference-step.feature`.
 
-  - [ ] COMMIT: pending -- Batch: design-contract-and-reference-steps
+  - [x] COMMIT: f5f28e919492b2fe39056663fd119f75a74c69b5 -- Batch: design-contract-and-reference-steps
 
 
 ## Batch: instruction-guidance-assets
