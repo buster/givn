@@ -102,23 +102,25 @@ fn run_mandatory_checks(
                 if active {
                     println!("  ✓ ise rebuild decision passed");
                 }
-                // Declared web/tui changes are fail-closed. `none`, `cli`, and
-                // the legacy path keep their existing behavior.
+                // Declared web/tui changes are fail-closed. `none` and `cli`
+                // validate only the contract form when a contract is present;
+                // the legacy path keeps its existing behavior and may emit the
+                // non-blocking migration advisory.
                 let interfaces =
                     UserInterfaceDeclaration::effective_for_change(project_root, &change_dir)?;
+                let design_path = change_dir.join("design.md");
+                let design = if design_path.exists() {
+                    std::fs::read_to_string(&design_path)
+                        .with_context(|| format!("read '{}'", design_path.display()))?
+                } else {
+                    String::new()
+                };
                 if interfaces.has_visual_interface() {
                     crate::visual::retention::VisualRetention::check(
                         project_root,
                         &change_dir,
                         manifest,
                     )?;
-                    let design_path = change_dir.join("design.md");
-                    let design = if design_path.exists() {
-                        std::fs::read_to_string(&design_path)
-                            .with_context(|| format!("read '{}'", design_path.display()))?
-                    } else {
-                        String::new()
-                    };
                     let contract = crate::visual::contract::VisualDesignContract::validate(
                         project_root,
                         &change_dir,
@@ -172,6 +174,16 @@ fn run_mandatory_checks(
                         }
                         println!("  ✓ Visual Design Contract passed");
                     }
+                } else if !interfaces.is_legacy() {
+                    if crate::visual::contract::VisualDesignContract::parse(&design).is_some() {
+                        crate::visual::contract::VisualDesignContract::validate_declared_form(
+                            &design,
+                        )?;
+                    }
+                } else if let Some(advisory) =
+                    crate::visual::legacy::LegacyVisualContract::migration_advisory(&design)
+                {
+                    eprintln!("advisory: {advisory}");
                 }
             }
         }

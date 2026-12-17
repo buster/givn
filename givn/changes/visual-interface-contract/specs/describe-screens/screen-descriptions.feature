@@ -73,7 +73,7 @@ Feature: Screen descriptions
 
   @givn.added @wip
   Scenario: Review guidance requires interaction assertions and keeps video optional
-    Given  a givn project
+    Given  a givn project declaring `user-interfaces: [web]` in `givn/config.yaml`
     When  the user runs `givn instructions review --change visual-ui-review`
     Then  stdout contains "keymap"
     And  stdout contains "focus"

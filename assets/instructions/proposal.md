@@ -65,7 +65,7 @@ language that a non-technical stakeholder can read and validate.
   Capability Routing table. When it reports no signal, omit the
   recommendation column and record the decision with its rationale directly.
   The recorded decision stays mandatory either way.
-- **Persona confirmation.** A change with visible user or CLI text output names the relevant Personas when they inform design decisions; this does not create an artificial `PERSONAS:` entry for `Interface: none`. A web or terminal visual design contract requires at least one confirmed Persona in the review.
+- **Persona confirmation.** A change with visible user or CLI text output names the relevant Personas when they inform design decisions; this does not create an artificial `PERSONAS:` entry for `Interface: none`. A visual design contract for a rendered interface requires at least one confirmed Persona in the review.
 
 **Structure:**
 1. Release note — one complete, user-facing sentence naming what the change does.

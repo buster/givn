@@ -1,5 +1,6 @@
 use crate::config::ise::{IseConfig, IseGuidance};
 use crate::config::overlay::load_effective;
+use crate::config::user_interfaces::UserInterfaceDeclaration;
 use crate::state::{ChangeState, list_archived, list_changes};
 use anyhow::{Result, bail};
 use std::path::Path;
@@ -122,14 +123,24 @@ fn run_artifact(
         // initialized project. An unresolvable id keeps the artifact error.
         let content = crate::config::cascade::resolve_instruction(artifact)
             .map_err(|_| unknown_artifact_error(artifact, &manifest))?;
-        let change_dir = if manifest.addons.ise && GUIDANCE_INSTRUCTION_IDS.contains(&artifact) {
+        let change_dir = if change.is_some()
+            || (manifest.addons.ise && GUIDANCE_INSTRUCTION_IDS.contains(&artifact))
+        {
             selected_change_dir(change, project_root, &manifest)?
         } else {
             None
         };
         let ise = instruction_ise(project_root, &manifest, change_dir.as_deref())?;
-        let content =
-            render_resolved_instruction(content, artifact, artifact, project_root, &manifest, ise)?;
+        let declared_user_interfaces = instruction_declared(project_root, change_dir.as_deref())?;
+        let content = render_resolved_instruction(
+            content,
+            artifact,
+            artifact,
+            project_root,
+            &manifest,
+            ise,
+            declared_user_interfaces,
+        )?;
         let skill_to_load = domain_skill_to_load(manifest.addons.domain_modeling);
         if json {
             let mut out = serde_json::json!({
@@ -265,9 +276,17 @@ fn implement_instruction(
     if !ise.default_rebuild {
         return Ok(None);
     }
+    let declared_user_interfaces = instruction_declared(project_root, Some(&change_dir))?;
     let content = crate::config::cascade::resolve_instruction("tasks")?;
-    let content =
-        render_resolved_instruction(content, "tasks", "implement", project_root, manifest, ise)?;
+    let content = render_resolved_instruction(
+        content,
+        "tasks",
+        "implement",
+        project_root,
+        manifest,
+        ise,
+        declared_user_interfaces,
+    )?;
     Ok(Some(content))
 }
 
@@ -302,6 +321,19 @@ struct InstructionIse {
     effective: bool,
     /// The enforced rebuild-decision opt-in is active for the selected change.
     default_rebuild: bool,
+}
+
+/// Whether the selected change or project has an effective `user-interfaces`
+/// declaration. A change context supplies the frozen declaration from its
+/// lock; a policy instruction without one uses the project declaration.
+fn instruction_declared(project_root: &Path, change_dir: Option<&Path>) -> Result<bool> {
+    let interfaces = match change_dir {
+        Some(change_dir) => {
+            UserInterfaceDeclaration::effective_for_change(project_root, change_dir)?
+        }
+        None => UserInterfaceDeclaration::load(project_root)?,
+    };
+    Ok(!interfaces.is_legacy())
 }
 
 /// Resolve the effective Ise state for one served instruction. A change
@@ -379,13 +411,15 @@ fn render_resolved_instruction(
     project_root: &Path,
     manifest: &crate::config::manifest::Manifest,
     ise: InstructionIse,
+    declared_user_interfaces: bool,
 ) -> Result<String> {
     let addons = instruction_addon_flags(manifest, ise.effective);
-    let content = crate::skills::render::render_instruction_conditionals(
-        &content,
-        &addons,
-        ise.default_rebuild,
-    )?;
+    let conditions = crate::skills::render::InstructionConditions {
+        ise_default_rebuild: ise.default_rebuild,
+        user_interfaces_declared: declared_user_interfaces,
+    };
+    let content =
+        crate::skills::render::render_instruction_conditionals(&content, &addons, conditions)?;
     let content =
         crate::config::extensions::append(&content, &extension_rules(project_root, instruction_id));
     Ok(with_configured_guidance(
@@ -407,6 +441,7 @@ fn render_served_instruction(
 ) -> Result<String> {
     let content = crate::config::cascade::resolve_instruction(instruction_id)?;
     let ise = instruction_ise(project_root, manifest, change_dir)?;
+    let declared_user_interfaces = instruction_declared(project_root, change_dir)?;
     render_resolved_instruction(
         content,
         instruction_id,
@@ -414,6 +449,7 @@ fn render_served_instruction(
         project_root,
         manifest,
         ise,
+        declared_user_interfaces,
     )
 }
 

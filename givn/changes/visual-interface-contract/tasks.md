@@ -632,6 +632,164 @@ Owning use cases: `givn/specs/configure-ise/usecase.md`, `givn/specs/rebuild-in-
   - [x] COMMIT: 61110ce336a9edd20064129ae545aa312a3a9884 -- Batch: ise-retention-and-frozen
 
 
+## Batch: visual-contract-guidance-forms
+
+Owning use cases: `givn/specs/create-change/usecase.md`, `givn/specs/declare-user-interfaces/usecase.md`, `givn/specs/describe-screens/usecase.md`, `givn/specs/verify-change/usecase.md`.
+
+**Design constraints (shared by the batch)**
+
+- This batch supersedes the unconditional dual-form rendering in the `instruction-guidance-assets` batch: each rendered guidance output now shows only the form applicable to the project or selected change.
+- `src/skills/render.rs` adds the instruction/template-only condition `{{#if user_interfaces.declared}}...{{else}}...{{/if}}` alongside `{{#if ise.default_rebuild}}`, with fail-closed errors for unknown, unavailable, or unbalanced conditionals. Skill templates reject it; served instructions and artifact templates resolve it.
+- `src/cli/instructions.rs` resolves the effective declaration for served instructions: `UserInterfaceDeclaration::effective_for_change(project_root, change_dir)` when a change context exists (including an explicit `--change` for non-artifact instructions such as `steps`), otherwise `UserInterfaceDeclaration::load(project_root)`. `src/cli/eject.rs` renders artifact template conditionals for the project declaration without substituting `{{CHANGE_ID}}`.
+- `assets/instructions/design.md`, `steps.md`, `specs.md`, and `review.md` show exactly one visual contract form in their visual sections: the declared form (`Interface: web | tui | cli | none`, `Screens:`, `Removed references:`, `Visual change: none`, `Visual change reason:`, `evidence/visual/screens/`, `record visual reference`) in the `{{#if user_interfaces.declared}}` branch and the legacy form (`Interface: web | terminal | none`, `Viewports:`, `States:`, `Design system:`, `evidence/visual/<scenario-slug>/`, `transcript.txt`, `final-state`, `reports/`) in the `{{else}}` branch. `assets/templates/design.md` and `review.md` split the same way. Shared style, classification, verdict, Persona, and improvement rules stay outside the branch. Keep the ISE rebuild visual verification obligation and `Rebuild finding` bullet inside standalone `{{#if addons.ise}}...{{/if}}` lines nested in the declared branch.
+- `src/visual/legacy.rs` is the single legacy visual boundary: legacy `VisualContract`/`VisualInterface`/`parse_visual_contract`, `scenario_slug` moved to shared `src/visual/paths.rs` and re-exported from `src/integrity_hook.rs`, `LegacyVisualContract::refuse_in_declared_project`, `LegacyVisualContract::migration_advisory`, and the legacy visual review gate. `src/visual/contract.rs` exposes `validate_declared_form` and refuses legacy fields before other validation; `src/cli/check.rs` and `src/cli/lint/mod.rs` emit the non-blocking `givn 1.1.0` advisory for undeclared projects and refuse legacy fields for all declared projects; `givn lint --change` exit stays 0 for advisories. Remove legacy support by deleting this module, its re-exports, the legacy advisory call sites, and the guidance/template `{{else}}` branches.
+- Guidance fixtures: existing delta scenarios that assert declared-only guidance phrases run on `Given a givn project declaring user-interfaces: [web] in givn/config.yaml`; the ISE-gated design/review guidance scenarios run on `Given a declared web project with a complete valid visual contract and ise effective`. Legacy guidance scenarios run on `Given a givn project without a user-interfaces key`.
+- Component interfaces: no new Component interface; `LegacyVisualContract` is an internal legacy boundary helper and `RenderConditions`/`InstructionConditions` is renderer state.
+
+- [ ] **Scenario: Declared project design guidance shows only the declared visual contract form**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: On a declared project, `givn instructions design --change visual-ui-review` contains `Interface: web | tui | cli | none`, `Screens: reader (default, toc-open), vault (default)`, `Removed references:`, `Visual change: none`, `Visual change reason:`, and `evidence/visual/screens/`, and does not contain `Interface: web | terminal | none`, `Viewports:`, `States:`, `Design system:`, or `evidence/visual/<scenario-slug>/`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: visual-contract-guidance-forms
+
+
+- [ ] **Scenario: Undeclared project design guidance shows only the legacy visual contract form**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: On an undeclared project, `givn instructions design --change legacy-ui-review` contains the legacy fields `Interface: web | terminal | none`, `Viewports: mobile (360x780), desktop (1920x1080)`, `States: empty, loading, error`, `Design system: docs/design/design-system.md`, and `evidence/visual/<scenario-slug>/<viewport>.png`, and does not contain `Interface: web | tui | cli | none`, `Screens:`, `Removed references:`, `Visual change: none`, `evidence/visual/screens/`, or `record visual reference`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: visual-contract-guidance-forms
+
+
+- [ ] **Scenario: Declared project step and review guidance shows only the declared layout**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: On a declared project, `givn instructions steps --change visual-ui-review` contains `record visual reference` and `evidence/visual/screens/` and omits `evidence/visual/<scenario-slug>/`, `Viewports:`, and `transcript.txt`; `givn instructions review --change visual-ui-review` contains `evidence/visual/screens/`, `visual-diff.md`, and `no Visual approval receipt` and omits `evidence/visual/<scenario-slug>/` and `contract viewport`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: visual-contract-guidance-forms
+
+
+- [ ] **Scenario: Undeclared project step and review guidance keeps the legacy layout**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: On an undeclared project, `givn instructions steps --change legacy-ui-review` contains `evidence/visual/<scenario-slug>/<viewport>.png`, `transcript.txt`, and `final-state` and omits `evidence/visual/screens/` and `record visual reference`; `givn instructions review --change legacy-ui-review` contains `contract viewport` and `transcript` and omits `evidence/visual/screens/`, `visual-diff.md`, and `Rebuild finding`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: visual-contract-guidance-forms
+
+
+- [ ] **Scenario: Declared project specs guidance shows only the declared evidence layout**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: On a declared project, `givn instructions specs --change visual-ui-review` contains `evidence/visual/screens/` and `record visual reference` and omits `evidence/visual/<scenario-slug>` and `<viewport>--<state>.png`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: visual-contract-guidance-forms
+
+
+- [ ] **Scenario: Undeclared project specs guidance keeps the legacy evidence layout**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: On an undeclared project, `givn instructions specs --change legacy-ui-review` contains `evidence/visual/<scenario-slug>/` and `<viewport>--<state>.png` and omits `evidence/visual/screens/` and `record visual reference`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: visual-contract-guidance-forms
+
+
+- [ ] **Scenario: Guidance uses the change's frozen declaration when the project declaration is removed**
+
+  Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
+
+  Design constraints: A change created with `user-interfaces: [web]` keeps declared guidance after the key is removed from `givn/config.yaml`: `givn instructions design --change locked-change` shows `Screens:` and omits `Viewports:`; a change without a lock (`later-change`) falls back to the legacy form showing `Viewports:` and omitting `Screens:`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: visual-contract-guidance-forms
+
+
+- [ ] **Scenario: A declared project refuses a legacy Visual Design Contract field**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: `givn check design --change web-change` refuses `- Viewports:`, `- States:`, and `- Design system:` in a declared web contract, naming the legacy field and pointing at `Screens:` or `docs/design/design-system.md`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: visual-contract-guidance-forms
+
+
+- [ ] **Scenario: Change-scoped lint refuses a legacy field in a declared project**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: `givn lint --change web-change` on a declared web change whose contract carries `Viewports:` exits non-zero naming `Viewports:` and `Screens:`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: visual-contract-guidance-forms
+
+
+- [ ] **Scenario: A declared project refuses the legacy Interface terminal form**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: `givn check design --change web-change` refuses `Interface: terminal` in a declared project naming `Interface: terminal` and `tui`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: visual-contract-guidance-forms
+
+
+- [ ] **Scenario: An undeclared legacy change reports a migration advisory for declared-only markers**
+
+  Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
+
+  Design constraints: On an undeclared project, `givn check design --change legacy-change` exits 0 and stderr contains `givn 1.1.0`, `migrate`, and the marker name for `Screens:`, `Removed references:`, `Visual change:`, and `Interface: tui`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: visual-contract-guidance-forms
+
+
+- [ ] **Scenario: Legacy lint reports the migration advisory without changing the exit code**
+
+  Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
+
+  Design constraints: On an undeclared project, `givn lint --change legacy-change` with a `Screens:` marker exits 0 and stderr contains `givn 1.1.0` and `Screens:`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: visual-contract-guidance-forms
+
+
+- [ ] **Scenario: The ejected design template shows only the declared visual contract form**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: In a declared project, `givn eject design:template` writes the rendered declared branch containing `Interface: web | tui | cli | none`, `Screens:`, and `Removed references:` and omitting `Interface: web | terminal | none`, `Viewports:`, `States:`, and `Design system:`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: visual-contract-guidance-forms
+
+
+- [ ] **Scenario: The ejected design template keeps only the legacy visual contract form**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: In an undeclared project, `givn eject design:template` writes the rendered legacy branch containing `Interface: web | terminal | none`, `Viewports:`, `States:`, and `Design system:` and omitting `Interface: web | tui | cli | none`, `Screens:`, and `Removed references:`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: visual-contract-guidance-forms
+
+
+- [ ] **Scenario: The ejected review template shows only the declared evidence layout**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: In a declared project, `givn eject review:template` contains `evidence/visual/screens/` and `visual-diff.md` and omits `evidence/visual/<scenario-slug>/`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: visual-contract-guidance-forms
+
+
+- [ ] **Scenario: The ejected review template keeps only the legacy evidence layout**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+
+  Design constraints: In an undeclared project, `givn eject review:template` contains `evidence/visual/<scenario-slug>/` and omits `evidence/visual/screens/` and `visual-diff.md`. Scenario file: `givn/changes/visual-interface-contract/specs/create-change/visual-design-contract.feature`.
+
+  - [ ] COMMIT: pending -- Batch: visual-contract-guidance-forms
+
+
 ## Batch: review-gate-and-diff
 
 Owning use cases: `givn/specs/declare-user-interfaces/usecase.md`, `givn/specs/verify-change/usecase.md`.

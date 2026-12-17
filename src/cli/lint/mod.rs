@@ -101,6 +101,37 @@ fn run_with_root(
                 ],
                 contradiction: false,
             });
+            let mut changes = std::fs::read_dir(project_root.join("givn/changes"))
+                .map(|entries| {
+                    entries
+                        .flatten()
+                        .map(|entry| entry.path())
+                        .filter(|path| path.is_dir())
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
+            changes.sort();
+            for change_dir in changes {
+                let effective =
+                    UserInterfaceDeclaration::effective_for_change(project_root, &change_dir)?;
+                if !effective.is_legacy() {
+                    continue;
+                }
+                let design =
+                    std::fs::read_to_string(change_dir.join("design.md")).unwrap_or_default();
+                if let Some(advisory) =
+                    crate::visual::legacy::LegacyVisualContract::migration_advisory(&design)
+                {
+                    let id = change_dir
+                        .file_name()
+                        .and_then(|name| name.to_str())
+                        .unwrap_or("change");
+                    findings.push(legacy_migration_finding(
+                        format!("givn/changes/{id}/design.md"),
+                        advisory,
+                    ));
+                }
+            }
         } else {
             let visual_findings = crate::visual::validate_durable_contract(
                 project_root,
@@ -118,9 +149,27 @@ fn run_with_root(
         }
         UserInterfaceDeclaration::load(project_root)?;
         let interfaces = UserInterfaceDeclaration::effective_for_change(project_root, &change_dir)?;
+        let design = std::fs::read_to_string(change_dir.join("design.md")).unwrap_or_default();
+        if interfaces.is_legacy() {
+            if let Some(advisory) =
+                crate::visual::legacy::LegacyVisualContract::migration_advisory(&design)
+            {
+                findings.push(legacy_migration_finding(
+                    change_dir.join("design.md").display().to_string(),
+                    advisory,
+                ));
+            }
+        } else if let Err(error) =
+            crate::visual::contract::VisualDesignContract::validate_declared_form(&design)
+        {
+            visual_error_count += 1;
+            findings.push(visual_finding_to_lint(VisualFinding {
+                path: "design.md".to_string(),
+                message: error.to_string(),
+            }));
+        }
         if interfaces.has_visual_interface() {
             let scan = crate::visual::reference_steps::VisualReferenceSteps::scan(&change_dir)?;
-            let design = std::fs::read_to_string(change_dir.join("design.md")).unwrap_or_default();
             let contract = crate::visual::contract::VisualDesignContract::parse(&design);
             let removed_references: Vec<String> = contract
                 .as_ref()
@@ -450,9 +499,21 @@ fn severity_for(kind: &str) -> Severity {
         | "ise_config_feature_unretained"
         | "ise_config_e2e_boundary"
         | "ise_config_docs_design_unretained"
-        | "legacy_visual_path" => Severity::Advisory,
+        | "legacy_visual_path"
+        | "legacy_visual_migration" => Severity::Advisory,
         "wip" | "e2e_intent" => Severity::Finding,
         _ => Severity::Advisory,
+    }
+}
+
+/// A non-blocking migration advisory for an undeclared legacy project.
+fn legacy_migration_finding(file: String, message: String) -> Finding {
+    Finding {
+        kind: "legacy_visual_migration".to_string(),
+        level: "warning".to_string(),
+        files: vec![file],
+        titles: vec![message],
+        contradiction: false,
     }
 }
 

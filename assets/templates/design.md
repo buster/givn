@@ -10,14 +10,13 @@
 > and also when the change deliberately records `- Interface: none` for a
 > non-visual software surface. Delete it only when the change has no visual
 > design contract at all; a change without this section is exempt from the
-> visual review gate. A web or terminal contract requires a confirmed Persona
-> in `review.md`; `Interface: none` is exempt from the `PERSONAS:` gate.
+> visual review gate. A visual design contract for a rendered interface
+> requires a confirmed Persona in `review.md`; `Interface: none` is exempt
+> from the `PERSONAS:` gate.
 >
+{{#if user_interfaces.declared}}
 > ```
-> - Interface: web | terminal | none
-> - Viewports: mobile (360x780), desktop (1920x1080)
-> - States: empty, loading, error
-> - Design system: docs/design/design-system.md
+> - Interface: web | tui | cli | none
 > - Screens: reader (default, toc-open)
 > - Removed references: docs/design/screens/reader/1920x1080--toc-open.png
 > ```
@@ -30,6 +29,14 @@
 > with change evidence under `evidence/visual/screens/`. A backend-only
 > change records `- Visual change: none` with `- Visual change reason: <reason>`
 > once the durable structure exists.
+{{else}}
+> ```
+> - Interface: web | terminal | none
+> - Viewports: mobile (360x780), desktop (1920x1080)
+> - States: empty, loading, error
+> - Design system: docs/design/design-system.md
+> ```
+{{/if}}
 >
 > Follow with the tokens (color roles, spacing, typography), the component
 > primitives and their states, the screens this contract covers, the capture

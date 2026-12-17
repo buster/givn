@@ -93,7 +93,7 @@ cleanly:
 | Migration ledger and coverage evidence complete, if applicable | | |
 
 Record the Persona review as a real `PERSONAS:` line outside any code fence.
-A web or terminal visual design contract needs at least one confirmed Persona;
+A visual design contract for a rendered interface needs at least one confirmed Persona;
 `Interface: none` is exempt from the `PERSONAS:` gate:
 
 ```
@@ -145,16 +145,30 @@ driving mechanism:
 
 N/A when the change's design declares no visual interface. Otherwise record
 the contract, the evidence completeness, the baseline, and the persona lens
-findings here. For a declared `web` or `tui` project, evidence lives under
+findings here.
+
+{{#if user_interfaces.declared}}
+For a declared `web` or `tui` project, evidence lives under
 `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>` and
 the generated `visual-diff.md` lists every new, changed, and removed
 reference. Review records `VISUAL-REVIEW: PASS` after checking evidence,
 image headers and dimensions, the diff report, and a confirmed Persona; no
 Visual approval receipt is required in this change.
 
+| @e2e Scenario | Screen | Screen capture size | Evidence file | Present and non-empty? |
+|---|---|---|---|---|
+| | | | | |
+{{else}}
+Each delta `@e2e` scenario commits one final-state screenshot per contract
+viewport under `evidence/visual/<scenario-slug>/<viewport>.png`, or a
+transcript under `evidence/visual/<scenario-slug>/transcript.txt` for a
+terminal interface. Review records `VISUAL-REVIEW: PASS` after checking the
+evidence and a confirmed Persona.
+
 | @e2e Scenario | Viewport | Evidence file | Present and non-empty? |
 |---|---|---|---|
 | | | | |
+{{/if}}
 
 | confirmed persona | Goal | Finding | Persona review |
 |---|---|---|---|

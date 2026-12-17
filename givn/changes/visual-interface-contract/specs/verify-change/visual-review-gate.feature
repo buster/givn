@@ -128,7 +128,7 @@ Feature: Visual Review Gate
 
   @givn.added @wip
   Scenario: Review guidance names the declared evidence layout and verdict
-    Given  a givn project
+    Given  a givn project declaring `user-interfaces: [web]` in `givn/config.yaml`
     When  the user runs `givn instructions review --change visual-ui-review`
     Then  stdout contains "evidence/visual/screens/"
     And  stdout contains "VISUAL-REVIEW: PASS"

@@ -445,7 +445,7 @@ pub(crate) fn actual_entries(content: &str, key: &str) -> Vec<String> {
         .collect()
 }
 
-fn strip_fenced_blocks(content: &str) -> String {
+pub(crate) fn strip_fenced_blocks(content: &str) -> String {
     let mut out = String::new();
     let mut in_fence = false;
     for line in content.lines() {

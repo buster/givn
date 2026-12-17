@@ -57,6 +57,16 @@ fn user_edits_config(world: &mut GivnWorld, declaration: String) {
     support::replace_config_declaration(env, &declaration);
 }
 
+#[when(regex = r#"^the user removes the `user-interfaces` key from `givn/config\.yaml`$"#)]
+fn user_removes_user_interfaces_key(world: &mut GivnWorld) {
+    let env = project(world);
+    support::replace_config_declaration(env, "# legacy visual path");
+    assert!(
+        support::declared_interfaces(env).is_none(),
+        "the removed user-interfaces key still parses as declared"
+    );
+}
+
 #[then(regex = r#"^the change lock for "([^"]+)" records `user-interfaces: \[([^\]]+)\]`$"#)]
 fn change_lock_records_declaration(world: &mut GivnWorld, id: String, expected: String) {
     let env = support::env(world);

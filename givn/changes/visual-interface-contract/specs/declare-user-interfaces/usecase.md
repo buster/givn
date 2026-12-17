@@ -45,6 +45,7 @@ The developer records or changes the project's user interface declaration in `gi
 - `web` and `tui` activate the fail-closed visual contract gates; `cli` keeps the transcript contract; `none` exempts non-UI projects.
 - The declaration is frozen in the change's `config-lock.yaml` when the change starts; the active change reads its frozen declaration and a mid-change edit applies only to later changes.
 - A project without a `user-interfaces` key stays on the legacy visual path; the system reports an advisory from `givn status` and `givn lint` and changes no exit code.
+- An undeclared project's change contract containing declared-only markers (`Screens:`, `Removed references:`, `Visual change:`, `Visual change reason:`, or `Interface: tui`/`cli`) produces a non-blocking advisory hint naming `givn 1.1.0`; legacy behavior and the exit code stay unchanged.
 - A library may start with `user-interfaces: [none]` and later change the declaration to `web`, `tui`, or `cli`; from that point the first change that declares a visual interface triggers the durable visual structure requirement in `create-change`.
 - An unrecognized or empty declaration is refused and never fails open.
 - `run.product_type` does not select the visual contract gates.

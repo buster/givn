@@ -65,11 +65,11 @@ Feature: Visual reference step
 
   @givn.added @wip
   Scenario: Design and step guidance names the canonical path and evidence location
-    Given  a givn project
+    Given  a givn project declaring `user-interfaces: [web]` in `givn/config.yaml`
     When  the user runs `givn instructions design --change visual-ui-review`
     Then  stdout contains "record visual reference"
     And  stdout contains "docs/design/screens/"
     And  stdout contains "evidence/visual/screens/"
-    And  the user runs `givn instructions steps`
+    And  the user runs `givn instructions steps --change visual-ui-review`
     And  stdout contains "record visual reference"
     And  stdout contains "evidence/visual/screens/"

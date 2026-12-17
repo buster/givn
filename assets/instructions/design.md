@@ -107,8 +107,8 @@ mapping use-case guarantees, rules, events, capability ownership, and confirmed
 Persona impact to technical decisions and E2E evidence. Keep Actors in Gherkin
 distinct from Personas, which are stakeholder review lenses.
 
-Record the persona impact for every user-visible capability: a browser interface, a terminal interface, or CLI text output.
-A web or terminal visual design contract requires at least one confirmed Persona in the review. `Interface: none` is exempt from the `PERSONAS:` review gate: a change with visible user or CLI text output names relevant Personas when they inform design decisions, but it records no artificial `PERSONAS:` entry.
+Record the persona impact for every user-visible capability: a rendered interface or CLI text output.
+A visual design contract for a rendered interface requires at least one confirmed Persona in the review. `Interface: none` is exempt from the `PERSONAS:` review gate: a change with visible user or CLI text output names relevant Personas when they inform design decisions, but it records no artificial `PERSONAS:` entry.
 
 ## Version freshness (mandatory)
 
@@ -164,7 +164,8 @@ details belong here; the policy itself is not restated here.
 
 A Web UI must be usable at two default viewports: mobile in the Samsung S24
 class (360x780 CSS pixels) and desktop in Full HD (1920x1080 CSS pixels). The
-`## Visual Design Contract` may add viewports; it may not drop these two.
+contract or the declared design tokens may add sizes; neither may drop these
+two.
 
 ## Visual Design Contract (mandatory for new or changed screens)
 
@@ -172,16 +173,9 @@ A change that introduces or visibly changes a screen records this section in
 its design. The contract is style-level, not pixel-level: it names the rules,
 not the pixels.
 
-The legacy form is used by a project without a declared `user-interfaces` key:
-
-```
-- Interface: web | terminal | none
-- Viewports: mobile (360x780), desktop (1920x1080)
-- Design system: docs/design/design-system.md
-```
-
-A project that declares `user-interfaces` with `web` or `tui` uses the
-declared form, which names the change's interface and affected screens:
+{{#if user_interfaces.declared}}
+A project that declares `user-interfaces` uses the declared form, which names
+the change's interface and affected screens:
 
 ```
 - Interface: web | tui | cli | none
@@ -196,6 +190,16 @@ once the durable visual structure exists:
 - Visual change: none
 - Visual change reason: no rendered screen changes
 ```
+{{else}}
+The legacy form is used by a project without a declared `user-interfaces` key:
+
+```
+- Interface: web | terminal | none
+- Viewports: mobile (360x780), desktop (1920x1080)
+- States: empty, loading, error
+- Design system: docs/design/design-system.md
+```
+{{/if}}
 
 **Interface classification (fail-closed):** a screen that renders HTML, CSS, or JavaScript in a browser is a Web UI.
 Record `- Interface: web` for it even when it needs only a page request and exposes no controls.
@@ -215,16 +219,28 @@ Selenium or WebDriverIO are acceptable only when the design justifies the choice
   changes.
 - **rendered reference**: at least one rendered reference view for the
   screens covered.
+{{#if user_interfaces.declared}}
+- **Capture mechanism and evidence path**: every `@e2e` scenario records each
+  affected Screen state with the explicit step
+  `Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>"`.
+  The step renders the current state into change evidence under
+  `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>`;
+  never write canonical references under `docs/design/` during a change.
+  Intermediate captures live under `reports/visual/` and are not review
+  evidence.
+{{else}}
 - **Capture mechanism and evidence path**: every `@e2e` scenario commits a
   final-state screenshot per viewport under
   `givn/changes/<id>/evidence/visual/<scenario-slug>/<viewport>.png`, or a
   transcript under `.../transcript.txt` for a terminal interface.
   Intermediate captures live under `reports/visual/` and are not review
   evidence.
+{{/if}}
 - **Motion**: record the motion rules; screenshots do not show motion, so
   `prefers-reduced-motion` is asserted and motion-heavy changes may add a
   human-reviewed video.
 
+{{#if user_interfaces.declared}}
 For a declared `web` or `tui` project the durable visual contract is exactly
 three artifacts: `docs/design/tokens.json` for machine-lintable values,
 `docs/design/design-system.md` for global rules, and
@@ -251,6 +267,7 @@ reference under `docs/design/screens/` even when the proposal records
 `Behavior change: none`. A visual difference between fresh evidence and a
 frozen canonical reference requires a recorded `Rebuild finding` outcome
 before any fix; canonical references stay frozen.
+{{/if}}
 {{/if}}
 
 The durable design system lives in `docs/design/` and is updated when the

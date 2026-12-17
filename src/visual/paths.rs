@@ -160,3 +160,23 @@ impl CanonicalReference {
 pub fn screen_description_path(screen: &str) -> String {
     format!("{CANONICAL_SCREEN_PREFIX}{screen}.md")
 }
+
+/// Deterministic scenario-title slug: lowercase ASCII; every run of
+/// non-alphanumeric characters becomes one `-`; leading/trailing `-` removed.
+/// "Consumer opens the dashboard" -> "consumer-opens-the-dashboard".
+pub fn scenario_slug(title: &str) -> String {
+    let mut slug = String::new();
+    let mut pending_dash = false;
+    for character in title.chars().flat_map(char::to_lowercase) {
+        if character.is_ascii_alphanumeric() {
+            if pending_dash && !slug.is_empty() {
+                slug.push('-');
+            }
+            pending_dash = false;
+            slug.push(character);
+        } else {
+            pending_dash = true;
+        }
+    }
+    slug
+}

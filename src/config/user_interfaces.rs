@@ -123,9 +123,26 @@ impl UserInterfaceDeclaration {
 
     /// Parse and validate a raw `givn/config.yaml` document.
     pub fn parse_config_yaml(yaml: &str) -> Result<UserInterfaces> {
-        let document: Value = serde_yaml_ng::from_str(yaml)
-            .map_err(|error| anyhow::anyhow!("parse givn/config.yaml: {error}"))?;
-        Self::parse_document(&document)
+        match serde_yaml_ng::from_str::<Value>(yaml) {
+            Ok(document) => Self::parse_document(&document),
+            Err(strict_error) => {
+                // The strict Value parse rejects duplicate keys anywhere in the
+                // document. Unrelated blocks such as `extensions:` may repeat a
+                // key, so fall back to a declaration-only read that ignores
+                // other blocks while keeping the declaration strict.
+                let config: DeclarationConfig = serde_yaml_ng::from_str(yaml)
+                    .map_err(|_| anyhow::anyhow!("parse givn/config.yaml: {strict_error}"))?;
+                if config.interfaces.0.is_some() {
+                    bail!(
+                        "misnamed declaration key 'interfaces' in givn/config.yaml: the declaration key is 'user-interfaces'"
+                    );
+                }
+                match config.user_interfaces.0 {
+                    Some(value) => parse_raw_value(&value),
+                    None => Ok(UserInterfaces::Legacy),
+                }
+            }
+        }
     }
 
     /// Validate the declaration carried by an already parsed configuration.
@@ -166,6 +183,26 @@ impl UserInterfaceDeclaration {
         };
         parse_raw_value(value)
     }
+}
+
+#[derive(Default)]
+struct PresentValue(Option<Value>);
+
+impl<'de> serde::Deserialize<'de> for PresentValue {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        Value::deserialize(deserializer).map(|value| Self(Some(value)))
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct DeclarationConfig {
+    #[serde(rename = "user-interfaces", default)]
+    user_interfaces: PresentValue,
+    #[serde(rename = "interfaces", default)]
+    interfaces: PresentValue,
 }
 
 fn parse_raw_value(value: &Value) -> Result<UserInterfaces> {

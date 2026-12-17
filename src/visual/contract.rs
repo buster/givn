@@ -41,6 +41,13 @@ impl VisualDesignContract {
         parse_contract(design).map(|parsed| parsed.section)
     }
 
+    /// Refuse legacy fields and the legacy `Interface: terminal` value in a
+    /// declared project, pointing at the correct declared field or value.
+    /// Delegates the legacy-field list to the legacy boundary module.
+    pub fn validate_declared_form(design: &str) -> Result<()> {
+        crate::visual::legacy::LegacyVisualContract::refuse_in_declared_project(design)
+    }
+
     /// Validate the change's Visual Design Contract for a declared web or tui
     /// project.
     pub fn validate(
@@ -55,6 +62,7 @@ impl VisualDesignContract {
             );
         };
         let section = parsed.section;
+        Self::validate_declared_form(design)?;
 
         if section.visual_change_none {
             if design_records_rebuild(design) {
@@ -92,7 +100,7 @@ impl VisualDesignContract {
         }
         let interface = match normalized.as_str() {
             "web" => UserInterface::Web,
-            "tui" | "terminal" => UserInterface::Tui,
+            "tui" => UserInterface::Tui,
             "cli" => UserInterface::Cli,
             _ => bail!(
                 "Interface '{raw_interface}' is not accepted; use web, tui, or cli in the Visual Design Contract"
@@ -161,7 +169,7 @@ fn parse_contract(design: &str) -> Option<ParsedContract> {
     Some(ParsedContract { section, errors })
 }
 
-fn contract_body(design: &str) -> Option<String> {
+pub(crate) fn contract_body(design: &str) -> Option<String> {
     let actual = actual_markdown(design);
     let mut lines = actual.lines().peekable();
     while let Some(line) = lines.next() {

@@ -70,7 +70,7 @@ Feature: Visual tokens
 
   @givn.added @wip
   Scenario: Design guidance names the three durable design artifacts
-    Given  a givn project
+    Given  a givn project declaring `user-interfaces: [web]` in `givn/config.yaml`
     When  the user runs `givn instructions design --change visual-ui-review`
     Then  stdout contains "docs/design/tokens.json"
     And  stdout contains "docs/design/design-system.md"

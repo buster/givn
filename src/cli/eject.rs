@@ -76,7 +76,22 @@ fn eject_template(project_root: &std::path::Path, artifact_id: &str, force: bool
     std::fs::create_dir_all(&dest_dir)?;
     let dest = dest_dir.join(template_name);
 
-    write_file(&dest, &content, force)?;
+    let addons: Vec<(&str, bool)> = crate::skills::render::KNOWN_ADDON_KEYS
+        .iter()
+        .map(|key| {
+            (
+                *key,
+                crate::skills::render::manifest_addon_enabled(&manifest, key),
+            )
+        })
+        .collect();
+    let interfaces = crate::config::user_interfaces::UserInterfaceDeclaration::load(project_root)?;
+    let rendered = crate::skills::render::render_template_conditionals(
+        &content,
+        &addons,
+        !interfaces.is_legacy(),
+    )?;
+    write_file(&dest, &rendered, force)?;
     println!("ejected  {}", dest.display());
     println!("Edit this file to customise the template for '{artifact_id}'.");
     Ok(())

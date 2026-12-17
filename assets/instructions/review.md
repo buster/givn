@@ -360,7 +360,7 @@ Record migration-ledger evidence where applicable. Do not sign off invented or
 silently promoted Personas.
 
 Record the Persona review for every confirmed Persona; when none is confirmed,
-record the reason. A web or terminal visual design contract requires at least one confirmed Persona; `Interface: none` is exempt from the `PERSONAS:` gate. A
+record the reason. A visual design contract for a rendered interface requires at least one confirmed Persona; `Interface: none` is exempt from the `PERSONAS:` gate. A
 change with visible user or CLI text output names relevant Personas when they
 inform the design, but records no artificial `PERSONAS:` entry for
 `Interface: none`.
@@ -396,9 +396,7 @@ document section that proves it.
 Run this when the design declares a visual interface (a
 `## Visual Design Contract` whose `Interface:` is not `none`).
 
-- Evidence is complete: every delta `@e2e` scenario has one committed
-  final-state screenshot per contract viewport, or a transcript for a terminal
-  interface. Missing evidence blocks the review.
+{{#if user_interfaces.declared}}
 - For a declared `web` or `tui` project, visual evidence lives under
   `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>` for
   every `record visual reference` step. Validate every file is non-empty, has
@@ -407,7 +405,8 @@ Run this when the design declares a visual interface (a
   There is no Visual approval receipt in this change: review verifies
   completeness, the generated `visual-diff.md`, the `VISUAL-REVIEW: PASS`
   verdict, a confirmed Persona, and the listed removed references, and archive
-  accepts a passing visual change with no receipt.
+  accepts a passing visual change with no receipt. A declared `cli` interface
+  keeps the transcript contract and the same verdict and Persona requirements.
 - Interaction review covers keymap, focus, overlay open or close, and reduced motion; those rules
   live in each Screen description and in `@e2e` assertions. No video evidence
   is required: an optional human-reviewed motion video is not required.
@@ -418,6 +417,11 @@ Run this when the design declares a visual interface (a
   `irrelevant deviation`. A visual difference with no recorded `Rebuild
   finding:` line blocks review naming `Rebuild finding`; canonical references
   stay frozen during a rebuild and are never overwritten.
+{{/if}}
+{{else}}
+- Evidence is complete: every delta `@e2e` scenario has one committed
+  final-state screenshot per contract viewport, or a transcript for a terminal
+  interface. Missing evidence blocks the review.
 {{/if}}
 - The vision review runs in the recorded context: the reviewer sees the
   committed screenshots and judges, for each confirmed Persona, whether that

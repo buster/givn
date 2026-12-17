@@ -26,6 +26,22 @@ fn ejected_design_template_contains(world: &mut GivnWorld, needle: String) {
     );
 }
 
+#[then(regex = r##"^the ejected design template does not contain "(.+)"$"##)]
+fn ejected_design_template_does_not_contain(world: &mut GivnWorld, needle: String) {
+    let stdout = crate::steps::stdout(world);
+    assert!(
+        stdout.contains("givn/artifacts/design/design.md"),
+        "eject output did not identify the design template path: {stdout}"
+    );
+
+    let path = project_root(world).join("givn/artifacts/design/design.md");
+    let content = std::fs::read_to_string(&path).expect("read ejected design template");
+    assert!(
+        !content.contains(&needle),
+        "ejected design template unexpectedly contains {needle:?}: {content}"
+    );
+}
+
 fn ejected_template_contains(world: &mut GivnWorld, artifact: &str, file: &str, needle: &str) {
     let stdout = crate::steps::stdout(world);
     let expected = format!("givn/artifacts/{artifact}/{file}");
@@ -55,6 +71,24 @@ fn ejected_proposal_template_contains(world: &mut GivnWorld, needle: String) {
 #[then(regex = r##"^the ejected design-review template contains "(.+)"$"##)]
 fn ejected_design_review_template_contains(world: &mut GivnWorld, needle: String) {
     ejected_template_contains(world, "design-review", "design-review.md", &needle);
+}
+
+#[then(regex = r##"^the ejected review template does not contain "(.+)"$"##)]
+fn ejected_review_template_does_not_contain(world: &mut GivnWorld, needle: String) {
+    let stdout = crate::steps::stdout(world);
+    let expected = "givn/artifacts/review/review.md";
+    assert!(
+        stdout.contains(expected),
+        "eject output did not identify the review template path: {stdout}"
+    );
+
+    let path = project_root(world).join(expected);
+    let content = std::fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("read ejected review template {}: {error}", path.display()));
+    assert!(
+        !content.contains(&needle),
+        "ejected review template unexpectedly contains {needle:?}: {content}"
+    );
 }
 
 // --- Declared visual interface contract scenarios --------------------------
@@ -108,6 +142,34 @@ fn change_declares_interface_and_screens(
         &id,
         contract_design(&format!("- Interface: {interface}\n- Screens: {screens}")),
     );
+}
+
+#[given(
+    regex = r#"^a change "([^"]+)" whose design declares `Interface: ([^`]+)` with the legacy `([^`]+):` field$"#
+)]
+fn change_declares_interface_with_legacy_field(
+    world: &mut GivnWorld,
+    id: String,
+    interface: String,
+    field: String,
+) {
+    let value = match field.as_str() {
+        "Viewports" => "mobile (360x780), desktop (1920x1080)",
+        "States" => "empty, loading",
+        "Design system" => "docs/design/design-system.md",
+        other => panic!("unknown legacy visual contract field: {other}"),
+    };
+    change_with_design(
+        world,
+        &id,
+        contract_design(&format!("- Interface: {interface}\n- {field}: {value}")),
+    );
+}
+
+#[given(regex = r#"^a change "([^"]+)" whose design contains the declared-only marker "([^"]+)"$"#)]
+fn change_design_contains_declared_only_marker(world: &mut GivnWorld, id: String, marker: String) {
+    let body = format!("- Interface: web\n- Viewports: mobile (360x780)\n{marker}");
+    change_with_design(world, &id, contract_design(&body));
 }
 
 #[given(

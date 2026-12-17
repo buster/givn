@@ -5,9 +5,12 @@
 //!    resolved against the project's enabled addon set. Served instructions
 //!    additionally resolve the instruction-only
 //!    `{{#if ise.default_rebuild}}` condition against the effective rebuild
-//!    opt-in. Fail-closed: an unknown condition name, an unavailable
-//!    instruction condition, or an unbalanced conditional is an error that
-//!    aborts the whole sync.
+//!    opt-in and the instruction/template-only
+//!    `{{#if user_interfaces.declared}}` condition against the effective user
+//!    interface declaration. Artifact templates resolve
+//!    `user_interfaces.declared` but not `ise.default_rebuild`. Fail-closed: an
+//!    unknown condition name, an unavailable condition, or an unbalanced
+//!    conditional is an error that aborts the request.
 //! 2. Variable substitution — the four `{{CHANGE_ID}}`, `{{VERIFY_COMMAND}}`,
 //!    `{{FEATURES_PATH}}`, `{{GIVN_VERSION}}` slots.
 //!
@@ -50,6 +53,24 @@ const CLOSE_BRACES: &str = "}}";
 /// The instruction-only condition for the effective rebuild opt-in.
 const ISE_DEFAULT_REBUILD_CONDITION: &str = "ise.default_rebuild";
 
+/// The instruction/template-only condition for a declared user interface.
+const USER_INTERFACES_DECLARED_CONDITION: &str = "user_interfaces.declared";
+
+/// Instruction-only conditions resolved for one served request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct InstructionConditions {
+    /// The effective rebuild-decision opt-in is active for the selected change.
+    pub ise_default_rebuild: bool,
+    /// The effective user interface declaration exists for the selected project/change.
+    pub user_interfaces_declared: bool,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+struct ConditionContext {
+    ise_default_rebuild: Option<bool>,
+    user_interfaces_declared: Option<bool>,
+}
+
 /// Context variables injected into skill templates.
 pub struct SkillContext<'a> {
     pub change_id: &'a str,
@@ -75,28 +96,53 @@ pub fn render_template(
 /// and addon-only entry point; `render_instruction_conditionals` adds the
 /// served-instruction condition.
 pub fn render_conditionals(template: &str, addons: &[(&str, bool)]) -> Result<String> {
-    render_conditionals_with(template, addons, None)
+    render_conditionals_with(template, addons, ConditionContext::default())
 }
 
 /// Resolve an instruction template, including the instruction-only
-/// `{{#if ise.default_rebuild}}` condition. `ise_default_rebuild` is the
-/// effective opt-in for the selected change. Skill templates reject the
-/// condition because they carry no change context.
+/// `{{#if ise.default_rebuild}}` and `{{#if user_interfaces.declared}}`
+/// conditions. Skill templates reject both because they carry no project or
+/// change context.
 pub fn render_instruction_conditionals(
     template: &str,
     addons: &[(&str, bool)],
-    ise_default_rebuild: bool,
+    conditions: InstructionConditions,
 ) -> Result<String> {
-    render_conditionals_with(template, addons, Some(ise_default_rebuild))
+    render_conditionals_with(
+        template,
+        addons,
+        ConditionContext {
+            ise_default_rebuild: Some(conditions.ise_default_rebuild),
+            user_interfaces_declared: Some(conditions.user_interfaces_declared),
+        },
+    )
+}
+
+/// Resolve an artifact template, including `{{#if user_interfaces.declared}}`.
+/// Artifact templates carry no change context, so `ise.default_rebuild` stays
+/// unavailable.
+pub fn render_template_conditionals(
+    template: &str,
+    addons: &[(&str, bool)],
+    user_interfaces_declared: bool,
+) -> Result<String> {
+    render_conditionals_with(
+        template,
+        addons,
+        ConditionContext {
+            ise_default_rebuild: None,
+            user_interfaces_declared: Some(user_interfaces_declared),
+        },
+    )
 }
 
 fn render_conditionals_with(
     template: &str,
     addons: &[(&str, bool)],
-    ise_default_rebuild: Option<bool>,
+    conditions: ConditionContext,
 ) -> Result<String> {
     let lines: Vec<&str> = template.lines().collect();
-    render_lines(&lines, addons, ise_default_rebuild)
+    render_lines(&lines, addons, conditions)
 }
 
 /// Replace the four template variables. Plain string substitution, same as the
@@ -142,7 +188,7 @@ pub fn default_skill_names() -> Vec<&'static str> {
 fn render_lines(
     lines: &[&str],
     addons: &[(&str, bool)],
-    ise_default_rebuild: Option<bool>,
+    conditions: ConditionContext,
 ) -> Result<String> {
     let mut out = String::new();
     let mut i = 0;
@@ -152,7 +198,7 @@ fn render_lines(
         if is_open_condition(trimmed) {
             let key = parse_open_condition(trimmed)
                 .ok_or_else(|| anyhow::anyhow!("malformed conditional directive '{trimmed}'"))?;
-            let enabled = condition_enabled(key, addons, ise_default_rebuild)?;
+            let enabled = condition_enabled(key, addons, conditions)?;
             let (close_idx, else_idx) = find_block_end(lines, i)?;
             let (branch_start, branch_end) = if enabled {
                 (i + 1, else_idx.unwrap_or(close_idx))
@@ -160,11 +206,7 @@ fn render_lines(
                 let start = else_idx.map_or(close_idx, |e| e + 1);
                 (start, close_idx)
             };
-            let inner = render_lines(
-                &lines[branch_start..branch_end],
-                addons,
-                ise_default_rebuild,
-            )?;
+            let inner = render_lines(&lines[branch_start..branch_end], addons, conditions)?;
             out.push_str(&inner);
             i = close_idx + 1;
         } else if is_else_condition(trimmed) || is_close_condition(trimmed) {
@@ -181,7 +223,7 @@ fn render_lines(
 fn condition_enabled(
     key: &str,
     addons: &[(&str, bool)],
-    ise_default_rebuild: Option<bool>,
+    conditions: ConditionContext,
 ) -> Result<bool> {
     if let Some(name) = key.strip_prefix("addons.") {
         if !KNOWN_ADDON_KEYS.contains(&name) {
@@ -190,9 +232,16 @@ fn condition_enabled(
         return Ok(addon_enabled(addons, name));
     }
     if key == ISE_DEFAULT_REBUILD_CONDITION {
-        return ise_default_rebuild.ok_or_else(|| {
+        return conditions.ise_default_rebuild.ok_or_else(|| {
             anyhow::anyhow!(
                 "conditional directive {{#if {ISE_DEFAULT_REBUILD_CONDITION}}} is only available to served instructions"
+            )
+        });
+    }
+    if key == USER_INTERFACES_DECLARED_CONDITION {
+        return conditions.user_interfaces_declared.ok_or_else(|| {
+            anyhow::anyhow!(
+                "conditional directive {{#if {USER_INTERFACES_DECLARED_CONDITION}}} is only available to served instructions and artifact templates"
             )
         });
     }
@@ -266,6 +315,16 @@ mod tests {
         render_template(template, &ctx(), addons)
     }
 
+    fn conditions(
+        ise_default_rebuild: bool,
+        user_interfaces_declared: bool,
+    ) -> InstructionConditions {
+        InstructionConditions {
+            ise_default_rebuild,
+            user_interfaces_declared,
+        }
+    }
+
     #[test]
     fn keeps_block_when_addon_enabled() {
         let out = render(
@@ -331,11 +390,11 @@ loader
 {{/if}}
 ";
         assert_eq!(
-            render_instruction_conditionals(template, &[], true).unwrap(),
+            render_instruction_conditionals(template, &[], conditions(true, false)).unwrap(),
             "direct\n"
         );
         assert_eq!(
-            render_instruction_conditionals(template, &[], false).unwrap(),
+            render_instruction_conditionals(template, &[], conditions(false, false)).unwrap(),
             "loader\n"
         );
     }
@@ -344,19 +403,70 @@ loader
     fn nested_ise_blocks_require_both_conditions() {
         let template = "{{#if addons.ise}}\n{{#if ise.default_rebuild}}\ndirect\n{{else}}\nloader\n{{/if}}\n{{/if}}\n";
         assert_eq!(
-            render_instruction_conditionals(template, &[("ise", true)], true).unwrap(),
+            render_instruction_conditionals(template, &[("ise", true)], conditions(true, false))
+                .unwrap(),
             "direct\n"
         );
         assert_eq!(
-            render_instruction_conditionals(template, &[("ise", true)], false).unwrap(),
+            render_instruction_conditionals(template, &[("ise", true)], conditions(false, false))
+                .unwrap(),
             "loader\n"
         );
         assert_eq!(
-            render_instruction_conditionals(template, &[("ise", false)], true).unwrap(),
+            render_instruction_conditionals(template, &[("ise", false)], conditions(true, false))
+                .unwrap(),
             ""
         );
         assert_eq!(
-            render_instruction_conditionals(template, &[("ise", false)], false).unwrap(),
+            render_instruction_conditionals(template, &[("ise", false)], conditions(false, false))
+                .unwrap(),
+            ""
+        );
+    }
+
+    #[test]
+    fn declared_user_interfaces_condition_selects_the_branch() {
+        let template = "{{#if user_interfaces.declared}}
+declared
+{{else}}
+legacy
+{{/if}}
+";
+        assert_eq!(
+            render_instruction_conditionals(template, &[], conditions(false, true)).unwrap(),
+            "declared\n"
+        );
+        assert_eq!(
+            render_instruction_conditionals(template, &[], conditions(false, false)).unwrap(),
+            "legacy\n"
+        );
+        assert_eq!(
+            render_template_conditionals(template, &[], true).unwrap(),
+            "declared\n"
+        );
+        assert_eq!(
+            render_template_conditionals(template, &[], false).unwrap(),
+            "legacy\n"
+        );
+    }
+
+    #[test]
+    fn nested_declared_and_ise_blocks_require_both_conditions() {
+        let template =
+            "{{#if user_interfaces.declared}}\n{{#if addons.ise}}\ndirect\n{{/if}}\n{{/if}}\n";
+        assert_eq!(
+            render_instruction_conditionals(template, &[("ise", true)], conditions(false, true))
+                .unwrap(),
+            "direct\n"
+        );
+        assert_eq!(
+            render_instruction_conditionals(template, &[("ise", false)], conditions(false, true))
+                .unwrap(),
+            ""
+        );
+        assert_eq!(
+            render_instruction_conditionals(template, &[("ise", true)], conditions(false, false))
+                .unwrap(),
             ""
         );
     }
@@ -364,6 +474,27 @@ loader
     #[test]
     fn instruction_condition_is_unavailable_to_skill_templates() {
         let err = render("{{#if ise.default_rebuild}}\nx\n{{/if}}\n", &[]);
+        let message = err.unwrap_err().to_string();
+        assert!(
+            message.contains("only available to served instructions"),
+            "{message}"
+        );
+    }
+
+    #[test]
+    fn declared_condition_is_unavailable_to_skill_templates() {
+        let err = render("{{#if user_interfaces.declared}}\nx\n{{/if}}\n", &[]);
+        let message = err.unwrap_err().to_string();
+        assert!(
+            message.contains("only available to served instructions and artifact templates"),
+            "{message}"
+        );
+    }
+
+    #[test]
+    fn default_rebuild_condition_is_unavailable_to_artifact_templates() {
+        let err =
+            render_template_conditionals("{{#if ise.default_rebuild}}\nx\n{{/if}}\n", &[], true);
         let message = err.unwrap_err().to_string();
         assert!(
             message.contains("only available to served instructions"),
@@ -380,7 +511,11 @@ loader
 
     #[test]
     fn instruction_path_still_rejects_an_unknown_addon() {
-        let err = render_instruction_conditionals("{{#if addons.nope}}\nx\n{{/if}}\n", &[], false);
+        let err = render_instruction_conditionals(
+            "{{#if addons.nope}}\nx\n{{/if}}\n",
+            &[],
+            conditions(false, false),
+        );
         let message = err.unwrap_err().to_string();
         assert!(message.contains("unknown addon"), "{message}");
     }
