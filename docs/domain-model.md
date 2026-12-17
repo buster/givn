@@ -38,6 +38,7 @@ flowchart TB
     guidance -->|renders from| configuration
     change -->|records revisions in| scm
     change -->|reads rebuild evidence from| history
+    change -->|freezes declaration in| configuration
     harness -->|requests guidance and runs commands| guidance
     harness -->|implements and reviews| change
     history -->|records harness activity| harness

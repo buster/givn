@@ -294,9 +294,9 @@ affected Screen state through the explicit step
 The canonical path names the Screen reference under `docs/design/screens/`,
 and the change-scoped visual evidence lives under
 `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>`
-relative to the active change. Screenshots are captured after the final
+relative to the active change. Screenshots are taken after the final
 assertion with animations frozen and fonts and network settled; intermediate
-captures live under `reports/` and are debug artifacts, not review evidence.
+screenshots live under `reports/` and are debug artifacts, not review evidence.
 A declared `cli` interface keeps the transcript contract; API-only
 capabilities are exempt from visual evidence: the HTTP response is their
 interface, and its assertions already cover it.
@@ -304,13 +304,13 @@ interface, and its assertions already cover it.
 For a Web UI, every `@e2e` scenario commits one final-state screenshot per
 viewport named by the design's `## Visual Design Contract`. The default
 viewports are mobile in the Samsung S24 class (360x780 CSS pixels) and
-desktop in Full HD (1920x1080 CSS pixels). Screenshots are captured after the
+desktop in Full HD (1920x1080 CSS pixels). Screenshots are taken after the
 final assertion with animations frozen and fonts and network settled;
-intermediate captures are debug artifacts, not review evidence.
+intermediate screenshots are debug artifacts, not review evidence.
 
 When the design's `## Visual Design Contract` declares UI states, every `@e2e` scenario commits one screenshot per viewport for the state it traverses: the final state as `<viewport>.png`, and each additional declared state as `<viewport>--<state>.png` (for example the empty, loading, or error state).
 
-For a terminal interface, each `@e2e` scenario commits a captured transcript
+For a terminal interface, each `@e2e` scenario commits a transcript
 instead of screenshots, and the same baseline applies to the text the consumer
 reads. API-only capabilities are exempt from visual evidence: the HTTP
 response is their interface, and its assertions already cover it.
@@ -339,11 +339,11 @@ clean final state.
 The design's `## Visual Design Contract` names the affected screens and
 states; `docs/design/tokens.json` names the screen capture sizes and evidence
 kind. This policy owns the evidence rule, not the design's format: see
-`givn instructions design` for the contract and capture mechanics.
+`givn instructions design` for the contract and visual reference mechanics.
 {{else}}
 The design's `## Visual Design Contract` names the viewports and the evidence
 kind. This policy owns the evidence rule, not the design's format: see
-`givn instructions design` for the contract and capture mechanics.
+`givn instructions design` for the contract and visual reference mechanics.
 {{/if}}
 
 **Merge semantics:**

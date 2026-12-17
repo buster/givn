@@ -86,7 +86,7 @@ assertion, driver-fidelity, and normalized action rules. This instruction
 supplies step-writing mechanics and applies the resolved design's concrete
 driver; it does not define another policy.
 
-## Visual capture mechanics
+## Visual reference mechanics
 
 {{#if user_interfaces.declared}}
 For a declared `web` or `tui` interface, record each affected Screen state
@@ -98,19 +98,19 @@ never under `docs/design/`. The canonical path under `docs/design/screens/`
 names the screen, screen capture size, and state; the change-scoped evidence
 is compared against it in `visual-diff.md` and promoted on archive. The step
 appears only in an `@e2e` scenario and uses the project's single generic step
-implementation. Before every capture animations are frozen (or
+implementation. Before every reference image animations are frozen (or
 `prefers-reduced-motion` is emulated) and fonts and network are settled, so
-the final-state evidence stays deterministic. Per-assertion captures live
+the final-state evidence stays deterministic. Per-assertion screenshots live
 under `reports/` and are debug artifacts, not review evidence.
 {{else}}
-For a visual interface, each `@e2e` scenario captures a final-state
+For a visual interface, each `@e2e` scenario records a final-state
 screenshot per contract viewport after the final assertion. When the contract
-declares UI states, each state the scenario traverses is captured as
+declares UI states, each state the scenario traverses is recorded as
 `<viewport>--<state>.png` (for example `mobile--empty.png`). Before every
-capture, animations are frozen (or `prefers-reduced-motion` is emulated) and
+screenshot, animations are frozen (or `prefers-reduced-motion` is emulated) and
 fonts and network are settled, so the evidence is deterministic. Committed
 evidence lives under `evidence/visual/<scenario-slug>/<viewport>.png` — or
-`transcript.txt` for a terminal interface; per-assertion captures live under
+`transcript.txt` for a terminal interface; per-assertion screenshots live under
 `reports/` and are debug artifacts, not review evidence.
 {{/if}}
 

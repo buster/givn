@@ -220,20 +220,20 @@ Selenium or WebDriverIO are acceptable only when the design justifies the choice
 - **rendered reference**: at least one rendered reference view for the
   screens covered.
 {{#if user_interfaces.declared}}
-- **Capture mechanism and evidence path**: every `@e2e` scenario records each
-  affected Screen state with the explicit step
+- **Visual reference step and evidence path**: every `@e2e` scenario records
+  each affected Screen state with the explicit step
   `Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>"`.
   The step renders the current state into change evidence under
   `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>`;
   never write canonical references under `docs/design/` during a change.
-  Intermediate captures live under `reports/visual/` and are not review
+  Intermediate screenshots live under `reports/visual/` and are not review
   evidence.
 {{else}}
-- **Capture mechanism and evidence path**: every `@e2e` scenario commits a
+- **Visual reference and evidence path**: every `@e2e` scenario commits a
   final-state screenshot per viewport under
   `givn/changes/<id>/evidence/visual/<scenario-slug>/<viewport>.png`, or a
   transcript under `.../transcript.txt` for a terminal interface.
-  Intermediate captures live under `reports/visual/` and are not review
+  Intermediate screenshots live under `reports/visual/` and are not review
   evidence.
 {{/if}}
 - **Motion**: record the motion rules; screenshots do not show motion, so

@@ -39,8 +39,8 @@
 {{/if}}
 >
 > Follow with the tokens (color roles, spacing, typography), the component
-> primitives and their states, the screens this contract covers, the capture
-> mechanism, and at least one rendered reference view. Name the Breakpoints
+> primitives and their states, the screens this contract covers, the visual
+> reference mechanism, and at least one rendered reference view. Name the Breakpoints
 > and the Accessibility checks (contrast, keyboard focus, semantics), each
 > with how it is verified. The contract is
 > style-level, not pixel-level; a conforming improvement updates it.
