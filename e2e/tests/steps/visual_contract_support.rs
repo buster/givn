@@ -8,6 +8,34 @@
 use std::path::{Path, PathBuf};
 
 use crate::harness as common;
+use crate::steps::GivnWorld;
+
+/// The scenario's project environment.
+pub(crate) fn env(world: &GivnWorld) -> &common::TestEnv {
+    world
+        .env
+        .as_ref()
+        .expect("a project root is required first")
+}
+
+/// The current change id remembered by the scenario.
+pub(crate) fn current_change_id(world: &GivnWorld) -> String {
+    world
+        .last_change_id
+        .clone()
+        .expect("a change fixture must exist first")
+}
+
+/// Create a change through the compiled `givn new` command.
+pub(crate) fn start_change(env: &common::TestEnv, id: &str) -> PathBuf {
+    let out = common::run_givn(env, &["new", id]);
+    assert!(
+        out.status.success(),
+        "givn new {id} failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    change_dir(env, id)
+}
 
 /// Append one top-level declaration line verbatim to `givn/config.yaml`.
 pub(crate) fn append_config_line(env: &common::TestEnv, line: &str) {
@@ -158,4 +186,247 @@ pub(crate) fn write_evidence(change_dir: &Path, relative: &str, bytes: &[u8]) {
     std::fs::create_dir_all(path.parent().expect("evidence parent"))
         .expect("create evidence directory");
     std::fs::write(path, bytes).expect("write evidence");
+}
+
+/// Write a non-empty `docs/design/design-system.md`.
+pub(crate) fn write_design_system(root: &Path) {
+    let path = root.join("docs/design/design-system.md");
+    std::fs::create_dir_all(path.parent().expect("design system parent"))
+        .expect("create design dir");
+    std::fs::write(path, "# Design system\n\nGlobal design rules.\n").expect("write design system");
+}
+
+/// Split `<width>x<height>` into its numeric pair.
+pub(crate) fn size_dimensions(size: &str) -> (u32, u32) {
+    let (width, height) = size.split_once('x').expect("a screen capture size");
+    (
+        width.parse().expect("width"),
+        height.parse().expect("height"),
+    )
+}
+
+/// Write a canonical reference file with image bytes matching its size.
+pub(crate) fn write_canonical_for_size(root: &Path, relative: &str) {
+    let filename = relative.rsplit('/').next().expect("canonical filename");
+    let size = filename
+        .split_once("--")
+        .map(|(size, _)| size)
+        .expect("canonical `<size>--<state>` filename");
+    let (width, height) = size_dimensions(size);
+    if filename.ends_with(".svg") {
+        write_canonical_reference(root, relative, svg_bytes(width, height).as_bytes());
+    } else {
+        write_canonical_reference(root, relative, &png_bytes(width, height));
+    }
+}
+
+/// Write valid evidence bytes for a `<screen>/<size>--<state>.<ext>` reference.
+pub(crate) fn write_evidence_for_size(change_dir: &Path, relative: &str) {
+    let filename = relative.rsplit('/').next().expect("evidence filename");
+    let size = filename
+        .split_once("--")
+        .map(|(size, _)| size)
+        .expect("`<size>--<state>` evidence filename");
+    let (width, height) = size_dimensions(size);
+    if filename.ends_with(".svg") {
+        write_evidence(change_dir, relative, svg_bytes(width, height).as_bytes());
+    } else {
+        write_evidence(change_dir, relative, &png_bytes(width, height));
+    }
+}
+
+/// Write a permanent corpus feature containing a visual reference step for
+/// each canonical reference.
+pub(crate) fn write_permanent_reader_corpus(env: &common::TestEnv, references: &[String]) {
+    let dir = env.path("givn/specs/reader");
+    std::fs::create_dir_all(&dir).expect("create permanent reader corpus directory");
+    let steps: String = references
+        .iter()
+        .map(|reference| {
+            format!("    Then record visual reference \"docs/design/screens/{reference}\"\n")
+        })
+        .collect();
+    let feature = format!(
+        "Feature: Reader\n\n  @e2e\n  Scenario: Reader renders its screen states\n    Given a screen state is prepared\n{steps}"
+    );
+    std::fs::write(dir.join("reader.feature"), feature).expect("write permanent reader feature");
+    let usecase = common::usecase_md_template()
+        .replace("<usecase-id>", "reader")
+        .replace("<capability-id>", "reader")
+        .replace("<scenario title>", "Reader renders its screen states")
+        .replace("<consumer action>", "observe the reader screen")
+        .replace("<actor role>", "Fixture operator")
+        .replace("<the domain goal>", "Exercise the reader visual contract.");
+    std::fs::write(dir.join("usecase.md"), usecase).expect("write permanent reader usecase");
+}
+
+/// Write the complete durable visual contract for a declared web and/or tui
+/// project, including its permanent reference step.
+pub(crate) fn write_complete_visual_contract(env: &common::TestEnv, web: bool, tui: bool) {
+    let declaration = match (web, tui) {
+        (true, false) => "user-interfaces: [web]",
+        (false, true) => "user-interfaces: [tui]",
+        _ => "user-interfaces: [tui, web]",
+    };
+    replace_config_declaration(env, declaration);
+    write_tokens(&env.root(), &tokens_document(web, tui));
+    write_design_system(&env.root());
+    let mut references: Vec<String> = Vec::new();
+    if web {
+        references.push("reader/360x780--default.png".to_string());
+        references.push("reader/1920x1080--default.png".to_string());
+    }
+    if tui {
+        references.push("reader/80x24--default.svg".to_string());
+        references.push("reader/120x40--default.svg".to_string());
+    }
+    let reference_refs: Vec<&str> = references.iter().map(String::as_str).collect();
+    write_screen_description(
+        &env.root(),
+        "reader",
+        &screen_description("reader", &reference_refs),
+    );
+    for reference in &references {
+        write_canonical_for_size(&env.root(), reference);
+    }
+    write_permanent_reader_corpus(env, &references);
+    ensure_fixture_persona(&env.root());
+}
+
+/// Create the project persona file the declared visual fixtures name.
+pub(crate) fn ensure_fixture_persona(root: &Path) {
+    let personas = root.join("givn/personas");
+    std::fs::create_dir_all(&personas).expect("create personas directory");
+    let path = personas.join("fixture-persona.md");
+    if !path.is_file() {
+        std::fs::write(&path, "# Persona: fixture\n").expect("write fixture persona");
+    }
+}
+
+/// Add a reference to an existing screen description's References section.
+pub(crate) fn embed_reference_in_screen_description(root: &Path, screen: &str, relative: &str) {
+    let path = root.join(format!("docs/design/screens/{screen}.md"));
+    let Ok(mut content) = std::fs::read_to_string(&path) else {
+        return;
+    };
+    if content.contains(&format!("]({relative})")) {
+        return;
+    }
+    if !content.ends_with('\n') {
+        content.push('\n');
+    }
+    content.push_str(&format!("![{relative}]({relative})\n"));
+    std::fs::write(path, content).expect("write screen description");
+}
+
+/// The `<screen>/<size>--<state>.<ext>` canonical references currently on disk.
+pub(crate) fn canonical_relative_references(root: &Path) -> Vec<String> {
+    let screens = root.join("docs/design/screens");
+    let mut references = Vec::new();
+    collect_canonical_files(&screens, &screens, &mut references);
+    references.retain(|relative| {
+        let Some((screen, filename)) = relative.split_once('/') else {
+            return false;
+        };
+        !screen.is_empty()
+            && !filename.contains('/')
+            && filename.contains("--")
+            && (filename.ends_with(".png") || filename.ends_with(".svg"))
+    });
+    references.sort();
+    references
+}
+
+fn collect_canonical_files(root: &Path, directory: &Path, references: &mut Vec<String>) {
+    let Ok(entries) = std::fs::read_dir(directory) else {
+        return;
+    };
+    let mut paths: Vec<PathBuf> = entries.flatten().map(|entry| entry.path()).collect();
+    paths.sort();
+    for path in paths {
+        if path.is_dir() {
+            collect_canonical_files(root, &path, references);
+        } else if path.is_file()
+            && let Ok(relative) = path.strip_prefix(root)
+        {
+            references.push(relative.to_string_lossy().replace('\\', "/"));
+        }
+    }
+}
+
+fn default_size_entries(interface: &str) -> Vec<(&'static str, &'static str)> {
+    match interface {
+        "tui" => vec![("80x24", "svg"), ("120x40", "svg")],
+        _ => vec![("360x780", "png"), ("1920x1080", "png")],
+    }
+}
+
+/// Write an `@e2e` visual reference delta feature for one screen state and
+/// embed its canonical references in the screen description.
+pub(crate) fn write_visual_reference_delta(
+    env: &common::TestEnv,
+    change_dir: &Path,
+    interface: &str,
+    screen: &str,
+    state: &str,
+) {
+    let sizes = default_size_entries(interface);
+    let steps: String = sizes
+        .iter()
+        .map(|(size, extension)| {
+            let relative = format!("{screen}/{size}--{state}.{extension}");
+            embed_reference_in_screen_description(&env.root(), screen, &relative);
+            format!("    Then record visual reference \"docs/design/screens/{relative}\"\n")
+        })
+        .collect();
+    let feature = format!(
+        "@givn.delta @visual-fixture\nFeature: Visual fixture\n\n  @givn.added @e2e\n  Scenario: Consumer records the {screen} {state} visual reference\n    Given a fixture screen state\n{steps}"
+    );
+    write_delta_feature(change_dir, "visual-fixture", &feature);
+    if let Some(id) = change_dir.file_name().and_then(|name| name.to_str()) {
+        common::clear_no_behavior_fixture(env, id);
+        common::declare_fixture_routing(env, id);
+    }
+}
+
+/// Write valid evidence for one screen state at the default sizes of the
+/// interface.
+pub(crate) fn write_screen_state_evidence(
+    change_dir: &Path,
+    interface: &str,
+    screen: &str,
+    state: &str,
+) {
+    for (size, extension) in default_size_entries(interface) {
+        let relative = format!("{screen}/{size}--{state}.{extension}");
+        write_evidence_for_size(change_dir, &relative);
+    }
+}
+
+/// Disable the coverage addon and configure a passing result runner so a
+/// completed change can reach the archive gate.
+pub(crate) fn prepare_archive_environment(env: &common::TestEnv) {
+    crate::steps::archive_proof_support::disable_coverage(env);
+    crate::steps::archive_proof_support::write_result_runner(env, "pass");
+    crate::steps::archive_proof_support::configure_commands(env);
+}
+
+/// Start a change and write the completed workflow artifacts every archive
+/// fixture needs.
+pub(crate) fn start_completed_change(env: &common::TestEnv, id: &str) -> PathBuf {
+    let change = start_change(env, id);
+    std::fs::write(change.join("design-review.md"), "DESIGN-REVIEW: PASS\n")
+        .expect("write design-review.md");
+    std::fs::write(
+        change.join("tasks.md"),
+        "- [x] COMMIT: a1b2c3d4 -- fixture\n",
+    )
+    .expect("write tasks.md");
+    std::fs::write(
+        change.join("review.md"),
+        "# Review: fixture\n\nREADME-IMPACT: none\n\nREVIEW: PASS\n",
+    )
+    .expect("write review.md");
+    std::fs::write(change.join("arc42.md"), "## Status\n\nSTATUS: DONE\n").expect("write arc42.md");
+    change
 }
