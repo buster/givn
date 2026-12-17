@@ -29,6 +29,45 @@ fn backend_ready_change(world: &mut GivnWorld, backend: String, id: String) {
     world.skip_auto_commit = true;
 }
 
+#[given("the change has no visual approval receipt")]
+fn change_has_no_visual_approval_receipt(world: &mut GivnWorld) {
+    let id = world
+        .last_change_id
+        .clone()
+        .expect("a change id is required");
+    let change = support::env(world).path(&format!("givn/changes/{id}"));
+    let mut offenders = Vec::new();
+    collect_approval_receipts(&change, &change, &mut offenders);
+    assert!(
+        offenders.is_empty(),
+        "the fixture unexpectedly carries a visual approval receipt: {}",
+        offenders.join(", ")
+    );
+}
+
+fn collect_approval_receipts(
+    root: &std::path::Path,
+    directory: &std::path::Path,
+    out: &mut Vec<String>,
+) {
+    let Ok(entries) = std::fs::read_dir(directory) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            collect_approval_receipts(root, &path, out);
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+        if (name.contains("approval") || name.contains("receipt"))
+            && let Ok(relative) = path.strip_prefix(root)
+        {
+            out.push(relative.to_string_lossy().into_owned());
+        }
+    }
+}
+
 #[then("the candidate revision is published")]
 fn candidate_revision_published(world: &mut GivnWorld) {
     let id = world.last_change_id.clone().expect("a change id");

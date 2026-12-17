@@ -19,6 +19,11 @@ pub(crate) struct VisualContractState {
     pub(crate) recorded_tokens_bytes: Option<Vec<u8>>,
     /// The most recent visual-change fixture created by these steps.
     pub(crate) last_change_id: Option<String>,
+    /// Canonical reference bytes recorded before an archive that must keep
+    /// them frozen.
+    pub(crate) recorded_canonical: Option<(String, Vec<u8>)>,
+    /// The canonical path most recently compared with change evidence.
+    pub(crate) last_canonical_checked: Option<String>,
 }
 
 pub(crate) fn env(world: &GivnWorld) -> &common::TestEnv {

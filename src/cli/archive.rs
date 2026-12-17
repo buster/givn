@@ -1,4 +1,5 @@
 use crate::config::overlay::load_effective;
+use crate::config::user_interfaces::{UserInterfaceDeclaration, UserInterfaces};
 use crate::gherkin::parse::{collect_feature_files, has_e2e_scenarios};
 use crate::proof::{ArchiveProof, TEST_LEVEL_E2E, TEST_LEVEL_NON_E2E};
 #[cfg(test)]
@@ -11,6 +12,8 @@ use crate::spec::projection::{
     MergeProgress, interaction_findings_for_plan, permanent_interaction_findings,
 };
 use crate::state::{ArtifactStatus, ChangeState};
+use crate::visual::archive::{ScreenReferencePromotion, VisualArchivePlan};
+use crate::visual::review::VisualReviewGate;
 use anyhow::{Context, Result, bail};
 use gherkin::GherkinEnv;
 use sha2::{Digest, Sha256};
@@ -191,9 +194,21 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
             ensure_readme(&project_root)?;
         }
 
+        // 4a. The declared visual gate runs before any mutation; the legacy
+        //     path stays with the legacy integrity gate.
+        let visual_interfaces =
+            UserInterfaceDeclaration::effective_for_change(&project_root, &change_dir)?;
+        ensure_visual_review_gate(&project_root, &change_dir, &visual_interfaces, "archive")?;
+
         // 4b. Re-run the static review gates. No test suite runs here; lint
         //     stays review-only.
         run_static_review_gates(&project_root, change, &features_path, &manifest)?;
+
+        // 4c. Compute the deterministic promotion and removal plan before the
+        //     pending receipt write or the archive move.
+        let visual_plan =
+            ScreenReferencePromotion::plan(&project_root, &change_dir, &visual_interfaces)?;
+        ensure_visual_archive_plan(&visual_plan)?;
 
         // 5. Merge preconditions: use-case base revisions and delta parsing.
         let source_specs = change_dir.join("specs");
@@ -247,6 +262,12 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
         let receipt = crate::proof::read_receipt(&archive_target)
             .context("archive blocked: pending receipt missing after the move")?;
         apply_merge_plan(&project_root, &archive_target, change, &plan, &receipt)?;
+        ScreenReferencePromotion::apply(
+            &project_root,
+            &archive_target,
+            &visual_interfaces,
+            &visual_plan,
+        )?;
         publish_candidate(&backend, change)?;
         println!(
             "[{}] ✓ Candidate committed",
@@ -260,6 +281,20 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
             )
         })?;
 
+        let resume_interfaces =
+            UserInterfaceDeclaration::effective_for_change(&project_root, &archive_target)?;
+        let resume_visual_plan = ScreenReferencePromotion::resume_plan(
+            &project_root,
+            &archive_target,
+            &resume_interfaces,
+        )?;
+        ensure_visual_archive_plan(&resume_visual_plan)?;
+        let visual_allowed: Vec<PathBuf> = resume_visual_plan
+            .touched_paths()
+            .into_iter()
+            .map(|path| project_root.join(path))
+            .collect();
+
         let merge_needed = !receipt.merge_completed;
         if merge_needed {
             let mut allowed = receipt_targets(&project_root, &receipt);
@@ -267,6 +302,7 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
             if recovered_duplicate {
                 allowed.push(project_root.join(format!("givn/changes/{change}")));
             }
+            allowed.extend(visual_allowed.iter().cloned());
             ensure_clean_allowed(
                 &backend,
                 &project_root,
@@ -276,16 +312,25 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
                 &allowed,
             )?;
         } else if recovered_duplicate {
+            let mut allowed = vec![project_root.join(format!("givn/changes/{change}"))];
+            allowed.extend(visual_allowed.iter().cloned());
             ensure_clean_allowed(
                 &backend,
                 &project_root,
                 change,
                 &manifest,
                 Witness::Project,
-                &[project_root.join(format!("givn/changes/{change}"))],
+                &allowed,
             )?;
         } else {
-            ensure_clean(&backend, &project_root, change, &manifest, Witness::Project)?;
+            ensure_clean_allowed(
+                &backend,
+                &project_root,
+                change,
+                &manifest,
+                Witness::Project,
+                &visual_allowed,
+            )?;
         }
 
         // Re-check the step-definition precondition before the candidate is
@@ -336,12 +381,22 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
                 apply_merge_plan(&project_root, &archive_target, change, &plan, &receipt)?;
         }
 
+        ScreenReferencePromotion::apply(
+            &project_root,
+            &archive_target,
+            &resume_interfaces,
+            &resume_visual_plan,
+        )?;
         let receipt_in_head = backend.revision_contains(&format!(
             "givn/archive/{change}/{}",
             crate::proof::RECEIPT_FILE
         ))?;
         let duplicate_needs_publication = recovered_duplicate && backend.has_staged_changes()?;
-        if !receipt_in_head || merge_applied || duplicate_needs_publication {
+        let visual_dirty = backend
+            .dirty_entries()?
+            .iter()
+            .any(|path| path.starts_with("docs/design"));
+        if !receipt_in_head || merge_applied || duplicate_needs_publication || visual_dirty {
             publish_candidate(&backend, change)?;
             println!(
                 "[{}] ✓ Candidate committed",
@@ -1100,6 +1155,43 @@ fn ensure_artifact_gates(
     Ok(())
 }
 
+/// Run the declared visual review gate before archive mutation. The legacy
+/// path keeps its own integrity gate; a declared `none` project has no visual
+/// findings.
+fn ensure_visual_review_gate(
+    project_root: &Path,
+    change_dir: &Path,
+    interfaces: &UserInterfaces,
+    phase: &str,
+) -> Result<()> {
+    let outcome = VisualReviewGate::for_archive(project_root, change_dir, interfaces)?;
+    if outcome.findings.is_empty() {
+        return Ok(());
+    }
+    let messages = outcome
+        .findings
+        .iter()
+        .map(|finding| format!("{}: {}", finding.path, finding.message))
+        .collect::<Vec<_>>()
+        .join("\n  ");
+    bail!("visual review gate failed during {phase}:\n  {messages}");
+}
+
+/// Refuse archive before mutation when the visual promotion plan carries any
+/// finding.
+fn ensure_visual_archive_plan(plan: &VisualArchivePlan) -> Result<()> {
+    if plan.findings.is_empty() {
+        return Ok(());
+    }
+    let messages = plan
+        .findings
+        .iter()
+        .map(|finding| format!("{}: {}", finding.path, finding.message))
+        .collect::<Vec<_>>()
+        .join("\n  ");
+    bail!("archive blocked: visual reference promotion refused:\n  {messages}");
+}
+
 /// Re-run the static review gates at archive time. No test suite runs here:
 /// scenario execution is proven by the change receipt and the archive test levels.
 fn run_static_review_gates(
@@ -1351,14 +1443,14 @@ fn ensure_clean_allowed(
 fn publish_candidate(backend: &crate::scm::Backend, change: &str) -> Result<()> {
     let change_path = format!("givn/changes/{change}");
     let mut candidate_paths = vec!["givn/specs".to_string(), format!("givn/archive/{change}")];
+    let dirty = backend.dirty_entries()?;
     // A staged-only or untracked restore can leave no change-path diff after
     // the duplicate is removed; Git rejects a pathspec that matches nothing.
-    if backend
-        .dirty_entries()?
-        .iter()
-        .any(|path| path.starts_with(&change_path))
-    {
+    if dirty.iter().any(|path| path.starts_with(&change_path)) {
         candidate_paths.push(change_path);
+    }
+    if dirty.iter().any(|path| path.starts_with("docs/design")) {
+        candidate_paths.push("docs/design".to_string());
     }
     backend
         .publish(

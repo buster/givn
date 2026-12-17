@@ -291,6 +291,12 @@ fn completed_change_short(world: &mut GivnWorld, id: String) {
         .env
         .as_ref()
         .expect("a project root is required first");
+    let commands = std::fs::read_to_string(env.path("givn/commands.yaml")).unwrap_or_default();
+    if commands.contains("givn missing-testrunner") {
+        crate::steps::archive_proof_support::disable_coverage(env);
+        crate::steps::archive_proof_support::write_result_runner(env, "pass");
+        crate::steps::archive_proof_support::configure_commands(env);
+    }
     let change_dir = env.path(&format!("givn/changes/{id}"));
     let out = common::run_givn(env, &["new", &id]);
     assert!(

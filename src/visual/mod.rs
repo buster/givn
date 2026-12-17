@@ -1,5 +1,6 @@
 //! Durable visual interface contract Components and helpers.
 
+pub mod archive;
 pub mod contract;
 pub mod diff;
 pub mod image;
