@@ -175,12 +175,15 @@ development record and adds a second authority) and no skip exception
 (rejected: a bootstrap change would have to rebuild the enforcer before the
 gate exists).
 
+**Current amendment (visual-interface-contract).** `givn/config.yaml` gains one top-level policy key, `user-interfaces`, accepting a scalar or list of `web`, `tui`, `cli`, and `none`. The bare `interfaces` key and every empty, unknown, duplicate, or mixed-`none` declaration are refused by name without rewriting the file. The declaration is frozen as `user-interfaces` in `config-lock.yaml` when a change starts; a lock without the key follows the current declaration, and an absent project key keeps the legacy visual path with an advisory. A declared `web` or `tui` project carries the durable `docs/design/` contract (`tokens.json`, `design-system.md`, `screens/<screen>.md`, canonical screen references, with no manifest or handbook), a fail-closed Visual Design Contract, explicit visual reference steps, generated `visual-diff.md`, archive promotion and removal, and rebuild visual verification; canonical references stay frozen on a rebuild. The existing legacy evidence layout and gates stay unchanged. Alternatives were `run.interfaces` in `givn/commands.yaml` (rejected: product policy belongs in the policy authority), deriving interfaces from `run.product_type` (rejected: cannot represent hybrids or `tui` versus `cli`), and the bare `interfaces` key (rejected: the binding name is `user-interfaces`).
+
 ### Consequences
 
 - The effective graph is the embedded manifest plus `givn/config.yaml`; `givn/commands.yaml` supplies only the executable `verify`, `coverage`, and `run` values through its dedicated schema.
 - Graph validation rejects dangling dependencies and cycles.
 - A project can intentionally change lifecycle order and archive requirements, so the effective manifest must be inspected when debugging state.
 - An existing Ise configuration is written only by the two backfill shapes: the whole default block when its top-level `guidance:` key is missing, and the `default_rebuild` line when a block-style `guidance:` block lacks it; every other byte of that project-owned file stays unchanged and unstaged.
+- `givn/config.yaml` owns the `user-interfaces` policy key; `config-lock.yaml` records the frozen declaration, and an undeclared project keeps the legacy visual path.
 
 ### Confirmation
 

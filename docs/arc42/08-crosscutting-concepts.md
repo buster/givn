@@ -32,10 +32,10 @@ givn/changes/<id>/config-lock.yaml  per-change addon record
 | File | Parser | Owns |
 |---|---|---|
 | `default-manifest.yaml` | embedded loader | graph, defaults, sentinels |
-| `givn/config.yaml` | generic overlay plus scaffold | addons, artifact and `apply:` patches, `post`, `skills.targets`, `rules`, `record.mode`, `extensions` |
+| `givn/config.yaml` | generic overlay plus scaffold, strict `user-interfaces` reader | addons, artifact and `apply:` patches, `post`, `skills.targets`, `rules`, `record.mode`, `extensions`, `user-interfaces` |
 | `givn/commands.yaml` | dedicated schema | `verify`, `coverage`, `run` |
 | `givn/ise.yaml` | strict read-only loader | `keep`, `e2e`, `source`, optional `guidance` |
-| `config-lock.yaml` | lock reader | effective addon values (an off `ise` is omitted), operator overrides |
+| `config-lock.yaml` | lock reader | effective addon values (an off `ise` is omitted), frozen `user-interfaces`, operator overrides |
 
 Patches key on `id`: merge field by field, append new, `remove: true` drops;
 `requires` forms the lifecycle DAG, `optional` affects completion, and
@@ -240,10 +240,14 @@ effective between `design` and archive. Chapter 12 links the glossary.
 
 `givn new` records the effective addon values in
 `givn/changes/<id>/config-lock.yaml` (format version 1); an off project omits
-`ise`. The project-wide off dominates the lock, so a recorded `ise: true`
-cannot re-enable an Ise function. While a locked change is active, `givn addons
-enable|disable` refuses; `--operator --reason "<reason>"` records the override.
-Review and archive fail on drift except Ise drift while the project is off; a
+`ise`. It also records the canonical `user-interfaces` list when the project
+declares one and omits the key on the legacy path; a lock without the key
+follows the current project declaration. The project-wide off dominates the
+lock, so a recorded `ise: true` cannot re-enable an Ise function. While a
+locked change is active, `givn addons enable|disable` refuses; `--operator
+--reason "<reason>"` records the override. Review and archive fail on add-on
+drift except Ise drift while the project is off; the `user-interfaces` key is
+not add-on drift, so a mid-change declaration edit affects later changes. A
 missing lock marks a change that predates the lock.
 
 ## 8.12 Hooks, Command Execution, and Mandatory Checks
@@ -330,26 +334,80 @@ block review and archive.
 ## 8.17 Visual Review Discipline
 
 A visual interface is one whose evidence is what the consumer sees (web) or
-reads (terminal); rendering HTML, CSS, or JavaScript makes it a Web UI. A change
-that introduces or visibly changes a screen records a style-level
-`## Visual Design Contract` in `design.md`:
+reads (terminal); rendering HTML, CSS, or JavaScript makes it a Web UI.
+
+**Declaration and durable contract.** A project declares `user-interfaces` at
+the top level of `givn/config.yaml` as a scalar or list of `web`, `tui`, `cli`,
+and `none`. The bare `interfaces` key, an empty value, an unknown value, a
+duplicate, and `none` mixed with another value are refused by name without
+rewriting the file. The declaration is frozen in the change
+`config-lock.yaml` as `user-interfaces`; a lock without the key follows the
+current project declaration, and an absent project key keeps the legacy path
+with a `givn status` and `givn lint` advisory. `none` is exempt and `cli`
+keeps the transcript contract.
+
+A declared `web` or `tui` project carries exactly three durable artifacts under
+`docs/design/`: `docs/design/tokens.json` (colors, spacing, typography, motion
+with `reduced_motion`, contrast pairs, and declared screen capture sizes),
+`docs/design/design-system.md`, and `docs/design/screens/<screen>.md`. A screen
+description has `Hierarchy`, `Layout`, `Overlays`, `Focus and keymap`, `Motion`,
+and `References` sections and embeds every canonical `Screen reference` under
+`docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>`. There is
+no manifest and no handbook; any extra file, dead link, cross-screen reference,
+malformed file name, or orphan is refused by `givn lint`. The first UI change
+must establish tokens, the design system, at least one screen description, and
+at least one visual reference step; while that structure is absent,
+`Visual change: none` is refused. A library may start with
+`user-interfaces: [none]` and later change the declaration; from that point the
+first UI change triggers the same requirement.
+
+**Change contract and evidence.** A declared visual change records a
+style-level `## Visual Design Contract` in `design.md`:
 
 ```text
-- Interface: web | terminal | none
-- Viewports: mobile (360x780), desktop (1920x1080)
-- States: empty, loading, error            # optional, each needs evidence
-- Design system: docs/design/design-system.md
+- Interface: web | tui | cli | none
+- Screens: reader (default, toc-open), vault (default)
+- Removed references: docs/design/screens/reader/1920x1080--toc-open.png
 ```
 
-Evidence paths are `evidence/visual/<scenario>/<viewport>.png`,
-`.../<viewport>--<state>.png` for a declared state, and
-`.../<scenario>/transcript.txt` for a terminal. `Interface: none` needs the
-Persona review but no verdict and no evidence; only an absent section is exempt.
+or records `- Visual change: none` with a non-empty `- Visual change reason:`.
+An ISE rebuild never records `Visual change: none`. `Interface: none` on a
+declared visual change, a mismatched interface, a missing `Screens:` line, and a
+missing reason are refused. An `@e2e` scenario records a visible state with the
+explicit step `record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>"`;
+every affected screen state and screen capture size needs one, duplicates and
+non-`@e2e` steps refuse, and a rename is a removal plus a new reference. Change
+evidence lives under `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>`;
+review validates non-empty files, PNG/SVG headers, dimensions matching the
+capture size, the `VISUAL-REVIEW: PASS` verdict, and a confirmed Persona in
+`PERSONAS:`. Interaction and animation requirements live in the screen
+description and `@e2e` assertions on keymap, focus, overlay open or close, and
+reduced motion; video is optional and not required. Review writes a fresh
+`visual-diff.md` listing new, changed, and removed references; a listed removed
+reference must be canonical, exist, and not be embedded by the current screen
+description.
 
-Review records `VISUAL-REVIEW: PASS` after complete evidence, a passing
-baseline, and a fresh-context vision review per confirmed Persona, recorded on a
-`PERSONAS:` line. `UNVERIFIED` blocks until a human signs off; a `DEFERRAL:`
-line requires a matching `OPERATOR-DECISION:`.
+**Archive and rebuild.** Archive refuses an orphan or invalid removal before
+mutation. For a non-rebuild declared visual change it promotes change evidence
+into the canonical paths and removes the listed canonical files; a rebuild
+keeps canonical references frozen and re-records every canonical reference from
+the retained `@e2e` suite even when the proposal records `Behavior change:
+none`. Missing, extra, or dimension-invalid rebuild evidence refuses, and a
+content difference requires a recorded `Rebuild finding` outcome. No human
+approval receipt is required in this change; the `visual-approval` seed adds
+the policy and receipt at the archive extension point, and
+`migrate-visual-contract` owns migration and the upgrade advisory. The
+legacy path stays unchanged for undeclared projects: the
+`evidence/visual/<scenario-slug>/<viewport>.png` layout, terminal
+`transcript.txt`, `Interface: none` exemption, `VISUAL-REVIEW: PASS`,
+`UNVERIFIED` human sign-off, and `DEFERRAL:` with `OPERATOR-DECISION:` remain.
+
+**Granting a contract.** A change that introduces or visibly changes a screen
+on a declared visual project records the declared contract form; a style
+improvement within the contract updates tokens, primitives, or reference views
+in the same change. `givn instructions design`, `steps`, `review`, and `specs`
+serve the declared artifact names, canonical path, evidence location,
+interaction assertions, and rebuild obligation.
 
 ## 8.18 SCM Backend Selection
 
@@ -584,7 +642,11 @@ The first effective enable, and a managed upgrade that finds `ise` effective
 without the file, seeds `keep:` with the durable Specification paths that
 already exist. The seed names explicit paths, omits absent, generated, and
 historical paths, and leaves `e2e:` and `source:` empty; the project may edit
-the seeded list.
+the seeded list. When a durable visual contract exists, `docs/design/**` is
+seeded in `keep:`; an uncovered `docs/design` file is an advisory on `givn
+lint` and a refusal on `givn check design` for a declared visual change, and
+`givn ise check --since` compares retained screen descriptions and canonical
+references like every other `keep:` entry.
 
 The rebuild context is a decision, not a permission. `guidance.fresh_subagent`
 sets the default: `false` rebuilds in the current context, `true` starts a fresh

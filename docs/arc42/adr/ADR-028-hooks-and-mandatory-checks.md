@@ -92,6 +92,16 @@ matching session or subagent record for a fresh-context claim. It is
 non-deactivatable like the other members; with `ise` off or `default_rebuild`
 false it reads no Ise guidance.
 
+The `visual-interface-contract` change adds the declared visual contract member
+to the integrity mandatory check: for a declared `web` or `tui` project,
+`givn check design`, `givn check review`, and `givn archive` enforce the
+fail-closed Visual Design Contract, the durable `docs/design/` contract, the
+affected-state reference steps, evidence headers and dimensions, the
+`VISUAL-REVIEW: PASS` verdict and confirmed Persona, removed references, and
+rebuild visual completeness; the legacy path for undeclared projects stays
+unchanged. The member is non-deactivatable like the other members; no approval
+policy or receipt is added in this change.
+
 ### Consequences
 
 - The embedded default manifest has empty `post` lists for `tasks` and `review`; older comments claiming default `post: [verify]` are not the effective runtime contract.

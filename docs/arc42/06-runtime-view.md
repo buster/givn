@@ -161,7 +161,9 @@ flowchart TD
 
 A `web` or `terminal` contract needs a Persona, declared evidence, and
 `VISUAL-REVIEW: PASS`; `UNVERIFIED` fails, and a `DEFERRAL:` needs
-`OPERATOR-DECISION:`.
+`OPERATOR-DECISION:`. On a declared `web` or `tui` project the gate delegates
+to the declared visual contract flow in [6.23](#623-declared-visual-interface-contract);
+the diagram above shows the legacy path for undeclared projects.
 
 ## 6.7 `givn archive --change <id>`
 
@@ -445,3 +447,39 @@ sequenceDiagram
 | `givn instructions implement` | only when the project has `ise` enabled, the change lock does not record `ise: false`, and opt-in resolves true; then the `tasks` instruction and the enforced section | inactive: pre-change unknown-id output with no `implement` in the known list; active: no change context, as `tasks` |
 
 The event-log evidence has two layers: the ordinary `command` entry proves the CLI invocation, and, only when opt-in is active, the command runs in a change scope, and the existing recording mode permits writing, one targeted `step` entry per successful command carries the base revision, declared command targets, actual removed paths, removed count, check match states, and the change-instance token. The gate requires `source == "givn"` for both, a successful command entry with the same process-local `invocation` for each targeted entry, and check targets equal to the latest clean's declared targets; it never matches targets from the bounded label. The token file `givn/changes/<id>/.ise-rebuild-instance` binds the entries to the current change instance, so an archived change's old evidence with the same id is refused. A missing, incomplete, agent-reported, instance-mismatched, or insufficient entry is a refusal with the missing evidence name, not a pass. With recording off, no entry or token is written and the gate refuses missing evidence. The exact fields and refusal text are in [chapter 8](08-crosscutting-concepts.md#829-the-working-tree-rebuild-and-the-frozen-specification).
+
+## 6.23 Declared visual interface contract
+
+A project's `user-interfaces` declaration selects the visual contract in
+givn/config.yaml and its frozen copy in the change lock. Declared `web` and
+`tui` projects fail closed; `none` is exempt; `cli` keeps the transcript
+contract; a project without the key runs the legacy flow in 6.6.
+
+```mermaid
+flowchart TD
+    C[givn/config.yaml user-interfaces] --> D[UserInterfaceDeclaration]
+    D --> L[change config-lock.yaml freeze]
+    D --> G{declared web or tui?}
+    G -- no --> LEGACY[legacy or cli transcript path]
+    G -- yes --> N[givn new / givn check design]
+    N --> S[tokens.json, design-system.md, screens/*.md, reference steps]
+    S --> R[givn check review / evidence and visual-diff.md]
+    R --> A[givn archive: promote or remove canonical references]
+    A --> B[IS E rebuild: re-record every canonical reference; keep frozen]
+```
+
+| Command | Declared visual behavior |
+|---|---|
+| `givn new <id>` | Freezes the effective `user-interfaces` list in `config-lock.yaml`; a lock without the key follows the current project declaration. |
+| `givn check design` | Refuses a missing contract, `Interface: none`, a mismatched interface, a missing `Screens:` line, a missing reason, an ISE rebuild with `Visual change: none`, an incomplete first-change structure, a missing reference step for an affected state/size, and `docs/design` outside `keep:`. |
+| `givn lint` (project) | Validates tokens, screen descriptions, embedded and canonical references, orphans, extra files, and the legacy advisory; refuses invalid declarations without rewriting config. |
+| `givn lint --change` | Validates reference-step paths, duplicates, `@e2e` membership, removed-reference paths, and pending/orphan allowances. |
+| `givn check review` | Validates evidence completeness, PNG/SVG headers and dimensions, `VISUAL-REVIEW: PASS`, the confirmed Persona, removed references, and rebuild completeness; writes `visual-diff.md` fresh. |
+| `givn archive` | Refuses an orphan or invalid removal before mutation, promotes evidence for a non-rebuild change, removes listed canonical files, freezes canonical files for a rebuild, validates the resulting contract, and publishes `docs/design` in the candidate revision. |
+
+A declared visual rebuild re-records every canonical screen reference from the
+retained `@e2e` suite even when the proposal records `Behavior change: none`;
+a missing, extra, or invalid-dimension reference refuses, and a content
+difference requires a recorded `Rebuild finding` outcome. No human approval
+receipt is required in this change; the `visual-approval` seed adds that gate
+at the archive extension point.

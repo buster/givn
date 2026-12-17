@@ -31,8 +31,8 @@ during sync; the current optional presentation block is `communication-policy`.
 | Interface | Direction | Contract | Owner doc |
 |---|---|---|---|
 | CLI arguments and exit status | in | `clap` subcommands, options, and documented exit codes, including the enforced `givn check design` when the project is on, the change lock is not false, and opt-in is active, and the opt-in-only `givn instructions implement` id. A project that disables `ise` omits the `ise` command from help and treats the word as an unrecognized subcommand; `givn instructions ise` is unknown and no enable tip is printed. | [Reference](../reference.md) |
-| Project configuration (`givn/config.yaml`, `givn/commands.yaml`, `givn/ise.yaml`) | in/out | Policy and graph, executable settings, and the declared Specification. Strict schemas refuse misplaced or unknown keys by name. `guidance.default_rebuild: true` activates the rebuild-decision gate while `ise` is effective. | [Reference](../reference.md) |
-| Project files and agent targets (`givn/**`, `docs/arc42/`, `AGENTS.md`, target skill dirs) | in/out | Managed fenced blocks and selected-target skills only. No target receives generated command files. | [Chapter 8](08-crosscutting-concepts.md) |
+| Project configuration (`givn/config.yaml`, `givn/commands.yaml`, `givn/ise.yaml`) | in/out | Policy and graph, executable settings, the declared `user-interfaces` interface declaration, and the declared Specification. Strict schemas refuse misplaced or unknown keys by name; the bare `interfaces` key and invalid declaration values are refused without rewriting the file. `guidance.default_rebuild: true` activates the rebuild-decision gate while `ise` is effective. | [Reference](../reference.md) |
+| Project files and agent targets (`givn/**`, `docs/arc42/`, `docs/design/`, `AGENTS.md`, target skill dirs) | in/out | Managed fenced blocks and selected-target skills only; durable `docs/design/` contract artifacts and canonical screen references are project-owned and validated by the visual contract. No target receives generated command files. | [Chapter 8](08-crosscutting-concepts.md) |
 | Runner contract (`GIVN_FEATURES`, `GIVN_RESULT_FILE`) | in/out | Feature path into the command; fail-closed four-count result back. Two commands partition the `non_e2e` and `e2e` test levels. | [Reference](../reference.md) |
 | SCM backend (Git or Fossil) | in/out | Selection from root markers; revision identity, clean-state witness, revision content, and selected-path publication. | [Chapter 8](08-crosscutting-concepts.md) |
 | Harness integrations | in | opencode, Claude, omp, and Maki reporters deliver activity JSON to `givn history ingest`; rejected events are named on stderr and the command exits 0. | [Chapter 8](08-crosscutting-concepts.md) |
@@ -53,6 +53,10 @@ In scope:
   archive gate, and `givn run`.
 - Addon management, fixed-path Arc42 scaffolding, README enforcement, and the
   advisory outline report.
+- User interface declaration, durable `docs/design/` contract, visual reference
+  steps, generated visual diff report, archive promotion and removal, and
+  rebuild visual verification, with the legacy path preserved for undeclared
+  projects.
 - Skills-only guidance for the selected targets, including the dialog and
   challenge instructions.
 - Explicit-path commit publication on Git and Fossil with optional attribution.
@@ -81,5 +85,7 @@ Out of scope (limits and deferred work: [chapter 11](11-risks-and-technical-debt
 - Multi-repository workflow coordination.
 - Release binaries, Homebrew, and shell-installer infrastructure before it is
   implemented.
+- Human visual approval policy and receipts (the `visual-approval` seed) and
+  legacy migration or upgrade advisories (the `migrate-visual-contract` seed).
 
 *[Architecture documentation index](README.md)*

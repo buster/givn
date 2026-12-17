@@ -18,6 +18,7 @@ Current implementation strategy. Decision rationale lives in the
 | Forward-only, witness-bounded archive publication | A failed run stays repairable and history never rolls back. | ADR-070, ADR-072 |
 | One SCM interface for Git and Fossil | One publication contract, two backends. | ADR-071 |
 | Working-tree rebuild with a frozen Specification | Rebuild the source while the contract stays fixed. | ADR-081 |
+| Declared user interfaces and durable visual contract | Fail-closed visual evidence for declared `web`/`tui` projects while preserving the undeclared legacy path. | ADR-010, ADR-028 |
 | Standalone `e2e` workspace package | Black-box acceptance is a separate build and dependency authority. | ADR-079 |
 
 ## 4.2 Quality Goals to Mechanisms
@@ -40,6 +41,8 @@ One merge-text implementation (`spec::merge_plan`) serves projection and
 publication. Review, change-scoped lint, and archive run the same projection
 before mutation, so an inventory defect blocks the change while it is still
 active.
+
+The visual contract has one declaration reader, one durable artifact shape under `docs/design/`, and one set of shared Components behind the existing lint, design, review, archive, status, new, init, and instruction surfaces. Declared `web`/`tui` projects fail closed: the first UI change establishes tokens, a design system, a screen description, and a reference step; a change lists affected states and removed canonical references; review regenerates `visual-diff.md` and validates evidence headers and dimensions; archive promotes evidence and removes listed references; a rebuild re-records every canonical reference while canonical files stay frozen. Undeclared projects keep the legacy evidence layout and gate behavior with an advisory, and human approval receipts and migration remain in their named seeds.
 
 The rebuild values have different owners. `givn/ise.yaml` `guidance.outcome`
 defaults to `adopt` and supplies the served instruction's recommended default;
