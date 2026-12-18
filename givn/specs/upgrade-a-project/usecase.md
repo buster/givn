@@ -1,4 +1,4 @@
-<!-- givn:base-sha256:702620584abb373014b4d66e2b174a9b563556d71d32bed283305f21a6029f27 -->
+<!-- givn:base-sha256:7da074e77a30c594bc04f324ac52c759be81d604eb9b4a1e1954822738575840 -->
 # Use case: upgrade-a-project
 
 ## Level
@@ -14,9 +14,9 @@
 
 Cross a supported release gap with reviewable managed revisions, preserving user-owned content and accurately reporting recovery from a committed checkpoint.
 
-The delta: the upgrade writes the Ise configuration of the Specification when
-`ise` is effective and the project has none, and it never rewrites a
-project-edited Ise configuration.
+The delta: an upgrade below Givn 1.1.0 prepares a normal visual migration change,
+reports it strongly, preserves project-authored visual files, and keeps the
+release migration path authoritative.
 
 ## Trigger
 
@@ -37,7 +37,9 @@ The maintainer upgrades Givn.
 3. For a supported project, the system synchronizes the managed scaffold and thin skills, removes only recognizable generated legacy commands, and leaves project-owned content authoritative. When `ise` is effective and the Ise configuration file is absent, the system writes the documented Ise-configuration scaffold seeded with the durable Specification paths that already exist and reports the write; an existing Ise configuration is left byte-for-byte and reported as project-owned.
 4. The system publishes the calculated allowlist-only managed revision, excluding project extensions and custom replacements; improved built-in rules are available at the next instruction request. The revision contains the Ise configuration this upgrade wrote and never an existing one.
 5. An applicable future supported migration route produces a reviewable plan recording the actual managed upgrade revision. An existing plan is preserved and reported.
-6. The system reports completed writes and revisions, pending work, and any removed commands or manual transitions accurately, naming whether the Ise configuration was written or preserved.
+6. On the migration-free managed upgrade path, when the configuration version is below `1.1.0`, the system prepares one normal visual migration change (`migrate-visual-contract-1-1-0`) with `visual-migration.yaml`, `proposal.md`, and `config-lock.yaml`, records the actual managed upgrade revision, commits the prepared change separately, and prints a strong action-required hint; the developer decides whether to carry it out and the preparation changes no `docs/design/` file or project specification. A repeated upgrade or an existing migration change preserves it and reports the existing change.
+7. For a project that declares `web` or `tui`, the system preserves every project-authored visual file byte-for-byte and reports a missing `docs/design/**` `keep:` entry in `givn/ise.yaml` or missing visual artifacts as an advisory without rewriting the configuration and without inventing tokens or screen descriptions.
+8. The system reports completed writes and revisions, pending work, and any removed commands or manual transitions accurately, naming whether the Ise configuration was written or preserved and naming a prepared visual migration change.
 
 ## Extensions
 
@@ -52,12 +54,25 @@ The maintainer upgrades Givn.
 - 3: a project-owned replacement, extension, or customized legacy command exists → preserve it byte-for-byte and report any manual transition; protects the minimal guarantee.
 - 4: writing or publication fails after some work completed → exit nonzero and identify the failed operation, checkpoint, completed writes (including a written Ise configuration), actual published revisions, and pending work; offer operator restoration or fix-forward without automatic reset or clean; protects the minimal guarantee.
 - 5: a migration plan already exists → preserve and identify its proposal and design; protects the success guarantee.
-- 6: a consumer invokes a removed command → report it unavailable rather than silently substituting another action; protects the success guarantee.
+- 6: a pending release migration or a resolved release catalog route exists → keep that release path authoritative and prepare no visual migration change; protects the success guarantee.
+- 6: the configuration version is below `1.1.0` on the migration-free path → prepare the visual migration change in a separate commit after the managed revision and report the strong hint; protects the success guarantee.
+- 6: a prepared visual migration change or its deterministic change directory already exists → preserve its files byte-for-byte, report the existing change, and create no second migration commit; protects the minimal guarantee.
+- 6: preparing or committing the visual migration change fails after the managed revision was published → exit nonzero, name the failed operation, the published managed revision, the partial change state, and checkpoint-based operator recovery without reset; protects the minimal guarantee.
+- 7: a declared `web` or `tui` project has project-authored visual files → preserve them byte-for-byte and report no invented content; protects the minimal guarantee.
+- 7: a declared `web` or `tui` project has `ise` effective and `givn/ise.yaml` lacks `docs/design/**` in `keep:` → report the missing retention entry as an advisory without rewriting the file; protects the minimal guarantee.
+- 7: a declared `web` or `tui` project lacks a durable visual artifact → report the missing artifact without creating or rewriting tokens or screen descriptions; protects the minimal guarantee.
+- 8: a consumer invokes a removed command → report it unavailable rather than silently substituting another action; protects the success guarantee.
 
 ## Rules
 
 - 1.0 is the supported migration baseline. Embedded pre-1.0 bundles and catalog routes are removed; 0.x configurations may break and need manual repair, not automatic conversion or compatibility aliases.
 - Version detection and the future migration mechanism remain available for applicable supported routes; historical migration rationale remains reviewable.
+- The Givn package version and upgrade target are `1.1.0`. On the migration-free managed upgrade path, a configuration version below `1.1.0` is sufficient to prepare the visual migration change; a missing or unparseable marker is treated as below `1.1.0`.
+- The release migration catalog and pending `migration.yaml` detection keep precedence and their existing idempotence. The visual migration uses `visual-migration.yaml` and change id `migrate-visual-contract-1-1-0` so the two pending signals never collide.
+- The prepared visual migration change is a normal change scaffold: `visual-migration.yaml` records schema version 1, source and target versions, tool version, and the actual managed upgrade commit; `proposal.md` asks for project-specific task derivation and contains no fabricated design-review, review, or implementation evidence; `config-lock.yaml` records the change start. Preparation creates or rewrites no `docs/design/` file, token, screen description, reference step, or project specification.
+- Repeating an upgrade or finding an existing prepared visual migration change or deterministic change directory preserves its proposal, design, and metadata byte-for-byte and creates no second migration commit. Only the developer decides whether to complete the change; the archive and review gates remain required.
+- For a declared `web` or `tui` project, upgrade preserves project-authored tokens, `design-system.md`, screen descriptions, and canonical references byte-for-byte, reports missing `docs/design/**` `keep:` coverage in `givn/ise.yaml` as an advisory without rewriting the file, and never invents tokens or screen descriptions.
+- A `none` or `cli` migration needs no screen references; a plain CLI keeps its transcript contract. The legacy visual path stays rejected for both.
 - Managed upgrades use a clean committed checkpoint on both Git and Fossil. Ignored managed paths are staged only through the calculated allowlist.
 - The managed revision refreshes thin skills and managed integration only; it never stages, merges, rewrites, or injects into project extensions or custom replacements and never destroys specifications or user-owned files.
 - `givn/ise.yaml` is written only when `ise` is effective and the file is absent. Its content is the documented shape plus a seed of the durable Specification paths that already exist; the next Ise-configuration edit owns the content. The seed names no absent, generated, or historical path and leaves `e2e:` and `source:` empty.
@@ -77,6 +92,11 @@ The maintainer upgrades Givn.
 
 ## Examples
 
+- A `1.0.0` project runs `givn upgrade`: the managed revision advances the configuration to `1.1.0`, a second commit prepares `migrate-visual-contract-1-1-0` with `visual-migration.yaml`, and the output prints the strong action-required hint; no `docs/design/` file is created.
+- Repeating `givn upgrade` on that project reports the prepared change already exists and creates no second migration commit.
+- A newly declared web project with edited `docs/design/tokens.json` and `docs/design/design-system.md` runs upgrade; both files and its screen descriptions stay byte-identical, and a missing `docs/design/**` keep entry is reported as an advisory while `givn/ise.yaml` stays untouched.
+- A declared web project with no `docs/design/tokens.json` receives an advisory naming the missing artifact; upgrade creates no tokens or screen descriptions.
+- A legacy project with `ise: true` but no `docs/design/**` in `keep:` gets an advisory about the missing retained visual contract; its `ise.yaml` stays untouched.
 - Absent Ise configuration, `ise: true`: `givn upgrade` writes `givn/ise.yaml` with a `keep:` seed of the durable Specification paths that exist and empty `e2e:` and `source:` lists, then publishes one allowlist-only revision containing it; `givn lint` afterwards reports any declared path missing from the tree as advisory.
 - Edited Ise configuration: a project that added `docs/reference.md` to `keep:` and its crate roots to `source:` receives a revision with no diff for `givn/ise.yaml`, and the report calls it project-owned.
 - Ise configuration deleted on a current project: the upgrade writes and publishes it as the one managed revision; running the upgrade again produces no diff and no revision.
@@ -119,7 +139,7 @@ and remaining manual transition work is named at the next upgrade or instruction
 
 | Capability | Consumer action | E2E scenario |
 |---|---|---|
-| apply-a-managed-upgrade | run a managed upgrade (an absent, an edited, and an `ise`-disabled Ise configuration are precondition variants) | A clean project without migration requirements receives one managed upgrade commit |
+| apply-a-managed-upgrade | run a managed upgrade (a below-1.1.0 project preparing a visual migration change, a declared web project preserving its files, and an absent, edited, or `ise`-disabled Ise configuration are precondition variants) | A clean project without migration requirements receives one managed upgrade commit |
 | apply-a-managed-upgrade | request project-state instructions with an unfinished 1.0 transition | Instructions surface an unfinished 1.0 transition |
 | apply-a-managed-upgrade | invoke a retired engine command | A consumer invoking a retired engine command is told it does not exist |
 | apply-a-managed-upgrade | invoke the retired history rewrite command | A consumer invoking the retired history rewrite command is told it does not exist |

@@ -1,4 +1,4 @@
-<!-- givn:base-sha256:6170888fca06e16c95aaf32eb2b3d27fdf593c3427ec2cd9964649c46c41b44c -->
+<!-- givn:base-sha256:d7b93d94f12ac3ffe5e921eeca248be2d712ac0f5670a766428ddba4e79186a5 -->
 # Use case: archive-change
 
 ## Level
@@ -12,6 +12,9 @@
 ## Goal
 
 Archive a completed change with proven publication.
+
+The delta: archive and archive resume refuse an undeclared legacy project before
+any mutation while historical archives stay readable and untouched.
 
 ## Trigger
 
@@ -43,7 +46,8 @@ The developer archives a reviewed change.
 - 1: uncommitted work outside the resolved evidence → the archive is blocked and names the offending files; protects the minimal guarantee.
 - 1: an applicable change-scoped verification receipt is missing or stale → the archive is refused before mutation; protects the success guarantee.
 - 1: the frozen `visual-approval` policy is `required` and the `Visual approval receipt` is missing, rejected, or stale → fresh archive and archive resume refuse before promotion, and an agent-written `VISUAL-REVIEW: PASS` is insufficient; protects the success guarantee.
-- 1: the approval policy is `optional`, absent, the change records `Visual change: none`, or the project is legacy, `none`, or `cli` → no approval receipt is required; protects the minimal guarantee.
+- 1: the approval policy is `optional`, absent, the change records `Visual change: none`, or the project declares `none` or `cli` → no approval receipt is required; an undeclared legacy project is refused by the visual and archive gate instead; protects the minimal guarantee.
+- 1: the project has no `user-interfaces` declaration → fresh archive and archive resume refuse the legacy visual path before any mutation, name `user-interfaces` and Givn 1.1.0, and leave the active change or unproven candidate untouched; protects the minimal guarantee.
 - 1: a delta step definition phrase has no permanent definition → the archive is refused before mutation, names the project-relative delta file, and lists the missing phrases (a bounded list followed by a remainder count); protects the success guarantee.
 - 1: with `ise` effective, a `keep:` or `e2e:` entry matches a path the archive will move and resolves nowhere after it → the archive is refused before mutation, names the entry, the moved path, and the archived path to declare instead; protects the success guarantee.
 - 1: with `ise` effective, the Ise configuration cannot be loaded → the archive is refused before mutation and names the Ise configuration with the loader's reason; protects the success guarantee.
@@ -97,7 +101,7 @@ The developer archives a reviewed change.
 - For a declared `web` or `tui` project, archive requires the passing visual gate and, when the frozen `visual-approval` policy is `required`, an approved `Visual approval receipt` matching the current visual approval digest; it promotes evidence references to `docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>`, keeps its archived copy, removes canonical references listed as removed by the change, and refuses an orphan or dead link before mutation.
 - Archive resume enforces the same visual gate and required approval receipt as fresh archive before applying promotion or rerunning verification; a stale or missing receipt leaves the unproven candidate in place.
 - An ISE rebuild keeps canonical Screen references frozen during comparison, so a visual difference is a `Rebuild finding` before any fix. After a successful archive of an adopted rebuild, the approved rebuild evidence is promoted to the new canonical Screen references like a normal change; a discarded rebuild leaves canonical references unchanged and may proceed with the visual diff report.
-- The approval receipt decision must be `approved`; a `rejected`, missing, malformed, unsupported-version, or stale receipt refuses. Optional or absent policy, a backend-only `Visual change: none` change, legacy projects, `none`, and `cli` require no approval receipt.
+- The approval receipt decision must be `approved`; a `rejected`, missing, malformed, unsupported-version, or stale receipt refuses. Optional or absent policy, a backend-only `Visual change: none` change, and declared `none` and `cli` require no approval receipt. An undeclared legacy project is refused by the visual gate before archive mutation and on resume; historical archived changes stay readable and untouched.
 ## Examples
 
 - Git candidate: a change with merged specs and a clean worktree publishes candidate `a1b2c3d4e5f6...`; both test levels pass; the finalization revision contains the archive directory and the README; the proven receipt records `tested_revision: a1b2c3d4e5f6...`.
@@ -122,6 +126,8 @@ The developer archives a reviewed change.
 - Adopted rebuild promotion: an adopted ISE rebuild with fresh differing evidence and a recorded `Rebuild finding` archives successfully; the canonical Screen references become the fresh rebuild evidence and the archive keeps its evidence copy.
 - Discarded rebuild: a discarded ISE rebuild with a recorded `Rebuild finding` may archive under a required policy without a receipt; canonical Screen references stay unchanged.
 - Archive resume: an unproven declared visual candidate whose required receipt is missing or stale refuses on rerun and stays unproven.
+- Legacy archive refusal: a project with no `user-interfaces` declaration runs `givn archive --change legacy-change`; the command exits non-zero before mutation, names `user-interfaces` and that the legacy visual path is rejected in Givn 1.1.0, the change stays active, and `docs/design/screens` stays untouched.
+- Historical archive: a previously proven legacy archive remains readable through `givn status` and is never rewritten or deleted.
 
 ## Minimal guarantee
 

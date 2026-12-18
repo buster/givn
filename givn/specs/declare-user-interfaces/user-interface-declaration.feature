@@ -77,13 +77,6 @@ Feature: User interface declaration
     And  stderr contains "no user interface declaration"
 
   @user-interface-declaration
-  Scenario: The legacy advisory from lint does not change the exit code
-    Given  a givn project without a `user-interfaces` key and a clean feature
-    When  the user runs `givn lint`
-    Then  the command exits 0
-    And  stderr contains "legacy visual path"
-
-  @user-interface-declaration
   Scenario: The none declaration keeps the project exempt
     Given  a givn project declaring `user-interfaces: [none]` in `givn/config.yaml`
     And  a change "exempt-change" whose design omits the Visual Design Contract
@@ -211,3 +204,36 @@ Feature: User interface declaration
     Then  the command exits 0
     And  stdout contains "first-change"
     And  stdout contains "second-change"
+
+  @user-interface-declaration
+  Scenario: Project lint refuses an undeclared legacy project
+    Given  a givn project without a `user-interfaces` key in `givn/config.yaml` and a clean feature
+    And  the `givn/config.yaml` bytes are recorded
+    When  the user runs `givn lint`
+    Then  the command exits non-zero
+    And  stderr contains "legacy visual path is rejected in Givn 1.1.0"
+    And  stderr contains "user-interfaces"
+    And  the `givn/config.yaml` bytes equal the recorded bytes
+
+  @user-interface-declaration
+  Scenario: Change-scoped lint refuses an undeclared legacy project
+    Given  a givn project without a `user-interfaces` key in `givn/config.yaml`
+    And  a change "legacy-change" whose design declares `Interface: none`
+    And  the `givn/config.yaml` bytes are recorded
+    When  the user runs `givn lint --change legacy-change`
+    Then  the command exits non-zero
+    And  stderr contains "legacy visual path is rejected in Givn 1.1.0"
+    And  stderr contains "user-interfaces"
+    And  the `givn/config.yaml` bytes equal the recorded bytes
+
+  @user-interface-declaration
+  Scenario: Status reports the rejected legacy path and a prepared visual migration change
+    Given  a givn project without a `user-interfaces` key in `givn/config.yaml`
+    And  a prepared visual migration change "migrate-visual-contract-1-1-0"
+    And  an existing change named "other-change"
+    When  the user runs `givn status`
+    Then  the command exits 0
+    And  stdout contains "User interfaces: legacy"
+    And  stderr contains "no user interface declaration"
+    And  stderr contains "legacy visual path is rejected in Givn 1.1.0"
+    And  stderr contains "migrate-visual-contract-1-1-0"

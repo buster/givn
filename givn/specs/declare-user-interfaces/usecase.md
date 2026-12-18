@@ -1,3 +1,4 @@
+<!-- givn:base-sha256:2733a29473e063752b4d88e3368b16db2ef698b07983ec8ee6823a7342621b98 -->
 # Use case: declare-user-interfaces
 
 ## Level
@@ -12,6 +13,9 @@
 ## Goal
 
 Declare the user interfaces of the project so the visual contract gates apply.
+
+The delta: an absent declaration is refused by every visual gate in Givn 1.1.0;
+legacy acceptance is removed and the migration path is a normal visual change.
 
 ## Trigger
 
@@ -33,7 +37,7 @@ The developer records or changes the project's user interface declaration in `gi
 - 1: the declaration is empty, contains an unknown value, repeats a value, uses the bare `interfaces` key, or combines `none` with another value → the system refuses it with a named error, exits non-zero, and leaves `givn/config.yaml` byte-for-byte unchanged; protects the minimal guarantee.
 - 1: `givn init` is given an invalid declaration → initialization refuses before writing `givn/config.yaml`; protects the minimal guarantee.
 - 3: a change is active and the project declaration is edited → the active change keeps the declaration from its change lock and the edit applies to later changes; protects the success guarantee.
-- 4: the project has no `user-interfaces` key → the system reports the legacy path and an advisory on `givn status` and `givn lint`, activates no strict visual gate, and rewrites nothing; protects the minimal guarantee.
+- 4: the project has no `user-interfaces` key → the system reports the legacy path and that the legacy visual path is rejected in Givn 1.1.0 on `givn status`, and every visual gate and check refuses with the named missing declaration; it activates no legacy visual gate and rewrites nothing; protects the minimal guarantee.
 - 4: the declaration is `none` → the project stays exempt from visual artifacts and visual gates; protects the success guarantee.
 - 4: the declaration is `cli` → the CLI keeps the transcript contract and needs no screen references; protects the success guarantee.
 
@@ -44,8 +48,8 @@ The developer records or changes the project's user interface declaration in `gi
 - The bare `interfaces` key is never the declaration; it is refused by name as a misnamed declaration instead of being ignored or read as absence.
 - `web` and `tui` activate the fail-closed visual contract gates; `cli` keeps the transcript contract; `none` exempts non-UI projects.
 - The declaration is frozen in the change's `config-lock.yaml` when the change starts; the active change reads its frozen declaration and a mid-change edit applies only to later changes.
-- A project without a `user-interfaces` key stays on the legacy visual path; the system reports an advisory from `givn status` and `givn lint` and changes no exit code.
-- An undeclared project's change contract containing declared-only markers (`Screens:`, `Removed references:`, `Visual change:`, `Visual change reason:`, or `Interface: tui`/`cli`) produces a non-blocking advisory hint naming `givn 1.1.0`; legacy behavior and the exit code stay unchanged.
+- A project without a `user-interfaces` key has no accepted legacy visual path in Givn 1.1.0: `givn status` reports `User interfaces: legacy` and the rejection, while `givn lint`, `givn lint --change`, `givn check design`, `givn check review`, and `givn archive` refuse with a named error that tells the developer to declare `user-interfaces`; historical archived changes stay readable and untouched.
+- An undeclared project is migrated through the normal visual migration change prepared by `givn upgrade`; the project declaration is added to the migration change and no legacy contract marker advisory is issued.
 - A library may start with `user-interfaces: [none]` and later change the declaration to `web`, `tui`, or `cli`; from that point the first change that declares a visual interface triggers the durable visual structure requirement in `create-change`.
 - An unrecognized or empty declaration is refused and never fails open.
 - `run.product_type` does not select the visual contract gates.
@@ -58,6 +62,8 @@ The developer records or changes the project's user interface declaration in `gi
 - A developer writes `user-interfaces: [web app]`: the declaration is refused and `givn/config.yaml` stays unchanged.
 - A developer writes the bare `interfaces: [web]` key: the declaration is refused by name and `givn/config.yaml` stays unchanged.
 - A developer edits `user-interfaces` from `[web]` to `[tui]` after a change started: the active change keeps the `web` gates and the next change uses `tui`.
+- A project with no `user-interfaces` key runs `givn lint`: the command exits non-zero, names `user-interfaces`, and states that the legacy visual path is rejected in Givn 1.1.0; the configuration stays byte-for-byte unchanged.
+- A project with a prepared visual migration change runs `givn status`: it reports `User interfaces: legacy`, the rejection, and the prepared change id without rewriting anything.
 
 ## Minimal guarantee
 

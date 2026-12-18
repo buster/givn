@@ -1,14 +1,16 @@
 Feature: prose-consolidation
 
-  @e2e
+  @e2e @prose-consolidation
   Scenario: Canonical E2E policy is emitted by specs instructions
     Given  a givn project
     When  the user runs `givn instructions specs --change visual-ui-review`
     Then  stdout contains "one E2E evidence scenario per distinct real user action"
     And  stdout does not contain "one `@e2e` scenario per User Interaction Inventory entry"
-    And  stdout contains "final-state screenshot"
-    And  stdout contains "Samsung S24"
-    And  stdout contains "Full HD"
+    And  stdout contains "record visual reference"
+    And  stdout contains "evidence/visual/screens/"
+    And  stdout contains "docs/design/tokens.json"
+    And  stdout does not contain "Samsung S24"
+    And  stdout does not contain "final-state screenshot"
 
   @e2e @prose-consolidation
   Scenario: Generated guidance points to the canonical E2E policy
@@ -50,11 +52,14 @@ Feature: prose-consolidation
     And  stdout contains "configured language"
     And  stdout contains "reduced-motion"
 
+  @prose-consolidation
   Scenario: Canonical policy uses transcripts for terminal interfaces
     Given  a givn project
     When  the user runs `givn instructions specs --change visual-ui-review`
     Then  stdout contains "transcript"
-    And  stdout contains "API-only capabilities are exempt"
+    And  stdout contains "keeps the transcript contract"
+    And  stdout contains "API-only"
+    And  stdout contains "capabilities are exempt from visual evidence"
 
   Scenario: Canonical policy classifies a browser-rendered page as a Web UI
     Given  a givn project
@@ -72,12 +77,14 @@ Feature: prose-consolidation
     And  it requires state changes only when the product interaction actually changes state
     And  it does not require artificial clocks counters or asynchronous content
 
+  @prose-consolidation
   Scenario: Canonical policy requires evidence for every declared UI state
     Given  a givn project
     When  the user runs `givn instructions specs --change prose-consolidation`
-    Then  stdout contains "declares UI states"
-    And  stdout contains "<viewport>--<state>.png"
-    And  stdout contains "empty, loading, or error"
+    Then  stdout contains "affected Screen state"
+    And  stdout contains "record visual reference"
+    And  stdout contains "<screen-capture-size>--<state>.<ext>"
+    And  stdout contains "names the affected screens and"
 
   Scenario: Canonical policy refuses a silent deferral of a mandatory check
     Given  a givn project

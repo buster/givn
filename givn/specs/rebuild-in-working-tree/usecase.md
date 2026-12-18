@@ -1,4 +1,4 @@
-<!-- givn:base-sha256:126015ae1a1fe4b162f6ad94b63e7504127f17a335749b09d6d1fc5d98518481 -->
+<!-- givn:base-sha256:a588b7e0c19cdf4c1a49681f0cd49d4082b6c220b9aa055ba0ff559111aa7e9f -->
 # Use case: rebuild-in-working-tree
 
 ## Level
@@ -14,6 +14,9 @@
 ## Goal
 
 Rebuild replaceable source in the project working tree from the Specification, and confirm that the Specification and the End-to-end tests stayed unchanged while the source was replaced.
+
+The delta: the legacy project exemption is removed from the visual approval gate;
+archived history stays read-only accessible.
 
 ## Trigger
 
@@ -63,7 +66,7 @@ The developer starts a working-tree rebuild.
 - 10: a Specification file was deleted from disk but the backend still lists it → the system reports the path as `missing`; protects the success guarantee.
 - 10: a working-tree file newly matches a current `keep:` or `e2e:` entry → the system reports the path as `added`; protects the success guarantee.
 - 12: the frozen `visual-approval` policy is `required` and the receipt is missing, rejected, or stale → an adopted rebuild and its archive promotion refuse naming `Visual approval receipt`, while a discarded rebuild may proceed with the visual diff report; protects the minimal guarantee.
-- 12: the policy is `optional`, absent, the change is legacy, or the interface is `none` or `cli` → no receipt is required; protects the success guarantee.
+- 12: the policy is `optional`, absent, or the change declares `none` or `cli` → no receipt is required; an undeclared legacy project is refused by the visual review gate and archive instead of receiving an exemption; protects the success guarantee.
 - 13: archive of an adopted rebuild promotes the approved fresh rebuild evidence to the new canonical Screen references; a discarded rebuild leaves canonical references unchanged; protects the success guarantee.
 
 ## Rules
@@ -92,7 +95,7 @@ The developer starts a working-tree rebuild.
 - The gate on `Rebuild outcome: adopt` and the archive gates are unchanged: an adopted rebuild still executes the retained component corpus, and the archive still enforces the non_e2e, e2e, and coverage results.
 
 - For a declared `web` or `tui` rebuild, the retained `@e2e` suite re-records every canonical screen reference under `docs/design/screens/` as fresh evidence even when `Behavior change: none`; missing or extra references refuse.
-- The `visual-approval` policy is the top-level scalar key in `givn/config.yaml` with accepted values `required` and `optional`; an absent key resolves `optional` and never requires a receipt, and an invalid value is refused by name without rewriting the file. `givn/ise.yaml` never carries the key; the strict Ise configuration refuses it as an unknown key. The resolved policy is frozen in the change `config-lock.yaml` when the change starts, so a mid-change edit cannot disable or enable it for that change; a lock without the field resolves `optional`. Existing declared projects and legacy projects without the key remain not required. The policy and generic approval mechanism are core visual contract; the ISE rebuild approval rules, gates, and guidance appear only while `ise` is effective.
+- The `visual-approval` policy is the top-level scalar key in `givn/config.yaml` with accepted values `required` and `optional`; an absent key resolves `optional` and never requires a receipt, and an invalid value is refused by name without rewriting the file. `givn/ise.yaml` never carries the key; the strict Ise configuration refuses it as an unknown key. The resolved policy is frozen in the change `config-lock.yaml` when the change starts, so a mid-change edit cannot disable or enable it for that change; a lock without the field resolves `optional`. Declared projects without the key remain not required; an undeclared legacy project is refused by the visual review gate and archive, with historical archived changes remaining readable. The policy and generic approval mechanism are core visual contract; the ISE rebuild approval rules, gates, and guidance appear only while `ise` is effective.
 - When the frozen policy is `required`, `adopt` and archive promotion require a fresh approved `Visual approval receipt` over the versioned visual approval digest, recording decision, digest, request id, timestamp, `approval_channel` (`agent-mediated` by default; optionally `tty` only from an interactive terminal command), and an optional note. A discarded rebuild may proceed with the visual diff report and no receipt. Instructions and skills require the agent to show `visual-diff.md` with embedded before and after screenshots to the human in the harness or ACP client and record the answer; no harness-specific plugin or cryptographic unforgeability is claimed.
 - The visual approval digest is version 1 SHA-256 over a canonical length-delimited byte stream covering the deterministic `visual-diff.md` content, `docs/design/design-system.md`, and sorted `docs/design/screens/**/*.md` path-and-content records. It excludes binary screenshot files, `tokens.json` in version 1, production source, tests, `review.md`, `design.md`, verification request and receipt files, and commit hashes. Rerunning tests with the same screenshot paths and unchanged visual Markdown keeps the receipt valid; changes to `visual-diff.md`, `docs/design/design-system.md`, or `docs/design/screens/**/*.md` invalidate it. Version 1 accepts that an in-place screenshot pixel change with unchanged visual Markdown does not invalidate the receipt.
 - During rebuild comparison canonical Screen references stay frozen in `keep:` and the rebuild visual diff compares every frozen canonical reference with its fresh reference; a visual difference is classified as one of the four `Rebuild finding` outcomes before any fix, and comparison never overwrites canonical references. After a successful archive of an adopted rebuild, the approved rebuild evidence is promoted to the new canonical Screen references like a normal change; a discarded rebuild leaves canonical references unchanged.

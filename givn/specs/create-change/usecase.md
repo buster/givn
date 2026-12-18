@@ -1,4 +1,4 @@
-<!-- givn:base-sha256:2341e7069af1436b830179e4ac9d13a4aa61fd224ec2fd7bda9acee268e4c307 -->
+<!-- givn:base-sha256:01e16fee96daa427de98996f01d7a0c99f34fecffec50646ed7c8cde0a51189e -->
 # Use case: create-change
 
 ## Level
@@ -13,6 +13,9 @@
 ## Goal
 
 Create a change ready to carry from intent to executable specification.
+
+The delta: an undeclared project is refused by the design gate and receives
+only the declared visual contract guidance with a missing-declaration notice.
 
 ## Trigger
 
@@ -83,9 +86,11 @@ The developer starts a new change.
 - A declared `web` or `tui` project change carries a fail-closed `Visual Design Contract`; a backend-only change records `Visual change: none` with a reason once the durable visual structure exists, a fresh UI change establishes that structure, and an ISE rebuild never records `Visual change: none`.
 - A project that starts as a library may declare `user-interfaces: [none]` and later change the declaration to `web` or `tui`; from that point its first UI change triggers the same structure requirement.
 - A `Visual reference step` is the explicit `@e2e` step `record visual reference "<canonical path>"` naming `docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>`; every affected screen state named in the design has one, duplicate targets refuse, and removed canonical references are listed by the change.
-- Served visual contract guidance shows exactly one applicable form for the project or change: a declared project (using the effective declaration for `--change`) receives only the declared form with `Interface: web | tui | cli | none`, `Screens:`, `Removed references:`, `Visual change: none`, and `Visual change reason:`; an undeclared project receives only the legacy form with `Interface: web | terminal | none`, `Viewports:`, `States:`, and `Design system:`. The two forms never mix in one rendered guidance output.
-- A declared project refuses the legacy `Viewports:`, `States:`, and `Design system:` fields and the legacy `Interface: terminal` form with a named error pointing at the correct declared field or value (`Screens:`, `docs/design/design-system.md`, or `Interface: tui`); declared values are `web`, `tui`, `cli`, and `none`.
-- An undeclared project keeps its legacy contract behavior and emits a non-blocking advisory naming `givn 1.1.0` when a change contract carries declared-only markers such as `Screens:`, `Removed references:`, `Visual change:`, `Visual change reason:`, or `Interface: tui`/`cli`.
+- Served visual contract guidance serves only the declared form: a declared project (using the effective declaration for `--change`) receives `Interface: web | tui | cli | none`, `Screens:`, `Removed references:`, `Visual change: none`, and `Visual change reason:`; an undeclared project receives the same declared form plus a notice that the legacy visual path is rejected in Givn 1.1.0 and names `user-interfaces`. The legacy form never appears in rendered guidance.
+- An undeclared project running `givn check design` is refused with the named missing `user-interfaces` declaration and the Givn 1.1.0 legacy-path rejection; no legacy `Interface: web | terminal | none` contract is accepted.
+- An undeclared project's served design, steps, specs, and review guidance shows the declared form with a missing-declaration notice and never the legacy `Viewports:`, `States:`, or `Design system:` form.
+- A declared project still refuses `Viewports:`, `States:`, `Design system:`, and `Interface: terminal` with the named declared replacement.
+- An undeclared project is refused by `givn check design` with the shared legacy-path refusal naming `user-interfaces` and Givn 1.1.0; its design is never accepted through a legacy contract.
 ## Examples
 
 - A formatting fix records no Ise rebuild decision; tasks 2 and 3 realize it, and no rebuild runs.

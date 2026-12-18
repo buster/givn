@@ -155,17 +155,6 @@ Feature: Screen reference promotion
     And  the directory "docs/design" does not exist
 
   @screen-reference-promotion
-  Scenario: A legacy project archive leaves the legacy evidence layout untouched
-    Given  a givn project without a `user-interfaces` key
-    And  a completed change "legacy-change" with legacy visual evidence
-    And  the change's review.md contains "VISUAL-REVIEW: PASS"
-    And  the change's review.md contains "PERSONAS: fixture-persona"
-    And  the project declares a complete run declaration
-    When  the user runs `givn archive --change legacy-change`
-    Then  the command exits 0
-    And  the directory "docs/design/screens" does not contain files from the legacy evidence
-
-  @screen-reference-promotion
   Scenario: Archive promotes an adopted ISE rebuild's fresh references
     Given  a declared web project with a complete valid visual contract and `ise` effective
     And  a completed rebuild change "visual-rebuild" with canonical references and fresh differing rebuild evidence
@@ -220,3 +209,39 @@ Feature: Screen reference promotion
     Then  the command exits 0
     And  the canonical file "docs/design/screens/reader/1920x1080--default.png" is unchanged
     And  the archived change keeps the fresh rebuild evidence
+
+  @screen-reference-promotion
+  Scenario: A legacy project archive is refused before mutation
+    Given  a givn project without a `user-interfaces` key
+    And  a completed change "legacy-change" with legacy visual evidence
+    And  the change's review.md contains "VISUAL-REVIEW: PASS"
+    And  the change's review.md contains "PERSONAS: fixture-persona"
+    And  the project declares a complete run declaration
+    When  the user runs `givn archive --change legacy-change`
+    Then  the command exits non-zero
+    And  stderr contains "legacy visual path is rejected in Givn 1.1.0"
+    And  stderr contains "user-interfaces"
+    And  the change "legacy-change" remains active
+    And  the directory "docs/design/screens" does not contain files from the legacy evidence
+
+  @screen-reference-promotion
+  Scenario: A historical legacy archive stays readable
+    Given  a givn project without a `user-interfaces` key
+    And  a proven legacy archive change "legacy-history" with legacy visual evidence
+    And  the archived legacy evidence bytes are recorded
+    When  the user runs `givn status --change legacy-history`
+    Then  the command exits 0
+    And  stdout contains "Change 'legacy-history': archived"
+    And  stdout contains "Archive: proven archive"
+    And  the archived legacy evidence bytes are equal to the recorded bytes
+
+  @screen-reference-promotion
+  Scenario: A legacy archive resume is refused before promotion
+    Given  a givn project without a `user-interfaces` key
+    And  an unproven archive candidate "legacy-change" with legacy visual evidence
+    When  the user runs `givn archive --change legacy-change`
+    Then  the command exits non-zero
+    And  stderr contains "legacy visual path is rejected in Givn 1.1.0"
+    And  stderr contains "user-interfaces"
+    And  the archive candidate "legacy-change" remains unproven
+    And  the directory "docs/design/screens" does not contain files from the legacy evidence
