@@ -416,25 +416,25 @@ Components: `VisualReviewGate`, `ScreenReferencePromotion`, and archive gates.
 - Archive removes the old legacy-layout-promotion scenario and refuses legacy
   projects before promotion; declared promotion remains unchanged.
 
-- [ ] **Scenario: An undeclared project is refused by the review gate**
+- [x] **Scenario: An undeclared project is refused by the review gate**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
   Design constraints: `givn check review` exits non-zero with the shared refusal
   naming the rejection and `user-interfaces`. Scenario file:
   `givn/changes/migrate-visual-contract/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: legacy-refusal-review-archive
+  - [x] COMMIT: a16e5da90abc10c6c0d7bde0572fda1153746286 -- Batch: legacy-refusal-review-archive
 
-- [ ] **Scenario: A legacy project is refused by review under a required approval policy**
+- [x] **Scenario: A legacy project is refused by review under a required approval policy**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
   Design constraints: legacy fixture with required policy refuses with the
   shared refusal rather than passing without a receipt. Scenario file:
   `givn/changes/migrate-visual-contract/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: legacy-refusal-review-archive
+  - [x] COMMIT: a16e5da90abc10c6c0d7bde0572fda1153746286 -- Batch: legacy-refusal-review-archive
 
-- [ ] **Scenario: A legacy project archive is refused before mutation**
+- [x] **Scenario: A legacy project archive is refused before mutation**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
   Design constraints: `givn archive --change legacy-change` exits non-zero with
@@ -442,9 +442,9 @@ Components: `VisualReviewGate`, `ScreenReferencePromotion`, and archive gates.
   legacy evidence. Scenario file:
   `givn/changes/migrate-visual-contract/specs/archive-change/screen-reference-promotion.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: legacy-refusal-review-archive
+  - [x] COMMIT: a16e5da90abc10c6c0d7bde0572fda1153746286 -- Batch: legacy-refusal-review-archive
 
-- [ ] **Scenario: A historical legacy archive stays readable**
+- [x] **Scenario: A historical legacy archive stays readable**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
   Design constraints: `givn status --change legacy-history` exits 0 with archived
@@ -452,16 +452,16 @@ Components: `VisualReviewGate`, `ScreenReferencePromotion`, and archive gates.
   identical. Scenario file:
   `givn/changes/migrate-visual-contract/specs/archive-change/screen-reference-promotion.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: legacy-refusal-review-archive
+  - [x] COMMIT: a16e5da90abc10c6c0d7bde0572fda1153746286 -- Batch: legacy-refusal-review-archive
 
-- [ ] **Scenario: A legacy archive resume is refused before promotion**
+- [x] **Scenario: A legacy archive resume is refused before promotion**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
   Design constraints: unproven legacy candidate resume exits non-zero with the
   shared refusal, remains unproven, and adds no promoted files. Scenario file:
   `givn/changes/migrate-visual-contract/specs/archive-change/screen-reference-promotion.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: legacy-refusal-review-archive
+  - [x] COMMIT: a16e5da90abc10c6c0d7bde0572fda1153746286 -- Batch: legacy-refusal-review-archive
 
 ## Batch: migration-normal-change
 
