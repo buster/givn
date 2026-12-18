@@ -1,4 +1,4 @@
-<!-- givn:base-sha256:2221d6a91907103f2111351850818af517bee0decf0e2d4f6090334f8bae33cd -->
+<!-- givn:base-sha256:74f16959c8f040999e93b4f0662076d97f497be2380b5cc02c77ace805f795e1 -->
 # Use case: verify-change
 
 ## Level
@@ -16,7 +16,7 @@ Check a change for structural validity, applicable verification evidence, and co
 
 ## Trigger
 
-The developer requests verification of a change, or the project-health check.
+The developer requests verification of a change, records a visual approval decision, or runs the project-health check.
 
 ## Preconditions
 
@@ -59,6 +59,9 @@ The developer requests verification of a change, or the project-health check.
 - 4: no delta exists without an explicit no-behavior-change declaration → verification refuses without substituting a permanent full-suite run; protects the success guarantee.
 - 5: a required long-scenario disposition, actual review verdict, or README-impact decision is missing or invalid → completion is blocked; protects the success guarantee.
 - 5: applicable verification evidence is missing or stale → completion is blocked; protects the success guarantee.
+- 5: the frozen `visual-approval` policy is `required` and the `Visual approval receipt` is missing, rejected, or stale → completion is blocked and an agent-written `VISUAL-REVIEW: PASS` is insufficient; protects the success guarantee.
+- 5: a required approval request or receipt is malformed or carries an unsupported digest version → completion is blocked; protects the minimal guarantee.
+- 5: visual approval is not required, the change records `Visual change: none`, or the project is legacy, `none`, or `cli` → no approval receipt is required; protects the minimal guarantee.
 
 ## Rules
 
@@ -95,7 +98,14 @@ The developer requests verification of a change, or the project-health check.
 - The declared `e2e` paths are the project's acceptance authority. The paths are project-relative and may name a directory, a file, or a glob; no manifest, package name, or language-specific convention is required.
 
 - For a declared `web` or `tui` project, visual evidence lives under `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>`; completeness validates every visual reference step, the image header and dimensions, and duplicates; `givn check review` generates `visual-diff.md` with new, changed, and removed pairs.
-- This change requires the reviewer verdict and Persona disposition but no human approval receipt; the `visual-approval` change adds the approval policy and receipt gate. Legacy projects without a declaration keep the existing evidence layout and gate behavior.
+- `visual-diff.md` embeds the before canonical Screen reference through a relative link from `../../../docs/design/screens/...` and the after visual evidence through `evidence/visual/screens/...`; a new entry embeds only after, a removed entry embeds only before, and the report stays deterministic.
+- The `visual-approval` policy is the top-level scalar key in `givn/config.yaml` with accepted values `required` and `optional`; an absent key resolves `optional` and never requires a receipt, and an invalid value is refused by name without rewriting the file. `givn/ise.yaml` never carries the key; the strict Ise configuration refuses it as an unknown key. The resolved policy is frozen in the change `config-lock.yaml` when the change starts, so a mid-change edit cannot disable or enable it for that change; a lock without the field resolves `optional`. Existing declared projects and legacy projects without the key remain not required. The policy and generic approval mechanism are core visual contract and work without the `ise` addon; ISE-specific rebuild approval rules, gates, and guidance appear only while `ise` is effective for the change.
+- `givn visual request --change <id>` refreshes the deterministic `visual-diff.md`, computes the versioned visual approval digest, and writes a pending `Visual approval request` at `verification/visual-approval-request.json` under the change directory with `schema`, `change`, `request_id`, `status: pending`, `digest_version`, `digest_algorithm`, `digest`, and `requested_at`. The request refuses a legacy, `none`, or `cli` change and a change with no visual diff.
+- The approval flow is harness-neutral and agent-mediated. The agent shows `visual-diff.md` (with its before and after screenshot embeds) to the human in the harness or ACP client in use and asks for approval; instructions and skills serve that human question and Givn builds no harness-specific plugin. `givn visual approve --change <id>` and `givn visual reject --change <id>` record the answer in `verification/visual-approval-receipt.json` with `schema`, `change`, `decision` (`approved` or `rejected`), `digest_version`, `digest_algorithm`, `digest`, `request_id`, `timestamp`, `approval_channel` (`agent-mediated` by default; optionally `tty` only from a human terminal command requiring an interactive terminal), and an optional `note`. Writing the request or receipt never invalidates change verification because the change `verification/` directory is an evidence path; no cryptographic unforgeability is claimed.
+- The visual approval digest is version 1 SHA-256 over a canonical length-delimited byte stream with a version prefix covering the deterministic `visual-diff.md` content, `docs/design/design-system.md`, and sorted `docs/design/screens/**/*.md` path-and-content records. It excludes all binary screenshot files, `docs/design/tokens.json` in version 1, production source, tests, `review.md`, `design.md`, verification request and receipt files, and commit hashes. A missing or unsupported digest version is refused.
+- A request is stale when the recomputed digest differs from the request digest; an approval or rejection without a pending request or with a stale request refuses and writes no receipt. A receipt is stale when the recomputed digest differs from the receipt digest or its digest version is unsupported; a malformed receipt refuses. Rerunning tests with the same screenshot paths and unchanged visual Markdown keeps the request and receipt valid; changing `visual-diff.md`, `docs/design/design-system.md`, or a `docs/design/screens/**/*.md` file invalidates them. Version 1 accepts the limitation that an in-place screenshot pixel change with unchanged visual Markdown does not invalidate the receipt.
+- When the frozen policy is `required`, `givn check review` and `givn archive` (fresh archive and archive resume) refuse a missing, rejected, or stale `Visual approval receipt`, and an agent-written `VISUAL-REVIEW: PASS` alone is insufficient. When the policy is `optional` or absent, no receipt is required. A backend-only declared change with `Visual change: none` has no visual diff and needs no receipt. Legacy projects keep the legacy path and `none` and `cli` keep their existing contracts. For an ISE rebuild, `Rebuild outcome: discard` may proceed with the visual diff report and no receipt; `adopt` and archive promotion follow the policy.
+- Review guidance serves the agent-mediated request, approve, and reject commands, the digest scope and staleness rule, and the `optional`/`absent` no-receipt rule in the declared visual branch; the ISE rebuild approval rules appear only inside the effective `ise` condition.
 ## Examples
 
 - A project's `keep:` globs miss `tests/features/extra.feature`: `givn lint` prints an advisory finding naming the file, and the exit code stays 0.
@@ -113,6 +123,11 @@ The developer requests verification of a change, or the project-health check.
 - Two checked scenarios share one reachable revision containing their regression tests; no separate production edit or phase commit is demanded.
 - A long atomic import scenario records keep with a brief reason; a shape-matching short scenario needs no disposition.
 - `givn check` explains that no checks ran and distinguishes static checks from runner-executing checks.
+- A declared web change under a required policy writes a pending request, the human approves through the agent, the receipt records `approved` with the `agent-mediated` channel, and `givn check review` passes.
+- A human rejects the pending request; the receipt records `rejected` and `givn check review` refuses even with `VISUAL-REVIEW: PASS`.
+- A screen description changes after approval; the recomputed digest differs and `givn check review` refuses the stale receipt.
+- Tests rerun with the same screenshot paths and unchanged visual Markdown; the approval receipt stays valid, while an in-place screenshot pixel change with unchanged Markdown also keeps the version 1 receipt valid.
+- A project sets `visual-approval: required`, starts a change, and later edits the key; the change keeps its frozen policy and the next change resolves the edited value.
 
 ## Minimal guarantee
 
@@ -137,6 +152,7 @@ evidence carries no language-specific identity.
 
 ## Capabilities
 
+- visual-approval
 - visual-diff-report
 - validate-artifact-ids
 - spec-overlap-gates
@@ -166,6 +182,9 @@ evidence carries no language-specific identity.
 | givn-workflow-enforcement | run the review check on a change with use-case schema errors | Consumer runs review and receives every use-case schema problem in one pass |
 
 | visual-diff-report | read the generated visual diff report for an affected screen state | Consumer reads the generated visual diff report for an affected screen state |
+| visual-approval | request visual approval for a visual change | Consumer requests visual approval and receives a pending request |
+| visual-approval | approve a pending visual approval request | Consumer approves a pending visual approval and receives a receipt |
+| visual-approval | reject a pending visual approval request | Consumer rejects a pending visual approval and receives a rejection receipt |
 ## Includes
 
 - fragment: support
@@ -190,4 +209,6 @@ flowchart LR
   Check --> Boundary[[Check e2e/source overlap]]
   Check --> Findings[[Resolve findings]]
   Boundary --> Receipt[[Bind tested inputs]]
+  Check --> Approval[[Request and verify visual approval receipt]]
+  Approval --> VisualDiff[[Show visual-diff.md with before and after screenshots]]
 ```

@@ -1,0 +1,39 @@
+{
+  "schema": 4,
+  "change": "visual-approval",
+  "status": "pending",
+  "candidate_revision": null,
+  "tested_revision": null,
+  "test_levels": {},
+  "coverage": null,
+  "test_level_evidence": {},
+  "coverage_inputs": null,
+  "merge_completed": true,
+  "merged_deltas": [
+    "archive-change/archive-proof.feature",
+    "archive-change/screen-reference-promotion.feature",
+    "rebuild-in-working-tree/verify-rebuild-visuals.feature",
+    "verify-change/visual-approval.feature",
+    "verify-change/visual-diff-report.feature",
+    "verify-change/visual-review-gate.feature"
+  ],
+  "merge_in_progress": null,
+  "merge_plan": [
+    "archive-change/archive-proof.feature",
+    "archive-change/screen-reference-promotion.feature",
+    "rebuild-in-working-tree/verify-rebuild-visuals.feature",
+    "verify-change/visual-approval.feature",
+    "verify-change/visual-diff-report.feature",
+    "verify-change/visual-review-gate.feature"
+  ],
+  "merge_targets": {
+    "archive-change/archive-proof.feature": "givn/specs/archive-change/archive-proof.feature",
+    "archive-change/screen-reference-promotion.feature": "givn/specs/archive-change/screen-reference-promotion.feature",
+    "rebuild-in-working-tree/verify-rebuild-visuals.feature": "givn/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature",
+    "verify-change/visual-approval.feature": "givn/specs/verify-change/visual-approval.feature",
+    "verify-change/visual-diff-report.feature": "givn/specs/verify-change/visual-diff-report.feature",
+    "verify-change/visual-review-gate.feature": "givn/specs/verify-change/visual-review-gate.feature"
+  },
+  "started_at_unix": 1797588422,
+  "finished_at_unix": null
+}

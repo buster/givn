@@ -1,4 +1,4 @@
-<!-- givn:base-sha256:ae76d1816b706125bff6631988f99ca8ae12f358054b7911a5467ec35ca0953b -->
+<!-- givn:base-sha256:126015ae1a1fe4b162f6ad94b63e7504127f17a335749b09d6d1fc5d98518481 -->
 # Use case: rebuild-in-working-tree
 
 ## Level
@@ -27,6 +27,7 @@ The developer starts a working-tree rebuild.
 - One version-control backend owns the project: Git or Fossil.
 - The project records at least one revision.
 - A change-owned rebuild records an `Ise rebuild decision` with all three axes: `Rebuild scope`, `Rebuild access`, and `Rebuild outcome`. A change-free `Rebuild outcome: discard` rebuild records no decision.
+- For a declared `web` or `tui` rebuild whose frozen `visual-approval` policy is `required`, an adopted rebuild requires a current approved `Visual approval receipt`; a discarded rebuild may proceed with the visual diff report.
 
 ## Main flow
 
@@ -41,7 +42,8 @@ The developer starts a working-tree rebuild.
 9. The developer runs the component tests and the End-to-end tests declared in `givn/commands.yaml`.
 10. The developer runs `givn ise check --since <base-revision>`, with the rebuilt component paths for a single-component rebuild. The system reads the Ise configuration and the tracked files at the base revision and compares each Specification file with the working tree: a file that no longer exists is `missing`, one whose bytes, executable bit, or symlink target differ is `changed`, and a working-tree file that a current `keep:` or `e2e:` entry matches and the base revision did not record is `added`.
 11. The system prints `Specification: match` or the combined non-zero counts across both sets, then `Retained files (keep): match` or the same form for the `keep:` entries plus `givn/ise.yaml`, then `End-to-end tests (e2e): match` or the same form for the `e2e:` entries alone, then `Changed outside scope: <n>` with one path line per changed, missing, or added path outside the rebuild scope. It exits 0 when both frozen sets say `match`, even when outside-scope changes exist.
-12. For `Rebuild outcome: adopt` the developer commits the result and archives the change normally. For `discard`, the developer restores the previous state with `git restore` or `fossil revert` and records the finding as a `Rebuild finding`.
+12. When the frozen `visual-approval` policy is `required`, the agent requests approval with `givn visual request --change <id>`, shows the rebuild `visual-diff.md` with embedded before and after screenshots to the human in the harness or ACP client in use, and records the answer with `givn visual approve --change <id>` or `givn visual reject --change <id>`. The receipt stores the approved or rejected decision over the versioned visual approval digest; an adopted rebuild blocks without an approved receipt, while a discarded rebuild may proceed with the diff report.
+13. For `Rebuild outcome: adopt` the developer commits the result and archives the change normally; the archive promotes the approved rebuild evidence to the new canonical Screen references. For `discard`, the developer restores the previous state with `git restore` or `fossil revert` and records the finding as a `Rebuild finding`; canonical references stay unchanged.
 
 ## Extensions
 
@@ -60,6 +62,9 @@ The developer starts a working-tree rebuild.
 - 10: the base revision does not record `givn/ise.yaml` → the system refuses and names the path and the revision; protects the minimal guarantee.
 - 10: a Specification file was deleted from disk but the backend still lists it → the system reports the path as `missing`; protects the success guarantee.
 - 10: a working-tree file newly matches a current `keep:` or `e2e:` entry → the system reports the path as `added`; protects the success guarantee.
+- 12: the frozen `visual-approval` policy is `required` and the receipt is missing, rejected, or stale → an adopted rebuild and its archive promotion refuse naming `Visual approval receipt`, while a discarded rebuild may proceed with the visual diff report; protects the minimal guarantee.
+- 12: the policy is `optional`, absent, the change is legacy, or the interface is `none` or `cli` → no receipt is required; protects the success guarantee.
+- 13: archive of an adopted rebuild promotes the approved fresh rebuild evidence to the new canonical Screen references; a discarded rebuild leaves canonical references unchanged; protects the success guarantee.
 
 ## Rules
 
@@ -87,7 +92,11 @@ The developer starts a working-tree rebuild.
 - The gate on `Rebuild outcome: adopt` and the archive gates are unchanged: an adopted rebuild still executes the retained component corpus, and the archive still enforces the non_e2e, e2e, and coverage results.
 
 - For a declared `web` or `tui` rebuild, the retained `@e2e` suite re-records every canonical screen reference under `docs/design/screens/` as fresh evidence even when `Behavior change: none`; missing or extra references refuse.
-- The rebuild visual diff compares every frozen canonical reference with its fresh reference; canonical references stay frozen in `keep:`, and a visual difference is classified as one of the four `Rebuild finding` outcomes before any fix; no human approval receipt is required in this change.
+- The `visual-approval` policy is the top-level scalar key in `givn/config.yaml` with accepted values `required` and `optional`; an absent key resolves `optional` and never requires a receipt, and an invalid value is refused by name without rewriting the file. `givn/ise.yaml` never carries the key; the strict Ise configuration refuses it as an unknown key. The resolved policy is frozen in the change `config-lock.yaml` when the change starts, so a mid-change edit cannot disable or enable it for that change; a lock without the field resolves `optional`. Existing declared projects and legacy projects without the key remain not required. The policy and generic approval mechanism are core visual contract; the ISE rebuild approval rules, gates, and guidance appear only while `ise` is effective.
+- When the frozen policy is `required`, `adopt` and archive promotion require a fresh approved `Visual approval receipt` over the versioned visual approval digest, recording decision, digest, request id, timestamp, `approval_channel` (`agent-mediated` by default; optionally `tty` only from an interactive terminal command), and an optional note. A discarded rebuild may proceed with the visual diff report and no receipt. Instructions and skills require the agent to show `visual-diff.md` with embedded before and after screenshots to the human in the harness or ACP client and record the answer; no harness-specific plugin or cryptographic unforgeability is claimed.
+- The visual approval digest is version 1 SHA-256 over a canonical length-delimited byte stream covering the deterministic `visual-diff.md` content, `docs/design/design-system.md`, and sorted `docs/design/screens/**/*.md` path-and-content records. It excludes binary screenshot files, `tokens.json` in version 1, production source, tests, `review.md`, `design.md`, verification request and receipt files, and commit hashes. Rerunning tests with the same screenshot paths and unchanged visual Markdown keeps the receipt valid; changes to `visual-diff.md`, `docs/design/design-system.md`, or `docs/design/screens/**/*.md` invalidate it. Version 1 accepts that an in-place screenshot pixel change with unchanged visual Markdown does not invalidate the receipt.
+- During rebuild comparison canonical Screen references stay frozen in `keep:` and the rebuild visual diff compares every frozen canonical reference with its fresh reference; a visual difference is classified as one of the four `Rebuild finding` outcomes before any fix, and comparison never overwrites canonical references. After a successful archive of an adopted rebuild, the approved rebuild evidence is promoted to the new canonical Screen references like a normal change; a discarded rebuild leaves canonical references unchanged.
+
 ## Examples
 
 - A Python project declares `keep: ["givn/specs/**", "docs/glossary.md"]`, `e2e: ["tests/e2e"]`, and `source: ["src/**"]`, and commits `src/keys/parser.py`, `src/keys/mod.py`, and `docs/glossary.md`. `givn ise clean` prints `Removed: 2` and `Kept specification: 3`, leaves `docs/glossary.md` and `givn/specs/**`, and removes `src/keys/parser.py` and `src/keys/mod.py`; the empty `src/` directory leaves with them.
@@ -109,6 +118,8 @@ The developer starts a working-tree rebuild.
 - A single-component rebuild runs `givn ise check --since <base> src/keys`; `src/keys/parser.py` changed inside the scope, so `Changed outside scope: 0` and the command exits 0.
 - The same component rebuild also edits `src/tui.py`; the check reports `Changed outside scope: 1` with `- src/tui.py` and still exits 0, including after both edits are committed.
 - The component rebuild edits `docs/glossary.md`; `Specification: 1 changed` and `Retained files (keep): 1 changed` exit 1 even though outside-scope changes are advisory.
+- A required `visual-approval` policy blocks an adopted rebuild until the human approves the rebuild visual diff; the receipt records the digest and channel, and archive promotes the fresh rebuild evidence to the canonical Screen references.
+- A discarded rebuild under a required policy proceeds with the visual diff report and a recorded `Rebuild finding`; no receipt is required and canonical Screen references stay unchanged.
 
 ## Minimal guarantee
 
@@ -116,7 +127,7 @@ A refused command leaves the working tree byte-for-byte unchanged and prints no 
 
 ## Success guarantee
 
-**Working-tree rebuild outcome.** The replaceable source is absent from the working tree (or reported by a dry run) while every Specification file and the End-to-end tests remain; a rebuild that wrote under the declared rebuild scope leaves `givn ise check --since <base-revision> [<path>...]` reporting `Specification: match`, `Retained files (keep): match`, and `End-to-end tests (e2e): match`, and any drift is named path by path. `Changed outside scope` names every changed, missing, or added path outside the scope and never changes an otherwise clean exit code.
+**Working-tree rebuild outcome.** The replaceable source is absent from the working tree (or reported by a dry run) while every Specification file and the End-to-end tests remain; a rebuild that wrote under the declared rebuild scope leaves `givn ise check --since <base-revision> [<path>...]` reporting `Specification: match`, `Retained files (keep): match`, and `End-to-end tests (e2e): match`, and any drift is named path by path. `Changed outside scope` names every changed, missing, or added path outside the scope and never changes an otherwise clean exit code. A required visual approval receipt holds for an adopted rebuild, and archive promotes an adopted rebuild's approved evidence to the canonical Screen references while a discarded rebuild leaves them unchanged.
 
 ## Personas
 
@@ -169,5 +180,6 @@ flowchart TB
   REBUILD --> TEST["Run the component and End-to-end tests"]
   TEST --> CHECK["givn ise check --since base"]
   CHECK -->|match| SHIP["Commit and archive, or discard and restore"]
+  SHIP --> PROMOTE["Archive promotes adopted rebuild evidence; discard leaves canonical unchanged"]
   CHECK -->|drift| GAP["Name each drifting path; record a Rebuild finding"]
 ```
