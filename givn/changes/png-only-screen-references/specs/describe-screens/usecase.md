@@ -1,3 +1,4 @@
+<!-- givn:base-sha256:e77ec43a9c2749d275410beeb5211efb8632e1e7336076bfcd87d9ecd481f169 -->
 # Use case: describe-screens
 
 ## Level

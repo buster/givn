@@ -1,3 +1,4 @@
+<!-- givn:base-sha256:9fc57331d9f0d414a84cc84dada0d34350581aefbcc651ed9c183bbed08617a4 -->
 # Use case: migrate-visual-contract
 
 ## Level
