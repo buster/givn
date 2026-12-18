@@ -110,7 +110,7 @@ impl RebuildVisuals {
                     continue;
                 }
             };
-            match ImageHeader::from_bytes(reference.extension, &evidence_bytes) {
+            match ImageHeader::parse_png(&evidence_bytes) {
                 Ok(header) => {
                     if header.width != reference.size.width
                         || header.height != reference.size.height
@@ -127,8 +127,7 @@ impl RebuildVisuals {
                 Err(error) => findings.push(VisualFinding {
                     path: canonical.clone(),
                     message: format!(
-                        "rebuild evidence for '{canonical}' is not a valid {} image: {error}",
-                        reference.extension.as_str().to_ascii_uppercase()
+                        "rebuild evidence for '{canonical}' is not a valid PNG image: {error}"
                     ),
                 }),
             }

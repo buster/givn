@@ -196,7 +196,7 @@ impl ScreenDescriptions {
                         findings.push(VisualFinding {
                             path: format!("{CANONICAL_SCREEN_PREFIX}{target}"),
                             message: format!(
-                                "screen description '{}' embeds invalid screen reference '{target}'; expected docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>",
+                                "screen description '{}' embeds invalid screen reference '{target}'; expected docs/design/screens/<screen>/<screen-capture-size>--<state>.png",
                                 description.name
                             ),
                         });
@@ -273,7 +273,7 @@ impl ScreenDescriptions {
                     findings.push(VisualFinding {
                         path: path.clone(),
                         message: format!(
-                            "screen reference file '{filename}' under screen '{screen}' is malformed; expected <screen-capture-size>--<state>.<png|svg>"
+                            "screen reference file '{filename}' under screen '{screen}' is malformed; expected <screen-capture-size>--<state>.png"
                         ),
                     });
                     continue;

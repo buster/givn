@@ -390,7 +390,7 @@ fn web_size_entries() -> Vec<(String, &'static str)> {
 }
 
 fn terminal_size_entries() -> Vec<(String, &'static str)> {
-    vec![("80x24".to_string(), "svg"), ("120x40".to_string(), "svg")]
+    vec![("80x24".to_string(), "png"), ("120x40".to_string(), "png")]
 }
 
 #[given(
@@ -416,28 +416,15 @@ fn delta_spec_reference_steps_web_svg(world: &mut GivnWorld, screen: String, sta
         ("1920x1080".to_string(), "svg"),
     ];
     write_reference_step_delta(world, &screen, &state, &entries);
-    for (size, _) in &entries {
-        let relative = format!("{screen}/{size}--{state}.svg");
-        let (width, height) = support::size_dimensions(size);
-        support::write_evidence(
-            &change_dir(world),
-            &relative,
-            support::svg_bytes(width, height).as_bytes(),
-        );
-    }
 }
 
 #[given(
     regex = r##"^the change has valid terminal screen reference evidence for `([^`]+)` state `([^`]+)` at both default terminal sizes$"##
 )]
 fn change_has_valid_terminal_evidence(world: &mut GivnWorld, screen: String, state: String) {
-    for (size, _) in terminal_size_entries() {
-        let relative = format!("{screen}/{size}--{state}.svg");
-        let (width, height) = support::size_dimensions(&size);
-        let view_box_svg = format!(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width} {height}\"/>\n"
-        );
-        support::write_evidence(&change_dir(world), &relative, view_box_svg.as_bytes());
+    for (size, extension) in terminal_size_entries() {
+        let relative = format!("{screen}/{size}--{state}.{extension}");
+        support::write_evidence_for_size(&change_dir(world), &relative);
     }
 }
 
@@ -466,36 +453,6 @@ fn desktop_evidence_image_defect(
         other => panic!("unknown PNG defect: {other}"),
     };
     support::write_evidence(&change_dir(world), &relative, &bytes);
-}
-
-#[given(
-    regex = r##"^the change's terminal screen reference evidence for `([^`]+)` state `([^`]+)` contains the SVG defect "(.*)"$"##
-)]
-fn terminal_evidence_svg_defect(
-    world: &mut GivnWorld,
-    screen: String,
-    state: String,
-    defect: String,
-) {
-    let relative = format!("{screen}/120x40--{state}.svg");
-    let bytes = match defect.as_str() {
-        "root is not svg" => "<div width=\"120\" height=\"40\"/>\n".to_string(),
-        "no root element" => "<?xml version=\"1.0\"?>\n".to_string(),
-        "malformed XML" => "<svg".to_string(),
-        "no dimensions" => "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>\n".to_string(),
-        "invalid viewBox" => {
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 a b\"/>\n".to_string()
-        }
-        "zero viewBox dimension" => {
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 0 40\"/>\n".to_string()
-        }
-        "non-integer dimension" => {
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120.5\" height=\"40\"/>\n"
-                .to_string()
-        }
-        other => panic!("unknown SVG defect: {other}"),
-    };
-    support::write_evidence(&change_dir(world), &relative, bytes.as_bytes());
 }
 
 fn write_screen_evidence(
@@ -564,7 +521,7 @@ fn change_has_desktop_evidence_dimensions(
 }
 
 #[given(
-    regex = r##"^the change has a terminal screen reference SVG for `([^`]+)` state `([^`]+)` at the "([^"]+)" size with dimensions ([0-9]+)x([0-9]+)$"##
+    regex = r##"^the change has a terminal screen reference PNG for `([^`]+)` state `([^`]+)` at the "([^"]+)" size with dimensions ([0-9]+)x([0-9]+)$"##
 )]
 fn change_has_terminal_evidence_dimensions(
     world: &mut GivnWorld,
@@ -580,7 +537,7 @@ fn change_has_terminal_evidence_dimensions(
             support::write_evidence(
                 &change_dir(world),
                 &relative,
-                support::svg_bytes(width, height).as_bytes(),
+                &support::png_bytes(width, height),
             );
         } else {
             support::write_evidence_for_size(&change_dir(world), &relative);

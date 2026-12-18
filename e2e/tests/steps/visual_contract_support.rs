@@ -211,13 +211,6 @@ pub(crate) fn png_bytes(width: u32, height: u32) -> Vec<u8> {
     bytes
 }
 
-/// A minimal SVG declaring its width, height, and viewBox.
-pub(crate) fn svg_bytes(width: u32, height: u32) -> String {
-    format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" height=\"{height}\" viewBox=\"0 0 {width} {height}\"></svg>\n"
-    )
-}
-
 /// Write a canonical screen reference under `docs/design/screens/`.
 pub(crate) fn write_canonical_reference(root: &Path, relative: &str, bytes: &[u8]) {
     let path = root.join("docs/design/screens").join(relative);
@@ -259,14 +252,10 @@ pub(crate) fn write_canonical_for_size(root: &Path, relative: &str) {
         .map(|(size, _)| size)
         .expect("canonical `<size>--<state>` filename");
     let (width, height) = size_dimensions(size);
-    if filename.ends_with(".svg") {
-        write_canonical_reference(root, relative, svg_bytes(width, height).as_bytes());
-    } else {
-        write_canonical_reference(root, relative, &png_bytes(width, height));
-    }
+    write_canonical_reference(root, relative, &png_bytes(width, height));
 }
 
-/// Write valid evidence bytes for a `<screen>/<size>--<state>.<ext>` reference.
+/// Write valid evidence bytes for a `<screen>/<size>--<state>.png` reference.
 pub(crate) fn write_evidence_for_size(change_dir: &Path, relative: &str) {
     let filename = relative.rsplit('/').next().expect("evidence filename");
     let size = filename
@@ -274,11 +263,7 @@ pub(crate) fn write_evidence_for_size(change_dir: &Path, relative: &str) {
         .map(|(size, _)| size)
         .expect("`<size>--<state>` evidence filename");
     let (width, height) = size_dimensions(size);
-    if filename.ends_with(".svg") {
-        write_evidence(change_dir, relative, svg_bytes(width, height).as_bytes());
-    } else {
-        write_evidence(change_dir, relative, &png_bytes(width, height));
-    }
+    write_evidence(change_dir, relative, &png_bytes(width, height));
 }
 
 /// Write a permanent corpus feature containing a visual reference step for
@@ -323,8 +308,8 @@ pub(crate) fn write_complete_visual_contract(env: &common::TestEnv, web: bool, t
         references.push("reader/1920x1080--default.png".to_string());
     }
     if tui {
-        references.push("reader/80x24--default.svg".to_string());
-        references.push("reader/120x40--default.svg".to_string());
+        references.push("reader/80x24--default.png".to_string());
+        references.push("reader/120x40--default.png".to_string());
     }
     let reference_refs: Vec<&str> = references.iter().map(String::as_str).collect();
     write_screen_description(
@@ -365,7 +350,7 @@ pub(crate) fn embed_reference_in_screen_description(root: &Path, screen: &str, r
     std::fs::write(path, content).expect("write screen description");
 }
 
-/// The `<screen>/<size>--<state>.<ext>` canonical references currently on disk.
+/// The `<screen>/<size>--<state>.png` canonical references currently on disk.
 pub(crate) fn canonical_relative_references(root: &Path) -> Vec<String> {
     let screens = root.join("docs/design/screens");
     let mut references = Vec::new();
@@ -377,7 +362,7 @@ pub(crate) fn canonical_relative_references(root: &Path) -> Vec<String> {
         !screen.is_empty()
             && !filename.contains('/')
             && filename.contains("--")
-            && (filename.ends_with(".png") || filename.ends_with(".svg"))
+            && filename.ends_with(".png")
     });
     references.sort();
     references
@@ -402,7 +387,7 @@ fn collect_canonical_files(root: &Path, directory: &Path, references: &mut Vec<S
 
 fn default_size_entries(interface: &str) -> Vec<(&'static str, &'static str)> {
     match interface {
-        "tui" => vec![("80x24", "svg"), ("120x40", "svg")],
+        "tui" => vec![("80x24", "png"), ("120x40", "png")],
         _ => vec![("360x780", "png"), ("1920x1080", "png")],
     }
 }

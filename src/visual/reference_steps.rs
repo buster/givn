@@ -130,15 +130,12 @@ impl VisualReferenceSteps {
         scan: &VisualReferenceScan,
     ) -> Vec<VisualFinding> {
         let mut findings = Vec::new();
-        let mut required_sizes: Vec<(UserInterface, crate::visual::paths::ScreenCaptureSize)> =
-            Vec::new();
+        let mut required_sizes: Vec<crate::visual::paths::ScreenCaptureSize> = Vec::new();
         for (interface, size) in tokens.declared_sizes(interfaces) {
             if matches!(interface, UserInterface::Web | UserInterface::Tui)
-                && !required_sizes.iter().any(|(existing, existing_size)| {
-                    *existing == interface && *existing_size == size
-                })
+                && !required_sizes.contains(&size)
             {
-                required_sizes.push((interface, size));
+                required_sizes.push(size);
             }
         }
         let step_targets: BTreeSet<&str> = scan
@@ -157,15 +154,10 @@ impl VisualReferenceSteps {
                 });
             }
             for state in &screen.states {
-                for (interface, size) in &required_sizes {
-                    let extension = if *interface == UserInterface::Web {
-                        "png"
-                    } else {
-                        "svg"
-                    };
+                for size in &required_sizes {
                     let canonical = format!(
-                        "docs/design/screens/{}/{}--{}.{}",
-                        screen.screen, size, state, extension
+                        "docs/design/screens/{}/{}--{}.png",
+                        screen.screen, size, state
                     );
                     if !step_targets.contains(canonical.as_str()) {
                         findings.push(VisualFinding {

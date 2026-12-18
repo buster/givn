@@ -58,7 +58,7 @@ fn remember_change(world: &mut GivnWorld, id: &str) {
 
 fn default_size_entries(interface: &str) -> Vec<(&'static str, &'static str)> {
     match interface {
-        "tui" => vec![("80x24", "svg"), ("120x40", "svg")],
+        "tui" => vec![("80x24", "png"), ("120x40", "png")],
         _ => vec![("360x780", "png"), ("1920x1080", "png")],
     }
 }

@@ -246,9 +246,8 @@ fn check_visual_declared(
             .findings
             .extend(RebuildVisuals::verify(project_root, change_dir)?);
     } else {
-        let expected_extension = expected_extension(interface.as_deref());
         for step in &scan.steps {
-            validate_step_evidence(change_dir, step, expected_extension, &mut outcome.findings);
+            validate_step_evidence(change_dir, step, &mut outcome.findings);
         }
         let no_behavior_change =
             crate::proof::change_verification_not_applicable(change_dir).unwrap_or(false);
@@ -298,18 +297,9 @@ fn approval_applies(
     Ok(true)
 }
 
-fn expected_extension(interface: Option<&str>) -> Option<crate::visual::paths::ReferenceExtension> {
-    match interface {
-        Some("web") => Some(crate::visual::paths::ReferenceExtension::Png),
-        Some("tui") | Some("terminal") => Some(crate::visual::paths::ReferenceExtension::Svg),
-        _ => None,
-    }
-}
-
 fn validate_step_evidence(
     change_dir: &Path,
     step: &crate::visual::reference_steps::VisualReferenceStep,
-    expected_extension: Option<crate::visual::paths::ReferenceExtension>,
     findings: &mut Vec<VisualFinding>,
 ) {
     let reference = &step.reference;
@@ -339,16 +329,6 @@ fn validate_step_evidence(
         });
         return;
     }
-    if let Some(expected) = expected_extension
-        && reference.extension != expected
-    {
-        findings.push(VisualFinding {
-            path: canonical.clone(),
-            message: format!(
-                "visual reference '{canonical}' uses the wrong image extension for the declared interface"
-            ),
-        });
-    }
     let bytes = match std::fs::read(&evidence_path) {
         Ok(bytes) => bytes,
         Err(error) => {
@@ -359,7 +339,7 @@ fn validate_step_evidence(
             return;
         }
     };
-    match ImageHeader::from_bytes(reference.extension, &bytes) {
+    match ImageHeader::parse_png(&bytes) {
         Ok(header) => {
             if header.width != reference.size.width || header.height != reference.size.height {
                 findings.push(VisualFinding {
@@ -373,10 +353,7 @@ fn validate_step_evidence(
         }
         Err(error) => findings.push(VisualFinding {
             path: canonical.clone(),
-            message: format!(
-                "visual evidence for '{canonical}' is not a valid {} image: {error}",
-                reference.extension.as_str().to_ascii_uppercase()
-            ),
+            message: format!("visual evidence for '{canonical}' is not a valid PNG image: {error}"),
         }),
     }
 }

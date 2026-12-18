@@ -11,7 +11,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result, bail};
 
-use crate::config::user_interfaces::{UserInterface, UserInterfaces};
+use crate::config::user_interfaces::UserInterfaces;
 use crate::ise::adopt::RebuildOutcome;
 use crate::visual::VisualFinding;
 use crate::visual::contract::VisualDesignContract;
@@ -205,18 +205,18 @@ impl ScreenReferencePromotion {
             targets.insert(step.canonical.clone(), step.reference.clone());
         }
         if let Ok(tokens) = VisualTokens::load(project_root) {
-            let sizes = tokens.declared_sizes(interfaces);
+            let mut sizes: Vec<crate::visual::paths::ScreenCaptureSize> = Vec::new();
+            for (_, size) in tokens.declared_sizes(interfaces) {
+                if !sizes.contains(&size) {
+                    sizes.push(size);
+                }
+            }
             for screen in &section.screens {
                 for state in &screen.states {
-                    for (interface, size) in &sizes {
-                        let extension = if *interface == UserInterface::Web {
-                            "png"
-                        } else {
-                            "svg"
-                        };
+                    for size in &sizes {
                         let canonical = format!(
-                            "{CANONICAL_SCREEN_PREFIX}{}/{}--{}.{}",
-                            screen.screen, size, state, extension
+                            "{CANONICAL_SCREEN_PREFIX}{}/{}--{}.png",
+                            screen.screen, size, state
                         );
                         let reference = CanonicalReference::parse_project_relative(&canonical)
                             .expect("canonical path built from validated parts");

@@ -227,7 +227,7 @@ fn declared_tui_with_only_size(world: &mut GivnWorld, size: String) {
         &serde_json::to_string_pretty(&document).expect("serialize tokens"),
     );
     support::write_design_system(&env.root());
-    let reference = format!("reader/{size}--default.svg");
+    let reference = format!("reader/{size}--default.png");
     support::write_screen_description(
         &env.root(),
         "reader",

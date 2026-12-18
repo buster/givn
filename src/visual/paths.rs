@@ -10,32 +10,7 @@ pub const CANONICAL_SCREEN_PREFIX: &str = "docs/design/screens/";
 
 /// The pattern named in every malformed reference refusal.
 pub const CANONICAL_PATTERN_HINT: &str =
-    "docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>";
-
-/// The image extension of a canonical screen reference.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum ReferenceExtension {
-    Png,
-    Svg,
-}
-
-impl ReferenceExtension {
-    /// Whether this extension is expected for a `web` or `tui` interface.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Png => "png",
-            Self::Svg => "svg",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        match text {
-            "png" => Some(Self::Png),
-            "svg" => Some(Self::Svg),
-            _ => None,
-        }
-    }
-}
+    "docs/design/screens/<screen>/<screen-capture-size>--<state>.png";
 
 /// A parsed `<width>x<height>` screen capture size.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -83,13 +58,12 @@ pub fn is_kebab_case(value: &str) -> bool {
         })
 }
 
-/// A canonical `<screen>/<screen-capture-size>--<state>.<ext>` reference.
+/// A canonical `<screen>/<screen-capture-size>--<state>.png` reference.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CanonicalReference {
     pub screen: String,
     pub size: ScreenCaptureSize,
     pub state: String,
-    pub extension: ReferenceExtension,
 }
 
 impl CanonicalReference {
@@ -114,9 +88,9 @@ impl CanonicalReference {
         let Some((stem, extension_text)) = filename.rsplit_once('.') else {
             bail!("screen reference '{relative}' does not match {CANONICAL_PATTERN_HINT}");
         };
-        let Some(extension) = ReferenceExtension::parse(extension_text) else {
+        if extension_text != "png" {
             bail!("screen reference '{relative}' does not match {CANONICAL_PATTERN_HINT}");
-        };
+        }
         let Some((size_text, state)) = stem.split_once("--") else {
             bail!("screen reference '{relative}' does not match {CANONICAL_PATTERN_HINT}");
         };
@@ -130,13 +104,12 @@ impl CanonicalReference {
             screen: screen.to_string(),
             size,
             state: state.to_string(),
-            extension,
         })
     }
 
-    /// The `<width>x<height>--<state>.<ext>` filename.
+    /// The `<width>x<height>--<state>.png` filename.
     pub fn filename(&self) -> String {
-        format!("{}--{}.{}", self.size, self.state, self.extension.as_str())
+        format!("{}--{}.png", self.size, self.state)
     }
 
     /// The `<screen>/<filename>` path relative to `docs/design/screens/`.

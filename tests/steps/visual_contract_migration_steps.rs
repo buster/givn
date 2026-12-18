@@ -453,7 +453,7 @@ fn directory_contains_no_promoted_file(world: &mut GivnWorld, directory: String)
             .file_name()
             .and_then(|name| name.to_str())
             .unwrap_or_default();
-        let is_promoted = name.ends_with(".png") || name.ends_with(".svg");
+        let is_promoted = name.ends_with(".png");
         assert!(
             !is_promoted,
             "directory {directory} contains promoted file {}",
