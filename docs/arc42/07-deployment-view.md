@@ -16,7 +16,7 @@ The release workflow publishes the crate and creates the GitHub release; a shell
 
 - Linux, macOS, and Windows are intended; static musl linking and the release matrix are unproven.
 - A project needs `git` or `fossil` on `PATH`; a root marker without its executable is refused before mutation.
-- Acceptance needs both; the browser level adds Node.js and Chromium (`./setup-e2e-browser.sh`), the Maki level the pinned 0.7.0 binary (`./setup-e2e-harness.sh`); no scenario needs a server, a port, or a database.
+- Acceptance needs both; the browser level adds Node.js and Chromium (`./setup-e2e-browser.sh`), the Maki level the pinned 0.8.0 binary (`./setup-e2e-harness.sh`); no scenario needs a server, a port, or a database.
 
 ## 7.3 Project Footprint
 
