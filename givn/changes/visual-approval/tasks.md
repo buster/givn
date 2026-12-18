@@ -463,13 +463,13 @@ Owning use case: `givn/specs/verify-change/usecase.md`.
 - - `e2e/tests/steps/visual_diff_report_e2e_steps.rs` gains the embed assertions; the modified `@e2e` scenario keeps its title and existing table assertions while asserting both relative embeds for the changed canonical reference.
 - - `e2e/tests/steps/visual_contract_support.rs` reuses the declared-project fixture and `visual-diff.md` reader.
 
-- [ ] **Scenario: Consumer reads the generated visual diff report for an affected screen state**
+- [x] **Scenario: Consumer reads the generated visual diff report for an affected screen state**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: Modified scenario: the compiled binary runs `givn check review --change diff-change`; the report contains the status table, canonical and evidence paths, and the before/after embeds. Component `VisualDiffReport`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-diff-report.feature`.
 
-  - [ ] COMMIT: pending -- Batch: e2e-visual-diff-report-embeds
+  - [x] COMMIT: 7635b601c1e48ceaa45379994303cce3f34f2b63 -- Batch: e2e-visual-diff-report-embeds
 
 ## Batch: e2e-visual-approval-flow
 Owning use case: `givn/specs/verify-change/usecase.md`.
@@ -477,29 +477,29 @@ Owning use case: `givn/specs/verify-change/usecase.md`.
 - - `e2e/tests/steps/visual_approval_e2e_steps.rs` drives the compiled binary through `GIVN_BIN` and reuses the approval JSON readers from `e2e/tests/steps/visual_contract_support.rs`.
 - - The three `@e2e` scenarios are the distinct real CLI actions: request, approve, and reject; each asserts exit status, receipt or request JSON fields, and the request-time `visual-diff.md` embed.
 
-- [ ] **Scenario: Consumer requests visual approval and receives a pending request**
+- [x] **Scenario: Consumer requests visual approval and receives a pending request**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: `givn visual request --change visual-change` exits 0; request JSON carries a digest, request id, and `pending` status; `visual-diff.md` embeds the before and after screenshots. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
-  - [ ] COMMIT: pending -- Batch: e2e-visual-approval-flow
+  - [x] COMMIT: 62dc03b53642ddf2b862732518b939d12277e6e8 -- Batch: e2e-visual-approval-flow
 
-- [ ] **Scenario: Consumer approves a pending visual approval and receives a receipt**
+- [x] **Scenario: Consumer approves a pending visual approval and receives a receipt**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: `givn visual approve --change visual-change` exits 0; receipt records `approved`, `agent-mediated`, request id and digest matching the pending request, and a timestamp. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
-  - [ ] COMMIT: pending -- Batch: e2e-visual-approval-flow
+  - [x] COMMIT: 62dc03b53642ddf2b862732518b939d12277e6e8 -- Batch: e2e-visual-approval-flow
 
-- [ ] **Scenario: Consumer rejects a pending visual approval and receives a rejection receipt**
+- [x] **Scenario: Consumer rejects a pending visual approval and receives a rejection receipt**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: `givn visual reject --change visual-change --note "layout regressed"` exits 0; receipt records `rejected`, `agent-mediated`, and the note. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
-  - [ ] COMMIT: pending -- Batch: e2e-visual-approval-flow
+  - [x] COMMIT: 62dc03b53642ddf2b862732518b939d12277e6e8 -- Batch: e2e-visual-approval-flow
 
 ---
 
