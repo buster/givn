@@ -424,7 +424,8 @@ running the refusal.
 | `assets/config.yaml.tmpl` | Document that `user-interfaces` is required in 1.1.0 and that legacy absence is refused. |
 | `docs/reference.md`, `docs/internals-glossary.md` | Document the `1.1.0` upgrade preparation, `visual-migration.yaml`, the shared refusal, and the migration flow; replace the legacy advisory statement. |
 | `docs/glossary.md`, `docs/domain-model.md` | Record `Visual migration change` and update the Project configuration and Change aggregate responsibilities for version-triggered preparation and rejected legacy absence. |
-| `docs/arc42/**` | Update the affected chapters and ADR amendments recorded in `arc42.md`. |
+| `docs/arc42/**` | Update the affected chapters and ADR amendments recorded in `arc42.md`; mark the earlier ADR-010/ADR-028 legacy-path wording as superseded by the migrate-visual-contract amendment. |
+| `README.md` | Record the 1.1.0 required `user-interfaces` declaration, the rejected legacy path, and the `givn upgrade` prepared visual migration change in Quick Start and Configuration. |
 
 ## Step Definitions
 
