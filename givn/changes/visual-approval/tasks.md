@@ -219,101 +219,101 @@ Owning use case: `givn/specs/verify-change/usecase.md`.
 - - When applicable, `VisualApproval::gate_findings` reports missing, rejected, malformed, unsupported-version, or stale receipts with the required message substrings; `src/integrity_hook.rs` surfaces them through the existing declared visual review path. An agent `VISUAL-REVIEW: PASS` never clears the finding.
 - - Optional/absent policy, backend-only `Visual change: none`, legacy, `none`, and `cli` return no approval finding. Components: `VisualReviewGate`, `VisualApproval`, `VisualApprovalPolicy`.
 
-- [ ] **Scenario: A required approval policy refuses review with only an agent PASS**
+- [x] **Scenario: A required approval policy refuses review with only an agent PASS**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: Required policy, complete visual fixture, `VISUAL-REVIEW: PASS`, Persona, and no receipt: `givn check review` exits non-zero with `Visual approval receipt` and `missing` in stderr. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-approval-gate
+  - [x] COMMIT: 273680b0981672ad0eae880fbd3ca3ed838c268d -- Batch: review-approval-gate
 
-- [ ] **Scenario: A declared visual change with an approved receipt passes review when required**
+- [x] **Scenario: A declared visual change with an approved receipt passes review when required**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: The fixture request/approve flow writes an approved receipt; `givn check review` exits 0 with the required policy. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-approval-gate
+  - [x] COMMIT: 273680b0981672ad0eae880fbd3ca3ed838c268d -- Batch: review-approval-gate
 
-- [ ] **Scenario: A rejected approval receipt refuses review**
+- [x] **Scenario: A rejected approval receipt refuses review**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: A rejected receipt refuses `givn check review` with `rejected` in stderr even with `VISUAL-REVIEW: PASS`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-approval-gate
+  - [x] COMMIT: 273680b0981672ad0eae880fbd3ca3ed838c268d -- Batch: review-approval-gate
 
-- [ ] **Scenario: A stale approval receipt refuses review after a visual contract Markdown file changes**
+- [x] **Scenario: A stale approval receipt refuses review after a visual contract Markdown file changes**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: Scenario Outline mutates `docs/design/design-system.md` or `docs/design/screens/reader.md` after approval; `givn check review` refuses with `stale`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-approval-gate
+  - [x] COMMIT: 273680b0981672ad0eae880fbd3ca3ed838c268d -- Batch: review-approval-gate
 
-- [ ] **Scenario: An approval receipt with an unsupported digest version is refused**
+- [x] **Scenario: An approval receipt with an unsupported digest version is refused**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: Setting `digest_version` to 2 refuses `givn check review` with `digest version` in stderr. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-approval-gate
+  - [x] COMMIT: 273680b0981672ad0eae880fbd3ca3ed838c268d -- Batch: review-approval-gate
 
-- [ ] **Scenario: A malformed approval receipt refuses review**
+- [x] **Scenario: A malformed approval receipt refuses review**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: Malformed receipt JSON refuses `givn check review` naming `Visual approval receipt`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-approval-gate
+  - [x] COMMIT: 273680b0981672ad0eae880fbd3ca3ed838c268d -- Batch: review-approval-gate
 
-- [ ] **Scenario: A project without the visual approval policy key requires no approval receipt**
+- [x] **Scenario: A project without the visual approval policy key requires no approval receipt**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: Absent `visual-approval` resolves `optional`; `givn check review` exits 0 without a receipt. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-approval-gate
+  - [x] COMMIT: 273680b0981672ad0eae880fbd3ca3ed838c268d -- Batch: review-approval-gate
 
-- [ ] **Scenario: An explicit optional approval policy requires no approval receipt**
+- [x] **Scenario: An explicit optional approval policy requires no approval receipt**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: `visual-approval: optional` frozen in the lock; `givn check review` exits 0 without a receipt. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-approval-gate
+  - [x] COMMIT: 273680b0981672ad0eae880fbd3ca3ed838c268d -- Batch: review-approval-gate
 
-- [ ] **Scenario: A backend-only declared change requires no approval receipt under a required policy**
+- [x] **Scenario: A backend-only declared change requires no approval receipt under a required policy**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: `Visual change: none` with a reason under a required policy; `givn check review` exits 0 without a receipt. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-approval-gate
+  - [x] COMMIT: 273680b0981672ad0eae880fbd3ca3ed838c268d -- Batch: review-approval-gate
 
-- [ ] **Scenario: A declared none project passes review under a required approval policy**
+- [x] **Scenario: A declared none project passes review under a required approval policy**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: Declared `user-interfaces: [none]` with required policy; no visual contract, no receipt, `givn check review` exits 0. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-approval-gate
+  - [x] COMMIT: 273680b0981672ad0eae880fbd3ca3ed838c268d -- Batch: review-approval-gate
 
-- [ ] **Scenario: A declared cli change passes review under a required approval policy**
+- [x] **Scenario: A declared cli change passes review under a required approval policy**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: Declared `user-interfaces: [cli]` with required policy, transcript, verdict, and Persona; no receipt required and `givn check review` exits 0. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-approval-gate
+  - [x] COMMIT: 273680b0981672ad0eae880fbd3ca3ed838c268d -- Batch: review-approval-gate
 
-- [ ] **Scenario: A legacy project passes review under a required approval policy**
+- [x] **Scenario: A legacy project passes review under a required approval policy**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: New fixture builds a legacy project with required policy, legacy visual contract, viewport screenshots, verdict, and complete run declaration; `givn check review` exits 0. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: pending -- Batch: review-approval-gate
+  - [x] COMMIT: 273680b0981672ad0eae880fbd3ca3ed838c268d -- Batch: review-approval-gate
 
 ## Batch: archive-approval-gate
 Owning use case: `givn/specs/archive-change/usecase.md`.
