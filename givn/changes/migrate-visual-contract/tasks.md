@@ -8,8 +8,8 @@ Owning use cases: `migrate-visual-contract`, `upgrade-a-project`,
 `givn/specs/<id>/usecase.md`; each task names the durable path and the delta
 scenario file.
 
-This change records 87 delta scenario entries: 33 `@givn.added`, 19
-`@givn.modified`, and 35 `@givn.removed`. The 52 active scenarios comprise 38
+This change records 94 delta scenario entries: 40 `@givn.added`, 19
+`@givn.modified`, and 35 `@givn.removed`. The 59 active scenarios comprise 45
 non-`@e2e` scenarios and 14 `@e2e` scenarios. The 35 removed entries withdraw
 legacy-acceptance scenarios and the superseded legacy E2E title; they are
 listed here as withdrawal scope for the archive merge, not as separate scenario
@@ -744,6 +744,77 @@ browser step modules.
   `givn/changes/migrate-visual-contract/specs/inspect-development-history/agent-activity-reporting.feature`.
 
   - [x] COMMIT: 947efe242921cb3ae9852eba638c7aa2146f2e07 -- Batch: e2e-self-migration-browser-references
+
+
+## Batch: review-closure-tests
+
+Owning use cases: `upgrade-a-project`, `verify-change`, `create-change`,
+`declare-user-interfaces`.
+
+**Design constraints (shared by the batch)**
+
+- Close the review coverage gaps with regular scenario variants and the
+  report's declared keyboard and focus contract; observable behavior and
+  Component interfaces stay within the reviewed design.
+- Each new scenario records the review-closure batch revision; the extended
+  existing scenarios keep their original batch revision while this commit adds
+  their keyboard/focus, pending-change, and defensive-branch assertions.
+
+- [x] **Scenario: Malformed visual migration metadata variants are refused without overwriting them**
+
+  Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
+
+  Design constraints: review-closure coverage scenario. Scenario file: `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
+
+  - [x] COMMIT: 017f0f719eead2500a370fdc4068b3a7dc9c60d0 -- Batch: review-closure-tests
+
+- [x] **Scenario: A project with a missing or unparseable configuration version receives the prepared visual migration change**
+
+  Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
+
+  Design constraints: review-closure coverage scenario. Scenario file: `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
+
+  - [x] COMMIT: 017f0f719eead2500a370fdc4068b3a7dc9c60d0 -- Batch: review-closure-tests
+
+- [x] **Scenario: A visual migration metadata file in another active change prevents a second prepared change**
+
+  Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
+
+  Design constraints: review-closure coverage scenario. Scenario file: `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
+
+  - [x] COMMIT: 017f0f719eead2500a370fdc4068b3a7dc9c60d0 -- Batch: review-closure-tests
+
+- [x] **Scenario: An upgrade accepts a retained docs/design contract without a retention advisory**
+
+  Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
+
+  Design constraints: review-closure coverage scenario. Scenario file: `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
+
+  - [x] COMMIT: 017f0f719eead2500a370fdc4068b3a7dc9c60d0 -- Batch: review-closure-tests
+
+- [x] **Scenario: An upgrade reports the missing retention entry when no durable visual files exist**
+
+  Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
+
+  Design constraints: review-closure coverage scenario. Scenario file: `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
+
+  - [x] COMMIT: 017f0f719eead2500a370fdc4068b3a7dc9c60d0 -- Batch: review-closure-tests
+
+- [x] **Scenario: An upgrade reports an unreadable Ise configuration advisory without rewriting it**
+
+  Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
+
+  Design constraints: review-closure coverage scenario. Scenario file: `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
+
+  - [x] COMMIT: 017f0f719eead2500a370fdc4068b3a7dc9c60d0 -- Batch: review-closure-tests
+
+- [x] **Scenario: A legacy project cannot record a visual approval decision**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: review-closure coverage scenario. Scenario file: `givn/changes/migrate-visual-contract/specs/verify-change/visual-approval.feature`.
+
+  - [x] COMMIT: 017f0f719eead2500a370fdc4068b3a7dc9c60d0 -- Batch: review-closure-tests
 
 ---
 
