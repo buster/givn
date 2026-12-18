@@ -2423,15 +2423,10 @@ fn visual_parent_revision(env: &common::TestEnv, revision: &str) -> Option<Strin
 }
 
 fn visual_legacy_project(version: Option<&str>) -> common::TestEnv {
-    let env = common::make_init_root_without_git();
+    let env = visual_declared_project_root();
     if let Some(version) = version {
         mark_config_version(&env, version);
     }
-    seed_user_files(&env);
-    append_config(
-        &env,
-        "\nextensions:\n  specs:\n    - Keep fixture specs stable.\n",
-    );
     common::git_init(&env);
     env
 }
@@ -3158,5 +3153,234 @@ fn then_no_automatic_reset_or_complete_rollback(world: &mut GivnWorld) {
     assert!(
         stderr.contains("no complete rollback"),
         "report does not disclaim complete rollback:\n{stderr}"
+    );
+}
+
+// --- Declared-project upgrade preservation and advisories ------------------
+
+/// A declared-project fixture root with the shared user-owned files and a
+/// project extension, not yet committed to version control.
+fn visual_declared_project_root() -> common::TestEnv {
+    let env = common::make_init_root_without_git();
+    seed_user_files(&env);
+    append_config(
+        &env,
+        "\nextensions:\n  specs:\n    - Keep fixture specs stable.\n",
+    );
+    env
+}
+
+#[given("a clean checkpointed declared web project with project-authored visual contract files")]
+fn given_declared_web_project_with_visual_contract_files(world: &mut GivnWorld) {
+    let env = visual_declared_project_root();
+    let recorded =
+        crate::steps::visual_contract_support::write_declared_web_visual_contract_files(&env);
+    common::git_init(&env);
+    let mut state = visual_legacy_state(&env);
+    state.recorded_files = recorded
+        .into_iter()
+        .map(|(path, bytes)| (path, Some(bytes)))
+        .collect();
+    store_upgrade_state(world, &state);
+    world.env = Some(env);
+}
+
+#[given(
+    "a clean checkpointed declared web project with ise effective and a project-edited Ise configuration lacking \"docs/design/**\" in keep"
+)]
+fn given_declared_web_project_with_unretained_design(world: &mut GivnWorld) {
+    let env = visual_declared_project_root();
+    crate::steps::visual_contract_support::write_declared_web_visual_contract_files(&env);
+    set_addon_flag(&env, "ise", true);
+    write_ise_config(&env, EDITED_ISE_CONFIG_DECLARING_GUIDANCE);
+    common::git_init(&env);
+    let state = visual_legacy_state(&env);
+    world.ise_config.recorded = Some(EDITED_ISE_CONFIG_DECLARING_GUIDANCE.to_string());
+    store_upgrade_state(world, &state);
+    world.env = Some(env);
+}
+
+#[given("a clean checkpointed declared web project without \"docs/design/tokens.json\"")]
+fn given_declared_web_project_without_tokens(world: &mut GivnWorld) {
+    let env = visual_declared_project_root();
+    crate::steps::visual_contract_support::replace_config_declaration(
+        &env,
+        "user-interfaces: [web]",
+    );
+    assert!(
+        !env.path("docs/design/tokens.json").exists(),
+        "the fixture must not carry docs/design/tokens.json"
+    );
+    common::git_init(&env);
+    let state = visual_legacy_state(&env);
+    store_upgrade_state(world, &state);
+    world.env = Some(env);
+}
+
+#[given(
+    regex = r#"^a clean checkpointed project declaring `user-interfaces: \[([^\]]+)\]` with configuration version "([^"]+)"$"#
+)]
+fn given_clean_checkpointed_project_declaring_user_interfaces(
+    world: &mut GivnWorld,
+    interface: String,
+    version: String,
+) {
+    let env = visual_declared_project_root();
+    crate::steps::visual_contract_support::replace_config_declaration(
+        &env,
+        &format!("user-interfaces: [{interface}]"),
+    );
+    mark_config_version(&env, &version);
+    common::git_init(&env);
+    let state = visual_legacy_state(&env);
+    store_upgrade_state(world, &state);
+    world.env = Some(env);
+}
+
+#[given("the Ise configuration bytes are recorded")]
+fn given_ise_configuration_bytes_recorded(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("declared web fixture");
+    let content = std::fs::read_to_string(env.path(ISE_CONFIG_PATH))
+        .expect("read the Ise configuration bytes");
+    world.ise_config.recorded = Some(content);
+}
+
+#[given("the project-owned files are recorded")]
+fn given_project_owned_files_recorded(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("declared project fixture");
+    let mut state = load_upgrade_state(world);
+    state.recorded_files = USER_FILE_PATHS
+        .iter()
+        .map(|path| {
+            (
+                path.to_string(),
+                Some(std::fs::read(env.path(path)).expect("read project-owned file")),
+            )
+        })
+        .collect();
+    state.recorded_directory = visual_snapshot_directory(env, "docs/design");
+    store_upgrade_state(world, &state);
+}
+
+#[then(
+    "every project-authored token, design-system, screen-description, and canonical-reference file is byte-for-byte unchanged"
+)]
+fn then_project_authored_visual_files_unchanged(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("declared web fixture");
+    let state = load_upgrade_state(world);
+    assert!(
+        !state.recorded_files.is_empty(),
+        "no project-authored visual contract bytes were recorded"
+    );
+    for (relative, before) in &state.recorded_files {
+        let current = visual_file_state(env, relative);
+        assert_eq!(
+            &current, before,
+            "{relative} is not byte-for-byte unchanged"
+        );
+    }
+}
+
+#[then(regex = r#"^the upgrade revision carries no diff for any file under "([^"]+)"$"#)]
+fn then_upgrade_revision_carries_no_diff_under(world: &mut GivnWorld, prefix: String) {
+    let env = world.env.as_ref().expect("declared web fixture");
+    let state = load_upgrade_state(world);
+    let head = head_revision(env);
+    assert_ne!(
+        Some(&head),
+        state.head_before.as_ref(),
+        "the upgrade produced no managed revision"
+    );
+    let prefix_with_slash = format!("{prefix}/");
+    let offending: Vec<(String, String)> = latest_revision_changes(env)
+        .into_iter()
+        .filter(|(_, path)| path == &prefix || path.starts_with(&prefix_with_slash))
+        .collect();
+    assert!(
+        offending.is_empty(),
+        "the upgrade revision carries a diff under {prefix}: {offending:?}"
+    );
+}
+
+#[then("no screen description is created")]
+fn then_no_screen_description_created(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("declared web fixture");
+    let screens = env.path("docs/design/screens");
+    let mut descriptions = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(&screens) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_file()
+                && path.extension().and_then(|extension| extension.to_str()) == Some("md")
+            {
+                descriptions.push(path);
+            }
+        }
+    }
+    assert!(
+        descriptions.is_empty(),
+        "screen descriptions were created: {descriptions:?}"
+    );
+}
+
+#[then(regex = r#"^no file under "([^"]+)" is created$"#)]
+fn then_no_file_under_is_created(world: &mut GivnWorld, relative: String) {
+    let env = world.env.as_ref().expect("declared project fixture");
+    let state = load_upgrade_state(world);
+    let current = visual_snapshot_directory(env, &relative);
+    assert_eq!(
+        current, state.recorded_directory,
+        "files under {relative} were created"
+    );
+}
+
+#[then("the project-owned files are byte-for-byte unchanged")]
+fn then_project_owned_files_unchanged(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("declared project fixture");
+    let state = load_upgrade_state(world);
+    assert!(
+        !state.recorded_files.is_empty(),
+        "no project-owned files were recorded"
+    );
+    for (relative, before) in &state.recorded_files {
+        let current = visual_file_state(env, relative);
+        assert_eq!(
+            &current, before,
+            "{relative} is not byte-for-byte unchanged"
+        );
+    }
+}
+
+#[given("a clean checkpointed project using local-only rules and a current-version configuration")]
+fn given_local_only_checkpointed_current_project(world: &mut GivnWorld) {
+    let env = common::make_init_root_without_git();
+    seed_user_files(&env);
+    common::git_init(&env);
+    let config = std::fs::read_to_string(env.path("givn/config.yaml")).expect("read config");
+    let state = UpgradeState {
+        head_before: Some(head_revision(&env)),
+        commits_before: Some(revision_count(&env)),
+        config_before: Some(config),
+        user_files: snapshot_user_files(&env),
+        ..UpgradeState::default()
+    };
+    store_upgrade_state(world, &state);
+    world.env = Some(env);
+}
+
+#[then(regex = r#"^the upgrade revision carries no diff for the path "([^"]+)"$"#)]
+fn then_upgrade_revision_carries_no_diff_for_path(world: &mut GivnWorld, path: String) {
+    let env = world.env.as_ref().expect("declared web fixture");
+    let state = load_upgrade_state(world);
+    let head = head_revision(env);
+    assert_ne!(
+        Some(&head),
+        state.head_before.as_ref(),
+        "the upgrade produced no managed revision"
+    );
+    let changes = latest_revision_changes(env);
+    assert!(
+        !changes.iter().any(|(_, changed)| changed == &path),
+        "the upgrade revision carries a diff for {path}: {changes:?}"
     );
 }

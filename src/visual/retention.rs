@@ -3,8 +3,9 @@
 //! The durable visual files are part of the Specification while `ise` is
 //! effective. `VisualRetention` reports durable files that no `keep:` entry
 //! covers: as a project-scope lint advisory while the project has `ise`
-//! effective, and as a refusal for a declared `web` or `tui` change while
-//! `ise` is effective for that change.
+//! effective, as a refusal for a declared `web` or `tui` change while `ise` is
+//! effective for that change, and as a migration-free upgrade advisory when
+//! `keep:` does not cover the whole `docs/design/**` contract.
 
 use std::path::Path;
 
@@ -45,6 +46,50 @@ impl VisualRetention {
     pub fn advisory(project_root: &Path, config: &IseConfig) -> Option<Vec<String>> {
         let uncovered = Self::unretained_files(project_root, config);
         (!uncovered.is_empty()).then_some(uncovered)
+    }
+
+    /// The upgrade advisory for a declared `web` or `tui` project whose
+    /// `keep:` entries do not retain the durable visual contract under
+    /// `docs/design/**`. Advisory only: the caller never rewrites
+    /// `givn/ise.yaml`.
+    pub fn keep_coverage_advisory(project_root: &Path, config: &IseConfig) -> Option<String> {
+        let keep_globs: Vec<Glob> = config
+            .keep_entries()
+            .iter()
+            .map(|entry| Glob::compile(entry))
+            .collect();
+        let screen_probe = format!(
+            "{}{}",
+            crate::visual::screens::SCREENS_DIR,
+            "screen/360x780--default.png"
+        );
+        let contract_probes = [
+            crate::visual::tokens::TOKENS_PATH,
+            crate::visual::screens::DESIGN_SYSTEM_PATH,
+            screen_probe.as_str(),
+        ];
+        let covered = keep_globs
+            .iter()
+            .any(|glob| contract_probes.iter().all(|probe| glob_covers(glob, probe)));
+        if covered {
+            return None;
+        }
+        let uncovered = Self::unretained_files(project_root, config);
+        if uncovered.is_empty() {
+            Some(
+                "advisory: the durable visual contract under docs/design/** is not retained; add \
+                 \"docs/design/**\" to keep: in givn/ise.yaml (the Ise configuration was not \
+                 rewritten)"
+                    .to_string(),
+            )
+        } else {
+            Some(format!(
+                "advisory: the durable visual contract under docs/design/** is not retained; add \
+                 \"docs/design/**\" to keep: in givn/ise.yaml (uncovered: {}; the Ise \
+                 configuration was not rewritten)",
+                uncovered.join(", ")
+            ))
+        }
     }
 
     /// Refuse a declared `web` or `tui` change whose durable `docs/design/`

@@ -31,6 +31,70 @@ impl VisualMigrationPreparation {
         );
     }
 
+    /// Report declared-project preservation advisories without rewriting any
+    /// project-authored file. Only a declared `web` or `tui` project is
+    /// checked; `none`, `cli`, and the legacy absence state create no
+    /// `docs/design/` scaffold and receive no advisory.
+    pub fn report_declared_project_advisories(project_root: &Path) -> Result<()> {
+        let interfaces = UserInterfaceDeclaration::load(project_root)
+            .context("read the user interface declaration for upgrade advisories")?;
+        if !interfaces.has_visual_interface() {
+            return Ok(());
+        }
+
+        let manifest = crate::config::overlay::load_effective_at(project_root)
+            .context("read the effective addon set for upgrade advisories")?;
+        if crate::config::ise::IseConfig::is_effective(&manifest) {
+            match crate::config::ise::IseConfig::load(project_root) {
+                Ok(Some(config)) => {
+                    if let Some(advisory) =
+                        crate::visual::retention::VisualRetention::keep_coverage_advisory(
+                            project_root,
+                            &config,
+                        )
+                    {
+                        println!("{advisory}");
+                    }
+                }
+                Ok(None) => {}
+                Err(error) => {
+                    println!(
+                        "advisory: givn/ise.yaml could not be read to check docs/design/** \
+                         retention: {error}"
+                    );
+                }
+            }
+        }
+
+        Self::report_missing_visual_artifact_advisories(project_root);
+        Ok(())
+    }
+
+    fn report_missing_visual_artifact_advisories(project_root: &Path) {
+        use crate::visual::screens::{DESIGN_SYSTEM_PATH, SCREENS_DIR, ScreenDescriptions};
+        use crate::visual::tokens::TOKENS_PATH;
+
+        if !project_root.join(TOKENS_PATH).is_file() {
+            println!(
+                "advisory: {TOKENS_PATH} is missing for the declared visual interface; upgrade did not create it"
+            );
+        }
+        if !project_root.join(DESIGN_SYSTEM_PATH).is_file() {
+            println!(
+                "advisory: {DESIGN_SYSTEM_PATH} is missing for the declared visual interface; upgrade did not create it"
+            );
+        }
+        match ScreenDescriptions::load(project_root) {
+            Ok(descriptions) if descriptions.screens.is_empty() => println!(
+                "advisory: no screen descriptions under {SCREENS_DIR} for the declared visual interface; upgrade did not create any"
+            ),
+            Ok(_) => {}
+            Err(error) => println!(
+                "advisory: screen descriptions under {SCREENS_DIR} could not be read: {error}"
+            ),
+        }
+    }
+
     /// Write the prepared change in a staging directory, atomically rename it
     /// into `givn/changes/<id>`, and commit it separately from the managed
     /// upgrade revision. On failure, reports the published managed revision,

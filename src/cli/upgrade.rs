@@ -81,6 +81,10 @@ pub fn run() -> Result<()> {
         &commit_message,
     )?;
 
+    crate::cli::visual_migration::VisualMigrationPreparation::report_declared_project_advisories(
+        &project_root,
+    )?;
+
     if let Some(existing_change) = existing_visual_change.as_deref() {
         print_managed_result(&target_version, managed.as_deref(), false);
         crate::cli::visual_migration::VisualMigrationPreparation::report_existing(existing_change);
