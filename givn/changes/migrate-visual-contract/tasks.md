@@ -279,25 +279,25 @@ Components: `UserInterfaceDeclaration`, `VisualDesignContract`,
 - `givn init` still accepts an unset declaration but warns; it never scaffolds
   tokens or screen descriptions.
 
-- [ ] **Scenario: Project lint refuses an undeclared legacy project**
+- [x] **Scenario: Project lint refuses an undeclared legacy project**
 
   Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
   Design constraints: blocking legacy finding; exit non-zero; stderr names the
   rejection and `user-interfaces`; config bytes unchanged. Scenario file:
   `givn/changes/migrate-visual-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: legacy-refusal-lint-design-guidance
+  - [x] COMMIT: 9a128cad5798f43b4d2aa89da942758325d5d2e2 -- Batch: legacy-refusal-lint-design-guidance
 
-- [ ] **Scenario: Change-scoped lint refuses an undeclared legacy project**
+- [x] **Scenario: Change-scoped lint refuses an undeclared legacy project**
 
   Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
   Design constraints: `givn lint --change legacy-change` exits non-zero with
   the shared refusal and preserves config bytes. Scenario file:
   `givn/changes/migrate-visual-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: legacy-refusal-lint-design-guidance
+  - [x] COMMIT: 9a128cad5798f43b4d2aa89da942758325d5d2e2 -- Batch: legacy-refusal-lint-design-guidance
 
-- [ ] **Scenario: Status reports the rejected legacy path and a prepared visual migration change**
+- [x] **Scenario: Status reports the rejected legacy path and a prepared visual migration change**
 
   Owning use case: `givn/specs/declare-user-interfaces/usecase.md`.
   Design constraints: status exits 0; stdout `User interfaces: legacy`; stderr
@@ -305,9 +305,9 @@ Components: `UserInterfaceDeclaration`, `VisualDesignContract`,
   `migrate-visual-contract-1-1-0`. Scenario file:
   `givn/changes/migrate-visual-contract/specs/declare-user-interfaces/user-interface-declaration.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: legacy-refusal-lint-design-guidance
+  - [x] COMMIT: 9a128cad5798f43b4d2aa89da942758325d5d2e2 -- Batch: legacy-refusal-lint-design-guidance
 
-- [ ] **Scenario: Guidance uses the change's frozen declaration when the project declaration is removed**
+- [x] **Scenario: Guidance uses the change's frozen declaration when the project declaration is removed**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
   Design constraints: locked change keeps declared `Screens:` form; project
@@ -315,9 +315,9 @@ Components: `UserInterfaceDeclaration`, `VisualDesignContract`,
   notice and never `Viewports:`. Scenario file:
   `givn/changes/migrate-visual-contract/specs/create-change/visual-design-contract.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: legacy-refusal-lint-design-guidance
+  - [x] COMMIT: 9a128cad5798f43b4d2aa89da942758325d5d2e2 -- Batch: legacy-refusal-lint-design-guidance
 
-- [ ] **Scenario: An undeclared project is refused by the design check**
+- [x] **Scenario: An undeclared project is refused by the design check**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
   Design constraints: `givn check design --change legacy-change` exits non-zero
@@ -325,9 +325,9 @@ Components: `UserInterfaceDeclaration`, `VisualDesignContract`,
   file:
   `givn/changes/migrate-visual-contract/specs/create-change/visual-design-contract.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: legacy-refusal-lint-design-guidance
+  - [x] COMMIT: 9a128cad5798f43b4d2aa89da942758325d5d2e2 -- Batch: legacy-refusal-lint-design-guidance
 
-- [ ] **Scenario: Undeclared project design guidance serves the declared form and names the missing declaration**
+- [x] **Scenario: Undeclared project design guidance serves the declared form and names the missing declaration**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
   Design constraints: stdout serves declared `Interface: web | tui | cli | none`,
@@ -335,9 +335,9 @@ Components: `UserInterfaceDeclaration`, `VisualDesignContract`,
   form or legacy layout. Scenario file:
   `givn/changes/migrate-visual-contract/specs/create-change/visual-design-contract.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: legacy-refusal-lint-design-guidance
+  - [x] COMMIT: 9a128cad5798f43b4d2aa89da942758325d5d2e2 -- Batch: legacy-refusal-lint-design-guidance
 
-- [ ] **Scenario: Undeclared project step and review guidance serves the declared layout and names the missing declaration**
+- [x] **Scenario: Undeclared project step and review guidance serves the declared layout and names the missing declaration**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
   Design constraints: steps and review guidance contain declared reference
@@ -345,9 +345,9 @@ Components: `UserInterfaceDeclaration`, `VisualDesignContract`,
   no legacy layout. Scenario file:
   `givn/changes/migrate-visual-contract/specs/create-change/visual-design-contract.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: legacy-refusal-lint-design-guidance
+  - [x] COMMIT: 9a128cad5798f43b4d2aa89da942758325d5d2e2 -- Batch: legacy-refusal-lint-design-guidance
 
-- [ ] **Scenario: Undeclared project specs guidance serves the declared evidence layout and names the missing declaration**
+- [x] **Scenario: Undeclared project specs guidance serves the declared evidence layout and names the missing declaration**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
   Design constraints: specs guidance contains declared evidence layout and
@@ -355,9 +355,9 @@ Components: `UserInterfaceDeclaration`, `VisualDesignContract`,
   file:
   `givn/changes/migrate-visual-contract/specs/create-change/visual-design-contract.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: legacy-refusal-lint-design-guidance
+  - [x] COMMIT: 9a128cad5798f43b4d2aa89da942758325d5d2e2 -- Batch: legacy-refusal-lint-design-guidance
 
-- [ ] **Scenario: Project lint refuses an undeclared project even when a change carries a frozen declaration**
+- [x] **Scenario: Project lint refuses an undeclared project even when a change carries a frozen declaration**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
   Design constraints: after project key removal, project `givn lint` exits
@@ -365,18 +365,18 @@ Components: `UserInterfaceDeclaration`, `VisualDesignContract`,
   Scenario file:
   `givn/changes/migrate-visual-contract/specs/create-change/visual-design-contract.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: legacy-refusal-lint-design-guidance
+  - [x] COMMIT: 9a128cad5798f43b4d2aa89da942758325d5d2e2 -- Batch: legacy-refusal-lint-design-guidance
 
-- [ ] **Scenario: The ejected design template always carries the declared visual contract form**
+- [x] **Scenario: The ejected design template always carries the declared visual contract form**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
   Design constraints: undeclared initialized project ejects declared form; no
   `Viewports:` or legacy evidence path. Scenario file:
   `givn/changes/migrate-visual-contract/specs/create-change/visual-design-contract.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: legacy-refusal-lint-design-guidance
+  - [x] COMMIT: 9a128cad5798f43b4d2aa89da942758325d5d2e2 -- Batch: legacy-refusal-lint-design-guidance
 
-- [ ] **Scenario: The ejected review template always carries the declared evidence layout**
+- [x] **Scenario: The ejected review template always carries the declared evidence layout**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
   Design constraints: undeclared initialized project ejects declared evidence
@@ -384,9 +384,9 @@ Components: `UserInterfaceDeclaration`, `VisualDesignContract`,
   layout. Scenario file:
   `givn/changes/migrate-visual-contract/specs/create-change/visual-design-contract.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: legacy-refusal-lint-design-guidance
+  - [x] COMMIT: 9a128cad5798f43b4d2aa89da942758325d5d2e2 -- Batch: legacy-refusal-lint-design-guidance
 
-- [ ] **Scenario: Init warns when no user interface declaration is chosen**
+- [x] **Scenario: Init warns when no user interface declaration is chosen**
 
   Owning use case: `givn/specs/initialize-project/usecase.md`.
   Design constraints: `givn init --agents opencode` exits 0; config has no
@@ -395,7 +395,7 @@ Components: `UserInterfaceDeclaration`, `VisualDesignContract`,
   file:
   `givn/changes/migrate-visual-contract/specs/initialize-project/initialize-a-project.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: legacy-refusal-lint-design-guidance
+  - [x] COMMIT: 9a128cad5798f43b4d2aa89da942758325d5d2e2 -- Batch: legacy-refusal-lint-design-guidance
 
 ## Batch: legacy-refusal-review-archive
 
