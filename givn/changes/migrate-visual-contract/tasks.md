@@ -641,7 +641,7 @@ browser step modules.
 - These ten modified scenarios remain the self-migration's normal visual
   change; canonical references are promoted only by archive.
 
-- [ ] **Scenario: Consumer generates the development report for a change**
+- [x] **Scenario: Consumer generates the development report for a change**
 
   Owning use case: `givn/specs/inspect-development-history/usecase.md`.
   Design constraints: add `generated` reference steps at both sizes; harness
@@ -649,81 +649,81 @@ browser step modules.
   file:
   `givn/changes/migrate-visual-contract/specs/inspect-development-history/development-report.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: e2e-self-migration-browser-references
+  - [x] COMMIT: 947efe242921cb3ae9852eba638c7aa2146f2e07 -- Batch: e2e-self-migration-browser-references
 
-- [ ] **Scenario Outline: Consumer opens the generated development report in a browser**
+- [x] **Scenario Outline: Consumer opens the generated development report in a browser**
 
   Owning use case: `givn/specs/inspect-development-history/usecase.md`.
   Design constraints: add `opened` reference steps at both sizes; both
   `change`/`topic` Examples keep the browser assertions. Scenario file:
   `givn/changes/migrate-visual-contract/specs/inspect-development-history/development-report.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: e2e-self-migration-browser-references
+  - [x] COMMIT: 947efe242921cb3ae9852eba638c7aa2146f2e07 -- Batch: e2e-self-migration-browser-references
 
-- [ ] **Scenario: Consumer expands a workflow phase and sees its lanes**
+- [x] **Scenario: Consumer expands a workflow phase and sees its lanes**
 
   Owning use case: `givn/specs/inspect-development-history/usecase.md`.
   Design constraints: add `expanded` reference steps at both sizes; anchor is
   the implement phase region. Scenario file:
   `givn/changes/migrate-visual-contract/specs/inspect-development-history/development-report.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: e2e-self-migration-browser-references
+  - [x] COMMIT: 947efe242921cb3ae9852eba638c7aa2146f2e07 -- Batch: e2e-self-migration-browser-references
 
-- [ ] **Scenario: Consumer reads a change's linked ideation group**
+- [x] **Scenario: Consumer reads a change's linked ideation group**
 
   Owning use case: `givn/specs/inspect-development-history/usecase.md`.
   Design constraints: add `linked-group` reference steps at both sizes; anchor
   is `#hybrid-ideation`. Scenario file:
   `givn/changes/migrate-visual-contract/specs/inspect-development-history/development-report.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: e2e-self-migration-browser-references
+  - [x] COMMIT: 947efe242921cb3ae9852eba638c7aa2146f2e07 -- Batch: e2e-self-migration-browser-references
 
-- [ ] **Scenario: Consumer selects a timeline element and reads its details**
+- [x] **Scenario: Consumer selects a timeline element and reads its details**
 
   Owning use case: `givn/specs/inspect-development-history/usecase.md`.
   Design constraints: add `selected` reference steps at both sizes; anchor is
   `#lane-log-implement`. Scenario file:
   `givn/changes/migrate-visual-contract/specs/inspect-development-history/development-report.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: e2e-self-migration-browser-references
+  - [x] COMMIT: 947efe242921cb3ae9852eba638c7aa2146f2e07 -- Batch: e2e-self-migration-browser-references
 
-- [ ] **Scenario: Consumer zooms the timeline to a shorter time range**
+- [x] **Scenario: Consumer zooms the timeline to a shorter time range**
 
   Owning use case: `givn/specs/inspect-development-history/usecase.md`.
   Design constraints: add `zoomed` reference steps at both sizes; anchor is the
   implement phase region. Scenario file:
   `givn/changes/migrate-visual-contract/specs/inspect-development-history/development-report.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: e2e-self-migration-browser-references
+  - [x] COMMIT: 947efe242921cb3ae9852eba638c7aa2146f2e07 -- Batch: e2e-self-migration-browser-references
 
-- [ ] **Scenario: Consumer opens the report of a scope with no recorded activity**
+- [x] **Scenario: Consumer opens the report of a scope with no recorded activity**
 
   Owning use case: `givn/specs/inspect-development-history/usecase.md`.
   Design constraints: add `empty` reference steps at both sizes beside the
   existing empty-state assertion; no workflow phase is drawn. Scenario file:
   `givn/changes/migrate-visual-contract/specs/inspect-development-history/development-report.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: e2e-self-migration-browser-references
+  - [x] COMMIT: 947efe242921cb3ae9852eba638c7aa2146f2e07 -- Batch: e2e-self-migration-browser-references
 
-- [ ] **Scenario: Consumer runs a lifecycle step and reads its recorded actions**
+- [x] **Scenario: Consumer runs a lifecycle step and reads its recorded actions**
 
   Owning use case: `givn/specs/inspect-development-history/usecase.md`.
   Design constraints: add `lifecycle-actions` reference steps at both sizes;
   keep the recorded status command assertions. Scenario file:
   `givn/changes/migrate-visual-contract/specs/inspect-development-history/development-record.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: e2e-self-migration-browser-references
+  - [x] COMMIT: 947efe242921cb3ae9852eba638c7aa2146f2e07 -- Batch: e2e-self-migration-browser-references
 
-- [ ] **Scenario: Consumer reads the development record as machine-readable output**
+- [x] **Scenario: Consumer reads the development record as machine-readable output**
 
   Owning use case: `givn/specs/inspect-development-history/usecase.md`.
   Design constraints: add `machine-readable` reference steps at both sizes;
   keep the complete-entry assertions. Scenario file:
   `givn/changes/migrate-visual-contract/specs/inspect-development-history/development-record.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: e2e-self-migration-browser-references
+  - [x] COMMIT: 947efe242921cb3ae9852eba638c7aa2146f2e07 -- Batch: e2e-self-migration-browser-references
 
-- [ ] **Scenario Outline: Consumer installs the agent reporter and its reported activity lands in the record**
+- [x] **Scenario Outline: Consumer installs the agent reporter and its reported activity lands in the record**
 
   Owning use case: `givn/specs/inspect-development-history/usecase.md`.
   Design constraints: add `reported-activity` reference steps at both sizes;
@@ -731,7 +731,7 @@ browser step modules.
   Scenario file:
   `givn/changes/migrate-visual-contract/specs/inspect-development-history/agent-activity-reporting.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: e2e-self-migration-browser-references
+  - [x] COMMIT: 947efe242921cb3ae9852eba638c7aa2146f2e07 -- Batch: e2e-self-migration-browser-references
 
 ---
 
