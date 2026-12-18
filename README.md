@@ -145,7 +145,7 @@ As a special exception under section 7 of the GNU General Public License, versio
 
 Merged report: [coverage/cobertura-coverage.xml](coverage/cobertura-coverage.xml)
 
-Line coverage: 87% (25373/29250)
+Line coverage: 87% (25594/29514)
 Branch coverage: n/a (0/0)
 
 Reproduce the result:
