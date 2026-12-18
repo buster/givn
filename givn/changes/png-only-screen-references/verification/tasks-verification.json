@@ -2,7 +2,7 @@
   "schema": 4,
   "change": "png-only-screen-references",
   "status": "passed",
-  "head": "52a67b5856b6361da41c76fa64e3b49ec76e7c1e",
+  "head": "96be7480e3b2419f9eb7d27e608f47614f99a27b",
   "features_path": "givn/changes/png-only-screen-references/specs",
   "features_digest": "3a7f309ab1412003dd413067e654695a765888667b1769a09579a3e39b5e942b",
   "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
@@ -23,7 +23,7 @@
       "passed": 2,
       "failed": 0,
       "skipped": 0,
-      "seconds": 3.47215649
+      "seconds": 3.45538018
     },
     "non_e2e": {
       "status": "passed",
@@ -31,13 +31,13 @@
       "passed": 26,
       "failed": 0,
       "skipped": 0,
-      "seconds": 6.768485936
+      "seconds": 6.814899983
     }
   },
   "test_level_evidence": {
     "e2e": {
       "inputs": {
-        "revision": "52a67b5856b6361da41c76fa64e3b49ec76e7c1e",
+        "revision": "96be7480e3b2419f9eb7d27e608f47614f99a27b",
         "features_digest": "3a7f309ab1412003dd413067e654695a765888667b1769a09579a3e39b5e942b",
         "command_digest": "d81a6a674480a9b649087ff98e5e170dd9d92d8506b870fbb17fc5eff5999398",
         "content_digest": "50c08ffa4f0f9d50453be7d8d506515a8bed7a462bef59cf1e4744323317c892",
@@ -47,7 +47,7 @@
     },
     "non_e2e": {
       "inputs": {
-        "revision": "52a67b5856b6361da41c76fa64e3b49ec76e7c1e",
+        "revision": "96be7480e3b2419f9eb7d27e608f47614f99a27b",
         "features_digest": "3a7f309ab1412003dd413067e654695a765888667b1769a09579a3e39b5e942b",
         "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
         "content_digest": "50c08ffa4f0f9d50453be7d8d506515a8bed7a462bef59cf1e4744323317c892",
@@ -56,5 +56,5 @@
       "result_digest": "3e280df9293e2cc0f78dea02caced80486ed2280b1418cfc09cd034360dc5a2d"
     }
   },
-  "finished_at_unix": 1797630983
+  "finished_at_unix": 1797631123
 }
