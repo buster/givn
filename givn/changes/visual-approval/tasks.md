@@ -6,7 +6,7 @@ This change adds 50 delta scenarios: 46 non-`@e2e` and 4 `@e2e` (three added app
 
 ## Setup
 
-- [ ] **Task: re-prove runner strict mode and create the per-capability step skeletons**
+- [x] **Task: re-prove runner strict mode and create the per-capability step skeletons**
 
   **Design constraints**
 
@@ -19,6 +19,8 @@ This change adds 50 delta scenarios: 46 non-`@e2e` and 4 `@e2e` (three added app
   - `verify.command` is `./run-tests.sh --non-e2e` and `verify.e2e_command` is `./run-tests.sh --e2e`; both stay configured.
 
   **Strict-mode proof:** run one undefined-step probe through `tests/features_runner.rs` (feature outside the repository) and confirm a non-zero exit with `Step doesn't match any function`; paste the command and output, remove the probe, and re-run the baseline at exit 0. Do the same for `e2e/tests/e2e_runner.rs` if the E2E setup task is not yet run.
+
+  **Strict-mode proof (recorded).** Regular probe `/tmp/givn-visual-strict-regular.bl5ME1/probe.feature` held `Given a phrase that no step definition binds`. Command: `GIVN_FEATURES=<probe>/probe.feature cargo test --locked --test features_runner -- --exact 'probe.feature::Strict mode probe'`. Output: `1 scenario (1 failed)` / `1 step (1 failed)` / `Step doesn't match any function`, exit 101. E2E probe `/tmp/givn-visual-strict-e2e.RLFFka/probe.feature` was tagged `@e2e` and held `Given a phrase that no e2e step definition binds`. Command: `GIVN_FEATURES=<probe>/probe.feature ./run-tests.sh --e2e`. Output: `1 scenario (1 failed)` / `1 step (1 failed)` / `Step doesn't match any function`, exit 1. Both probe directories were removed. Baseline re-runs at exit 0: `GIVN_FEATURES=givn/specs/initialize-project cargo test --locked --test features_runner -- --exact 'initialize-a-project.feature::Interactive init installs only the agents the user selects'` (1 passed) and `GIVN_FEATURES=givn/specs/verify-change/check-specification-health.feature ./run-tests.sh --e2e` (1 passed). Created `tests/steps/visual_approval_steps.rs` and `e2e/tests/steps/visual_approval_e2e_steps.rs`, registered both modules, and added the visual approval policy, request-path, and receipt-path fixture helpers to both `visual_contract_support.rs` files.
 
 ## Batch: approval-policy-and-lock
 Owning use cases: `givn/specs/verify-change/usecase.md`.

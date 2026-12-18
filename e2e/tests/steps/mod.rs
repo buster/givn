@@ -99,6 +99,7 @@ pub mod user_interface_declaration_e2e_steps;
 pub mod validate_artifact_id_input_steps;
 pub mod validate_change_id_input_steps;
 pub mod verify_rebuild_visuals_e2e_steps;
+pub mod visual_approval_e2e_steps;
 #[allow(dead_code)]
 pub mod visual_contract_support;
 pub mod visual_diff_report_e2e_steps;

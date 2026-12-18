@@ -37,6 +37,44 @@ pub(crate) fn start_change(env: &common::TestEnv, id: &str) -> PathBuf {
     change_dir(env, id)
 }
 
+/// Set the top-level `visual-approval` policy in `givn/config.yaml`,
+/// preserving the rest of the configuration.
+pub(crate) fn set_visual_approval_policy(env: &common::TestEnv, value: &str) {
+    let path = env.path("givn/config.yaml");
+    let content = std::fs::read_to_string(&path).expect("read givn/config.yaml");
+    let updated = common::replace_top_level_key(
+        &content,
+        "visual-approval",
+        &format!("visual-approval: {value}"),
+    );
+    std::fs::write(&path, updated).expect("write givn/config.yaml");
+}
+
+/// Read the frozen `visual-approval` policy from a change lock.
+pub(crate) fn lock_visual_approval(env: &common::TestEnv, id: &str) -> Option<String> {
+    let path = env.path(&format!("givn/changes/{id}/config-lock.yaml"));
+    let yaml = std::fs::read_to_string(&path).unwrap_or_else(|error| {
+        panic!("read {}: {error}", path.display());
+    });
+    let document: serde_yaml_ng::Value =
+        serde_yaml_ng::from_str(&yaml).expect("parse config-lock.yaml");
+    document
+        .as_mapping()?
+        .get("visual-approval")?
+        .as_str()
+        .map(str::to_string)
+}
+
+/// The pending visual approval request file inside a change directory.
+pub(crate) fn approval_request_path(change_dir: &Path) -> PathBuf {
+    change_dir.join("verification/visual-approval-request.json")
+}
+
+/// The visual approval receipt file inside a change directory.
+pub(crate) fn approval_receipt_path(change_dir: &Path) -> PathBuf {
+    change_dir.join("verification/visual-approval-receipt.json")
+}
+
 /// Append one top-level declaration line verbatim to `givn/config.yaml`.
 pub(crate) fn append_config_line(env: &common::TestEnv, line: &str) {
     let path = env.path("givn/config.yaml");
