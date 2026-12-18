@@ -30,53 +30,53 @@ Owning use cases: `givn/specs/verify-change/usecase.md`.
 - - `src/config/lock.rs` adds optional `visual-approval` to `AddonLock`; `src/cli/new.rs` loads the policy before creating the change and `write_for_change` always writes the resolved value; `config::lock::check` does not treat policy drift as addon drift.
 - - Component interface: `VisualApprovalPolicy`. No new external adapter.
 
-- [ ] **Scenario: An invalid visual approval policy is refused without rewriting configuration**
+- [x] **Scenario: An invalid visual approval policy is refused without rewriting configuration**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: Scenario Outline covers `always`, empty, and list shapes; each is refused naming `visual-approval`, exits non-zero, and leaves `givn/config.yaml` bytes identical. Component `VisualApprovalPolicy`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
-  - [ ] COMMIT: pending -- Batch: approval-policy-and-lock
+  - [x] COMMIT: 9aa15c248f85d0b0c388dd89500016068c8357c3 -- Batch: approval-policy-and-lock
 
-- [ ] **Scenario: The change lock records the visual approval policy from change start**
+- [x] **Scenario: The change lock records the visual approval policy from change start**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: `givn new` writes `visual-approval: required` into `config-lock.yaml`. Component `VisualApprovalPolicy` + `config::lock`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
-  - [ ] COMMIT: pending -- Batch: approval-policy-and-lock
+  - [x] COMMIT: 9aa15c248f85d0b0c388dd89500016068c8357c3 -- Batch: approval-policy-and-lock
 
-- [ ] **Scenario: A mid-change edit cannot disable a required approval policy**
+- [x] **Scenario: A mid-change edit cannot disable a required approval policy**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: A lock recording `required` wins over a later config edit to `optional`; `givn check review` still refuses the missing receipt naming `Visual approval receipt`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
-  - [ ] COMMIT: pending -- Batch: approval-policy-and-lock
+  - [x] COMMIT: 9aa15c248f85d0b0c388dd89500016068c8357c3 -- Batch: approval-policy-and-lock
 
-- [ ] **Scenario: A mid-change edit cannot enable a required policy for an existing change**
+- [x] **Scenario: A mid-change edit cannot enable a required policy for an existing change**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: A change whose lock records `optional` passes `givn check review` without a receipt after the project config changes to `required`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
-  - [ ] COMMIT: pending -- Batch: approval-policy-and-lock
+  - [x] COMMIT: 9aa15c248f85d0b0c388dd89500016068c8357c3 -- Batch: approval-policy-and-lock
 
-- [ ] **Scenario: The approval policy is core configuration and works without the ISE addon**
+- [x] **Scenario: The approval policy is core configuration and works without the ISE addon**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: With `ise` disabled, a required policy still refuses `givn check review` without a receipt naming `Visual approval receipt`; the policy reader does not read `givn/ise.yaml`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
-  - [ ] COMMIT: pending -- Batch: approval-policy-and-lock
+  - [x] COMMIT: 9aa15c248f85d0b0c388dd89500016068c8357c3 -- Batch: approval-policy-and-lock
 
-- [ ] **Scenario: The visual approval policy is refused in givn/ise.yaml**
+- [x] **Scenario: The visual approval policy is refused in givn/ise.yaml**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: Adding `visual-approval: required` to `givn/ise.yaml` makes `givn lint` refuse the strict Ise configuration naming `visual-approval`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
-  - [ ] COMMIT: pending -- Batch: approval-policy-and-lock
+  - [x] COMMIT: 9aa15c248f85d0b0c388dd89500016068c8357c3 -- Batch: approval-policy-and-lock
 
 ## Batch: visual-diff-report-embeds
 Owning use case: `givn/specs/verify-change/usecase.md`.
