@@ -27,6 +27,12 @@ fn change_declares_interface_and_screens(
         &change,
         &support::design_with_contract(&interface, &screens),
     );
+    let design = std::fs::read_to_string(change.join("design.md")).expect("read written design.md");
+    assert!(
+        design.contains(&format!("- Interface: {interface}"))
+            && design.contains(&format!("- Screens: {screens}")),
+        "the design fixture does not declare `Interface: {interface}` and `Screens: {screens}`:\n{design}"
+    );
     world.last_change_id = Some(id);
 }
 
@@ -38,4 +44,16 @@ fn change_delta_reference_steps_web(world: &mut GivnWorld, screen: String, state
     let id = support::current_change_id(world);
     let change = support::change_dir(env, &id);
     support::write_visual_reference_delta(env, &change, "web", &screen, &state);
+    let feature =
+        std::fs::read_to_string(change.join("specs/visual-fixture/visual-fixture.feature"))
+            .expect("read written delta feature");
+    assert!(
+        feature.contains("@e2e")
+            && ["360x780", "1920x1080"]
+                .iter()
+                .all(|size| feature.contains(&format!(
+                    "record visual reference \"docs/design/screens/{screen}/{size}--{state}.png\""
+                ))),
+        "the delta fixture does not carry both @e2e visual reference steps:\n{feature}"
+    );
 }
