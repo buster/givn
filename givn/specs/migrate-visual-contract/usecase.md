@@ -1,3 +1,4 @@
+<!-- givn:base-sha256:9fc57331d9f0d414a84cc84dada0d34350581aefbcc651ed9c183bbed08617a4 -->
 # Use case: migrate-visual-contract
 
 ## Level
@@ -27,7 +28,7 @@ The developer starts or completes the visual migration change prepared for a pro
 
 1. The developer opens the prepared visual migration change or starts a migration change; the change declares the project's `user-interfaces` in `givn/config.yaml`, and the change freezes the declaration in its `config-lock.yaml`.
 2. The developer adds `docs/design/tokens.json`, `docs/design/design-system.md`, and the screen descriptions under `docs/design/screens/`; the system validates the durable visual contract set.
-3. The developer adds `record visual reference` steps to the project's existing `@e2e` scenarios for every affected screen state and screen capture size; the project harness writes the change evidence under `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>`.
+3. The developer adds `record visual reference` steps to the project's existing `@e2e` scenarios for every affected screen state and screen capture size; the project harness writes the change evidence under `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png`.
 4. The migration change completes the normal design, review, approval, and archive flow; archive promotes the approved evidence to the canonical screen references under `docs/design/screens/<screen>/`.
 5. The project leaves the legacy visual path; later changes use the declared interfaces and the durable visual contract.
 

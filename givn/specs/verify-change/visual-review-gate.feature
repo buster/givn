@@ -136,19 +136,6 @@ Feature: Visual Review Gate
     And  stderr contains "1920x1080"
 
   @visual-review-gate
-  Scenario: A terminal screen reference SVG must match the terminal size
-    Given  a declared tui project with a complete valid visual contract
-    And  a change "tui-change" whose design declares `Interface: tui` and `Screens: vault (default)`
-    And  the change's delta spec contains an @e2e scenario with visual reference steps for `vault` state `default` at both default terminal sizes
-    And  the change has a terminal screen reference SVG for `vault` state `default` at the "120x40" size with dimensions 80x24
-    And  the change's review.md contains "VISUAL-REVIEW: PASS"
-    And  the change's review.md contains "PERSONAS: fixture-persona"
-    And  the project declares a complete run declaration
-    When  the user runs `givn check review --change tui-change`
-    Then  the command exits non-zero
-    And  stderr contains "120x40"
-
-  @visual-review-gate
   Scenario: A declared project change still requires the visual verdict
     Given  a declared web project with a complete valid visual contract
     And  a change "visual-change" whose design declares `Interface: web` and `Screens: reader (default)`
@@ -262,7 +249,8 @@ Feature: Visual Review Gate
     And  the project declares a complete run declaration
     When  the user runs `givn check review --change visual-change`
     Then  the command exits non-zero
-    And  stderr contains "wrong image extension"
+    And  stderr contains "does not match"
+    And  stderr contains "<screen-capture-size>--<state>.png"
 
   @visual-review-gate
   Scenario: A removed reference that is still embedded is refused
@@ -296,29 +284,6 @@ Feature: Visual Review Gate
       | truncated header |
       | missing IHDR |
       | zero dimensions |
-
-  @visual-review-gate
-  Scenario Outline: A terminal screen reference image with invalid SVG content is refused
-    Given  a declared tui project with a complete valid visual contract
-    And  a change "tui-change" whose design declares `Interface: tui` and `Screens: reader (default)`
-    And  the change's delta spec contains an @e2e scenario with visual reference steps for `reader` state `default` at both default terminal sizes
-    And  the change has valid terminal screen reference evidence for `reader` state `default` at both default terminal sizes
-    And  the change's terminal screen reference evidence for `reader` state `default` contains the SVG defect "<defect>"
-    And  the change's review.md contains "VISUAL-REVIEW: PASS"
-    And  the change's review.md contains "PERSONAS: fixture-persona"
-    And  the project declares a complete run declaration
-    When  the user runs `givn check review --change tui-change`
-    Then  the command exits non-zero
-    And  stderr contains "not a valid SVG image"
-    Examples:
-      | defect |
-      | root is not svg |
-      | no root element |
-      | malformed XML |
-      | no dimensions |
-      | invalid viewBox |
-      | zero viewBox dimension |
-      | non-integer dimension |
 
   @visual-review-gate
   Scenario: A declared visual change without an Interface line fails review
@@ -569,3 +534,16 @@ Feature: Visual Review Gate
     Then  the command exits non-zero
     And  stderr contains "legacy visual path is rejected in Givn 1.1.0"
     And  stderr contains "user-interfaces"
+
+  @visual-review-gate
+  Scenario: A terminal screen reference PNG must match the terminal size
+    Given  a declared tui project with a complete valid visual contract
+    And  a change "tui-change" whose design declares `Interface: tui` and `Screens: vault (default)`
+    And  the change's delta spec contains an @e2e scenario with visual reference steps for `vault` state `default` at both default terminal sizes
+    And  the change has a terminal screen reference PNG for `vault` state `default` at the "120x40" size with dimensions 80x24
+    And  the change's review.md contains "VISUAL-REVIEW: PASS"
+    And  the change's review.md contains "PERSONAS: fixture-persona"
+    And  the project declares a complete run declaration
+    When  the user runs `givn check review --change tui-change`
+    Then  the command exits non-zero
+    And  stderr contains "120x40"

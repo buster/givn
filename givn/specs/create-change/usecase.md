@@ -1,4 +1,4 @@
-<!-- givn:base-sha256:01e16fee96daa427de98996f01d7a0c99f34fecffec50646ed7c8cde0a51189e -->
+<!-- givn:base-sha256:581b1faac811a65178a57cc7d513430fadd93595a5f0a866c5397171131b371b -->
 # Use case: create-change
 
 ## Level
@@ -85,7 +85,8 @@ The developer starts a new change.
 
 - A declared `web` or `tui` project change carries a fail-closed `Visual Design Contract`; a backend-only change records `Visual change: none` with a reason once the durable visual structure exists, a fresh UI change establishes that structure, and an ISE rebuild never records `Visual change: none`.
 - A project that starts as a library may declare `user-interfaces: [none]` and later change the declaration to `web` or `tui`; from that point its first UI change triggers the same structure requirement.
-- A `Visual reference step` is the explicit `@e2e` step `record visual reference "<canonical path>"` naming `docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>`; every affected screen state named in the design has one, duplicate targets refuse, and removed canonical references are listed by the change.
+- A `Visual reference step` is the explicit `@e2e` step `record visual reference "<canonical path>"` naming `docs/design/screens/<screen>/<screen-capture-size>--<state>.png`; every affected screen state named in the design has one, duplicate targets refuse, and removed canonical references are listed by the change.
+- Served design, steps, specs, and review guidance prescribes PNG screen references only at `docs/design/screens/<screen>/<screen-capture-size>--<state>.png` and `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png`; it never presents SVG or a format placeholder as an option.
 - Served visual contract guidance serves only the declared form: a declared project (using the effective declaration for `--change`) receives `Interface: web | tui | cli | none`, `Screens:`, `Removed references:`, `Visual change: none`, and `Visual change reason:`; an undeclared project receives the same declared form plus a notice that the legacy visual path is rejected in Givn 1.1.0 and names `user-interfaces`. The legacy form never appears in rendered guidance.
 - An undeclared project running `givn check design` is refused with the named missing `user-interfaces` declaration and the Givn 1.1.0 legacy-path rejection; no legacy `Interface: web | terminal | none` contract is accepted.
 - An undeclared project's served design, steps, specs, and review guidance shows the declared form with a missing-declaration notice and never the legacy `Viewports:`, `States:`, or `Design system:` form.

@@ -9,6 +9,9 @@ Feature: prose-consolidation
     And  stdout contains "record visual reference"
     And  stdout contains "evidence/visual/screens/"
     And  stdout contains "docs/design/tokens.json"
+    And  stdout contains "<screen-capture-size>--<state>.png"
+    And  stdout does not contain "<ext>"
+    And  stdout does not contain ".svg"
     And  stdout does not contain "Samsung S24"
     And  stdout does not contain "final-state screenshot"
 
@@ -83,7 +86,9 @@ Feature: prose-consolidation
     When  the user runs `givn instructions specs --change prose-consolidation`
     Then  stdout contains "affected Screen state"
     And  stdout contains "record visual reference"
-    And  stdout contains "<screen-capture-size>--<state>.<ext>"
+    And  stdout contains "<screen-capture-size>--<state>.png"
+    And  stdout does not contain "<ext>"
+    And  stdout does not contain ".svg"
     And  stdout contains "names the affected screens and"
 
   Scenario: Canonical policy refuses a silent deferral of a mandatory check

@@ -1,3 +1,4 @@
+<!-- givn:base-sha256:e77ec43a9c2749d275410beeb5211efb8632e1e7336076bfcd87d9ecd481f169 -->
 # Use case: describe-screens
 
 ## Level
@@ -39,11 +40,11 @@ The developer establishes the visual contract of a fresh declared UI project or 
 
 ## Rules
 
-- Durable visual contract artifacts are exactly `docs/design/tokens.json`, `docs/design/design-system.md`, and `docs/design/screens/<screen>.md`, with canonical `Screen reference` files under `docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>`; no manifest and no separate handbook exist, and `givn lint` refuses any other file under `docs/design/`.
+- Durable visual contract artifacts are exactly `docs/design/tokens.json`, `docs/design/design-system.md`, and `docs/design/screens/<screen>.md`, with canonical `Screen reference` files under `docs/design/screens/<screen>/<screen-capture-size>--<state>.png`; no manifest and no separate handbook exist, and `givn lint` refuses any other file under `docs/design/`.
 - `docs/design/design-system.md` carries the global design rules and does not replace the machine-lintable token values in `docs/design/tokens.json`.
 - `tokens.json` holds the colour roles, typography scale, spacing scale, motion values with a reduced-motion definition, contrast pairs, and the declared screen capture sizes for each declared `web` and `tui` interface; `web` includes `360x780` and `1920x1080`, and `tui` includes `80x24` and `120x40`.
 - A `Screen description` states the screen's hierarchy, layout per Screen capture size, overlays, focus and keymap, and motion, and embeds every canonical Screen reference of that screen.
-- A canonical Screen reference file name is `<screen-capture-size>--<state>.<ext>` with a PNG or SVG image; every reference belongs to exactly one screen, state, and size.
+- A canonical Screen reference file name is `<screen-capture-size>--<state>.png` with a PNG image; an SVG reference is refused; every reference belongs to exactly one screen, state, and size.
 - Interaction and animation requirements live in the screen description plus `@e2e` assertions on keymap, focus, overlay open or close, and reduced motion; no video evidence is required, and an optional human-reviewed motion video is never required.
 - Removal or rename of a screen, state, or reference leaves no orphan file and no dead link; a rename is a removal plus a new Screen reference.
 - A library, API, or machine-only project declaring `none` carries none of these artifacts and stays exempt; when it later changes the declaration to `web` or `tui`, its first UI change establishes the durable contract set.
@@ -51,7 +52,7 @@ The developer establishes the visual contract of a fresh declared UI project or 
 ## Examples
 
 - A reading application records `docs/design/tokens.json` with colour, typography, spacing, and motion tokens, and `docs/design/screens/reader.md` embedding `reader/360x780--default.png`, `reader/1920x1080--default.png`, and `reader/1920x1080--toc-open.png`.
-- A TUI project records `docs/design/screens/vault.md` with the `120x40` two-pane layout, the `80x24` single-pane fallback, and embedded renders `vault/120x40--default.svg` and `vault/80x24--default.svg`.
+- A TUI project records `docs/design/screens/vault.md` with the `120x40` two-pane layout, the `80x24` single-pane fallback, and embedded renders `vault/120x40--default.png` and `vault/80x24--default.png`.
 - A developer removes the `toc-open` state from `reader.md` and lists both canonical files as removed; the change-scoped check accepts the pending removals and archive deletes both files.
 - A developer leaves `reader/1920x1080--toc-open.png` unembedded; `givn lint` refuses it as an orphan and names the file.
 

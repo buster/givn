@@ -111,7 +111,7 @@ Feature: Screen reference promotion
     And  the project declares a complete run declaration
     When  the user runs `givn archive --change visual-tui`
     Then  the command exits 0
-    And  the canonical file "docs/design/screens/reader/120x40--default.svg" exists
+    And  the canonical file "docs/design/screens/reader/120x40--default.png" exists
 
   @screen-reference-promotion
   Scenario: Archive accepts a backend-only declared change without promotion

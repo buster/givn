@@ -22,6 +22,7 @@ Feature: Visual reference step
       | docs/design/reader-toc.png |
       | docs/design/screens/reader/1920x1080--default |
       | docs/design/screens/reader/1920x1080--default.gif |
+      | docs/design/screens/reader/1920x1080--default.svg |
       | docs/design/screens/reader/1920x1080-default.png |
       | docs/design/screens/reader/wide--default.png |
       | docs/design/screens/reader/1920x1080--Default.png |
@@ -66,14 +67,6 @@ Feature: Visual reference step
     And  stderr contains "no screen description"
 
   @visual-reference-step
-  Scenario: A TUI visual reference step names the canonical SVG path
-    Given  a declared tui project with a complete valid visual contract
-    And  a change "tui-change" whose design declares `Interface: tui` and `Screens: reader (default)`
-    And  the change's delta spec contains an @e2e scenario with visual reference steps for `reader` state `default` at both default terminal sizes
-    When  the user runs `givn check design --change tui-change`
-    Then  the command exits 0
-
-  @visual-reference-step
   Scenario: Visual change none requires a visual reference step in the durable structure
     Given  a declared web project with no durable visual contract artifacts
     And  a change "first-change" whose design records `Visual change: none` with reason "backend only"
@@ -107,7 +100,32 @@ Feature: Visual reference step
     When  the user runs `givn instructions design --change visual-ui-review`
     Then  stdout contains "record visual reference"
     And  stdout contains "docs/design/screens/"
+    And  stdout contains "docs/design/screens/<screen>/<screen-capture-size>--<state>.png"
     And  stdout contains "evidence/visual/screens/"
+    And  stdout contains "evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png"
+    And  stdout does not contain "<ext>"
+    And  stdout does not contain ".svg"
     And  the user runs `givn instructions steps --change visual-ui-review`
-    And  stdout contains "record visual reference"
+    Then  stdout contains "record visual reference"
+    And  stdout contains "docs/design/screens/<screen>/<screen-capture-size>--<state>.png"
     And  stdout contains "evidence/visual/screens/"
+    And  stdout contains "evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png"
+    And  stdout does not contain "<screen-capture-size>--<state>.<ext>"
+    And  stdout does not contain ".svg"
+
+  @visual-reference-step
+  Scenario: A TUI visual reference step names the canonical PNG path
+    Given  a declared tui project with a complete valid visual contract
+    And  a change "tui-change" whose design declares `Interface: tui` and `Screens: reader (default)`
+    And  the change's delta spec contains an @e2e scenario with visual reference steps for `reader` state `default` at both default terminal sizes
+    When  the user runs `givn check design --change tui-change`
+    Then  the command exits 0
+
+  @visual-reference-step
+  Scenario: A TUI visual reference step naming an SVG path is refused
+    Given  a declared tui project with a complete valid visual contract
+    And  a change "tui-change" whose delta spec contains an @e2e scenario with `Then record visual reference "docs/design/screens/reader/120x40--default.svg"`
+    When  the user runs `givn lint --change tui-change`
+    Then  the command exits non-zero
+    And  stderr contains "docs/design/screens/reader/120x40--default.svg"
+    And  stderr contains ".png"
