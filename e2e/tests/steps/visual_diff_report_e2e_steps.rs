@@ -43,3 +43,39 @@ fn generated_diff_contains(world: &mut GivnWorld, needle: String) {
         "visual-diff.md missing {needle:?}:\n{report}"
     );
 }
+
+fn visual_diff_report(world: &GivnWorld) -> String {
+    let env = support::env(world);
+    let id = support::current_change_id(world);
+    let path = support::change_dir(env, &id).join("visual-diff.md");
+    std::fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("read the generated {}: {error}", path.display()))
+}
+
+fn before_link(canonical: &str) -> String {
+    format!("![before](../../../{canonical})")
+}
+
+fn after_link(canonical: &str) -> String {
+    let relative = canonical
+        .strip_prefix("docs/design/screens/")
+        .unwrap_or_else(|| panic!("canonical screen reference path: {canonical}"));
+    format!("![after](evidence/visual/screens/{relative})")
+}
+
+#[then(
+    regex = r#"^the generated `visual-diff\.md` embeds the before and after screenshots for "([^"]+)"$"#
+)]
+fn generated_diff_embeds_both(world: &mut GivnWorld, canonical: String) {
+    let report = visual_diff_report(world);
+    let before = before_link(&canonical);
+    let after = after_link(&canonical);
+    assert!(
+        report.contains(&before),
+        "visual-diff.md missing before embed {before:?} for {canonical:?}:\n{report}"
+    );
+    assert!(
+        report.contains(&after),
+        "visual-diff.md missing after embed {after:?} for {canonical:?}:\n{report}"
+    );
+}
