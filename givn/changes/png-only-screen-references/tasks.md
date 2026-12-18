@@ -129,11 +129,11 @@ Owning use cases: `givn/specs/describe-screens/usecase.md`,
 
 ## Batch: png-guidance
 
-Owning use modes: `givn/specs/create-change/usecase.md` and
+Owning use cases: `givn/specs/create-change/usecase.md` and
 `givn/specs/verify-change/usecase.md`.
 
-- [ ] **Scenario: Design and step guidance names the canonical path and evidence location**
-  - [ ] COMMIT: <hash> -- Batch: png-guidance
+- [x] **Scenario: Design and step guidance names the canonical path and evidence location**
+  - [x] COMMIT: 32a38a461a07f88f17f840996b2fd4a07c7d316f -- Batch: png-guidance
 
   **Design constraints**
   - `assets/instructions/design.md` and `assets/instructions/steps.md` replace
@@ -141,44 +141,44 @@ Owning use modes: `givn/specs/create-change/usecase.md` and
   - `EffectiveGuidance` serves the changed files through `givn instructions`;
     the unrelated `_steps.<ext>` wording in `steps.md` stays.
 
-- [ ] **Scenario: Declared project design guidance shows only the declared visual contract form**
-  - [ ] COMMIT: <hash> -- Batch: png-guidance
+- [x] **Scenario: Declared project design guidance shows only the declared visual contract form**
+  - [x] COMMIT: 32a38a461a07f88f17f840996b2fd4a07c7d316f -- Batch: png-guidance
 
   **Design constraints**
   - `assets/instructions/design.md` prescribes `.png` paths and states that
     Screen references are PNG images with SVG refused; no `<ext>` or `.svg`
     remains in the visual guidance.
 
-- [ ] **Scenario: Declared project step and review guidance shows only the declared layout**
-  - [ ] COMMIT: <hash> -- Batch: png-guidance
+- [x] **Scenario: Declared project step and review guidance shows only the declared layout**
+  - [x] COMMIT: 32a38a461a07f88f17f840996b2fd4a07c7d316f -- Batch: png-guidance
 
   **Design constraints**
   - `assets/instructions/steps.md` and `assets/instructions/review.md` name
-    the `.png` canonical and evidence paths; `review.md` validates PNG headers.
+    the `.png` canonical and evidence paths; `steps.md` no longer presents `<screen-capture-size>--<state>.<ext>` and `review.md` validates PNG headers.
 
-- [ ] **Scenario: Declared project specs guidance shows only the declared evidence layout**
-  - [ ] COMMIT: <hash> -- Batch: png-guidance
+- [x] **Scenario: Declared project specs guidance shows only the declared evidence layout**
+  - [x] COMMIT: 32a38a461a07f88f17f840996b2fd4a07c7d316f -- Batch: png-guidance
 
   **Design constraints**
   - `assets/instructions/specs.md` names `.png` canonical and evidence paths
     and the PNG-only rule; no `<ext>` or `.svg` appears in the visual section.
 
-- [ ] **Scenario: The ejected design template shows only the declared visual contract form**
-  - [ ] COMMIT: <hash> -- Batch: png-guidance
+- [x] **Scenario: The ejected design template shows only the declared visual contract form**
+  - [x] COMMIT: 32a38a461a07f88f17f840996b2fd4a07c7d316f -- Batch: png-guidance
 
   **Design constraints**
   - `assets/templates/design.md` uses `docs/design/screens/<screen>/<screen-capture-size>--<state>.png`
     and the PNG-only rule; `givn eject design:template` serves it.
 
-- [ ] **Scenario: The ejected review template shows only the declared evidence layout**
-  - [ ] COMMIT: <hash> -- Batch: png-guidance
+- [x] **Scenario: The ejected review template shows only the declared evidence layout**
+  - [x] COMMIT: 32a38a461a07f88f17f840996b2fd4a07c7d316f -- Batch: png-guidance
 
   **Design constraints**
   - `assets/templates/review.md` uses `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png`
     and PNG-only wording; `givn eject review:template` serves it.
 
-- [ ] **Scenario: Canonical policy requires evidence for every declared UI state**
-  - [ ] COMMIT: <hash> -- Batch: png-guidance
+- [x] **Scenario: Canonical policy requires evidence for every declared UI state**
+  - [x] COMMIT: 32a38a461a07f88f17f840996b2fd4a07c7d316f -- Batch: png-guidance
 
   **Design constraints**
   - `assets/instructions/specs.md` replaces `<screen-capture-size>--<state>.<ext>`
@@ -192,8 +192,8 @@ changed `@e2e` scenarios are existing interaction titles with updated PNG
 assertions. The shared PNG fixture support in `e2e/tests/steps/` is updated in
 the same `png-guidance` batch commit.
 
-- [ ] **@e2e Scenario: Author requests the visual design contract guidance**
-  - [ ] COMMIT: <hash> -- Batch: png-guidance
+- [x] **@e2e Scenario: Author requests the visual design contract guidance**
+  - [x] COMMIT: 32a38a461a07f88f17f840996b2fd4a07c7d316f -- Batch: png-guidance
 
   **Design constraints**
   - `assets/instructions/design.md` carries the `.png` canonical/evidence path
@@ -201,8 +201,8 @@ the same `png-guidance` batch commit.
     `givn instructions design --change visual-ui-review` through `GIVN_BIN`.
   - Assertions require `.png` and reject `<ext>` and `.svg`.
 
-- [ ] **@e2e Scenario: Canonical E2E policy is emitted by specs instructions**
-  - [ ] COMMIT: <hash> -- Batch: png-guidance
+- [x] **@e2e Scenario: Canonical E2E policy is emitted by specs instructions**
+  - [x] COMMIT: 32a38a461a07f88f17f840996b2fd4a07c7d316f -- Batch: png-guidance
 
   **Design constraints**
   - `assets/instructions/specs.md` carries the `.png` path grammar and PNG-only
