@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::config::user_interfaces::UserInterfaceDeclaration;
+use crate::visual::VisualFinding;
 use crate::visual::contract::VisualDesignContract;
 use crate::visual::diff::VisualDiffReport;
 
@@ -105,6 +106,104 @@ impl VisualApproval {
     /// The receipt path inside a change directory.
     pub fn receipt_path(change_dir: &Path) -> PathBuf {
         change_dir.join(VERIFICATION_DIRECTORY).join(RECEIPT_FILE)
+    }
+
+    /// Refusal findings for the change's visual approval receipt.
+    ///
+    /// An absent receipt yields one missing finding; a malformed, rejected,
+    /// unsupported-version, or stale receipt yields its finding. An approved
+    /// receipt whose digest matches the recomputed version 1 digest yields no
+    /// finding.
+    pub fn gate_findings(project_root: &Path, change_dir: &Path) -> Result<Vec<VisualFinding>> {
+        let relative = format!("{VERIFICATION_DIRECTORY}/{RECEIPT_FILE}");
+        let path = Self::receipt_path(change_dir);
+        let change_id = change_dir
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or_default()
+            .to_string();
+        let content = match std::fs::read_to_string(&path) {
+            Ok(content) => content,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(vec![VisualFinding {
+                    path: relative,
+                    message: "Visual approval receipt is missing; run `givn visual request --change <id>` and record the approval decision".to_string(),
+                }]);
+            }
+            Err(error) => {
+                return Ok(vec![VisualFinding {
+                    path: relative,
+                    message: format!("Visual approval receipt could not be read: {error}"),
+                }]);
+            }
+        };
+        let receipt: VisualApprovalReceipt = match serde_json::from_str(&content) {
+            Ok(receipt) => receipt,
+            Err(error) => {
+                return Ok(vec![VisualFinding {
+                    path: relative,
+                    message: format!("Visual approval receipt is malformed: {error}"),
+                }]);
+            }
+        };
+        if receipt.schema != SCHEMA_VERSION {
+            return Ok(vec![VisualFinding {
+                path: relative,
+                message: format!(
+                    "Visual approval receipt has unsupported schema {}; expected {SCHEMA_VERSION}",
+                    receipt.schema
+                ),
+            }]);
+        }
+        if receipt.change != change_id {
+            return Ok(vec![VisualFinding {
+                path: relative,
+                message: format!(
+                    "Visual approval receipt belongs to change '{}', not '{change_id}'",
+                    receipt.change
+                ),
+            }]);
+        }
+        if receipt.digest_version != DIGEST_VERSION {
+            return Ok(vec![VisualFinding {
+                path: relative,
+                message: format!(
+                    "Visual approval receipt has unsupported digest version {}; expected {DIGEST_VERSION}",
+                    receipt.digest_version
+                ),
+            }]);
+        }
+        if receipt.digest_algorithm != DIGEST_ALGORITHM {
+            return Ok(vec![VisualFinding {
+                path: relative,
+                message: format!(
+                    "Visual approval receipt has unsupported digest algorithm '{}'; expected {DIGEST_ALGORITHM}",
+                    receipt.digest_algorithm
+                ),
+            }]);
+        }
+        if receipt.request_id.trim().is_empty() {
+            return Ok(vec![VisualFinding {
+                path: relative,
+                message: "Visual approval receipt is malformed: missing request id".to_string(),
+            }]);
+        }
+        if receipt.decision == ApprovalDecision::Rejected {
+            return Ok(vec![VisualFinding {
+                path: relative,
+                message: format!(
+                    "Visual approval receipt is rejected for change '{change_id}'; record an approval decision after the human reviews visual-diff.md"
+                ),
+            }]);
+        }
+        let current = Self::digest(project_root, change_dir)?;
+        if current != receipt.digest {
+            return Ok(vec![VisualFinding {
+                path: relative,
+                message: "Visual approval receipt is stale: the visual diff or visual contract changed; run `givn visual request --change <id>` and record a new approval decision".to_string(),
+            }]);
+        }
+        Ok(Vec::new())
     }
 
     /// Refresh `visual-diff.md` and write a pending request for the change.

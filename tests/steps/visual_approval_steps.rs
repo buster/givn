@@ -160,6 +160,92 @@ fn change_has_approved_visual_approval_receipt(world: &mut GivnWorld) {
     run_decision(project(world), &id, "approve");
 }
 
+#[given("the change has a rejected visual approval receipt")]
+fn change_has_rejected_visual_approval_receipt(world: &mut GivnWorld) {
+    let id = current_change_id(world);
+    run_request(project(world), &id);
+    run_decision(project(world), &id, "reject");
+}
+
+#[given(regex = r#"^the visual approval digest input "([^"]+)" changes after approval$"#)]
+fn visual_approval_digest_input_changes(world: &mut GivnWorld, path: String) {
+    let env = project(world);
+    let target = if path.starts_with("docs/") {
+        env.path(&path)
+    } else {
+        change_dir(world).join(&path)
+    };
+    let content = std::fs::read_to_string(&target)
+        .unwrap_or_else(|error| panic!("read {}: {error}", target.display()));
+    let updated = format!("{content}\nVisual approval digest input changed.\n");
+    assert_ne!(updated, content, "digest input {path} did not change");
+    std::fs::write(&target, updated).expect("change visual approval digest input");
+}
+
+#[given(regex = r#"^the visual approval receipt digest version is changed to ([0-9]+)$"#)]
+fn visual_approval_receipt_digest_version_changes(world: &mut GivnWorld, version: u64) {
+    let path = support::approval_receipt_path(&change_dir(world));
+    let mut receipt = read_approval_json(&path);
+    receipt["digest_version"] = serde_json::json!(version);
+    let mut text = serde_json::to_string_pretty(&receipt).expect("serialize receipt");
+    text.push('\n');
+    std::fs::write(&path, text).expect("rewrite receipt digest version");
+}
+
+#[given("the visual approval receipt is malformed")]
+fn visual_approval_receipt_is_malformed(world: &mut GivnWorld) {
+    let path = support::approval_receipt_path(&change_dir(world));
+    std::fs::write(&path, "{\n  \"schema\": 1,\n").expect("write malformed receipt");
+}
+
+#[given("a legacy project with a required approval policy and a visual change")]
+fn legacy_project_with_required_approval_policy_and_visual_change(world: &mut GivnWorld) {
+    let env = common::make_init_root();
+    world.env = Some(env);
+    let env = support::env(world);
+    support::set_visual_approval_policy(env, "required");
+    let change = support::start_change(env, "test-change");
+
+    crate::steps::workflow_enforcement_steps::set_verify_true(world);
+    crate::steps::workflow_enforcement_steps::set_coverage_true(world);
+    crate::steps::workflow_enforcement_steps::disable_outline_addon(world);
+
+    std::fs::write(change.join("design-review.md"), "DESIGN-REVIEW: PASS\n")
+        .expect("write design-review.md");
+    support::ensure_fixture_persona(&env.root());
+    crate::steps::workflow_enforcement_steps::declare_fixture_review_baseline(world, "test-change");
+
+    support::write_design(
+        &change,
+        "# Design: fixture\n\n## Visual Design Contract\n\n- Interface: web\n- Viewports: mobile (360x780), desktop (1920x1080)\n",
+    );
+    let title = "Consumer opens the legacy screen";
+    let feature = format!(
+        "@givn.delta @legacy-fixture\nFeature: Legacy fixture\n\n  @givn.added @e2e\n  Scenario: {title}\n    Given a fixture screen state\n    Then the legacy screen is observed\n"
+    );
+    support::write_delta_feature(&change, "legacy-fixture", &feature);
+    common::clear_no_behavior_fixture(env, "test-change");
+    common::declare_fixture_routing(env, "test-change");
+    let slug = givn::integrity_hook::scenario_slug(title);
+    for viewport in ["mobile", "desktop"] {
+        let path = change
+            .join("evidence/visual")
+            .join(&slug)
+            .join(format!("{viewport}.png"));
+        std::fs::create_dir_all(path.parent().expect("legacy evidence parent"))
+            .expect("create legacy evidence dir");
+        std::fs::write(&path, b"legacy screenshot bytes").expect("write legacy evidence");
+    }
+    std::fs::write(
+        change.join("review.md"),
+        "# Review: fixture\n\nREADME-IMPACT: none\n\nPERSONAS: fixture-persona\n\nVISUAL-REVIEW: PASS\n\nREVIEW: PASS\n",
+    )
+    .expect("write review.md");
+    crate::steps::workflow_enforcement_steps::write_fixture_change_receipt(world, "test-change");
+    world.last_change_id = Some("test-change".to_string());
+    world.visual_contract.last_change_id = Some("test-change".to_string());
+}
+
 #[given("the visual diff report changes after the approval request")]
 fn visual_diff_report_changes_after_request(world: &mut GivnWorld) {
     let path = change_dir(world).join("visual-diff.md");

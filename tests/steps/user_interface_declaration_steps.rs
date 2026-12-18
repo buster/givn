@@ -37,6 +37,7 @@ fn change_omitting_contract(world: &mut GivnWorld, id: String) {
     let env = project(world);
     let change = support::start_change(env, &id);
     support::write_design_without_contract(&change);
+    crate::steps::workflow_enforcement_steps::declare_fixture_review_baseline(world, &id);
     world.last_change_id = Some(id.clone());
     world.visual_contract.last_change_id = Some(id);
 }

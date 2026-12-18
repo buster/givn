@@ -57,6 +57,12 @@ pub fn design_records_rebuild(design: &str) -> bool {
 pub struct RebuildVisuals;
 
 impl RebuildVisuals {
+    /// The design's recorded rebuild outcome, or `None` when the design
+    /// records no rebuild decision.
+    pub(crate) fn outcome(change_dir: &Path) -> Result<Option<crate::ise::adopt::RebuildOutcome>> {
+        crate::ise::adopt::recorded_decision(change_dir)
+    }
+
     /// Verify the rebuild's canonical reference set, fresh evidence images,
     /// byte comparison, and `Rebuild finding` classification.
     pub fn verify(project_root: &Path, change_dir: &Path) -> Result<Vec<VisualFinding>> {

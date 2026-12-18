@@ -8,8 +8,10 @@ use anyhow::{Context, Result};
 
 use crate::config::user_interfaces::{UserInterface, UserInterfaces};
 use crate::config::visual_approval::VisualApprovalPolicy;
+use crate::ise::adopt::RebuildOutcome;
 use crate::state::actual_entries;
 use crate::visual::VisualFinding;
+use crate::visual::approval::VisualApproval;
 use crate::visual::contract::{VisualContractSection, VisualDesignContract};
 use crate::visual::diff::{VisualDiffEntry, VisualDiffStatus};
 use crate::visual::image::ImageHeader;
@@ -48,9 +50,8 @@ impl VisualReviewGate {
         check_visual_declared(project_root, change_dir, interfaces)
     }
 
-    /// Archive entry point. This change adds no approval policy or receipt
-    /// gate; the later visual-approval seed evaluates its policy and receipt
-    /// predicate here before promotion.
+    /// Archive entry point: the same visual and approval gate runs before
+    /// fresh archive mutation and archive resume.
     pub fn for_archive(
         project_root: &Path,
         change_dir: &Path,
@@ -210,10 +211,10 @@ fn check_visual_declared(
         check_cli_transcript(project_root, change_dir, &mut outcome.findings)?;
         return Ok(outcome);
     }
-    if matches!(interface.as_deref(), Some("web") | Some("tui"))
-        && let Some(finding) = approval_finding(change_dir)?
-    {
-        outcome.findings.push(finding);
+    if approval_applies(project_root, change_dir, &design, &section, interfaces)? {
+        outcome
+            .findings
+            .extend(VisualApproval::gate_findings(project_root, change_dir)?);
     }
     validate_removed_references(project_root, &section, &mut outcome.findings);
 
@@ -246,22 +247,39 @@ fn check_visual_declared(
     Ok(outcome)
 }
 
-/// Refuse a required approval policy when the change carries no approval
-/// receipt. The full receipt validation belongs to `VisualApproval`; this
-/// boundary only carries the missing-receipt finding.
-fn approval_finding(change_dir: &Path) -> Result<Option<VisualFinding>> {
+/// Whether the approval receipt gate applies to an otherwise recognized
+/// declared visual change: a `web`/`tui` contract under a frozen `required`
+/// policy, except a discarded ISE rebuild while `ise` is effective for the
+/// change.
+fn approval_applies(
+    project_root: &Path,
+    change_dir: &Path,
+    design: &str,
+    section: &VisualContractSection,
+    interfaces: &UserInterfaces,
+) -> Result<bool> {
+    if !interfaces.has_visual_interface() {
+        return Ok(false);
+    }
+    let contract_interface = section
+        .interface
+        .as_deref()
+        .map(|value| value.trim().to_ascii_lowercase());
+    if !matches!(contract_interface.as_deref(), Some("web") | Some("tui")) {
+        return Ok(false);
+    }
     if !VisualApprovalPolicy::effective_for_change(change_dir)?.is_required() {
-        return Ok(None);
+        return Ok(false);
     }
-    let relative = "verification/visual-approval-receipt.json";
-    if change_dir.join(relative).is_file() {
-        return Ok(None);
+    if design_records_rebuild(design) {
+        let manifest = crate::config::overlay::load_effective_at(project_root)?;
+        if crate::config::lock::ise_effective_for_change(change_dir, &manifest)?
+            && RebuildVisuals::outcome(change_dir)? == Some(RebuildOutcome::Discard)
+        {
+            return Ok(false);
+        }
     }
-    Ok(Some(VisualFinding {
-        path: relative.to_string(),
-        message: "Visual approval receipt is missing; run `givn visual request --change <id>` and record the approval decision"
-            .to_string(),
-    }))
+    Ok(true)
 }
 
 fn expected_extension(interface: Option<&str>) -> Option<crate::visual::paths::ReferenceExtension> {

@@ -136,7 +136,7 @@ pub(crate) fn set_verify_true(world: &GivnWorld) {
 /// Create a verify script that exits 0 during gate hooks (GIVN_FEATURES points to
 /// a change specs dir containing "changes") and exits 1 during post-merge verify
 /// (GIVN_FEATURES points to "givn/specs").
-fn set_coverage_true(world: &GivnWorld) {
+pub(crate) fn set_coverage_true(world: &GivnWorld) {
     crate::common::remove_addon_locks(
         world
             .env
