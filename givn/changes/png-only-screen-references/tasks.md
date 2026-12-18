@@ -42,8 +42,8 @@ Owning use cases: `givn/specs/describe-screens/usecase.md`,
 `givn/specs/verify-change/usecase.md`, and
 `givn/specs/archive-change/usecase.md`.
 
-- [ ] **Scenario: A screen description may not embed another screen's reference**
-  - [ ] COMMIT: <hash> -- Batch: png-reference-contract
+- [x] **Scenario: A screen description may not embed another screen's reference**
+  - [x] COMMIT: ad9e23e59ecc59e8c5540d2c2e14c7f4e5a12ed4 -- Batch: png-reference-contract
 
   **Design constraints**
   - `CanonicalReference` in `src/visual/paths.rs` accepts only lowercase `.png`;
@@ -51,8 +51,8 @@ Owning use cases: `givn/specs/describe-screens/usecase.md`,
   - `ScreenDescriptions` in `src/visual/screens.rs` refuses a non-`.png`
     reference path with the `.png` hint.
 
-- [ ] **Scenario: A TUI screen reference uses a PNG image**
-  - [ ] COMMIT: <hash> -- Batch: png-reference-contract
+- [x] **Scenario: A TUI screen reference uses a PNG image**
+  - [x] COMMIT: ad9e23e59ecc59e8c5540d2c2e14c7f4e5a12ed4 -- Batch: png-reference-contract
 
   **Design constraints**
   - TUI canonical references use `reader/80x24--default.png` and
@@ -60,8 +60,8 @@ Owning use cases: `givn/specs/describe-screens/usecase.md`,
     writes PNG bytes for every canonical and evidence file.
   - `ScreenDescriptions` validates the TUI contract with `givn lint`.
 
-- [ ] **Scenario: A screen reference using the SVG extension is refused**
-  - [ ] COMMIT: <hash> -- Batch: png-reference-contract
+- [x] **Scenario: A screen reference using the SVG extension is refused**
+  - [x] COMMIT: ad9e23e59ecc59e8c5540d2c2e14c7f4e5a12ed4 -- Batch: png-reference-contract
 
   **Design constraints**
   - `src/visual/paths.rs` rejects `.svg` as malformed; `src/visual/screens.rs`
@@ -69,8 +69,8 @@ Owning use cases: `givn/specs/describe-screens/usecase.md`,
   - `tests/steps/visual_contract_support.rs::write_canonical_for_size` writes
     bytes without deriving a format from the filename.
 
-- [ ] **Scenario Outline: A visual reference step with a malformed path is refused**
-  - [ ] COMMIT: <hash> -- Batch: png-reference-contract
+- [x] **Scenario Outline: A visual reference step with a malformed path is refused**
+  - [x] COMMIT: ad9e23e59ecc59e8c5540d2c2e14c7f4e5a12ed4 -- Batch: png-reference-contract
 
   **Design constraints**
   - `VisualReferenceSteps::scan` in `src/visual/reference_steps.rs` parses
@@ -78,8 +78,8 @@ Owning use cases: `givn/specs/describe-screens/usecase.md`,
     pattern hint.
   - The malformed-path examples include `docs/design/screens/reader/1920x1080--default.svg`.
 
-- [ ] **Scenario: A TUI visual reference step names the canonical PNG path**
-  - [ ] COMMIT: <hash> -- Batch: png-reference-contract
+- [x] **Scenario: A TUI visual reference step names the canonical PNG path**
+  - [x] COMMIT: ad9e23e59ecc59e8c5540d2c2e14c7f4e5a12ed4 -- Batch: png-reference-contract
 
   **Design constraints**
   - `VisualReferenceSteps::validate_targets` in
@@ -87,15 +87,15 @@ Owning use cases: `givn/specs/describe-screens/usecase.md`,
     for both `web` and `tui`; the terminal fixture table uses `.png`.
   - `src/cli/check.rs` design check accepts the TUI PNG reference steps.
 
-- [ ] **Scenario: A TUI visual reference step naming an SVG path is refused**
-  - [ ] COMMIT: <hash> -- Batch: png-reference-contract
+- [x] **Scenario: A TUI visual reference step naming an SVG path is refused**
+  - [x] COMMIT: ad9e23e59ecc59e8c5540d2c2e14c7f4e5a12ed4 -- Batch: png-reference-contract
 
   **Design constraints**
   - Change-scoped lint scans `VisualReferenceSteps` through the `.png`-only
     `CanonicalReference` parser and reports the malformed `.svg` target path.
 
-- [ ] **Scenario: A terminal screen reference PNG must match the terminal size**
-  - [ ] COMMIT: <hash> -- Batch: png-reference-contract
+- [x] **Scenario: A terminal screen reference PNG must match the terminal size**
+  - [x] COMMIT: ad9e23e59ecc59e8c5540d2c2e14c7f4e5a12ed4 -- Batch: png-reference-contract
 
   **Design constraints**
   - `VisualReviewGate` in `src/visual/review.rs` calls `ImageHeader::parse_png`
@@ -107,8 +107,8 @@ Owning use cases: `givn/specs/describe-screens/usecase.md`,
     dimension fixture phrase and `tests/` plus `e2e/tests/steps/` fixture
     tables use `.png`.
 
-- [ ] **Scenario: A web reference using the SVG extension is refused**
-  - [ ] COMMIT: <hash> -- Batch: png-reference-contract
+- [x] **Scenario: A web reference using the SVG extension is refused**
+  - [x] COMMIT: ad9e23e59ecc59e8c5540d2c2e14c7f4e5a12ed4 -- Batch: png-reference-contract
 
   **Design constraints**
   - `VisualReviewGate` reports the malformed SVG reference-step findings from
@@ -117,8 +117,8 @@ Owning use cases: `givn/specs/describe-screens/usecase.md`,
     `tests/steps/visual_contract_support.rs` support the SVG-path refusal
     fixture without requiring SVG evidence bytes.
 
-- [ ] **Scenario: Archive promotes a TUI screen reference**
-  - [ ] COMMIT: <hash> -- Batch: png-reference-contract
+- [x] **Scenario: Archive promotes a TUI screen reference**
+  - [x] COMMIT: ad9e23e59ecc59e8c5540d2c2e14c7f4e5a12ed4 -- Batch: png-reference-contract
 
   **Design constraints**
   - `ScreenReferencePromotion` in `src/visual/archive.rs` promotes to the
