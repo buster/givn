@@ -185,7 +185,10 @@ refused with manual-edit instructions.
   `cli` keeps the transcript contract; `none` exempts machine-only tools.
   `none` cannot be combined with another value; empty, duplicate, and unknown
   declarations and the bare `interfaces` key are refused by name without
-  rewriting the file. An absent key keeps the legacy path with an advisory.
+  rewriting the file. In Givn 1.1.0 an absent key is the rejected legacy visual
+  path: visual gates and checks refuse with the shared missing-declaration
+  message, `givn status` reports the rejection, and `givn upgrade` prepares the
+  normal visual migration change for a project below `1.1.0`.
   The declaration is frozen in `config-lock.yaml` as `user-interfaces`; a lock
   without the key follows the current project declaration.
 - `visual-approval:`: top-level scalar `required` or `optional`; an absent key
@@ -227,17 +230,19 @@ canonical path is never written by the step. Screen capture sizes default to
 
 | Surface | Declared visual behavior |
 |---|---|
-| `givn lint` | Validates tokens, screen descriptions, embedded and canonical references, orphans, extra files, removed references, and the legacy advisory; change-scoped lint also validates reference-step syntax, duplicates, `@e2e` membership, and the `givn 1.1.0` migration advisory for declared-only markers in undeclared projects. |
-| `givn check design --change <id>` | Refuses a missing Visual Design Contract, `Interface: none`, an undeclared interface, a missing `Screens:` line, an incomplete first-change structure, missing affected-state or screen-capture-size reference steps, `Visual change: none` without a reason, and `Visual change: none` on an ISE rebuild; validates the durable contract and Ise `keep:` retention. |
+| `givn lint` | Validates tokens, screen descriptions, embedded and canonical references, orphans, extra files, and removed references; refuses an undeclared legacy project with the shared missing-declaration message; change-scoped lint also validates reference-step syntax, duplicates, and `@e2e` membership. |
+| `givn check design --change <id>` | Refuses a missing Visual Design Contract, `Interface: none`, an undeclared interface, a missing `Screens:` line, an incomplete first-change structure, missing affected-state or screen-capture-size reference steps, `Visual change: none` without a reason, and `Visual change: none` on an ISE rebuild; refuses an undeclared legacy project; validates the durable contract and Ise `keep:` retention. |
 | `givn check review --change <id>` | Validates evidence completeness for every affected state and size, PNG/SVG headers and dimensions, `VISUAL-REVIEW: PASS`, the confirmed Persona disposition, removed references, rebuild completeness, and, when the frozen `visual-approval` policy is `required` for a declared `web`/`tui` change or adopted ISE rebuild, an approved `Visual approval receipt` matching the version 1 digest; writes `givn/changes/<id>/visual-diff.md` fresh on every run with before/after screenshot embeds. |
-| `givn archive --change <id>` | Runs the visual review gate and required approval gate before mutation on fresh archive and resume, promotes evidence to canonical references, replaces changed canonical files, removes listed canonical references, and refuses orphans. An adopted ISE rebuild promotes its fresh rebuild evidence; a discarded ISE rebuild leaves canonical references unchanged and may proceed with the visual diff report. Declared `none` and legacy projects archive without promotion. |
+| `givn archive --change <id>` | Runs the visual review gate and required approval gate before mutation on fresh archive and resume, refuses an undeclared legacy project before mutation, promotes evidence to canonical references, replaces changed canonical files, removes listed canonical references, and refuses orphans. An adopted ISE rebuild promotes its fresh rebuild evidence; a discarded ISE rebuild leaves canonical references unchanged and may proceed with the visual diff report. Declared `none` projects archive without promotion; historical legacy archives stay readable. |
 | `givn visual request --change <id>` | Refreshes `visual-diff.md`, writes a pending `Visual approval request` under `verification/` with request id and version 1 digest, and refuses a legacy, `none`, `cli`, or `Visual change: none` change. |
 | `givn visual approve\|reject --change <id>` | Records an approved or rejected `Visual approval receipt` bound to the pending request id and digest; `approval_channel` defaults to `agent-mediated` and `tty` requires an interactive terminal. A missing or stale request refuses and writes no receipt. |
+| `givn upgrade` | On the migration-free managed upgrade path, a configuration version below `1.1.0` prepares `migrate-visual-contract-1-1-0` with `visual-migration.yaml`, an honest proposal, and `config-lock.yaml` in a separate commit and prints the strong action-required hint; release pending `migration.yaml` detection and catalog routes keep precedence; existing changes are preserved byte-for-byte; declared `web`/`tui` visual files stay byte-identical and missing `docs/design/**` retention or artifacts are advisory only. |
 | Rebuild | A rebuild on a declared `web` or `tui` project re-records every canonical screen reference from the retained `@e2e` suite even with `Behavior change: none`; canonical references stay frozen during comparison; missing, extra, or dimension-invalid evidence refuses; a byte difference requires a `Rebuild finding:` outcome in `review.md` before any fix. On archive of an adopted rebuild, the approved fresh evidence is promoted to the new canonical references; a discarded rebuild leaves them unchanged. |
 
-The legacy layout under `evidence/visual/<scenario-slug>/<viewport>.png` or
-`transcript.txt` remains active for undeclared projects, with the non-blocking
-legacy advisory on `givn status` and `givn lint`.
+The undeclared legacy visual path is rejected in Givn 1.1.0. The declared
+`cli` contract keeps the `evidence/visual/<scenario-slug>/transcript.txt`
+terminal transcript layout; an undeclared project's old browser evidence
+layout is historical only and is never accepted or imported.
 
 ### Visual approval
 
@@ -526,6 +531,7 @@ givn/
 ├── changes/<id>/               # active change
 │   ├── proposal.md
 │   ├── config-lock.yaml        # effective add-on values, user-interfaces, visual-approval
+│   ├── visual-migration.yaml   # prepared visual migration metadata (upgrade below 1.1.0)
 │   ├── specs/<usecase>/<cap>.feature
 │   ├── design.md  design-review.md  tasks.md  review.md
 │   ├── visual-diff.md          # generated by `givn check review` or `givn visual request`

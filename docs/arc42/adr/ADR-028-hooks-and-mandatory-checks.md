@@ -108,8 +108,14 @@ frozen `visual-approval` policy is `required`, a declared `web` or `tui` visual
 change or adopted ISE rebuild requires an approved `Visual approval receipt`
 matching the version 1 visual approval digest. An agent-written
 `VISUAL-REVIEW: PASS` is insufficient when required; optional or absent policy,
-`Visual change: none`, legacy, `none`, `cli`, and a discarded ISE rebuild
+`Visual change: none`, declared `none`, `cli`, and a discarded ISE rebuild
 require no receipt. The member is non-deactivatable like the other members.
+
+The `migrate-visual-contract` change replaces the legacy visual/persona member
+with the shared missing-declaration refusal for undeclared projects in `givn
+lint`, `givn check design`, `givn check review`, and `givn archive` (fresh and
+resume); historical archives remain readable. The member is non-deactivatable
+like the other members.
 
 ### Consequences
 

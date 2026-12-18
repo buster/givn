@@ -241,7 +241,7 @@ effective between `design` and archive. Chapter 12 links the glossary.
 `givn new` records the effective addon values in
 `givn/changes/<id>/config-lock.yaml` (format version 1); an off project omits
 `ise`. It also records the canonical `user-interfaces` list when the project
-declares one and omits the key on the legacy path; a lock without the key
+declares one and omits the key for an undeclared project; a lock without the key
 follows the current project declaration. It records `visual-approval: required|optional`
 for every new change; a lock without the field resolves `optional`, and a
 mid-change policy edit affects later changes only. The project-wide off
@@ -344,11 +344,11 @@ and `none`. The bare `interfaces` key, an empty value, an unknown value, a
 duplicate, and `none` mixed with another value are refused by name without
 rewriting the file. The declaration is frozen in the change
 `config-lock.yaml` as `user-interfaces`; a lock without the key follows the
-current project declaration, and an absent project key keeps the legacy path
-with a `givn status` and `givn lint` advisory. Declared-only Visual Design
-Contract markers in an undeclared project emit a non-blocking migration
-advisory naming `givn 1.1.0`. `none` is exempt and `cli` keeps the transcript
-contract.
+current project declaration. Givn 1.1.0 rejects the undeclared legacy path with
+the shared missing-declaration refusal in `givn lint`, `givn check design`,
+`givn check review`, and `givn archive`; `givn status` stays readable and
+reports the rejection and any pending prepared visual migration change.
+`none` is exempt and `cli` keeps the transcript contract.
 
 A declared `web` or `tui` project carries exactly three durable artifacts under
 `docs/design/`: `docs/design/tokens.json` (colors, spacing, typography, motion
@@ -400,7 +400,8 @@ invalidate a version 1 receipt. `givn visual request` writes a pending request,
 the agent-mediated human question records `approve` or `reject` with an
 `agent-mediated` default channel and optional `tty` terminal channel, and no
 cryptographic unforgeability is claimed. Optional or absent policy,
-`Visual change: none`, legacy, `none`, and `cli` need no receipt.
+`Visual change: none`, declared `none`, and `cli` need no receipt; an undeclared
+legacy project is refused by the visual review gate instead.
 
 **Archive and rebuild.** Archive refuses an orphan or invalid removal before
 mutation. For a non-rebuild declared visual change it promotes change evidence
@@ -413,11 +414,15 @@ finding` outcome. After a successful archive of an adopted rebuild, approved
 rebuild evidence is promoted to the new canonical references; a discarded
 rebuild leaves canonical references unchanged and may proceed with the visual
 diff report. Review and archive (fresh and resume) enforce a required approval
-receipt; `migrate-visual-contract` owns migration and the upgrade advisory. The
-legacy path stays unchanged for undeclared projects: the
-`evidence/visual/<scenario-slug>/<viewport>.png` layout, terminal
-`transcript.txt`, `Interface: none` exemption, `VISUAL-REVIEW: PASS`,
-`UNVERIFIED` human sign-off, and `DEFERRAL:` with `OPERATOR-DECISION:` remain.
+receipt. The legacy visual path is rejected in Givn 1.1.0; migration is a normal
+visual change with no baseline import, and historical archived changes stay
+readable and untouched. The declared `cli` contract keeps the
+`evidence/visual/<scenario-slug>/transcript.txt` terminal transcript layout.
+On the migration-free managed upgrade path, a configuration version below
+`1.1.0` prepares `migrate-visual-contract-1-1-0` with `visual-migration.yaml`,
+an honest proposal, and the strong action-required hint; release migration
+pending detection and routes keep precedence, and preparation creates no
+`docs/design/` content.
 
 **Granting a contract.** A change that introduces or visibly changes a screen
 on a declared visual project records the declared contract form; a style

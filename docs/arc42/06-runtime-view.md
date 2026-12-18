@@ -152,18 +152,20 @@ and `verify.e2e_command` is unconfigured.
 ```mermaid
 flowchart TD
     D[design.md] --> S{Visual Design Contract?}
-    S -- no --> X[Exempt: persona, verdict, evidence]
+    S -- no --> L{Effective user-interfaces legacy?}
+    L -- yes --> X[Refuse: legacy visual path rejected in Givn 1.1.0]
+    L -- no --> E[Declared web/tui: refuse missing contract; none/cli exempt]
     S -- yes --> V{Interface}
     V -- none --> Y[Pass: no persona, no verdict, no evidence]
-    V -- web --> W[Require verdict, Persona, viewport and state evidence]
+    V -- web --> W[Require verdict, Persona, screen reference evidence]
     V -- terminal --> T[Require verdict, Persona, transcript]
 ```
 
 A `web` or `terminal` contract needs a Persona, declared evidence, and
 `VISUAL-REVIEW: PASS`; `UNVERIFIED` fails, and a `DEFERRAL:` needs
-`OPERATOR-DECISION:`. On a declared `web` or `tui` project the gate delegates
-to the declared visual contract flow in [6.23](#623-declared-visual-interface-contract);
-the diagram above shows the legacy path for undeclared projects.
+`OPERATOR-DECISION:`. An undeclared effective project is refused with the
+shared legacy-path message; on a declared `web` or `tui` project the gate uses
+the declared visual contract flow in [6.23](#623-declared-visual-interface-contract).
 
 ## 6.7 `givn archive --change <id>`
 
@@ -451,16 +453,17 @@ The event-log evidence has two layers: the ordinary `command` entry proves the C
 ## 6.23 Declared visual interface contract
 
 A project's `user-interfaces` declaration selects the visual contract in
-givn/config.yaml and its frozen copy in the change lock. Declared `web` and
+`givn/config.yaml` and its frozen copy in the change lock. Declared `web` and
 `tui` projects fail closed; `none` is exempt; `cli` keeps the transcript
-contract; a project without the key runs the legacy flow in 6.6.
+contract; an undeclared project is refused with the shared legacy-path
+refusal in Givn 1.1.0, while historical archived changes stay readable.
 
 ```mermaid
 flowchart TD
     C[givn/config.yaml user-interfaces] --> D[UserInterfaceDeclaration]
     D --> L[change config-lock.yaml freeze]
     D --> G{declared web or tui?}
-    G -- no --> LEGACY[legacy or cli transcript path]
+    G -- no --> LEGACY[declared none/cli or refuse undeclared legacy path]
     G -- yes --> N[givn new / givn check design]
     N --> S[tokens.json, design-system.md, screens/*.md, reference steps]
     S --> R[givn check review / evidence and visual-diff.md with embeds]
@@ -473,7 +476,7 @@ flowchart TD
 |---|---|
 | `givn new <id>` | Freezes the effective `user-interfaces` list and `visual-approval` policy in `config-lock.yaml`; a lock without the `user-interfaces` key follows the current project declaration and a lock without the policy resolves `optional`. |
 | `givn check design` | Refuses a missing contract, `Interface: none`, a mismatched interface, a missing `Screens:` line, a missing reason, an ISE rebuild with `Visual change: none`, an incomplete first-change structure, a missing reference step for an affected state/size, and `docs/design` outside `keep:`. |
-| `givn lint` (project) | Validates tokens, screen descriptions, embedded and canonical references, orphans, extra files, and the legacy advisory; refuses invalid declarations without rewriting config. |
+| `givn lint` (project) | Validates tokens, screen descriptions, embedded and canonical references, orphans, extra files, and invalid declarations without rewriting config; an undeclared effective project is a blocking legacy-path finding. |
 | `givn lint --change` | Validates reference-step paths, duplicates, `@e2e` membership, removed-reference paths, and pending/orphan allowances. |
 | `givn visual request\|approve\|reject` | Refreshes `visual-diff.md`, computes the version 1 digest over `visual-diff.md`, `design-system.md`, and `screens/**/*.md`, writes the pending request, and records an approved or rejected receipt with request id, timestamp, `approval_channel`, and optional note under `verification/`. |
 | `givn check review` | Validates evidence completeness, PNG/SVG headers and dimensions, `VISUAL-REVIEW: PASS`, the confirmed Persona, removed references, rebuild completeness, and when `visual-approval: required` is frozen, an approved receipt matching the current digest; writes `visual-diff.md` with before/after embeds fresh. |
@@ -492,3 +495,32 @@ report. The `visual-approval` policy is frozen in the change lock; when
 `VISUAL-REVIEW: PASS` is insufficient. The policy and generic request/approve/
 reject mechanism are core visual contract; ISE rebuild approval rules and
 guidance appear only while `ise` is effective.
+
+## 6.24 Upgrade visual migration preparation
+
+`givn upgrade` keeps pending release `migration.yaml` detection and release
+catalog routes authoritative. On the migration-free managed upgrade path, a
+configuration version below `1.1.0` prepares one normal visual migration
+change after the managed revision:
+
+```mermaid
+flowchart TD
+    U[givn upgrade] --> P{pending release migration or route?}
+    P -- yes --> R[Preserve release migration behavior]
+    P -- no --> V{visual-migration.yaml or change exists?}
+    V -- yes --> E[Report existing change; no overwrite; no second commit]
+    V -- no --> C{config version below 1.1.0?}
+    C -- no --> M[managed upgrade only]
+    C -- yes --> A[Managed upgrade revision A to 1.1.0]
+    A --> B[Write visual-migration.yaml, proposal.md, config-lock.yaml]
+    B --> H[Commit prepared change B and print ACTION REQUIRED hint]
+```
+
+The prepared change id is `migrate-visual-contract-1-1-0`; `visual-migration.yaml`
+records schema version 1, source/target/tool versions, and the managed upgrade
+revision. Preparation changes no `docs/design/` file or project specification,
+and the developer decides whether to complete it. For a declared `web` or
+`tui` project, upgrade preserves visual files byte-for-byte and reports missing
+`docs/design/**` retention in `givn/ise.yaml` or missing artifacts as
+advisories without rewriting. `none` and `cli` migrations need no screen
+references.
