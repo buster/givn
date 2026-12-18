@@ -446,7 +446,7 @@ Owning use cases: `givn/specs/rebuild-in-working-tree/usecase.md`, `givn/specs/a
 
 ## E2E Smoke Tests
 
-- [ ] **Task: set up E2E step infrastructure and prove strict mode**
+- [x] **Task: set up E2E step infrastructure and prove strict mode**
 
   **Design constraints**
 
@@ -454,6 +454,8 @@ Owning use cases: `givn/specs/rebuild-in-working-tree/usecase.md`, `givn/specs/a
   - Create `e2e/tests/steps/visual_approval_e2e_steps.rs`, extend `e2e/tests/steps/visual_diff_report_e2e_steps.rs` and `e2e/tests/steps/visual_contract_support.rs`, and register the module in `e2e/tests/steps/mod.rs`.
   - `verify.e2e_command` remains `./run-tests.sh --e2e`; strict mode remains `.fail_on_skipped()` in `e2e/tests/e2e_runner.rs`; the not-implemented stub is `unimplemented!("TODO")`.
   - Probe proof: run one undefined `@e2e` step through `./run-tests.sh --e2e`, paste the non-zero output, remove the probe, and confirm the baseline passes.
+
+  **Strict-mode proof (recorded).** Probe `/tmp/givn-visual-e2e-setup.DZVO93/probe.feature` held a `@e2e` scenario `E2E strict mode probe` with `Given a phrase that no e2e step definition binds`. Command: `GIVN_FEATURES=<probe>/probe.feature ./run-tests.sh --e2e`. Output: `1 scenario (1 failed)` / `1 step (1 failed)` / `Step doesn't match any function`, exit 1. Probe directory removed; baseline `GIVN_FEATURES=givn/specs/verify-change/check-specification-health.feature ./run-tests.sh --e2e` exits 0 with `1 scenario (1 passed)`. Local environment: compiled `givn` binary via `GIVN_BIN` in temporary project roots; no server, database, network, or digital twin. `e2e/tests/steps/visual_approval_e2e_steps.rs` exists and is registered in `e2e/tests/steps/mod.rs`; `e2e/tests/steps/visual_contract_support.rs` carries the policy, approval path, and approval JSON helpers.
 
 ## Batch: e2e-visual-diff-report-embeds
 Owning use case: `givn/specs/verify-change/usecase.md`.

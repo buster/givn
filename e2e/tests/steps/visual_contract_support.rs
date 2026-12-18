@@ -75,6 +75,14 @@ pub(crate) fn approval_receipt_path(change_dir: &Path) -> PathBuf {
     change_dir.join("verification/visual-approval-receipt.json")
 }
 
+/// Read a visual approval request or receipt as JSON.
+pub(crate) fn read_approval_json(path: &Path) -> serde_json::Value {
+    let content = std::fs::read_to_string(path)
+        .unwrap_or_else(|error| panic!("read {}: {error}", path.display()));
+    serde_json::from_str(&content)
+        .unwrap_or_else(|error| panic!("parse {}: {error}", path.display()))
+}
+
 /// Append one top-level declaration line verbatim to `givn/config.yaml`.
 pub(crate) fn append_config_line(env: &common::TestEnv, line: &str) {
     let path = env.path("givn/config.yaml");
