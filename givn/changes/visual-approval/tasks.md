@@ -85,21 +85,21 @@ Owning use case: `givn/specs/verify-change/usecase.md`.
 - - Before links use `![before](../../../<canonical>)`; after links use `![after](evidence/visual/screens/<screen>/<size>--<state>.<ext>)`; new rows show only after, removed rows show only before.
 - - Both `givn check review` and `givn visual request` write the same rendered bytes. Component `VisualDiffReport`.
 
-- [ ] **Scenario: A new visual reference embeds only its after screenshot**
+- [x] **Scenario: A new visual reference embeds only its after screenshot**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: A new canonical target renders `![after]` and no `![before]`; the canonical column remains the plain project-relative path. Component `VisualDiffReport`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-diff-report.feature`.
 
-  - [ ] COMMIT: pending -- Batch: visual-diff-report-embeds
+  - [x] COMMIT: 96ca431c9801650ef24d2503c147090e68901d3c -- Batch: visual-diff-report-embeds
 
-- [ ] **Scenario: A removed visual reference embeds only its before screenshot**
+- [x] **Scenario: A removed visual reference embeds only its before screenshot**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: A removed target renders `![before]` with the `../../../` canonical link and no `![after]`; the status column stays `removed`. Component `VisualDiffReport`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-diff-report.feature`.
 
-  - [ ] COMMIT: pending -- Batch: visual-diff-report-embeds
+  - [x] COMMIT: 96ca431c9801650ef24d2503c147090e68901d3c -- Batch: visual-diff-report-embeds
 
 ## Batch: approval-request-and-receipt
 Owning use case: `givn/specs/verify-change/usecase.md`.
