@@ -188,29 +188,29 @@ Owning use case: `givn/specs/verify-change/usecase.md`.
 - - The ISE rebuild approval paragraph sits only inside the existing `{{#if addons.ise}}` block and uses `adopted rebuild` and `discarded rebuild`; `assets/instructions/design.md` gets the matching policy note and ISE-only update.
 - - `assets/templates/review.md` and `assets/config.yaml.tmpl` carry the policy-aware wording and documented key.
 
-- [ ] **Scenario: Review guidance serves the agent-mediated visual approval flow**
+- [x] **Scenario: Review guidance serves the agent-mediated visual approval flow**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: `givn instructions review --change visual-ui-review` on a declared web project contains the request/approve/reject commands, `agent-mediated`, `approval_channel`, and `no Visual approval receipt`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
-  - [ ] COMMIT: pending -- Batch: approval-guidance
+  - [x] COMMIT: aea354296487a1e3aa5a5287b0d66750f83e919f -- Batch: approval-guidance
 
-- [ ] **Scenario: Review guidance omits ISE rebuild approval rules while ISE is ineffective**
+- [x] **Scenario: Review guidance omits ISE rebuild approval rules while ISE is ineffective**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: With `ise` disabled, review guidance still contains `givn visual request --change` and omits `adopted rebuild` and `discarded rebuild`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
-  - [ ] COMMIT: pending -- Batch: approval-guidance
+  - [x] COMMIT: aea354296487a1e3aa5a5287b0d66750f83e919f -- Batch: approval-guidance
 
-- [ ] **Scenario: Review guidance serves ISE rebuild approval rules while ISE is effective**
+- [x] **Scenario: Review guidance serves ISE rebuild approval rules while ISE is effective**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: On a declared web project with effective `ise`, review guidance contains `adopted rebuild` and `discarded rebuild`; existing `no Visual approval receipt` guidance assertion stays satisfied. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
-  - [ ] COMMIT: pending -- Batch: approval-guidance
+  - [x] COMMIT: aea354296487a1e3aa5a5287b0d66750f83e919f -- Batch: approval-guidance
 
 ## Batch: review-approval-gate
 Owning use case: `givn/specs/verify-change/usecase.md`.
