@@ -47,6 +47,12 @@ fn user_starts_change(world: &mut GivnWorld, id: String) {
     support::start_change(env, &id);
 }
 
+#[given(regex = r#"^the user starts a change "([^"]+)"$"#)]
+fn user_starts_change_given(world: &mut GivnWorld, id: String) {
+    let env = project(world);
+    support::start_change(env, &id);
+}
+
 #[given(regex = r#"^a change "([^"]+)" started from that declaration$"#)]
 fn change_started_from_declaration(world: &mut GivnWorld, id: String) {
     let env = project(world);

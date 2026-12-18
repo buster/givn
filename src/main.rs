@@ -200,6 +200,11 @@ enum Commands {
         #[command(subcommand)]
         command: IseCommands,
     },
+    /// Request, approve, or reject human visual approval for a change.
+    Visual {
+        #[command(subcommand)]
+        command: VisualCommands,
+    },
     /// Sentinel default verify.command: prints setup guidance and exits non-zero.
     #[command(name = "missing-testrunner", alias = "missing-e2e-runner", hide = true)]
     MissingTestrunner,
@@ -281,6 +286,56 @@ enum IseCommands {
         /// system.
         paths: Vec<String>,
     },
+}
+
+#[derive(Subcommand)]
+enum VisualCommands {
+    /// Refresh `visual-diff.md` and write the pending visual approval request.
+    Request {
+        /// Change identifier.
+        #[arg(long)]
+        change: String,
+    },
+    /// Record an approved visual approval receipt for the pending request.
+    Approve {
+        /// Change identifier.
+        #[arg(long)]
+        change: String,
+        /// Channel that recorded the decision (`agent-mediated` by default).
+        #[arg(long, value_enum, default_value_t = VisualChannelArg::AgentMediated)]
+        channel: VisualChannelArg,
+        /// Optional decision note.
+        #[arg(long)]
+        note: Option<String>,
+    },
+    /// Record a rejected visual approval receipt for the pending request.
+    Reject {
+        /// Change identifier.
+        #[arg(long)]
+        change: String,
+        /// Channel that recorded the decision (`agent-mediated` by default).
+        #[arg(long, value_enum, default_value_t = VisualChannelArg::AgentMediated)]
+        channel: VisualChannelArg,
+        /// Optional decision note.
+        #[arg(long)]
+        note: Option<String>,
+    },
+}
+
+#[derive(Clone, Copy, Debug, ValueEnum)]
+enum VisualChannelArg {
+    #[value(name = "agent-mediated")]
+    AgentMediated,
+    Tty,
+}
+
+impl From<VisualChannelArg> for givn::visual::approval::ApprovalChannel {
+    fn from(channel: VisualChannelArg) -> Self {
+        match channel {
+            VisualChannelArg::AgentMediated => Self::AgentMediated,
+            VisualChannelArg::Tty => Self::Tty,
+        }
+    }
 }
 
 /// The `history` command's subcommands: the read view is the command itself.
@@ -665,6 +720,19 @@ fn dispatch(cli: Cli) -> anyhow::Result<()> {
             }
             Ok(())
         }
+        Commands::Visual { command } => match command {
+            VisualCommands::Request { change } => cli::visual::request(&change),
+            VisualCommands::Approve {
+                change,
+                channel,
+                note,
+            } => cli::visual::approve(&change, channel.into(), note.as_deref()),
+            VisualCommands::Reject {
+                change,
+                channel,
+                note,
+            } => cli::visual::reject(&change, channel.into(), note.as_deref()),
+        },
         Commands::MissingTestrunner => cli::missing_testrunner::run(),
         Commands::TestResult {
             cucumber_json,

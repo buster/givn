@@ -107,15 +107,27 @@ impl VisualDiffReport {
         change_dir: &Path,
         interfaces: &UserInterfaces,
     ) -> Result<()> {
+        Self::refresh_for_change(project_root, change_dir, interfaces).map(|_| ())
+    }
+
+    /// Refresh the declared report for a change and return its diff entries.
+    /// Legacy and non-visual declarations create no report and return no
+    /// entries.
+    pub fn refresh_for_change(
+        project_root: &Path,
+        change_dir: &Path,
+        interfaces: &UserInterfaces,
+    ) -> Result<Vec<VisualDiffEntry>> {
         if !interfaces.has_visual_interface() {
-            return Ok(());
+            return Ok(Vec::new());
         }
         let change_id = change_dir
             .file_name()
             .and_then(|name| name.to_str())
             .unwrap_or_default();
         let entries = VisualReviewGate::diff_entries(project_root, change_dir, interfaces)?;
-        Self::write(change_dir, change_id, &entries)
+        Self::write(change_dir, change_id, &entries)?;
+        Ok(entries)
     }
 }
 
