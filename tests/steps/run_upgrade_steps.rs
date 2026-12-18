@@ -285,6 +285,18 @@ struct UpgradeState {
     opened_change: Vec<(String, String)>,
     migration_id: Option<String>,
     failure: Option<String>,
+    #[serde(default)]
+    recorded_docs_design: Vec<(String, Vec<u8>)>,
+    #[serde(default)]
+    recorded_directory: Vec<(String, Vec<u8>)>,
+    #[serde(default)]
+    recorded_files: Vec<(String, Option<Vec<u8>>)>,
+    #[serde(default)]
+    managed_revision: Option<String>,
+    #[serde(default)]
+    visual_change_id: Option<String>,
+    #[serde(default)]
+    visual_metadata_path: Option<String>,
 }
 
 fn load_upgrade_state(world: &GivnWorld) -> UpgradeState {
@@ -2309,5 +2321,842 @@ fn then_json_has_no_advice(world: &mut GivnWorld) {
     assert!(
         !stdout.contains("1.0 transition"),
         "the JSON report carries a transition advisory:\n{stdout}"
+    );
+}
+
+// --- Visual migration preparation -----------------------------------------
+
+fn visual_snapshot_directory(env: &common::TestEnv, relative: &str) -> Vec<(String, Vec<u8>)> {
+    fn walk(root: &std::path::Path, directory: &std::path::Path, out: &mut Vec<(String, Vec<u8>)>) {
+        let Ok(entries) = std::fs::read_dir(directory) else {
+            return;
+        };
+        let mut paths: Vec<_> = entries.flatten().map(|entry| entry.path()).collect();
+        paths.sort();
+        for path in paths {
+            if path.is_dir() {
+                walk(root, &path, out);
+            } else if path.is_file() {
+                let rel = path
+                    .strip_prefix(root)
+                    .unwrap_or(&path)
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                out.push((rel, std::fs::read(&path).expect("read snapshot file")));
+            }
+        }
+    }
+    let root = env.root();
+    let mut out = Vec::new();
+    walk(&root, &root.join(relative), &mut out);
+    out
+}
+
+fn visual_file_state(env: &common::TestEnv, relative: &str) -> Option<Vec<u8>> {
+    std::fs::read(env.path(relative)).ok()
+}
+
+fn visual_revision_changes(env: &common::TestEnv, revision: &str) -> Vec<(String, String)> {
+    match env.backend() {
+        common::BackendKind::Git => String::from_utf8_lossy(
+            &common::git(
+                env,
+                &[
+                    "diff-tree",
+                    "--root",
+                    "--no-commit-id",
+                    "--name-status",
+                    "-r",
+                    revision,
+                ],
+            )
+            .stdout,
+        )
+        .lines()
+        .map(|line| {
+            let mut fields = line.splitn(2, '\t');
+            (
+                fields.next().unwrap_or_default().to_string(),
+                fields.next().unwrap_or_default().to_string(),
+            )
+        })
+        .collect(),
+        common::BackendKind::Fossil => {
+            let checkout = givn::fossil::FossilCheckout::at(&env.root());
+            let Some(parent) = checkout
+                .parent_revision(revision)
+                .expect("read Fossil parent")
+            else {
+                return Vec::new();
+            };
+            String::from_utf8_lossy(
+                &common::fossil(
+                    env,
+                    &["diff", "--from", &parent, "--to", revision, "--brief"],
+                )
+                .stdout,
+            )
+            .lines()
+            .filter_map(|line| {
+                let (status, path) = line.split_once(char::is_whitespace)?;
+                Some((status.to_string(), path.trim().to_string()))
+            })
+            .collect()
+        }
+    }
+}
+
+fn visual_parent_revision(env: &common::TestEnv, revision: &str) -> Option<String> {
+    match env.backend() {
+        common::BackendKind::Git => {
+            let output = common::git(env, &["rev-parse", &format!("{revision}^")]);
+            output
+                .status
+                .success()
+                .then(|| String::from_utf8_lossy(&output.stdout).trim().to_string())
+        }
+        common::BackendKind::Fossil => givn::fossil::FossilCheckout::at(&env.root())
+            .parent_revision(revision)
+            .ok()
+            .flatten(),
+    }
+}
+
+fn visual_legacy_project(version: Option<&str>) -> common::TestEnv {
+    let env = common::make_init_root_without_git();
+    if let Some(version) = version {
+        mark_config_version(&env, version);
+    }
+    seed_user_files(&env);
+    append_config(
+        &env,
+        "\nextensions:\n  specs:\n    - Keep fixture specs stable.\n",
+    );
+    common::git_init(&env);
+    env
+}
+
+fn visual_legacy_state(env: &common::TestEnv) -> UpgradeState {
+    UpgradeState {
+        head_before: Some(head_revision(env)),
+        commits_before: Some(revision_count(env)),
+        user_files: snapshot_user_files(env),
+        config_before: Some(
+            std::fs::read_to_string(env.path("givn/config.yaml")).expect("read config"),
+        ),
+        recorded_docs_design: visual_snapshot_directory(env, "docs/design"),
+        ..UpgradeState::default()
+    }
+}
+
+/// Settle the managed scaffold with one upgrade so a repeated-upgrade fixture
+/// starts from a clean checkpointed current-managed state.
+fn settle_managed_upgrade(env: &common::TestEnv) {
+    let output = common::run_givn(env, &["upgrade"]);
+    assert!(
+        output.status.success(),
+        "fixture upgrade failed: stdout={} stderr={}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let status = common::git(env, &["status", "--porcelain"]);
+    assert!(
+        status.status.success(),
+        "fixture git status failed: {}",
+        String::from_utf8_lossy(&status.stderr)
+    );
+    assert!(
+        String::from_utf8_lossy(&status.stdout).trim().is_empty(),
+        "settled fixture is not clean: {}",
+        String::from_utf8_lossy(&status.stdout)
+    );
+}
+
+fn visual_metadata_files(env: &common::TestEnv) -> Vec<String> {
+    fn walk(directory: &std::path::Path, out: &mut Vec<String>) {
+        let Ok(entries) = std::fs::read_dir(directory) else {
+            return;
+        };
+        let mut paths: Vec<_> = entries.flatten().map(|entry| entry.path()).collect();
+        paths.sort();
+        for path in paths {
+            if path.is_dir() {
+                walk(&path, out);
+            } else if path.file_name().and_then(|name| name.to_str())
+                == Some("visual-migration.yaml")
+            {
+                out.push(path.to_string_lossy().into_owned());
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for root in ["givn/changes", "givn/archive"] {
+        walk(&env.path(root), &mut out);
+    }
+    out
+}
+
+fn visual_change_directory(env: &common::TestEnv, id: &str) -> std::path::PathBuf {
+    env.path(&format!("givn/changes/{id}"))
+}
+
+#[given(regex = r#"^a clean checkpointed legacy project with configuration version "([^"]+)"$"#)]
+fn given_clean_checkpointed_legacy_project(world: &mut GivnWorld, version: String) {
+    let env = visual_legacy_project(Some(&version));
+    store_upgrade_state(world, &visual_legacy_state(&env));
+    world.env = Some(env);
+}
+
+#[given(
+    regex = r#"^a clean checkpointed legacy project already prepared with visual migration change "([^"]+)"$"#
+)]
+fn given_legacy_project_already_prepared(world: &mut GivnWorld, id: String) {
+    let env = common::make_init_root_without_git();
+    seed_user_files(&env);
+    append_config(
+        &env,
+        "\nextensions:\n  specs:\n    - Keep fixture specs stable.\n",
+    );
+    crate::steps::visual_contract_support::write_prepared_visual_migration_change(
+        &env,
+        &id,
+        "1.0.0",
+        env!("CARGO_PKG_VERSION"),
+        "0000000000000000000000000000000000000000",
+    );
+    common::git_init(&env);
+    settle_managed_upgrade(&env);
+    let mut state = visual_legacy_state(&env);
+    state.recorded_directory = visual_snapshot_directory(&env, &format!("givn/changes/{id}"));
+    state.visual_change_id = Some(id.clone());
+    let commits = state.commits_before.expect("commit count before");
+    world.additional_output = Some(format!("{commits}\n"));
+    store_upgrade_state(world, &state);
+    world.env = Some(env);
+}
+
+#[given(
+    regex = r#"^a clean checkpointed legacy project with an existing visual migration change "([^"]+)"$"#
+)]
+fn given_legacy_project_with_existing_visual_change(world: &mut GivnWorld, id: String) {
+    let env = common::make_init_root_without_git();
+    seed_user_files(&env);
+    append_config(
+        &env,
+        "\nextensions:\n  specs:\n    - Keep fixture specs stable.\n",
+    );
+    let dir = visual_change_directory(&env, &id);
+    std::fs::create_dir_all(&dir).expect("create existing visual migration change");
+    std::fs::write(
+        dir.join("proposal.md"),
+        "# Proposal: existing visual migration\n\nAuthored by the project.\n",
+    )
+    .expect("write existing visual migration proposal");
+    common::git_init(&env);
+    settle_managed_upgrade(&env);
+    let mut state = visual_legacy_state(&env);
+    state.visual_change_id = Some(id);
+    store_upgrade_state(world, &state);
+    world.env = Some(env);
+}
+
+#[given("its proposal and metadata files are recorded")]
+fn given_proposal_and_metadata_files_recorded(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("legacy project fixture");
+    let mut state = load_upgrade_state(world);
+    let id = state.visual_change_id.clone().unwrap_or_else(|| {
+        crate::steps::visual_contract_support::VISUAL_MIGRATION_CHANGE_ID.to_string()
+    });
+    let base = format!("givn/changes/{id}");
+    state.recorded_files = vec![
+        (
+            format!("{base}/proposal.md"),
+            visual_file_state(env, &format!("{base}/proposal.md")),
+        ),
+        (
+            format!("{base}/visual-migration.yaml"),
+            visual_file_state(env, &format!("{base}/visual-migration.yaml")),
+        ),
+    ];
+    store_upgrade_state(world, &state);
+}
+
+#[given(
+    "a clean checkpointed legacy project with an automatically prepared visual migration change"
+)]
+fn given_automatically_prepared_visual_migration(world: &mut GivnWorld) {
+    let env = visual_legacy_project(Some("1.0.0"));
+    store_upgrade_state(world, &visual_legacy_state(&env));
+    world.env = Some(env);
+    let output = common::run_givn(world.env.as_ref().expect("legacy fixture"), &["upgrade"]);
+    assert!(
+        output.status.success(),
+        "fixture upgrade failed: stdout={} stderr={}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[when("an LLM opens the visual migration change")]
+fn llm_opens_visual_migration_change(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("visual migration fixture");
+    let id = crate::steps::visual_contract_support::VISUAL_MIGRATION_CHANGE_ID;
+    let proposal = std::fs::read_to_string(env.path(&format!("givn/changes/{id}/proposal.md")))
+        .expect("read visual migration proposal");
+    world.additional_output = Some(proposal);
+}
+
+#[given(
+    "a clean checkpointed project with a synthetic release migration route to the simulated target 1.1"
+)]
+fn given_clean_project_with_synthetic_release_route(world: &mut GivnWorld) {
+    let env = visual_legacy_project(Some(SYNTHETIC_SOURCE));
+    store_upgrade_state(world, &visual_legacy_state(&env));
+    world.env = Some(env);
+    supply_synthetic_route(world);
+}
+
+#[given("an existing or pending release migration plan owns the upgrade")]
+fn given_pending_release_migration_plan(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("synthetic release fixture");
+    let id = "migrate-1-0-0-to-1-1-0";
+    let dir = env.path(&format!("givn/changes/{id}"));
+    std::fs::create_dir_all(&dir).expect("create pending release migration plan");
+    let metadata = "schema_version: 1\nsource_version: \"1.0.0\"\ntarget_version: \"1.1.0\"\ntool_version: \"1.1.0\"\nupgrade_commit: \"fixture\"\nbundles: []\n";
+    let proposal = "# Proposal: release migration\n\nExisting release plan.\n";
+    std::fs::write(dir.join("migration.yaml"), metadata).expect("write release metadata");
+    std::fs::write(dir.join("proposal.md"), proposal).expect("write release proposal");
+    let plan_files = vec![
+        ("migration.yaml".to_string(), metadata.to_string()),
+        ("proposal.md".to_string(), proposal.to_string()),
+    ];
+    commit_fixture(env, "fixture: pending release migration plan");
+    let head = head_revision(env);
+    let commits = revision_count(env);
+    update_upgrade_state(world, |state| {
+        state.plan_files = plan_files;
+        state.migration_id = Some(id.to_string());
+        state.head_before = Some(head);
+        state.commits_before = Some(commits);
+    });
+}
+
+#[given("a clean checkpointed legacy project with malformed visual migration metadata")]
+fn given_legacy_project_with_malformed_metadata(world: &mut GivnWorld) {
+    let env = common::make_init_root_without_git();
+    mark_config_version(&env, "1.0.0");
+    seed_user_files(&env);
+    append_config(
+        &env,
+        "\nextensions:\n  specs:\n    - Keep fixture specs stable.\n",
+    );
+    let (path, _) =
+        crate::steps::visual_contract_support::write_malformed_visual_migration_metadata(
+            &env,
+            "existing-change",
+        );
+    common::git_init(&env);
+    let mut state = visual_legacy_state(&env);
+    state.visual_metadata_path = Some(
+        path.strip_prefix(env.root())
+            .expect("metadata inside fixture root")
+            .to_string_lossy()
+            .replace('\\', "/"),
+    );
+    store_upgrade_state(world, &state);
+    world.env = Some(env);
+}
+
+#[given("the malformed metadata bytes are recorded")]
+fn given_malformed_metadata_bytes_recorded(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("malformed metadata fixture");
+    let mut state = load_upgrade_state(world);
+    let relative = state
+        .visual_metadata_path
+        .clone()
+        .expect("malformed metadata path");
+    state.recorded_files = vec![(relative.clone(), visual_file_state(env, &relative))];
+    store_upgrade_state(world, &state);
+}
+
+#[given("preparing the visual migration change will fail while publishing the prepared change")]
+fn given_visual_migration_publication_failure(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("legacy project fixture");
+    crate::steps::visual_contract_support::fail_visual_migration_publication(env);
+    update_upgrade_state(world, |state| {
+        state.failure = Some("while publishing the prepared visual migration change".to_string());
+    });
+}
+
+#[then(regex = r#"^the project config identifies Givn version "([^"]+)"$"#)]
+fn then_config_identifies_version(world: &mut GivnWorld, version: String) {
+    let env = world.env.as_ref().expect("upgrade fixture");
+    let yaml = std::fs::read_to_string(env.path("givn/config.yaml")).expect("read config");
+    let document: serde_yaml_ng::Value =
+        serde_yaml_ng::from_str(&yaml).expect("parse givn/config.yaml");
+    let actual = document
+        .as_mapping()
+        .and_then(|mapping| mapping.get("givn_config_version"))
+        .and_then(|value| value.as_str());
+    assert_eq!(
+        actual,
+        Some(version.as_str()),
+        "config version mismatch: {yaml}"
+    );
+}
+
+#[then("a separate prepared visual migration commit exists after the managed upgrade revision")]
+fn then_separate_prepared_commit_exists(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("upgrade fixture");
+    let id = crate::steps::visual_contract_support::VISUAL_MIGRATION_CHANGE_ID;
+    let prepared = head_revision(env);
+    let managed = visual_parent_revision(env, &prepared).expect("prepared commit parent");
+    let state = load_upgrade_state(world);
+    assert_ne!(
+        Some(&prepared),
+        state.head_before.as_ref(),
+        "the upgrade produced no prepared commit"
+    );
+    assert_ne!(prepared, managed, "prepared commit has no parent revision");
+    let prepared_changes = visual_revision_changes(env, &prepared);
+    let prepared_paths: Vec<&str> = prepared_changes
+        .iter()
+        .map(|(_, path)| path.as_str())
+        .collect();
+    assert!(
+        prepared_paths
+            .iter()
+            .any(|path| *path == format!("givn/changes/{id}/visual-migration.yaml")),
+        "prepared commit {prepared} does not carry visual-migration.yaml: {prepared_changes:?}"
+    );
+    assert!(
+        prepared_paths
+            .iter()
+            .any(|path| *path == format!("givn/changes/{id}/proposal.md")),
+        "prepared commit {prepared} does not carry proposal.md: {prepared_changes:?}"
+    );
+    assert!(
+        prepared_paths
+            .iter()
+            .any(|path| *path == format!("givn/changes/{id}/config-lock.yaml")),
+        "prepared commit {prepared} does not carry config-lock.yaml: {prepared_changes:?}"
+    );
+    let managed_changes = visual_revision_changes(env, &managed);
+    let managed_paths: Vec<&str> = managed_changes
+        .iter()
+        .map(|(_, path)| path.as_str())
+        .collect();
+    assert!(
+        managed_paths.contains(&"givn/config.yaml"),
+        "managed upgrade revision {managed} does not refresh givn/config.yaml: {managed_changes:?}"
+    );
+    assert!(
+        managed_paths
+            .iter()
+            .all(|path| !path.starts_with(&format!("givn/changes/{id}/"))),
+        "managed upgrade revision {managed} carries the prepared change: {managed_changes:?}"
+    );
+    update_upgrade_state(world, |state| {
+        state.managed_revision = Some(managed);
+        state.visual_change_id = Some(id.to_string());
+    });
+}
+
+#[then(regex = r#"^the visual migration change "([^"]+)" exists$"#)]
+fn then_visual_migration_change_exists(world: &mut GivnWorld, id: String) {
+    let env = world.env.as_ref().expect("upgrade fixture");
+    let dir = visual_change_directory(env, &id);
+    assert!(
+        dir.is_dir(),
+        "visual migration change {id} does not exist at {}",
+        dir.display()
+    );
+}
+
+#[then(
+    regex = r#"^the visual migration metadata records source version "([^"]+)", target version "([^"]+)", tool version "([^"]+)", and the managed upgrade revision$"#
+)]
+fn then_visual_migration_metadata_records(
+    world: &mut GivnWorld,
+    source: String,
+    target: String,
+    tool: String,
+) {
+    let env = world.env.as_ref().expect("upgrade fixture");
+    let id = crate::steps::visual_contract_support::VISUAL_MIGRATION_CHANGE_ID;
+    let path = env.path(&format!("givn/changes/{id}/visual-migration.yaml"));
+    let yaml = std::fs::read_to_string(&path).expect("read visual-migration.yaml");
+    let document: serde_yaml_ng::Value =
+        serde_yaml_ng::from_str(&yaml).expect("parse visual-migration.yaml");
+    let get = |key: &str| {
+        document
+            .as_mapping()
+            .and_then(|mapping| mapping.get(key))
+            .expect("metadata field")
+    };
+    assert_eq!(get("schema_version").as_u64(), Some(1));
+    assert_eq!(get("kind").as_str(), Some("visual-contract"));
+    assert_eq!(get("source_version").as_str(), Some(source.as_str()));
+    assert_eq!(get("target_version").as_str(), Some(target.as_str()));
+    assert_eq!(get("tool_version").as_str(), Some(tool.as_str()));
+    let recorded_commit = get("upgrade_commit")
+        .as_str()
+        .expect("upgrade_commit is a string");
+    let state = load_upgrade_state(world);
+    let prepared = head_revision(env);
+    let managed = state
+        .managed_revision
+        .or_else(|| visual_parent_revision(env, &prepared))
+        .expect("managed upgrade revision");
+    assert_eq!(recorded_commit, managed, "{yaml}");
+    assert!(
+        visual_revision_changes(env, &prepared)
+            .iter()
+            .any(|(_, path)| path.starts_with(&format!("givn/changes/{id}/"))),
+        "prepared commit does not carry the migration change"
+    );
+}
+
+#[then("the prepared visual migration change has a proposal and a config lock")]
+fn then_prepared_change_has_proposal_and_lock(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("upgrade fixture");
+    let id = crate::steps::visual_contract_support::VISUAL_MIGRATION_CHANGE_ID;
+    let dir = visual_change_directory(env, id);
+    let proposal = std::fs::read_to_string(dir.join("proposal.md")).expect("read proposal.md");
+    assert!(!proposal.trim().is_empty(), "proposal.md is empty");
+    assert!(
+        !proposal.contains("{{"),
+        "proposal.md has an unrendered placeholder:\n{proposal}"
+    );
+    let lock_yaml =
+        std::fs::read_to_string(dir.join("config-lock.yaml")).expect("read config-lock.yaml");
+    let lock: serde_yaml_ng::Value =
+        serde_yaml_ng::from_str(&lock_yaml).expect("parse config-lock.yaml");
+    let mapping = lock.as_mapping().expect("config lock mapping");
+    assert_eq!(mapping.get("version").and_then(|v| v.as_u64()), Some(1));
+    assert!(
+        mapping.contains_key("addons"),
+        "config lock omits addons:\n{lock_yaml}"
+    );
+    assert!(
+        mapping.contains_key("visual-approval"),
+        "config lock omits visual-approval:\n{lock_yaml}"
+    );
+    assert!(
+        !mapping.contains_key("user-interfaces"),
+        "legacy absence must omit user-interfaces from the prepared lock:\n{lock_yaml}"
+    );
+}
+
+#[then(regex = r#"^no file under "([^"]+)" is created or changed$"#)]
+fn then_no_file_under_is_created_or_changed(world: &mut GivnWorld, relative: String) {
+    let env = world.env.as_ref().expect("upgrade fixture");
+    let state = load_upgrade_state(world);
+    let current = visual_snapshot_directory(env, &relative);
+    assert_eq!(
+        current, state.recorded_docs_design,
+        "files under {relative} were created or changed"
+    );
+}
+
+#[then("no project specification, extension, or custom replacement is changed")]
+fn then_no_project_spec_or_extension_changed(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("upgrade fixture");
+    let state = load_upgrade_state(world);
+    assert_eq!(
+        snapshot_user_files(env),
+        state.user_files,
+        "project specifications, extensions, or custom replacements changed"
+    );
+}
+
+#[then("the command does not overwrite the visual migration change or its metadata")]
+fn then_visual_migration_change_not_overwritten(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("prepared project fixture");
+    let id = crate::steps::visual_contract_support::VISUAL_MIGRATION_CHANGE_ID;
+    let state = load_upgrade_state(world);
+    let current = visual_snapshot_directory(env, &format!("givn/changes/{id}"));
+    assert_eq!(
+        current, state.recorded_directory,
+        "the prepared visual migration change was overwritten"
+    );
+}
+
+#[then("the existing proposal and metadata remain byte-for-byte unchanged")]
+fn then_existing_proposal_and_metadata_unchanged(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("existing change fixture");
+    let state = load_upgrade_state(world);
+    assert!(
+        !state.recorded_files.is_empty(),
+        "no proposal or metadata bytes were recorded"
+    );
+    for (relative, before) in &state.recorded_files {
+        let current = visual_file_state(env, relative);
+        assert_eq!(
+            &current, before,
+            "{relative} is not byte-for-byte unchanged"
+        );
+    }
+}
+
+#[then("the report identifies the existing visual migration change")]
+fn then_report_identifies_existing_visual_change(world: &mut GivnWorld) {
+    let stdout = crate::steps::stdout(world);
+    let state = load_upgrade_state(world);
+    let id = state.visual_change_id.unwrap_or_else(|| {
+        crate::steps::visual_contract_support::VISUAL_MIGRATION_CHANGE_ID.to_string()
+    });
+    assert!(stdout.contains(&id), "stdout omits {id}:\n{stdout}");
+    assert!(
+        stdout.contains("already exists") || stdout.contains("already prepared for migration"),
+        "stdout does not identify the existing change:\n{stdout}"
+    );
+}
+
+#[then("no new visual migration commit is created")]
+fn then_no_new_visual_migration_commit(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("existing change fixture");
+    let state = load_upgrade_state(world);
+    assert_eq!(
+        revision_count(env),
+        state.commits_before.expect("commit count before"),
+        "a new commit was created for the existing visual migration change"
+    );
+}
+
+#[then(
+    "it creates no tokens, screen descriptions, canonical references, or visual reference steps"
+)]
+fn then_prepared_change_creates_no_design_content(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("visual migration fixture");
+    let id = crate::steps::visual_contract_support::VISUAL_MIGRATION_CHANGE_ID;
+    for path in [
+        "docs/design/tokens.json",
+        "docs/design/design-system.md",
+        "docs/design/screens",
+    ] {
+        assert!(
+            !env.path(path).exists(),
+            "preparation created design content at {path}"
+        );
+    }
+    let change = visual_change_directory(env, id);
+    assert!(
+        !change.join("specs").exists(),
+        "preparation created a project specification"
+    );
+    let mut files = visual_snapshot_directory(env, &format!("givn/changes/{id}"));
+    files.retain(|(path, _)| path.ends_with(".feature"));
+    for (path, bytes) in files {
+        let content = String::from_utf8_lossy(&bytes);
+        assert!(
+            !content.contains("record visual reference"),
+            "preparation created a visual reference step in {path}"
+        );
+    }
+}
+
+#[then("the release migration route and plan remain authoritative")]
+fn then_release_route_and_plan_authoritative(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("synthetic release fixture");
+    let state = load_upgrade_state(world);
+    let id = state
+        .migration_id
+        .clone()
+        .expect("release migration plan id");
+    let stdout = crate::steps::stdout(world);
+    assert!(stdout.contains(&id), "stdout omits {id}:\n{stdout}");
+    assert!(
+        stdout.contains("already exists") || stdout.contains("already prepared for migration"),
+        "stdout does not keep the release plan authoritative:\n{stdout}"
+    );
+    for (name, before) in &state.plan_files {
+        let actual = std::fs::read_to_string(env.path(&format!("givn/changes/{id}/{name}")))
+            .expect("read release plan file");
+        assert_eq!(&actual, before, "release plan file {name} changed");
+    }
+    let catalog = std::fs::read_to_string(env.path("givn/test-migration-catalog.yaml"))
+        .expect("read catalog");
+    assert!(
+        catalog.contains(SYNTHETIC_ROUTE),
+        "synthetic release route was not preserved:\n{catalog}"
+    );
+    assert!(
+        env.path(".givn-test/upgrade.yaml").is_file(),
+        "synthetic release route seam was removed"
+    );
+}
+
+#[then("no visual migration metadata file is created")]
+fn then_no_visual_migration_metadata_created(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("synthetic release fixture");
+    assert_eq!(
+        visual_metadata_files(env),
+        Vec::<String>::new(),
+        "a visual migration metadata file was created"
+    );
+}
+
+#[then("no visual migration change is prepared")]
+fn then_no_visual_migration_change_prepared(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("fixture");
+    for root in ["givn/changes", "givn/archive"] {
+        let directory = env.path(root);
+        let Ok(entries) = std::fs::read_dir(&directory) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            assert!(
+                !name.starts_with("migrate-visual-contract-"),
+                "a visual migration change was prepared: {root}/{name}"
+            );
+        }
+    }
+}
+
+#[then("the command exits non-zero naming the malformed visual migration metadata")]
+fn then_exits_nonzero_naming_malformed_metadata(world: &mut GivnWorld) {
+    let output = crate::steps::output(world);
+    assert!(!output.status.success(), "upgrade unexpectedly succeeded");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("malformed visual migration metadata"),
+        "stderr does not name malformed visual migration metadata:\n{stderr}"
+    );
+}
+
+#[then("the malformed metadata bytes equal the recorded bytes")]
+fn then_malformed_metadata_bytes_equal(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("malformed metadata fixture");
+    let state = load_upgrade_state(world);
+    let (relative, before) = state
+        .recorded_files
+        .iter()
+        .find(|(path, _)| path.ends_with("visual-migration.yaml"))
+        .expect("recorded malformed metadata");
+    let recorded = before.as_deref().expect("malformed metadata bytes");
+    let current = std::fs::read(env.path(relative)).expect("read malformed metadata");
+    assert_eq!(current, recorded, "{relative} bytes changed");
+}
+
+#[then("no new visual migration change is prepared")]
+fn then_no_new_visual_migration_change_prepared(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("malformed metadata fixture");
+    let id = crate::steps::visual_contract_support::VISUAL_MIGRATION_CHANGE_ID;
+    assert!(
+        !visual_change_directory(env, id).exists(),
+        "a new visual migration change was prepared"
+    );
+}
+
+#[then("the command exits nonzero and names the failed visual migration preparation operation")]
+fn then_exits_nonzero_naming_failed_visual_preparation(world: &mut GivnWorld) {
+    let output = crate::steps::output(world);
+    assert!(!output.status.success(), "upgrade unexpectedly succeeded");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("Visual migration preparation failed"),
+        "stderr does not name the failed visual migration preparation:\n{stderr}"
+    );
+    assert!(
+        stderr.contains("publish the prepared visual migration change")
+            || stderr.contains("commit the prepared visual migration change"),
+        "stderr does not name the failed preparation operation:\n{stderr}"
+    );
+}
+
+#[then("the report identifies the managed upgrade revision already published")]
+fn then_report_identifies_managed_revision(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("failure fixture");
+    let state = load_upgrade_state(world);
+    let head = head_revision(env);
+    assert_ne!(
+        Some(&head),
+        state.head_before.as_ref(),
+        "the managed upgrade revision was not published before the failure"
+    );
+    let stderr = crate::steps::stderr(world);
+    assert!(
+        stderr.contains("managed upgrade revision:"),
+        "report omits the managed upgrade revision label:\n{stderr}"
+    );
+    assert!(
+        stderr.contains(&head),
+        "report omits published managed revision {head}:\n{stderr}"
+    );
+}
+
+#[then("the report identifies any partial change files and pending work")]
+fn then_report_identifies_partial_files_and_pending_work(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("failure fixture");
+    let id = crate::steps::visual_contract_support::VISUAL_MIGRATION_CHANGE_ID;
+    let stderr = crate::steps::stderr(world);
+    assert!(
+        stderr.contains("partial change files:"),
+        "report omits partial change files:\n{stderr}"
+    );
+    assert!(
+        stderr.contains("pending work:"),
+        "report omits pending work:\n{stderr}"
+    );
+    for file in ["visual-migration.yaml", "proposal.md", "config-lock.yaml"] {
+        assert!(
+            visual_change_directory(env, id).join(file).is_file(),
+            "partial change file {file} is missing"
+        );
+        assert!(
+            stderr.contains(file),
+            "report omits partial change file {file}:\n{stderr}"
+        );
+    }
+    assert!(
+        stderr.contains(id),
+        "report omits pending change id {id}:\n{stderr}"
+    );
+}
+
+#[then("recovery offers operator restoration or fix-forward from the checkpoint")]
+fn then_recovery_offers_restoration_or_fix_forward(world: &mut GivnWorld) {
+    let state = load_upgrade_state(world);
+    let checkpoint = state.head_before.expect("checkpoint revision");
+    let stderr = crate::steps::stderr(world);
+    assert!(
+        stderr.contains("checkpoint:"),
+        "report omits checkpoint:\n{stderr}"
+    );
+    assert!(
+        stderr.contains(&checkpoint),
+        "report omits checkpoint revision {checkpoint}:\n{stderr}"
+    );
+    assert!(
+        stderr.contains("restore from checkpoint") || stderr.contains("fix forward"),
+        "report omits operator recovery:\n{stderr}"
+    );
+}
+
+#[then("no automatic reset, clean, or complete rollback is performed")]
+fn then_no_automatic_reset_or_complete_rollback(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("failure fixture");
+    let state = load_upgrade_state(world);
+    let head = head_revision(env);
+    assert_ne!(
+        Some(&head),
+        state.head_before.as_ref(),
+        "the managed upgrade revision was reset"
+    );
+    let id = crate::steps::visual_contract_support::VISUAL_MIGRATION_CHANGE_ID;
+    assert!(
+        visual_change_directory(env, id).is_dir(),
+        "the partial prepared change was cleaned"
+    );
+    let stderr = crate::steps::stderr(world);
+    assert!(
+        stderr.contains("no automatic reset"),
+        "report does not disclaim automatic reset:\n{stderr}"
+    );
+    assert!(
+        stderr.contains("no complete rollback"),
+        "report does not disclaim complete rollback:\n{stderr}"
     );
 }

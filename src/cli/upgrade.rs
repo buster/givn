@@ -53,26 +53,101 @@ pub fn run() -> Result<()> {
         }
     }
 
+    let visual_change_id =
+        crate::visual::migration::VisualMigrationChange::change_id(&target_version);
+    let existing_visual_change =
+        crate::cli::visual_migration::VisualMigrationPreparation::existing_change(
+            &project_root,
+            &visual_change_id,
+        )?;
+    let visual_migration_due =
+        crate::visual::migration::VisualMigrationChange::is_version_below_target(
+            source_version.as_deref(),
+        );
+    let checkpoint = crate::scm::select(&project_root)
+        .ok()
+        .and_then(|backend| backend.revision().ok());
+
     let commit_message = format!(
         "chore(givn): update managed files from {} to {target_version}",
         source_version.as_deref().unwrap_or("unknown")
     );
-    match crate::cli::migration::prepare_managed_upgrade(
+    let managed = crate::cli::migration::prepare_managed_upgrade(
         &project_root,
         &config_path,
         &existing,
         source_version.as_deref(),
         &target_version,
         &commit_message,
-    )? {
-        Some(hash) => println!(
+    )?;
+
+    if let Some(existing_change) = existing_visual_change.as_deref() {
+        print_managed_result(&target_version, managed.as_deref(), false);
+        crate::cli::visual_migration::VisualMigrationPreparation::report_existing(existing_change);
+        report_manual_transition(&project_root)?;
+        return Ok(());
+    }
+
+    if visual_migration_due {
+        prepare_visual_migration_change(
+            &project_root,
+            source_version.as_deref(),
+            &target_version,
+            managed.as_deref(),
+            checkpoint.as_deref(),
+            &visual_change_id,
+        )?;
+        report_manual_transition(&project_root)?;
+        return Ok(());
+    }
+
+    print_managed_result(&target_version, managed.as_deref(), true);
+    report_manual_transition(&project_root)?;
+    Ok(())
+}
+
+fn print_managed_result(target_version: &str, managed: Option<&str>, no_migration_suffix: bool) {
+    match managed {
+        Some(hash) if no_migration_suffix => println!(
             "Refreshed commit attribution plumbing and managed Givn files for {target_version} in commit {hash}; no migration change was required."
+        ),
+        Some(hash) => println!(
+            "Refreshed commit attribution plumbing and managed Givn files for {target_version} in commit {hash}."
         ),
         None => {
             println!("Managed Givn files are already up to date for {target_version} (no changes).")
         }
     }
-    report_manual_transition(&project_root)?;
+}
+
+fn prepare_visual_migration_change(
+    project_root: &std::path::Path,
+    source_version: Option<&str>,
+    target_version: &str,
+    managed: Option<&str>,
+    checkpoint: Option<&str>,
+    visual_change_id: &str,
+) -> Result<()> {
+    let Some(managed_revision) = managed else {
+        bail!(
+            "managed upgrade produced no revision to record in the prepared visual migration change"
+        );
+    };
+    print_managed_result(target_version, Some(managed_revision), false);
+    let commit = crate::cli::visual_migration::VisualMigrationPreparation::prepare(
+        project_root,
+        source_version.unwrap_or("unknown"),
+        target_version,
+        env!("CARGO_PKG_VERSION"),
+        managed_revision,
+        checkpoint.unwrap_or("unknown"),
+        visual_change_id,
+    )?;
+    crate::cli::visual_migration::VisualMigrationPreparation::print_action_required(
+        visual_change_id,
+        target_version,
+        &commit,
+    );
     Ok(())
 }
 

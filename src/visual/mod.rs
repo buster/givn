@@ -6,6 +6,7 @@ pub mod contract;
 pub mod diff;
 pub mod image;
 pub mod legacy;
+pub mod migration;
 pub mod paths;
 pub mod rebuild;
 pub mod reference_steps;
