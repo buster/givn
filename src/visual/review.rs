@@ -6,7 +6,9 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 
-use crate::config::user_interfaces::{UserInterface, UserInterfaces};
+use crate::config::user_interfaces::{
+    LEGACY_VISUAL_PATH_REFUSAL, UserInterface, UserInterfaces,
+};
 use crate::config::visual_approval::VisualApprovalPolicy;
 use crate::ise::adopt::RebuildOutcome;
 use crate::state::actual_entries;
@@ -19,6 +21,7 @@ use crate::visual::paths::{CanonicalReference, canonical_references};
 use crate::visual::rebuild::{RebuildVisuals, design_records_rebuild};
 use crate::visual::reference_steps::VisualReferenceSteps;
 use crate::visual::screens::ScreenDescriptions;
+use crate::visual::tokens::VisualTokens;
 
 /// The validated review outcome: diff report entries plus refusal findings.
 #[derive(Debug, Clone, Default)]
@@ -38,7 +41,13 @@ impl VisualReviewGate {
         interfaces: &UserInterfaces,
     ) -> Result<VisualReviewOutcome> {
         if interfaces.is_legacy() {
-            return Ok(VisualReviewOutcome::default());
+            return Ok(VisualReviewOutcome {
+                entries: Vec::new(),
+                findings: vec![VisualFinding {
+                    path: "givn/config.yaml".to_string(),
+                    message: LEGACY_VISUAL_PATH_REFUSAL.to_string(),
+                }],
+            });
         }
         let declared_visual = interfaces.has_visual_interface();
         if !declared_visual {
@@ -242,6 +251,14 @@ fn check_visual_declared(
         let expected_extension = expected_extension(interface.as_deref());
         for step in &scan.steps {
             validate_step_evidence(change_dir, step, expected_extension, &mut outcome.findings);
+        }
+        if let Ok(tokens) = VisualTokens::load(project_root) {
+            let screens = ScreenDescriptions::load(project_root).unwrap_or_default();
+            outcome
+                .findings
+                .extend(VisualReferenceSteps::validate_targets(
+                    &section, interfaces, &tokens, &screens, &scan,
+                ));
         }
     }
     Ok(outcome)

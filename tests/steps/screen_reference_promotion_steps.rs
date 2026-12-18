@@ -350,6 +350,136 @@ fn completed_discarded_rebuild_change_with_fresh_evidence(world: &mut GivnWorld,
     completed_rebuild_change(world, &id, "discard");
 }
 
+#[given(regex = r#"^a proven legacy archive change "([^"]+)" with legacy visual evidence$"#)]
+fn proven_legacy_archive_change(world: &mut GivnWorld, id: String) {
+    let env = support::env(world);
+    let archive = env.path(&format!("givn/archive/{id}"));
+    std::fs::create_dir_all(&archive).expect("create legacy archive directory");
+    std::fs::write(archive.join("proposal.md"), "# Proposal: legacy\n")
+        .expect("write archived legacy proposal");
+    let evidence = archive.join("evidence/visual/reader-default/desktop.png");
+    std::fs::create_dir_all(evidence.parent().expect("legacy evidence parent"))
+        .expect("create legacy evidence directory");
+    std::fs::write(&evidence, b"legacy archived screenshot bytes")
+        .expect("write archived legacy evidence");
+    let receipt = serde_json::json!({
+        "schema": 4,
+        "change": id,
+        "status": "proven",
+        "candidate_revision": "fixture-legacy-revision",
+        "tested_revision": "fixture-legacy-revision",
+        "test_levels": {
+            "non_e2e": {
+                "status": "passed",
+                "total": 1,
+                "passed": 1,
+                "failed": 0,
+                "skipped": 0,
+                "seconds": 0.0
+            }
+        },
+        "merge_completed": true
+    });
+    std::fs::write(
+        archive.join("verification.json"),
+        format!("{receipt}\n"),
+    )
+    .expect("write proven legacy archive receipt");
+    remember_change(world, &id);
+}
+
+#[given("the archived legacy evidence bytes are recorded")]
+fn archived_legacy_evidence_recorded(world: &mut GivnWorld) {
+    let id = current_change_id(world);
+    let archive = project_root(world).join(format!("givn/archive/{id}"));
+    let evidence_root = archive.join("evidence/visual");
+    let mut files = Vec::new();
+    collect_relative_files(&archive, &evidence_root, &mut files);
+    assert!(
+        !files.is_empty(),
+        "the legacy archive fixture has no evidence under {}",
+        evidence_root.display()
+    );
+    let recorded: Vec<(String, Vec<u8>)> = files
+        .into_iter()
+        .map(|relative| {
+            let bytes = std::fs::read(archive.join(&relative))
+                .unwrap_or_else(|error| panic!("read archived legacy evidence {relative}: {error}"));
+            (relative, bytes)
+        })
+        .collect();
+    world.visual_contract.recorded_legacy_evidence = recorded;
+}
+
+#[then("the archived legacy evidence bytes are equal to the recorded bytes")]
+fn archived_legacy_evidence_equal(world: &mut GivnWorld) {
+    let id = current_change_id(world);
+    let archive = project_root(world).join(format!("givn/archive/{id}"));
+    let recorded = world.visual_contract.recorded_legacy_evidence.clone();
+    assert!(
+        !recorded.is_empty(),
+        "no archived legacy evidence bytes were recorded"
+    );
+    for (relative, expected) in recorded {
+        let actual = std::fs::read(archive.join(&relative)).unwrap_or_else(|error| {
+            panic!("read archived legacy evidence {relative}: {error}")
+        });
+        assert_eq!(
+            actual, expected,
+            "archived legacy evidence {relative} changed"
+        );
+    }
+}
+
+#[given(regex = r#"^an unproven archive candidate "([^"]+)" with legacy visual evidence$"#)]
+fn unproven_archive_candidate_with_legacy_evidence(world: &mut GivnWorld, id: String) {
+    let env = support::env(world);
+    let archive = env.path(&format!("givn/archive/{id}"));
+    std::fs::create_dir_all(&archive).expect("create pending legacy candidate directory");
+    std::fs::write(archive.join("proposal.md"), "# Proposal: legacy\n")
+        .expect("write pending legacy proposal");
+    for name in ["mobile.png", "desktop.png"] {
+        let evidence = archive.join(format!("evidence/visual/reader-default/{name}"));
+        std::fs::create_dir_all(evidence.parent().expect("legacy evidence parent"))
+            .expect("create legacy evidence directory");
+        std::fs::write(&evidence, b"legacy pending screenshot bytes")
+            .expect("write pending legacy evidence");
+    }
+    archive_proof_support::write_pending_receipt(&archive, &id, true, &[], None, &[], &[]);
+    remember_change(world, &id);
+}
+
+#[then(regex = r#"^the change "([^"]+)" remains active$"#)]
+fn change_remains_active(world: &mut GivnWorld, id: String) {
+    let change = project_root(world).join(format!("givn/changes/{id}"));
+    assert!(
+        change.is_dir(),
+        "change {id} is no longer active at {}",
+        change.display()
+    );
+}
+
+#[then(regex = r#"^the archive candidate "([^"]+)" remains unproven$"#)]
+fn archive_candidate_remains_unproven(world: &mut GivnWorld, id: String) {
+    let archive = project_root(world).join(format!("givn/archive/{id}"));
+    assert!(
+        archive.is_dir(),
+        "archive candidate {id} disappeared from {}",
+        archive.display()
+    );
+    assert_eq!(
+        archive_proof_support::receipt_status(world, &id),
+        "pending",
+        "archive candidate {id} is no longer unproven"
+    );
+    assert!(
+        !project_root(world)
+            .join(format!("givn/changes/{id}"))
+            .exists(),
+        "archive candidate {id} was moved back to active changes"
+    );
+}
+
 #[given(regex = r#"^a completed change "([^"]+)" with legacy visual evidence$"#)]
 fn completed_change_with_legacy_evidence(world: &mut GivnWorld, id: String) {
     let env = support::env(world);
@@ -548,13 +678,13 @@ fn archived_change_keeps_fresh_rebuild_evidence(world: &mut GivnWorld) {
 fn directory_does_not_contain_legacy_evidence(world: &mut GivnWorld, directory: String) {
     let id = current_change_id(world);
     let root = project_root(world);
-    let archived = root.join(format!("givn/archive/{id}"));
-    let legacy_root = archived.join("evidence/visual");
+    let change = archived_or_active_change_dir(world, &id);
+    let legacy_root = change.join("evidence/visual");
     let mut legacy_files = Vec::new();
     collect_relative_files(&legacy_root, &legacy_root, &mut legacy_files);
     assert!(
         !legacy_files.is_empty(),
-        "the legacy fixture has no archived evidence under {}",
+        "the legacy fixture has no evidence under {}",
         legacy_root.display()
     );
     let legacy_bytes: Vec<Vec<u8>> = legacy_files

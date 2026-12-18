@@ -194,8 +194,8 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
             ensure_readme(&project_root)?;
         }
 
-        // 4a. The declared visual gate runs before any mutation; the legacy
-        //     path stays with the legacy integrity gate.
+        // 4a. The declared visual gate runs before any mutation and refuses
+        //     the undeclared legacy path.
         let visual_interfaces =
             UserInterfaceDeclaration::effective_for_change(&project_root, &change_dir)?;
         ensure_visual_review_gate(&project_root, &change_dir, &visual_interfaces, "archive")?;
@@ -1163,9 +1163,9 @@ fn ensure_artifact_gates(
     Ok(())
 }
 
-/// Run the declared visual review gate before archive mutation. The legacy
-/// path keeps its own integrity gate; a declared `none` project has no visual
-/// findings.
+/// Run the declared visual review gate before archive mutation. An undeclared
+/// legacy project is refused by the gate; a declared `none` project has no
+/// visual findings.
 fn ensure_visual_review_gate(
     project_root: &Path,
     change_dir: &Path,

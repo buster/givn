@@ -27,6 +27,8 @@ pub(crate) struct VisualContractState {
     pub(crate) recorded_fresh_evidence: Option<(String, Vec<u8>)>,
     /// The canonical path most recently compared with change evidence.
     pub(crate) last_canonical_checked: Option<String>,
+    /// Legacy evidence files recorded as change-relative path and bytes.
+    pub(crate) recorded_legacy_evidence: Vec<(String, Vec<u8>)>,
 }
 
 pub(crate) fn env(world: &GivnWorld) -> &common::TestEnv {

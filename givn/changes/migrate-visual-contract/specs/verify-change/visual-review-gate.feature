@@ -107,7 +107,8 @@ Feature: Visual Review Gate
 
   @givn.added
   Scenario: An undeclared project is refused by the review gate
-    Given  a givn project with a change that has passed design-review
+    Given  a givn project without a `user-interfaces` key
+    And  a change that has passed design-review
     And  the project declares a complete run declaration
     When  the user runs `givn check review --change test-change`
     Then  the command exits non-zero
