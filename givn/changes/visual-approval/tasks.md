@@ -322,53 +322,53 @@ Owning use case: `givn/specs/archive-change/usecase.md`.
 - - Required policy refuses missing, rejected, malformed, unsupported-version, or stale receipts; optional/absent policy, `Visual change: none`, legacy, `none`, and `cli` need no receipt.
 - - `tests/steps/archive_proof_steps.rs` gains the fixture that builds a completed declared visual change with a required policy and approved receipt, runs archive against a failing suite to create a pending candidate, then removes, rejects, or stales the receipt for the resume cases.
 
-- [ ] **Scenario: Archive refuses a declared visual change with a required approval policy and no receipt**
+- [x] **Scenario: Archive refuses a declared visual change with a required approval policy and no receipt**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: Required policy and approved visual fixture without a receipt: `givn archive` exits non-zero with `Visual approval receipt` in stderr and leaves the change under `givn/changes/`. Scenario file: `givn/changes/visual-approval/specs/archive-change/archive-proof.feature`.
 
-  - [ ] COMMIT: pending -- Batch: archive-approval-gate
+  - [x] COMMIT: bb975a7814544addef0a8cdb374bbc2f5176d918 -- Batch: archive-approval-gate
 
-- [ ] **Scenario: Archive refuses a declared visual change with a rejected approval receipt**
+- [x] **Scenario: Archive refuses a declared visual change with a rejected approval receipt**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: Required policy and rejected receipt: archive refuses with `rejected` before mutation and keeps the change active. Scenario file: `givn/changes/visual-approval/specs/archive-change/archive-proof.feature`.
 
-  - [ ] COMMIT: pending -- Batch: archive-approval-gate
+  - [x] COMMIT: bb975a7814544addef0a8cdb374bbc2f5176d918 -- Batch: archive-approval-gate
 
-- [ ] **Scenario: Archive refuses a declared visual change whose approval receipt is stale**
+- [x] **Scenario: Archive refuses a declared visual change whose approval receipt is stale**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: Scenario Outline mutates `docs/design/screens/reader.md` or `visual-diff.md` after approval; archive refuses with `stale` before mutation. Scenario file: `givn/changes/visual-approval/specs/archive-change/archive-proof.feature`.
 
-  - [ ] COMMIT: pending -- Batch: archive-approval-gate
+  - [x] COMMIT: bb975a7814544addef0a8cdb374bbc2f5176d918 -- Batch: archive-approval-gate
 
-- [ ] **Scenario: Archive accepts a declared visual change with a required approved receipt**
+- [x] **Scenario: Archive accepts a declared visual change with a required approved receipt**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: Required policy and approved receipt: archive exits 0 and promotes the visual change. Scenario file: `givn/changes/visual-approval/specs/archive-change/archive-proof.feature`.
 
-  - [ ] COMMIT: pending -- Batch: archive-approval-gate
+  - [x] COMMIT: bb975a7814544addef0a8cdb374bbc2f5176d918 -- Batch: archive-approval-gate
 
-- [ ] **Scenario: Archive resume refuses a declared visual change whose required approval receipt does not hold**
+- [x] **Scenario: Archive resume refuses a declared visual change whose required approval receipt does not hold**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: Scenario Outline creates an unproven declared visual candidate with receipt state missing/stale/rejected; resume archive exits non-zero with the named substring and keeps the candidate unproven. Scenario file: `givn/changes/visual-approval/specs/archive-change/archive-proof.feature`.
 
-  - [ ] COMMIT: pending -- Batch: archive-approval-gate
+  - [x] COMMIT: bb975a7814544addef0a8cdb374bbc2f5176d918 -- Batch: archive-approval-gate
 
-- [ ] **Scenario: Archive resume accepts a declared visual change with a required approved receipt**
+- [x] **Scenario: Archive resume accepts a declared visual change with a required approved receipt**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: An unproven declared visual candidate with an approved receipt resumes and exits 0. Scenario file: `givn/changes/visual-approval/specs/archive-change/archive-proof.feature`.
 
-  - [ ] COMMIT: pending -- Batch: archive-approval-gate
+  - [x] COMMIT: bb975a7814544addef0a8cdb374bbc2f5176d918 -- Batch: archive-approval-gate
 
 ## Batch: rebuild-approval-and-promotion
 Owning use cases: `givn/specs/rebuild-in-working-tree/usecase.md`, `givn/specs/archive-change/usecase.md`.
