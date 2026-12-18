@@ -68,14 +68,26 @@ impl VisualDiffReport {
                 ))
         });
         let mut report = format!(
-            "# Visual diff report: {change_id}\n\n| Status | Canonical screen reference | Visual evidence |\n|---|---|---|\n"
+            "# Visual diff report: {change_id}\n\n| Status | Canonical screen reference | Before | After |\n|---|---|---|---|\n"
         );
         for entry in entries {
+            let before = match entry.status {
+                VisualDiffStatus::New => "(none)".to_string(),
+                _ => format!("![before](../../../{})", entry.canonical),
+            };
+            let after = match entry.status {
+                VisualDiffStatus::Removed => "(none)".to_string(),
+                _ => match entry.evidence.as_deref() {
+                    Some(evidence) if !evidence.is_empty() => format!("![after]({evidence})"),
+                    _ => "(none)".to_string(),
+                },
+            };
             report.push_str(&format!(
-                "| {} | {} | {} |\n",
+                "| {} | {} | {} | {} |\n",
                 entry.status.as_str(),
                 entry.canonical,
-                entry.evidence.as_deref().unwrap_or("")
+                before,
+                after
             ));
         }
         report
@@ -104,5 +116,43 @@ impl VisualDiffReport {
             .unwrap_or_default();
         let entries = VisualReviewGate::diff_entries(project_root, change_dir, interfaces)?;
         Self::write(change_dir, change_id, &entries)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_report_embeds_before_and_after_with_plain_status_and_canonical_columns() {
+        let entries = vec![
+            VisualDiffEntry {
+                status: VisualDiffStatus::Changed,
+                canonical: "docs/design/screens/reader/1920x1080--toc-open.png".to_string(),
+                evidence: Some(
+                    "evidence/visual/screens/reader/1920x1080--toc-open.png".to_string(),
+                ),
+            },
+            VisualDiffEntry {
+                status: VisualDiffStatus::Removed,
+                canonical: "docs/design/screens/reader/360x780--old.png".to_string(),
+                evidence: None,
+            },
+            VisualDiffEntry {
+                status: VisualDiffStatus::New,
+                canonical: "docs/design/screens/reader/360x780--new.png".to_string(),
+                evidence: Some("evidence/visual/screens/reader/360x780--new.png".to_string()),
+            },
+        ];
+        let report = VisualDiffReport::render("reader-change", &entries);
+        assert_eq!(
+            report,
+            "# Visual diff report: reader-change\n\n\
+             | Status | Canonical screen reference | Before | After |\n\
+             |---|---|---|---|\n\
+             | new | docs/design/screens/reader/360x780--new.png | (none) | ![after](evidence/visual/screens/reader/360x780--new.png) |\n\
+             | changed | docs/design/screens/reader/1920x1080--toc-open.png | ![before](../../../docs/design/screens/reader/1920x1080--toc-open.png) | ![after](evidence/visual/screens/reader/1920x1080--toc-open.png) |\n\
+             | removed | docs/design/screens/reader/360x780--old.png | ![before](../../../docs/design/screens/reader/360x780--old.png) | (none) |\n"
+        );
     }
 }

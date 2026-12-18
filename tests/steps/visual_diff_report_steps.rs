@@ -161,6 +161,68 @@ fn row_status<'a>(report: &'a str, canonical: &str) -> Option<&'a str> {
     None
 }
 
+fn evidence_link(canonical: &str) -> String {
+    let relative = canonical
+        .strip_prefix("docs/design/screens/")
+        .unwrap_or_else(|| panic!("canonical screen reference path: {canonical}"));
+    format!("![after](evidence/visual/screens/{relative})")
+}
+
+fn before_link(canonical: &str) -> String {
+    format!("![before](../../../{canonical})")
+}
+
+#[then(
+    regex = r#"^the generated `visual-diff\.md` embeds the before and after screenshots for "([^"]+)"$"#
+)]
+fn generated_diff_embeds_both(world: &mut GivnWorld, canonical: String) {
+    let report = diff_report(world);
+    let before = before_link(&canonical);
+    let after = evidence_link(&canonical);
+    assert!(
+        report.contains(&before),
+        "visual-diff.md missing before embed {before:?} for {canonical:?}:\n{report}"
+    );
+    assert!(
+        report.contains(&after),
+        "visual-diff.md missing after embed {after:?} for {canonical:?}:\n{report}"
+    );
+}
+
+#[then(
+    regex = r#"^the generated `visual-diff\.md` embeds only the after screenshot for "([^"]+)"$"#
+)]
+fn generated_diff_embeds_only_after(world: &mut GivnWorld, canonical: String) {
+    let report = diff_report(world);
+    let before = before_link(&canonical);
+    let after = evidence_link(&canonical);
+    assert!(
+        report.contains(&after),
+        "visual-diff.md missing after embed {after:?} for {canonical:?}:\n{report}"
+    );
+    assert!(
+        !report.contains(&before),
+        "visual-diff.md unexpectedly embeds before {before:?} for {canonical:?}:\n{report}"
+    );
+}
+
+#[then(
+    regex = r#"^the generated `visual-diff\.md` embeds only the before screenshot for "([^"]+)"$"#
+)]
+fn generated_diff_embeds_only_before(world: &mut GivnWorld, canonical: String) {
+    let report = diff_report(world);
+    let before = before_link(&canonical);
+    let after = evidence_link(&canonical);
+    assert!(
+        report.contains(&before),
+        "visual-diff.md missing before embed {before:?} for {canonical:?}:\n{report}"
+    );
+    assert!(
+        !report.contains(&after),
+        "visual-diff.md unexpectedly embeds after {after:?} for {canonical:?}:\n{report}"
+    );
+}
+
 #[then(regex = r#"^the generated `visual-diff\.md` marks "([^"]+)" as new$"#)]
 fn generated_diff_marks_new(world: &mut GivnWorld, canonical: String) {
     let report = diff_report(world);
