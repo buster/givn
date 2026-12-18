@@ -482,7 +482,7 @@ Components: existing `UserInterfaceDeclaration`, declared visual Components,
 - Remove no legacy scenario from this new capability; the E2E completion
   scenario is in the E2E batch below.
 
-- [ ] **Scenario: An unfinished migration change leaves the legacy visual path refused**
+- [x] **Scenario: An unfinished migration change leaves the legacy visual path refused**
 
   Owning use case: `givn/specs/migrate-visual-contract/usecase.md`.
   Design constraints: prepared legacy project `givn lint` exits non-zero with
@@ -490,9 +490,9 @@ Components: existing `UserInterfaceDeclaration`, declared visual Components,
   file:
   `givn/changes/migrate-visual-contract/specs/migrate-visual-contract/visual-contract-migration.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: migration-normal-change
+  - [x] COMMIT: 25ad6c2baa8ad0a4cb64d2dd5bca5f3a209be24f -- Batch: migration-normal-change
 
-- [ ] **Scenario: A migration change cannot use legacy screenshots as visual evidence**
+- [x] **Scenario: A migration change cannot use legacy screenshots as visual evidence**
 
   Owning use case: `givn/specs/migrate-visual-contract/usecase.md`.
   Design constraints: declared web migration with only a legacy screenshot and
@@ -500,9 +500,9 @@ Components: existing `UserInterfaceDeclaration`, declared visual Components,
   promoted. Scenario file:
   `givn/changes/migrate-visual-contract/specs/migrate-visual-contract/visual-contract-migration.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: migration-normal-change
+  - [x] COMMIT: 25ad6c2baa8ad0a4cb64d2dd5bca5f3a209be24f -- Batch: migration-normal-change
 
-- [ ] **Scenario: A migration change never imports legacy screenshots into canonical references**
+- [x] **Scenario: A migration change never imports legacy screenshots into canonical references**
 
   Owning use case: `givn/specs/migrate-visual-contract/usecase.md`.
   Design constraints: legacy screenshot remains historical; canonical bytes come
@@ -510,18 +510,18 @@ Components: existing `UserInterfaceDeclaration`, declared visual Components,
   file:
   `givn/changes/migrate-visual-contract/specs/migrate-visual-contract/visual-contract-migration.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: migration-normal-change
+  - [x] COMMIT: 25ad6c2baa8ad0a4cb64d2dd5bca5f3a209be24f -- Batch: migration-normal-change
 
-- [ ] **Scenario: A none migration declares none without screen references**
+- [x] **Scenario: A none migration declares none without screen references**
 
   Owning use case: `givn/specs/migrate-visual-contract/usecase.md`.
   Design constraints: `user-interfaces: [none]` design check passes without
   `docs/design/tokens.json` or `docs/design/screens/`. Scenario file:
   `givn/changes/migrate-visual-contract/specs/migrate-visual-contract/visual-contract-migration.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: migration-normal-change
+  - [x] COMMIT: 25ad6c2baa8ad0a4cb64d2dd5bca5f3a209be24f -- Batch: migration-normal-change
 
-- [ ] **Scenario: A cli migration declares cli and keeps the transcript contract**
+- [x] **Scenario: A cli migration declares cli and keeps the transcript contract**
 
   Owning use case: `givn/specs/migrate-visual-contract/usecase.md`.
   Design constraints: `user-interfaces: [cli]` change with transcript evidence
@@ -529,7 +529,7 @@ Components: existing `UserInterfaceDeclaration`, declared visual Components,
   Scenario file:
   `givn/changes/migrate-visual-contract/specs/migrate-visual-contract/visual-contract-migration.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: migration-normal-change
+  - [x] COMMIT: 25ad6c2baa8ad0a4cb64d2dd5bca5f3a209be24f -- Batch: migration-normal-change
 
 ## E2E setup
 
