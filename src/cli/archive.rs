@@ -283,6 +283,14 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
 
         let resume_interfaces =
             UserInterfaceDeclaration::effective_for_change(&project_root, &archive_target)?;
+        // Re-run the declared visual and approval gate against the archived
+        // candidate before applying the resume plan or rerunning tests.
+        ensure_visual_review_gate(
+            &project_root,
+            &archive_target,
+            &resume_interfaces,
+            "archive resume",
+        )?;
         let resume_visual_plan = ScreenReferencePromotion::resume_plan(
             &project_root,
             &archive_target,
