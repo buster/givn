@@ -19,7 +19,7 @@ scenario line when the batch passes. Non-`@e2e` batches run first, then the
 
 ## Setup
 
-- [ ] **Task: prove runner strict mode and create the per-capability step skeletons**
+- [x] **Task: prove runner strict mode and create the per-capability step skeletons**
 
   **Design constraints**
 
@@ -45,6 +45,19 @@ scenario line when the batch passes. Non-`@e2e` batches run first, then the
   `Step doesn't match any function`; paste the command and output, remove the
   probe, and re-run the baseline at exit 0. Do the same for
   `e2e/tests/e2e_runner.rs` before the E2E setup task.
+
+  **Strict-mode proof (recorded).** Probe `/tmp/givn-visual-strict-regular.hK9nvd/probe.feature`
+  held `Given a phrase that no step definition binds`. Command:
+  `GIVN_FEATURES=<probe>/probe.feature cargo test --locked --test features_runner -- --exact 'probe.feature::Strict mode probe'`.
+  Output: `1 scenario (1 failed)` / `1 step (1 failed)` /
+  `Step doesn't match any function`, exit 101. The probe directory was removed.
+  Baseline re-run at exit 0:
+  `GIVN_FEATURES=givn/specs/upgrade-a-project cargo test --locked --test features_runner -- --exact 'apply-a-managed-upgrade.feature::An unclean project is protected from automatic migration commits'`
+  (1 passed). Created `tests/steps/visual_contract_migration_steps.rs` and
+  `e2e/tests/steps/visual_contract_migration_e2e_steps.rs`, registered both
+  modules, and added the prepared-migration, declared-project advisory,
+  malformed-metadata, and upgrade failure fixture helpers to both
+  `visual_contract_support.rs` files.
 
 ## Batch: upgrade-preparation-core
 

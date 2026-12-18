@@ -517,3 +517,110 @@ pub(crate) fn write_clean_corpus(env: &common::TestEnv) {
     )
     .expect("write clean feature");
 }
+
+/// The deterministic change id of the visual migration change prepared by
+/// `givn upgrade` below Givn 1.1.0.
+pub(crate) const VISUAL_MIGRATION_CHANGE_ID: &str = "migrate-visual-contract-1-1-0";
+
+/// Seed a legacy project's prepared visual migration change with metadata,
+/// proposal, and config lock. Returns the change directory.
+pub(crate) fn write_prepared_visual_migration_change(
+    env: &common::TestEnv,
+    id: &str,
+    source_version: &str,
+    target_version: &str,
+    upgrade_commit: &str,
+) -> PathBuf {
+    let dir = change_dir(env, id);
+    std::fs::create_dir_all(&dir).expect("create prepared visual migration change directory");
+    std::fs::write(
+        dir.join("visual-migration.yaml"),
+        format!(
+            "schema_version: 1\nkind: visual-contract\nsource_version: \"{source_version}\"\ntarget_version: \"{target_version}\"\ntool_version: \"{target_version}\"\nupgrade_commit: \"{upgrade_commit}\"\n"
+        ),
+    )
+    .expect("write visual migration metadata");
+    std::fs::write(
+        dir.join("proposal.md"),
+        format!(
+            "# Proposal: {id}\n\nPrepare the visual contract migration from {source_version} to {target_version} after managed upgrade commit {upgrade_commit}. Derive project-specific tasks from the project; do not import legacy screenshots.\n"
+        ),
+    )
+    .expect("write visual migration proposal");
+    std::fs::write(
+        dir.join("config-lock.yaml"),
+        "version: 1\naddons: {}\noverrides: []\nvisual-approval: optional\n",
+    )
+    .expect("write visual migration config lock");
+    dir
+}
+
+/// Seed malformed `visual-migration.yaml` bytes under an active change and
+/// return the path and recorded bytes.
+pub(crate) fn write_malformed_visual_migration_metadata(
+    env: &common::TestEnv,
+    id: &str,
+) -> (PathBuf, Vec<u8>) {
+    let dir = change_dir(env, id);
+    std::fs::create_dir_all(&dir).expect("create malformed metadata change directory");
+    let path = dir.join("visual-migration.yaml");
+    let bytes = b"schema_version: [unclosed\n".to_vec();
+    std::fs::write(&path, &bytes).expect("write malformed visual migration metadata");
+    (path, bytes)
+}
+
+/// Declare a web project with project-authored visual contract files and
+/// return the recorded project-relative paths and bytes.
+pub(crate) fn write_declared_web_visual_contract_files(
+    env: &common::TestEnv,
+) -> Vec<(String, Vec<u8>)> {
+    replace_config_declaration(env, "user-interfaces: [web]");
+    write_tokens(&env.root(), &tokens_document(true, false));
+    write_design_system(&env.root());
+    let references = [
+        "reader/360x780--default.png",
+        "reader/1920x1080--default.png",
+    ];
+    write_screen_description(
+        &env.root(),
+        "reader",
+        &screen_description("reader", &references),
+    );
+    for reference in references {
+        write_canonical_for_size(&env.root(), reference);
+    }
+    [
+        "docs/design/tokens.json",
+        "docs/design/design-system.md",
+        "docs/design/screens/reader.md",
+        "docs/design/screens/reader/360x780--default.png",
+        "docs/design/screens/reader/1920x1080--default.png",
+    ]
+    .into_iter()
+    .map(|path| {
+        (
+            path.to_string(),
+            std::fs::read(env.path(path)).expect("read project-authored visual contract file"),
+        )
+    })
+    .collect()
+}
+
+/// Install a Git pre-commit hook that rejects the prepared visual migration
+/// change commit while allowing the managed upgrade revision.
+pub(crate) fn fail_visual_migration_publication(env: &common::TestEnv) {
+    let hook = env.path(".git/hooks/pre-commit");
+    std::fs::create_dir_all(hook.parent().expect("git hooks directory"))
+        .expect("create git hooks directory");
+    std::fs::write(
+        &hook,
+        "#!/bin/sh\nif git diff --cached --name-only | grep -q '^givn/changes/migrate-visual-contract-1-1-0/'; then\n  exit 1\nfi\nexit 0\n",
+    )
+    .expect("write rejecting pre-commit hook");
+    use std::os::unix::fs::PermissionsExt;
+    let mut permissions = std::fs::metadata(&hook)
+        .expect("hook metadata")
+        .permissions();
+    permissions.set_mode(0o755);
+    std::fs::set_permissions(&hook, permissions).expect("make hook executable");
+}

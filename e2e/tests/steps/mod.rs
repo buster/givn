@@ -101,6 +101,8 @@ pub mod validate_change_id_input_steps;
 pub mod verify_rebuild_visuals_e2e_steps;
 pub mod visual_approval_e2e_steps;
 #[allow(dead_code)]
+pub mod visual_contract_migration_e2e_steps;
+#[allow(dead_code)]
 pub mod visual_contract_support;
 pub mod visual_diff_report_e2e_steps;
 pub mod visual_reference_step_e2e_steps;
