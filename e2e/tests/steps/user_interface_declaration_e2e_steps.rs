@@ -10,7 +10,7 @@ use crate::steps::visual_contract_support as support;
     regex = r#"^a givn project with a change "([^"]+)" whose design omits the Visual Design Contract$"#
 )]
 fn project_with_change_omitting_contract(world: &mut GivnWorld, id: String) {
-    let env = common::make_init_root();
+    let env = common::make_init_root_without_git();
     let change = support::start_change(&env, &id);
     support::write_design_without_contract(&change);
     world.last_change_id = Some(id);
