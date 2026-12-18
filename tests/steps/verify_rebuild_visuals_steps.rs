@@ -22,7 +22,7 @@ fn change_dir(world: &GivnWorld) -> std::path::PathBuf {
     support::change_dir(support::env(world), &current_change_id(world))
 }
 
-fn create_rebuild_change(world: &mut GivnWorld, id: &str) {
+fn create_rebuild_change(world: &mut GivnWorld, id: &str, outcome: &str) {
     let env = support::env(world);
     let change = support::start_change(env, id);
     let proposal_path = change.join("proposal.md");
@@ -38,8 +38,10 @@ fn create_rebuild_change(world: &mut GivnWorld, id: &str) {
     if !skip_path.exists() {
         std::fs::write(&skip_path, "specs\n").expect("write .givn-skip");
     }
-    let design = "# Design: fixture\n\n## Decisions\n\n- Rebuild scope: component\n- Rebuild access: working-tree\n- Rebuild outcome: discard\n\n## Visual Design Contract\n\n- Interface: web\n- Screens: reader (default)\n";
-    support::write_design(&change, design);
+    let design = format!(
+        "# Design: fixture\n\n## Decisions\n\n- Rebuild scope: component\n- Rebuild access: working-tree\n- Rebuild outcome: {outcome}\n\n## Visual Design Contract\n\n- Interface: web\n- Screens: reader (default)\n"
+    );
+    support::write_design(&change, &design);
     world.last_change_id = Some(id.to_string());
     world.visual_contract.last_change_id = Some(id.to_string());
 }
@@ -58,7 +60,12 @@ fn write_matching_evidence(world: &GivnWorld) -> Vec<String> {
 
 #[given(regex = r#"^a rebuild change "([^"]+)" with canonical screen references$"#)]
 fn rebuild_change_with_canonical_references(world: &mut GivnWorld, id: String) {
-    create_rebuild_change(world, &id);
+    create_rebuild_change(world, &id, "discard");
+}
+
+#[given(regex = r#"^an adopted rebuild change "([^"]+)" with canonical screen references$"#)]
+fn adopted_rebuild_change_with_canonical_references(world: &mut GivnWorld, id: String) {
+    create_rebuild_change(world, &id, "adopt");
 }
 
 #[given(
@@ -69,11 +76,18 @@ fn rebuild_change_declaring_with_canonical_references(
     id: String,
     declaration: String,
 ) {
-    create_rebuild_change(world, &id);
+    create_rebuild_change(world, &id, "discard");
     assert_eq!(
         declaration, "Behavior change: none",
         "unsupported rebuild declaration {declaration:?}"
     );
+}
+
+#[given(regex = r#"^the canonical screen reference "([^"]+)" bytes are recorded$"#)]
+fn canonical_screen_reference_bytes_are_recorded(world: &mut GivnWorld, canonical: String) {
+    let bytes = std::fs::read(project_root(world).join(&canonical))
+        .unwrap_or_else(|error| panic!("read canonical screen reference {canonical}: {error}"));
+    world.visual_contract.recorded_canonical = Some((canonical, bytes));
 }
 
 #[given("the rebuild change has fresh matching evidence for every canonical screen reference")]

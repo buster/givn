@@ -22,6 +22,9 @@ pub(crate) struct VisualContractState {
     /// Canonical reference bytes recorded before an archive that must keep
     /// them frozen.
     pub(crate) recorded_canonical: Option<(String, Vec<u8>)>,
+    /// Fresh rebuild evidence bytes recorded before an archive so the archived
+    /// change still carries the same bytes after promotion or discard.
+    pub(crate) recorded_fresh_evidence: Option<(String, Vec<u8>)>,
     /// The canonical path most recently compared with change evidence.
     pub(crate) last_canonical_checked: Option<String>,
 }

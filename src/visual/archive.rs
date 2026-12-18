@@ -2,8 +2,9 @@
 //!
 //! `ScreenReferencePromotion` computes a deterministic `VisualArchivePlan`
 //! before archive mutation and applies it idempotently after the change has
-//! moved into the archive. A rebuild keeps the plan empty so canonical
-//! references stay frozen.
+//! moved into the archive. An adopted rebuild promotes its fresh rebuild
+//! evidence like a normal change; a non-adopted rebuild keeps the plan empty so
+//! canonical references stay frozen.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -11,10 +12,11 @@ use std::path::Path;
 use anyhow::{Context, Result, bail};
 
 use crate::config::user_interfaces::{UserInterface, UserInterfaces};
+use crate::ise::adopt::RebuildOutcome;
 use crate::visual::VisualFinding;
 use crate::visual::contract::VisualDesignContract;
 use crate::visual::paths::{CANONICAL_PATTERN_HINT, CANONICAL_SCREEN_PREFIX, CanonicalReference};
-use crate::visual::rebuild::design_records_rebuild;
+use crate::visual::rebuild::{RebuildVisuals, design_records_rebuild};
 use crate::visual::reference_steps::VisualReferenceSteps;
 use crate::visual::screens::{ScreenDescriptions, ScreenValidationContext};
 use crate::visual::tokens::VisualTokens;
@@ -179,7 +181,9 @@ impl ScreenReferencePromotion {
                 return Err(error).with_context(|| format!("read '{}'", design_path.display()));
             }
         };
-        if design_records_rebuild(&design) {
+        if design_records_rebuild(&design)
+            && RebuildVisuals::outcome(change_dir)? != Some(RebuildOutcome::Adopt)
+        {
             return Ok(plan);
         }
         let Some(section) = VisualDesignContract::parse(&design) else {

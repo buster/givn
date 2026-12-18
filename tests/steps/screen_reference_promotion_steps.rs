@@ -309,15 +309,14 @@ fn completed_change_drops_screen_reference(world: &mut GivnWorld, id: String, dr
     }
 }
 
-#[given(
-    regex = r#"^a completed rebuild change "([^"]+)" with canonical references and fresh differing rebuild evidence$"#
-)]
-fn completed_rebuild_change_with_fresh_evidence(world: &mut GivnWorld, id: String) {
+fn completed_rebuild_change(world: &mut GivnWorld, id: &str, outcome: &str) {
     let env = support::env(world);
     prepare_archive_environment(env);
-    let change = start_completed_change(env, &id);
-    let design = "# Design: fixture\n\n## Decisions\n\n- Rebuild scope: component\n- Rebuild access: working-tree\n- Rebuild outcome: adopt\n\n## Visual Design Contract\n\n- Interface: web\n- Screens: reader (default)\n";
-    support::write_design(&change, design);
+    let change = start_completed_change(env, id);
+    let design = format!(
+        "# Design: fixture\n\n## Decisions\n\n- Rebuild scope: component\n- Rebuild access: working-tree\n- Rebuild outcome: {outcome}\n\n## Visual Design Contract\n\n- Interface: web\n- Screens: reader (default)\n"
+    );
+    support::write_design(&change, &design);
     write_screen_reference_fixtures(env, &change, "web", "reader (default)", &[]);
     let root = env.root();
     for relative in support::canonical_relative_references(&root) {
@@ -327,9 +326,28 @@ fn completed_rebuild_change_with_fresh_evidence(world: &mut GivnWorld, id: Strin
         support::write_evidence(&change, &relative, &bytes);
     }
     let canonical_path = "docs/design/screens/reader/1920x1080--default.png";
-    let bytes = std::fs::read(root.join(canonical_path)).expect("read frozen canonical reference");
-    world.visual_contract.recorded_canonical = Some((canonical_path.to_string(), bytes));
-    remember_change(world, &id);
+    let canonical_bytes =
+        std::fs::read(root.join(canonical_path)).expect("read frozen canonical reference");
+    world.visual_contract.recorded_canonical = Some((canonical_path.to_string(), canonical_bytes));
+    let fresh_relative = "reader/1920x1080--default.png";
+    let fresh_bytes = std::fs::read(change.join("evidence/visual/screens").join(fresh_relative))
+        .expect("read fresh rebuild evidence");
+    world.visual_contract.recorded_fresh_evidence = Some((fresh_relative.to_string(), fresh_bytes));
+    remember_change(world, id);
+}
+
+#[given(
+    regex = r#"^a completed rebuild change "([^"]+)" with canonical references and fresh differing rebuild evidence$"#
+)]
+fn completed_rebuild_change_with_fresh_evidence(world: &mut GivnWorld, id: String) {
+    completed_rebuild_change(world, &id, "adopt");
+}
+
+#[given(
+    regex = r#"^a completed rebuild change "([^"]+)" with a discarded outcome and fresh differing rebuild evidence$"#
+)]
+fn completed_discarded_rebuild_change_with_fresh_evidence(world: &mut GivnWorld, id: String) {
+    completed_rebuild_change(world, &id, "discard");
 }
 
 #[given(regex = r#"^a completed change "([^"]+)" with legacy visual evidence$"#)]
@@ -501,8 +519,12 @@ fn archived_change_keeps_visual_evidence(world: &mut GivnWorld) {
 fn archived_change_keeps_fresh_rebuild_evidence(world: &mut GivnWorld) {
     let id = current_change_id(world);
     let archived = project_root(world).join(format!("givn/archive/{id}"));
-    let relative = "reader/1920x1080--default.png";
-    let archived_evidence = archived.join("evidence/visual/screens").join(relative);
+    let (relative, expected) = world
+        .visual_contract
+        .recorded_fresh_evidence
+        .clone()
+        .expect("no fresh rebuild evidence bytes were recorded");
+    let archived_evidence = archived.join("evidence/visual/screens").join(&relative);
     let bytes = std::fs::read(&archived_evidence).unwrap_or_else(|error| {
         panic!(
             "read archived rebuild evidence {}: {error}",
@@ -514,15 +536,11 @@ fn archived_change_keeps_fresh_rebuild_evidence(world: &mut GivnWorld) {
         "archived rebuild evidence is empty: {}",
         archived_evidence.display()
     );
-    let canonical = std::fs::read(
-        project_root(world)
-            .join("docs/design/screens")
-            .join(relative),
-    )
-    .expect("read frozen canonical reference");
-    assert_ne!(
-        bytes, canonical,
-        "archived rebuild evidence matches the frozen canonical reference; fresh evidence was lost"
+    assert_eq!(
+        bytes,
+        expected,
+        "archived rebuild evidence changed; fresh evidence was lost: {}",
+        archived_evidence.display()
     );
 }
 
