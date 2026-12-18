@@ -1,6 +1,6 @@
 # Change seed: migrate-visual-contract
 
-Status: proposed by migrate-visual-contract
+Status: implemented in migrate-visual-contract
 
 - Use-case IDs: `migrate-visual-contract`, `upgrade-a-project`
 - Topic: `visual-interface-contract`
