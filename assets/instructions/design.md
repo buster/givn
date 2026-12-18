@@ -260,13 +260,33 @@ The step renders the current state into change evidence under
 `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>`; never
 write canonical references under `docs/design/` during a change.
 
+The top-level `visual-approval` policy in `givn/config.yaml` accepts `required`
+or `optional`; an absent key resolves `optional`, and the resolved value is
+frozen in the change `config-lock.yaml` when the change starts. The policy and
+the generic approval flow are core visual contract and work without `ise`;
+`givn/ise.yaml` never carries the key. For a declared `web` or `tui` change
+whose frozen policy is `required`, run `givn visual request --change <id>` to
+refresh `visual-diff.md` and write the pending `Visual approval request`, show
+`visual-diff.md` (with its embedded before and after screenshots) to the
+human in the harness or ACP client in use, and record the answer with
+`givn visual approve --change <id>` or `givn visual reject --change <id>`. The
+receipt records the decision, digest, request id, timestamp,
+`approval_channel` (`agent-mediated` by default; `tty` only from an interactive
+terminal command), and an optional note under the change verification
+directory.
+
 {{#if addons.ise}}
 **Rebuild visual verification obligation:** on a declared `web` or `tui`
 rebuild, the retained `@e2e` suite re-records every canonical Screen
 reference under `docs/design/screens/` even when the proposal records
 `Behavior change: none`. A visual difference between fresh evidence and a
 frozen canonical reference requires a recorded `Rebuild finding` outcome
-before any fix; canonical references stay frozen.
+before any fix; canonical references stay frozen during comparison. When the
+frozen `visual-approval` policy is `required`, an adopted rebuild requires an
+approved `Visual approval receipt`, while a discarded rebuild may proceed with
+the visual diff report and no receipt. After a successful archive of an
+adopted rebuild, the approved rebuild evidence is promoted to the new
+canonical Screen references; a discarded rebuild leaves them unchanged.
 {{/if}}
 {{/if}}
 

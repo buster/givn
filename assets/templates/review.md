@@ -151,9 +151,17 @@ findings here.
 For a declared `web` or `tui` project, evidence lives under
 `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>` and
 the generated `visual-diff.md` lists every new, changed, and removed
-reference. Review records `VISUAL-REVIEW: PASS` after checking evidence,
-image headers and dimensions, the diff report, and a confirmed Persona; no
-Visual approval receipt is required in this change.
+reference. The frozen `visual-approval` policy decides whether the human
+decision is required: when `required`, run
+`givn visual request --change <id>`, show `visual-diff.md` with its embedded
+before and after screenshots, ask the human, and record the answer with
+`givn visual approve --change <id>` or `givn visual reject --change <id>`.
+The `Visual approval receipt` records the decision, digest, request id,
+timestamp, `approval_channel` (`agent-mediated` by default; `tty` only from an
+interactive terminal command), and optional note. When the policy is
+`optional` or absent, no Visual approval receipt is required. Review records
+`VISUAL-REVIEW: PASS` after checking evidence, image headers and dimensions,
+the diff report, a confirmed Persona, and the required receipt.
 
 | @e2e Scenario | Screen | Screen capture size | Evidence file | Present and non-empty? |
 |---|---|---|---|---|

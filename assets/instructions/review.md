@@ -402,11 +402,28 @@ Run this when the design declares a visual interface (a
   every `record visual reference` step. Validate every file is non-empty, has
   a valid image header, and matches the declared screen capture size; read the
   generated `visual-diff.md` for every new, changed, and removed reference.
-  There is no Visual approval receipt in this change: review verifies
-  completeness, the generated `visual-diff.md`, the `VISUAL-REVIEW: PASS`
-  verdict, a confirmed Persona, and the listed removed references, and archive
-  accepts a passing visual change with no receipt. A declared `cli` interface
-  keeps the transcript contract and the same verdict and Persona requirements.
+  The frozen `visual-approval` policy decides whether a human decision is
+  required. When it is `required`, run `givn visual request --change <id>`,
+  show `visual-diff.md` (with its embedded before and after screenshots) to
+  the human in the harness or ACP client in use, ask the human, and record the
+  answer with `givn visual approve --change <id>` or
+  `givn visual reject --change <id>`. The receipt records the decision,
+  digest, request id, timestamp, `approval_channel` (`agent-mediated` by
+  default; `tty` only from an interactive terminal command), and an optional
+  note under the change verification directory. The approval flow is
+  harness-neutral and agent-mediated; it records the channel and makes no
+  cryptographic claim. The version 1 digest covers the deterministic
+  `visual-diff.md`, `docs/design/design-system.md`, and
+  `docs/design/screens/**/*.md`; it excludes binary screenshots, `tokens.json`,
+  production source, tests, `review.md`, `design.md`, verification request and
+  receipt files, and commit hashes, so an in-place screenshot change with
+  unchanged Markdown does not invalidate it. Any change to `visual-diff.md` or
+  the visual contract Markdown makes a request or receipt stale. When the
+  policy is `optional` or absent, no Visual approval receipt is required;
+  review still verifies completeness, the generated `visual-diff.md`, the
+  `VISUAL-REVIEW: PASS` verdict, a confirmed Persona, and the listed removed
+  references. A declared `cli` interface keeps the transcript contract and the
+  same verdict and Persona requirements.
 - Interaction review covers keymap, focus, overlay open or close, and reduced motion; those rules
   live in each Screen description and in `@e2e` assertions. No video evidence
   is required: an optional human-reviewed motion video is not required.
@@ -416,7 +433,12 @@ Run this when the design declares a visual interface (a
   before any fix: `spec gap`, `implementation bug`, `e2e test bug`, or
   `irrelevant deviation`. A visual difference with no recorded `Rebuild
   finding:` line blocks review naming `Rebuild finding`; canonical references
-  stay frozen during a rebuild and are never overwritten.
+  stay frozen during a rebuild and are never overwritten. When the frozen
+  `visual-approval` policy is `required`, an adopted rebuild requires the
+  `Visual approval receipt`; a discarded rebuild may proceed with the visual
+  diff report and no receipt. Archive promotes an adopted rebuild's fresh
+  evidence to the new canonical Screen references and leaves a discarded
+  rebuild unchanged.
 {{/if}}
 {{else}}
 - Evidence is complete: every delta `@e2e` scenario has one committed
