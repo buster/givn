@@ -91,7 +91,7 @@ Components: `VisualMigrationPreparation`, `VisualMigrationChange`,
   revision, partial change state, pending work, and checkpoint recovery without
   reset or rollback claim.
 
-- [ ] **Scenario: A project below 1.1.0 receives a managed upgrade and a prepared visual migration change**
+- [x] **Scenario: A project below 1.1.0 receives a managed upgrade and a prepared visual migration change**
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   Design constraints: legacy fixture at config version `1.0.0`; upgrade publishes
@@ -100,9 +100,9 @@ Components: `VisualMigrationPreparation`, `VisualMigrationChange`,
   `docs/design` or user spec changes; stdout carries the strong hint substrings.
   Scenario file: `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: upgrade-preparation-core
+  - [x] COMMIT: bb7cbf86f53a5bfa721a50be55a88474ea000121 -- Batch: upgrade-preparation-core
 
-- [ ] **Scenario: Repeating the upgrade does not duplicate the prepared visual migration change**
+- [x] **Scenario: Repeating the upgrade does not duplicate the prepared visual migration change**
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   Design constraints: prepared fixture; repeated upgrade makes no new commit,
@@ -110,9 +110,9 @@ Components: `VisualMigrationPreparation`, `VisualMigrationChange`,
   and names `migrate-visual-contract-1-1-0`. Scenario file:
   `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: upgrade-preparation-core
+  - [x] COMMIT: bb7cbf86f53a5bfa721a50be55a88474ea000121 -- Batch: upgrade-preparation-core
 
-- [ ] **Scenario: An existing visual migration change is never overwritten**
+- [x] **Scenario: An existing visual migration change is never overwritten**
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   Design constraints: existing change directory `migrate-visual-contract-1-1-0`
@@ -120,9 +120,9 @@ Components: `VisualMigrationPreparation`, `VisualMigrationChange`,
   the existing change; no new migration commit. Scenario file:
   `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: upgrade-preparation-core
+  - [x] COMMIT: bb7cbf86f53a5bfa721a50be55a88474ea000121 -- Batch: upgrade-preparation-core
 
-- [ ] **Scenario: The prepared visual migration change remains honest until the project review passes**
+- [x] **Scenario: The prepared visual migration change remains honest until the project review passes**
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   Design constraints: prepared proposal asks for project-specific task
@@ -131,9 +131,9 @@ Components: `VisualMigrationPreparation`, `VisualMigrationChange`,
   are written. Scenario file:
   `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: upgrade-preparation-core
+  - [x] COMMIT: bb7cbf86f53a5bfa721a50be55a88474ea000121 -- Batch: upgrade-preparation-core
 
-- [ ] **Scenario: A pending release migration is preserved instead of preparing a visual migration change**
+- [x] **Scenario: A pending release migration is preserved instead of preparing a visual migration change**
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   Design constraints: synthetic release route/pending plan keeps precedence;
@@ -141,9 +141,9 @@ Components: `VisualMigrationPreparation`, `VisualMigrationChange`,
   route/report behavior is preserved. Scenario file:
   `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: upgrade-preparation-core
+  - [x] COMMIT: bb7cbf86f53a5bfa721a50be55a88474ea000121 -- Batch: upgrade-preparation-core
 
-- [ ] **Scenario: Malformed visual migration metadata is refused without overwriting it**
+- [x] **Scenario: Malformed visual migration metadata is refused without overwriting it**
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   Design constraints: malformed `visual-migration.yaml` causes a nonzero
@@ -151,9 +151,9 @@ Components: `VisualMigrationPreparation`, `VisualMigrationChange`,
   identical; no new change is prepared. Scenario file:
   `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: upgrade-preparation-core
+  - [x] COMMIT: bb7cbf86f53a5bfa721a50be55a88474ea000121 -- Batch: upgrade-preparation-core
 
-- [ ] **Scenario: A visual migration preparation failure reports the published managed revision and partial state**
+- [x] **Scenario: A visual migration preparation failure reports the published managed revision and partial state**
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   Design constraints: inject failure while publishing the prepared change after
@@ -162,7 +162,7 @@ Components: `VisualMigrationPreparation`, `VisualMigrationChange`,
   clean, or rollback promise. Scenario file:
   `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: upgrade-preparation-core
+  - [x] COMMIT: bb7cbf86f53a5bfa721a50be55a88474ea000121 -- Batch: upgrade-preparation-core
 
 ## Batch: upgrade-declared-project-preservation
 
