@@ -25,6 +25,8 @@ pub fn run(id: &str, skip: &[String]) -> Result<()> {
     // change directory, so a refused declaration leaves no partial scaffold.
     let manifest = load_effective()?;
     let user_interfaces = UserInterfaceDeclaration::load(&project_root)?;
+    let visual_approval =
+        crate::config::visual_approval::VisualApprovalPolicy::load(&project_root)?;
 
     // Validate skip ids against the effective manifest (if any skip requested).
     if !skip.is_empty() {
@@ -45,9 +47,15 @@ pub fn run(id: &str, skip: &[String]) -> Result<()> {
 
     std::fs::create_dir_all(&change_dir)?;
 
-    // Record the operator-owned add-on configuration and the frozen user
-    // interface declaration for this change.
-    crate::config::lock::write_for_change(&change_dir, &manifest, &user_interfaces)?;
+    // Record the operator-owned add-on configuration, the frozen user
+    // interface declaration, and the frozen visual approval policy for this
+    // change.
+    crate::config::lock::write_for_change(
+        &change_dir,
+        &manifest,
+        &user_interfaces,
+        visual_approval,
+    )?;
 
     // Write proposal stub from cascade, unless skipped.
     let skip_set: std::collections::HashSet<&str> = skip.iter().map(|s| s.as_str()).collect();

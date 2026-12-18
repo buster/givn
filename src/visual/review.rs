@@ -7,6 +7,7 @@ use std::path::Path;
 use anyhow::{Context, Result};
 
 use crate::config::user_interfaces::{UserInterface, UserInterfaces};
+use crate::config::visual_approval::VisualApprovalPolicy;
 use crate::state::actual_entries;
 use crate::visual::VisualFinding;
 use crate::visual::contract::{VisualContractSection, VisualDesignContract};
@@ -209,6 +210,11 @@ fn check_visual_declared(
         check_cli_transcript(project_root, change_dir, &mut outcome.findings)?;
         return Ok(outcome);
     }
+    if matches!(interface.as_deref(), Some("web") | Some("tui"))
+        && let Some(finding) = approval_finding(change_dir)?
+    {
+        outcome.findings.push(finding);
+    }
     validate_removed_references(project_root, &section, &mut outcome.findings);
 
     let review = std::fs::read_to_string(change_dir.join("review.md")).unwrap_or_default();
@@ -238,6 +244,24 @@ fn check_visual_declared(
         }
     }
     Ok(outcome)
+}
+
+/// Refuse a required approval policy when the change carries no approval
+/// receipt. The full receipt validation belongs to `VisualApproval`; this
+/// boundary only carries the missing-receipt finding.
+fn approval_finding(change_dir: &Path) -> Result<Option<VisualFinding>> {
+    if !VisualApprovalPolicy::effective_for_change(change_dir)?.is_required() {
+        return Ok(None);
+    }
+    let relative = "verification/visual-approval-receipt.json";
+    if change_dir.join(relative).is_file() {
+        return Ok(None);
+    }
+    Ok(Some(VisualFinding {
+        path: relative.to_string(),
+        message: "Visual approval receipt is missing; run `givn visual request --change <id>` and record the approval decision"
+            .to_string(),
+    }))
 }
 
 fn expected_extension(interface: Option<&str>) -> Option<crate::visual::paths::ReferenceExtension> {
