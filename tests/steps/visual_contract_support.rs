@@ -545,18 +545,18 @@ pub(crate) fn write_prepared_visual_migration_change(
     dir
 }
 
-/// Seed malformed `visual-migration.yaml` bytes under an active change and
-/// return the path and recorded bytes.
-pub(crate) fn write_malformed_visual_migration_metadata(
+/// Seed raw `visual-migration.yaml` bytes under an active change and return
+/// the path and recorded bytes.
+pub(crate) fn write_visual_migration_metadata_bytes(
     env: &common::TestEnv,
     id: &str,
+    bytes: &[u8],
 ) -> (PathBuf, Vec<u8>) {
     let dir = change_dir(env, id);
     std::fs::create_dir_all(&dir).expect("create malformed metadata change directory");
     let path = dir.join("visual-migration.yaml");
-    let bytes = b"schema_version: [unclosed\n".to_vec();
-    std::fs::write(&path, &bytes).expect("write malformed visual migration metadata");
-    (path, bytes)
+    std::fs::write(&path, bytes).expect("write visual migration metadata bytes");
+    (path, bytes.to_vec())
 }
 
 /// Declare a web project with project-authored visual contract files and

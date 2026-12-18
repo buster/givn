@@ -32,7 +32,9 @@ pub fn run() -> Result<()> {
         return Ok(());
     }
 
-    if let Some(source) = source_version.as_deref() {
+    if let Some(source) = source_version.as_deref()
+        && crate::cli::migration::is_parseable_version(source)
+    {
         let bundles = migration_route(&project_root, seam.as_ref(), source, &target_version)?;
         if !bundles.is_empty() {
             let change_id = crate::cli::migration::aggregate_migration_id(source, &target_version);

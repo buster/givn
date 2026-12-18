@@ -145,3 +145,74 @@ Feature: Managed upgrade and visual contract migration
     And  the report identifies any partial change files and pending work
     And  recovery offers operator restoration or fix-forward from the checkpoint
     And  no automatic reset, clean, or complete rollback is performed
+
+  @givn.added @apply-a-managed-upgrade
+  Scenario Outline: Malformed visual migration metadata variants are refused without overwriting them
+    Given  a clean checkpointed legacy project with malformed visual migration metadata "<variant>"
+    And  the malformed metadata bytes are recorded
+    When  the consumer runs `givn upgrade`
+    Then  the command exits non-zero naming the malformed visual migration metadata
+    And  the malformed metadata bytes equal the recorded bytes
+    And  no new visual migration change is prepared
+    Examples:
+      | variant                    |
+      | unsupported schema_version |
+      | wrong kind                 |
+      | empty source_version       |
+
+  @givn.added @apply-a-managed-upgrade
+  Scenario Outline: A project with a missing or unparseable configuration version receives the prepared visual migration change
+    Given  a clean checkpointed legacy project with configuration version marker "<marker>"
+    When  the consumer runs `givn upgrade`
+    Then  the command exits successfully and reports the managed upgrade revision
+    And  the project config identifies Givn version "1.1.0"
+    And  a separate prepared visual migration commit exists after the managed upgrade revision
+    And  the visual migration change "migrate-visual-contract-1-1-0" exists
+    And  the visual migration metadata records source version "<source>", target version "1.1.0", tool version "1.1.0", and the managed upgrade revision
+    Examples:
+      | marker       | source       |
+      | (absent)     | unknown      |
+      | incompatible | incompatible |
+      | 1.2.3.4      | 1.2.3.4      |
+
+  @givn.added @apply-a-managed-upgrade
+  Scenario: A visual migration metadata file in another active change prevents a second prepared change
+    Given  a clean checkpointed legacy project with visual migration metadata in another active change "other-migration"
+    And  its proposal and metadata files are recorded
+    When  the consumer runs `givn upgrade`
+    Then  the existing proposal and metadata remain byte-for-byte unchanged
+    And  the report identifies the existing visual migration change
+    And  no new visual migration commit is created
+    And  no new visual migration change is prepared
+
+  @givn.added @apply-a-managed-upgrade
+  Scenario: An upgrade accepts a retained docs/design contract without a retention advisory
+    Given  a clean checkpointed declared web project with ise effective and a project-edited Ise configuration retaining "docs/design/**"
+    And  the Ise configuration bytes are recorded
+    When  the consumer runs `givn upgrade`
+    Then  the command exits successfully and reports the managed upgrade revision
+    And  stdout does not contain "advisory: the durable visual contract under docs/design/** is not retained"
+    And  the Ise configuration bytes equal the recorded bytes
+    And  the upgrade revision carries no diff for the path "givn/ise.yaml"
+
+  @givn.added @apply-a-managed-upgrade
+  Scenario: An upgrade reports the missing retention entry when no durable visual files exist
+    Given  a clean checkpointed declared web project with ise effective, no durable visual files, and an Ise configuration lacking "docs/design/**" in keep
+    And  the Ise configuration bytes are recorded
+    When  the consumer runs `givn upgrade`
+    Then  the command exits successfully and reports the managed upgrade revision
+    And  stdout contains "advisory: the durable visual contract under docs/design/** is not retained"
+    And  stdout contains "docs/design/tokens.json"
+    And  no file "docs/design/tokens.json" exists
+    And  the Ise configuration bytes equal the recorded bytes
+    And  the upgrade revision carries no diff for the path "givn/ise.yaml"
+
+  @givn.added @apply-a-managed-upgrade
+  Scenario: An upgrade reports an unreadable Ise configuration advisory without rewriting it
+    Given  a clean checkpointed declared web project with ise effective and an unreadable Ise configuration
+    And  the Ise configuration bytes are recorded
+    When  the consumer runs `givn upgrade`
+    Then  the command exits successfully and reports the managed upgrade revision
+    And  stdout contains "could not be read to check docs/design/** retention"
+    And  the Ise configuration bytes equal the recorded bytes
+    And  the upgrade revision carries no diff for the path "givn/ise.yaml"

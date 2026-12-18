@@ -123,8 +123,9 @@ new code; the self-migration adds `docs/design/**` to `keep:` in `givn/ise.yaml`
   release catalog routes are resolved before visual migration preparation. The
   visual marker `visual-migration.yaml` is separate so release pending
   detection and idempotence remain intact. Realized in `Cargo.toml`,
-  `src/cli/upgrade.rs`, `src/cli/migration.rs`, and
-  `src/visual/migration.rs`. Rejected: legacy-layout heuristics because the
+  `src/cli/upgrade.rs`, `src/cli/migration.rs` (the parseable-version guard for
+  release route resolution; pending release `migration.yaml` detection stays
+  unchanged), and `src/visual/migration.rs`. Rejected: legacy-layout heuristics because the
   version is the declared trigger; a release catalog bundle because a release
   maintenance plan cannot model the normal visual change flow.
 - **Decides D5 (seed Q11): declared web/tui upgrade behavior.** Upgrade
@@ -181,7 +182,10 @@ declared web Screen capture sizes are `360x780` and `1920x1080` from
 the existing browser `@e2e` scenarios record the listed states through explicit
 `record visual reference` steps. The CLI output, upgrade text, and served
 instructions are covered by the named Persona lenses; no new visual styling is
-introduced.
+introduced. The migration also satisfies the report's declared focus and
+keymap contract: Escape collapses an expanded phase, links carry the accent
+focus ring, and the browser test level walks `Tab` focus order and asserts
+keyboard expansion, lane selection, and Escape collapse.
 
 ## Use-Case Traceability
 
@@ -259,7 +263,7 @@ Affected modules and assets:
 |---|---|
 | `src/visual/migration.rs` | New `VisualMigrationChange` Component: deterministic change id, `visual-migration.yaml` render/parse/detect, proposal rendering, existing-change detection. |
 | `src/cli/visual_migration.rs` | New `VisualMigrationPreparation` Component: stage and commit the prepared change after the managed upgrade revision, strong hint, declared-project advisories, partial-failure reporting. |
-| `src/cli/upgrade.rs`, `src/cli/migration.rs` | Version comparison below `1.1.0`, pending visual migration detection, release precedence preserved, managed upgrade then visual preparation orchestration. |
+| `src/cli/upgrade.rs`, `src/cli/migration.rs` | Version comparison below `1.1.0`, pending visual migration detection, release precedence preserved (a parseable-version guard skips release route resolution for a missing or unparseable marker), managed upgrade then visual preparation orchestration; pending release `migration.yaml` detection stays unchanged. |
 | `src/config/user_interfaces.rs` | Shared legacy-path refusal message and declaration requirement helper; existing strict reader unchanged. |
 | `src/visual/legacy.rs` | Deleted: legacy parser, legacy review gate, legacy evidence checks, and migration advisory removed. |
 | `src/visual/contract.rs` | Receives the declared-project legacy-field refusal; undeclared design refusal goes through the shared user-interface refusal. |
@@ -542,6 +546,47 @@ capabilities is listed; unchanged entries keep their existing scenarios.
 | `inspect-development-history` / `development-record`: run a lifecycle command | Consumer runs a lifecycle step and reads its recorded actions (modified) | Web UI | Render the report in Playwright and record the `lifecycle-actions` state at both sizes. |
 | `inspect-development-history` / `development-record`: read the development record | Consumer reads the development record as machine-readable output (modified) | Web UI | Render the report in Playwright and record the `machine-readable` state at both sizes. |
 | `inspect-development-history` / `agent-activity-reporting`: report agent activity from a supported harness | Consumer installs the agent reporter and its reported activity lands in the record (modified) | Web UI | Render the report in Playwright and record the `reported-activity` state at both sizes. |
+| `archive-change` / `archive-proof`: archive a completed change | Consumer archives a completed change and receives a proven archive | CLI | Run `givn archive --change <id>` and read stdout/stderr. |
+| `archive-change` / `archive-proof`: repair a blocked archive | Consumer repairs a blocked archive and the rerun proves it | CLI | Repair the fixture and rerun `givn archive`. |
+| `archive-change` / `archive-proof`: inspect an unproven archive candidate | Consumer inspects an unproven archive candidate | CLI | Run `givn status --change <id>` and read archive state. |
+| `archive-change` / `archive-proof`: archive a change after documentation-only review edits | Consumer archives a change after documentation-only review edits and the proof is reused | CLI | Run `givn archive` after a doc-only edit and read the receipt. |
+| `archive-change` / `grouped-merge-for-new-capabilities`: archive a new capability | Consumer archives a new capability and the merged spec lands in its declared use case | CLI | Run `givn archive` and read the permanent spec. |
+| `archive-change` / `preserve-scenario-docstrings`: archive a modified scenario | Consumer archives a modified scenario and the permanent spec keeps the docstring | CLI | Run `givn archive` and read the permanent feature. |
+| `archive-change` / `extract-coverage-gate`: archive with coverage | Consumer archives a change with coverage enabled and the coverage summary appears in README | CLI | Run `givn archive` and read README. |
+| `archive-change` / `enforce-post-merge-e2e-gate`: archive an E2E delta | Consumer archives a delta that adds e2e scenarios and is blocked without a configured runner | CLI | Run `givn archive` without a configured e2e runner and read stderr. |
+| `archive-change` / `require-merged-step-definitions`: archive a change whose delta step definitions are already in the permanent test tree | Consumer archives a change whose delta step definitions are already in the permanent test tree | CLI | Run `givn archive` and read exit status. |
+| `archive-change` / `require-durable-retained-paths`: archive a change whose declared retained paths survive the move (the refusal cases are regular variants) | Consumer archives a change whose declared retained paths survive the move | CLI | Run `givn archive` and read exit status. |
+| `create-change` / `prose-consolidation`: request canonical E2E guidance | Canonical E2E policy is emitted by specs instructions | CLI | Run `givn instructions specs --change visual-ui-review` and read stdout. |
+| `create-change` / `prose-consolidation`: synchronize and inspect generated E2E guidance | Generated guidance points to the canonical E2E policy | CLI | Run `givn skills sync` and read generated guidance. |
+| `create-change` / `change-release-note`: create a change | A new change's proposal carries the release-note field | CLI | Run `givn new <id>` and read the proposal. |
+| `create-change` / `change-release-note`: read the proposal guidance | The proposal guidance requires a release note | CLI | Run `givn instructions proposal --change <id>` and read stdout. |
+| `create-change` / `change-release-note`: read the generated implementation guidance | The generated implementation guidance shares the release note | CLI | Run `givn instructions tasks` and read stdout. |
+| `create-change` / `ise-rebuild-decision`: read the design guidance for a rebuilding change (design-review guidance and the three axes are variants) | The design guidance requires one Ise rebuild decision for a rebuilding change | CLI | Run `givn instructions design --change <id>` and read stdout; run `givn instructions design --change visual-ui-review` in an ISE-enabled project fixture (`a Givn project with the ise addon enabled and the skills synchronized`) for the ISE-conditional rebuild visual verification obligation; rebuild fixture checked with `givn check design`. |
+| `create-change` / `rebuild-finding`: read the review guidance after a rebuild (the proposal guidance and the four outcomes are variants) | The review guidance requires one rebuild finding outcome before any fix | CLI | Run `givn instructions review --change visual-ui-review` in an ISE-enabled project fixture (`a Givn project with the ise addon enabled and the skills synchronized`) and read stdout. |
+| `initialize-project` / `enable-optional-addons`: enable an optional addon (the Ise-configuration scaffold is a variant) | Consumer enables the outline addon and it is listed as enabled | CLI | Run `givn addons enable outline` and read the listing. |
+| `initialize-project` / `enable-optional-addons`: disable an optional addon | A consumer disables another addon while ise stays enabled | CLI | Run `givn addons disable <name>` and read the listing. |
+| `initialize-project` / `enable-optional-addons`: list the registered addons | A consumer lists addons and each declared default is reported | CLI | Run `givn addons list` and read stdout. |
+| `initialize-project` / `enable-optional-addons`: list addons with their materialized files | Consumer lists addons and sees each addon's materialized files reported | CLI | Run `givn addons list` and read the file report. |
+| `rebuild-in-working-tree` / `clean-replaceable-source`: remove the replaceable source, wholly without a path or for named component paths (both backends, the dry run, and every refusal are variants of this action) | Developer cleans the whole replaceable source from the working tree | CLI | Run `givn ise clean` and read the working tree and report. |
+| `rebuild-in-working-tree` / `check-frozen-specification`: confirm that the Specification and the End-to-end tests stayed unchanged since the base revision (changed, missing, and added paths and an unknown revision are variants of this action) | Verifier confirms the Specification stayed frozen during the rebuild | CLI | Run `givn ise check --since HEAD~1` and read the report. |
+| `rebuild-in-working-tree` / `check-frozen-specification`: report a sibling source change as outside a component's rebuild scope | A component check reports a sibling source change as outside scope | CLI | Run `givn ise check --since <base> src/component` and read the report. |
+| `rebuild-in-working-tree` / `verify-rebuild-visuals`: rebuild a declared screen and re-record every canonical reference | Consumer rebuilds a declared screen and every canonical reference is re-recorded and compared | CLI | Run `givn check review --change visual-rebuild`; assert exit 0 and `visual-diff.md` lists every canonical reference. |
+| `verify-change` / `validate-artifact-ids`: check an unknown artifact | Consumer invokes givn check with an unknown artifact and gets a helpful error | CLI | Run `givn check <unknown>` and read stderr. |
+| `verify-change` / `spec-overlap-gates`: detect a duplicate title | A duplicate title across two permanent spec files is a hard error | CLI | Run `givn lint` in a fixture with duplicate titles and assert exit 3. |
+| `verify-change` / `spec-overlap-gates`: inspect duplicate JSON | The json output reports duplicate-title findings machine-readably | CLI | Run `givn lint --json` and parse stdout. |
+| `verify-change` / `resolve-change-directories`: run integrity in a change | Consumer runs the integrity check on a change inside givn/changes and the correct directory is detected | CLI | Run `givn check review --change <id>` inside `givn/changes/`. |
+| `verify-change` / `resolve-change-directories`: reject placeholder commit evidence | Integrity check detects a placeholder COMMIT hash in tasks.md and fails | CLI | Run `givn check review --change <id>` with a placeholder and assert failure. |
+| `verify-change` / `check-specification-health`: lint the specification corpus (the three Ise-configuration findings are data variants of this action) | All clean .feature files report a clean summary on stdout | CLI | Run `givn lint` and read stdout and stderr. |
+| `verify-change` / `givn-workflow-enforcement`: run the change-scoped checks | Consumer runs check tasks and receives a change verification receipt | CLI | Run `givn check tasks --change <id>` and read the receipt. |
+| `verify-change` / `givn-workflow-enforcement`: run the design check on an enforced change | Consumer runs check design on an enforced change and is blocked without a decision | CLI | Run `givn check design --change <id>` and read exit status and stderr. |
+| `verify-change` / `givn-workflow-enforcement`: run the review check on an enforced rebuild | Consumer runs check review on an enforced rebuild and receives the evidence failure | CLI | Run `givn check review --change <id>` and read exit status and stderr. |
+| `verify-change` / `givn-workflow-enforcement`: request bare-check guidance without execution | Consumer invokes bare check and receives explicit non-executing guidance | CLI | Run `givn check` and read stdout. |
+| `verify-change` / `givn-workflow-enforcement`: write a runner result | The result helper writes four counts without a scope | CLI | Run `givn test-result` and read the result file. |
+| `verify-change` / `givn-workflow-enforcement`: run the review check on a change with use-case schema errors | Consumer runs review and receives every use-case schema problem in one pass | CLI | Run `givn check review --change <id>` and read stderr. |
+| `verify-change` / `visual-diff-report`: read the generated visual diff report for an affected screen state | Consumer reads the generated visual diff report for an affected screen state | CLI | Run `givn check review --change diff-change`; read `visual-diff.md` and assert status, paths, and relative embeds. |
+| `verify-change` / `visual-approval`: request visual approval for a visual change | Consumer requests visual approval and receives a pending request | CLI | Run `givn visual request --change visual-change` in a declared web fixture; assert exit 0, request JSON fields, and `visual-diff.md` embeds. |
+| `verify-change` / `visual-approval`: approve a pending visual approval request | Consumer approves a pending visual approval and receives a receipt | CLI | Run `givn visual approve --change visual-change` against a pending request; assert exit 0 and receipt fields. |
+| `verify-change` / `visual-approval`: reject a pending visual approval request | Consumer rejects a pending visual approval and receives a rejection receipt | CLI | Run `givn visual reject --change visual-change --note ...`; assert exit 0 and rejected receipt fields. |
 
 ## Coverage Process Boundaries
 

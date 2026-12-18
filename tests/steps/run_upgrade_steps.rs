@@ -1732,6 +1732,38 @@ const EDITED_ISE_CONFIG_DECLARING_GUIDANCE: &str = concat!(
     "  default_rebuild: true\n",
 );
 
+/// Project-owned Ise configuration bytes whose `keep:` retains the durable
+/// visual contract under `docs/design/**`; upgrade reports no retention
+/// advisory and rewrites nothing.
+const EDITED_ISE_CONFIG_RETAINING_DESIGN: &str = concat!(
+    "# Project-owned Ise configuration fixture retaining the durable visual contract.\n",
+    "keep: [\"givn/specs/**\", \"docs/design/**\", \"docs/reference.md\"]\n",
+    "e2e: [\"tests/e2e\"]\n",
+    "source: [\"src/**\"]\n",
+    "guidance:\n",
+    "  scope: system\n",
+    "  access: working-tree\n",
+    "  outcome: adopt\n",
+    "  fresh_subagent: true\n",
+    "  default_rebuild: true\n",
+);
+
+/// Project-owned Ise configuration bytes the strict loader refuses (an unknown
+/// top-level key) while the guidance backfill leaves the bytes untouched.
+const UNREADABLE_ISE_CONFIG: &str = concat!(
+    "# Project-owned Ise configuration fixture with an unknown key.\n",
+    "keep: [\"givn/specs/**\", \"docs/reference.md\"]\n",
+    "e2e: [\"tests/e2e\"]\n",
+    "source: [\"src/**\"]\n",
+    "guidance:\n",
+    "  scope: system\n",
+    "  access: working-tree\n",
+    "  outcome: adopt\n",
+    "  fresh_subagent: true\n",
+    "  default_rebuild: true\n",
+    "unexpected: true\n",
+);
+
 /// Project-owned Ise configuration bytes whose guidance block omits the
 /// default rebuild setting; the upgrade inserts the setting once.
 const EDITED_ISE_CONFIG_DECLARING_GUIDANCE_WITHOUT_DEFAULT_REBUILD: &str = concat!(
@@ -2503,6 +2535,53 @@ fn given_clean_checkpointed_legacy_project(world: &mut GivnWorld, version: Strin
 }
 
 #[given(
+    regex = r#"^a clean checkpointed legacy project with configuration version marker "([^"]+)"$"#
+)]
+fn given_clean_checkpointed_legacy_project_with_marker(world: &mut GivnWorld, marker: String) {
+    let env = visual_declared_project_root();
+    if marker == "(absent)" {
+        let path = env.path("givn/config.yaml");
+        let content = std::fs::read_to_string(&path).expect("read givn/config.yaml");
+        let filtered: Vec<&str> = content
+            .lines()
+            .filter(|line| !line.trim_start().starts_with("givn_config_version:"))
+            .collect();
+        std::fs::write(&path, format!("{}\n", filtered.join("\n")))
+            .expect("write givn/config.yaml without a version marker");
+    } else {
+        mark_config_version(&env, &marker);
+    }
+    common::git_init(&env);
+    store_upgrade_state(world, &visual_legacy_state(&env));
+    world.env = Some(env);
+}
+
+#[given(
+    regex = r#"^a clean checkpointed legacy project with visual migration metadata in another active change "([^"]+)"$"#
+)]
+fn given_legacy_project_with_metadata_in_another_active_change(world: &mut GivnWorld, id: String) {
+    let env = common::make_init_root_without_git();
+    seed_user_files(&env);
+    append_config(
+        &env,
+        "\nextensions:\n  specs:\n    - Keep fixture specs stable.\n",
+    );
+    crate::steps::visual_contract_support::write_prepared_visual_migration_change(
+        &env,
+        &id,
+        "1.0.0",
+        env!("CARGO_PKG_VERSION"),
+        "fixture-upgrade-commit",
+    );
+    common::git_init(&env);
+    settle_managed_upgrade(&env);
+    let mut state = visual_legacy_state(&env);
+    state.visual_change_id = Some(id);
+    store_upgrade_state(world, &state);
+    world.env = Some(env);
+}
+
+#[given(
     regex = r#"^a clean checkpointed legacy project already prepared with visual migration change "([^"]+)"$"#
 )]
 fn given_legacy_project_already_prepared(world: &mut GivnWorld, id: String) {
@@ -2636,8 +2715,7 @@ fn given_pending_release_migration_plan(world: &mut GivnWorld) {
     });
 }
 
-#[given("a clean checkpointed legacy project with malformed visual migration metadata")]
-fn given_legacy_project_with_malformed_metadata(world: &mut GivnWorld) {
+fn seed_malformed_metadata_fixture(world: &mut GivnWorld, bytes: &[u8]) {
     let env = common::make_init_root_without_git();
     mark_config_version(&env, "1.0.0");
     seed_user_files(&env);
@@ -2645,11 +2723,11 @@ fn given_legacy_project_with_malformed_metadata(world: &mut GivnWorld) {
         &env,
         "\nextensions:\n  specs:\n    - Keep fixture specs stable.\n",
     );
-    let (path, _) =
-        crate::steps::visual_contract_support::write_malformed_visual_migration_metadata(
-            &env,
-            "existing-change",
-        );
+    let (path, _) = crate::steps::visual_contract_support::write_visual_migration_metadata_bytes(
+        &env,
+        "existing-change",
+        bytes,
+    );
     common::git_init(&env);
     let mut state = visual_legacy_state(&env);
     state.visual_metadata_path = Some(
@@ -2660,6 +2738,30 @@ fn given_legacy_project_with_malformed_metadata(world: &mut GivnWorld) {
     );
     store_upgrade_state(world, &state);
     world.env = Some(env);
+}
+
+#[given("a clean checkpointed legacy project with malformed visual migration metadata")]
+fn given_legacy_project_with_malformed_metadata(world: &mut GivnWorld) {
+    seed_malformed_metadata_fixture(world, b"schema_version: [unclosed\n");
+}
+
+#[given(
+    regex = r#"^a clean checkpointed legacy project with malformed visual migration metadata "([^"]+)"$"#
+)]
+fn given_legacy_project_with_malformed_metadata_variant(world: &mut GivnWorld, variant: String) {
+    let bytes = match variant.as_str() {
+        "unsupported schema_version" => {
+            "schema_version: 2\nkind: visual-contract\nsource_version: \"1.0.0\"\ntarget_version: \"1.1.0\"\ntool_version: \"1.1.0\"\nupgrade_commit: \"fixture\"\n"
+        }
+        "wrong kind" => {
+            "schema_version: 1\nkind: release\nsource_version: \"1.0.0\"\ntarget_version: \"1.1.0\"\ntool_version: \"1.1.0\"\nupgrade_commit: \"fixture\"\n"
+        }
+        "empty source_version" => {
+            "schema_version: 1\nkind: visual-contract\nsource_version: \"\"\ntarget_version: \"1.1.0\"\ntool_version: \"1.1.0\"\nupgrade_commit: \"fixture\"\n"
+        }
+        other => panic!("unknown malformed metadata variant '{other}'"),
+    };
+    seed_malformed_metadata_fixture(world, bytes.as_bytes());
 }
 
 #[given("the malformed metadata bytes are recorded")]
@@ -3196,6 +3298,54 @@ fn given_declared_web_project_with_unretained_design(world: &mut GivnWorld) {
     common::git_init(&env);
     let state = visual_legacy_state(&env);
     world.ise_config.recorded = Some(EDITED_ISE_CONFIG_DECLARING_GUIDANCE.to_string());
+    store_upgrade_state(world, &state);
+    world.env = Some(env);
+}
+
+#[given(
+    "a clean checkpointed declared web project with ise effective and a project-edited Ise configuration retaining \"docs/design/**\""
+)]
+fn given_declared_web_project_with_retained_design(world: &mut GivnWorld) {
+    let env = visual_declared_project_root();
+    crate::steps::visual_contract_support::write_declared_web_visual_contract_files(&env);
+    set_addon_flag(&env, "ise", true);
+    write_ise_config(&env, EDITED_ISE_CONFIG_RETAINING_DESIGN);
+    common::git_init(&env);
+    let state = visual_legacy_state(&env);
+    world.ise_config.recorded = Some(EDITED_ISE_CONFIG_RETAINING_DESIGN.to_string());
+    store_upgrade_state(world, &state);
+    world.env = Some(env);
+}
+
+#[given(
+    "a clean checkpointed declared web project with ise effective, no durable visual files, and an Ise configuration lacking \"docs/design/**\" in keep"
+)]
+fn given_declared_web_project_with_no_visual_files_unretained(world: &mut GivnWorld) {
+    let env = visual_declared_project_root();
+    crate::steps::visual_contract_support::replace_config_declaration(
+        &env,
+        "user-interfaces: [web]",
+    );
+    set_addon_flag(&env, "ise", true);
+    write_ise_config(&env, EDITED_ISE_CONFIG_DECLARING_GUIDANCE);
+    common::git_init(&env);
+    let state = visual_legacy_state(&env);
+    world.ise_config.recorded = Some(EDITED_ISE_CONFIG_DECLARING_GUIDANCE.to_string());
+    store_upgrade_state(world, &state);
+    world.env = Some(env);
+}
+
+#[given(
+    "a clean checkpointed declared web project with ise effective and an unreadable Ise configuration"
+)]
+fn given_declared_web_project_with_unreadable_ise(world: &mut GivnWorld) {
+    let env = visual_declared_project_root();
+    crate::steps::visual_contract_support::write_declared_web_visual_contract_files(&env);
+    set_addon_flag(&env, "ise", true);
+    write_ise_config(&env, UNREADABLE_ISE_CONFIG);
+    common::git_init(&env);
+    let state = visual_legacy_state(&env);
+    world.ise_config.recorded = Some(UNREADABLE_ISE_CONFIG.to_string());
     store_upgrade_state(world, &state);
     world.env = Some(env);
 }

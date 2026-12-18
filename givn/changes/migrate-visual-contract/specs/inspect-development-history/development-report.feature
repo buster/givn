@@ -36,6 +36,8 @@ Feature: Development report
     Then  the browser shows that phase's vertical timeline with time flowing down
     And  the browser shows one lane per session beside each other
     And  the browser shows the Fit, 1 h, and 15 m zoom controls
+    And  the visible interactive controls follow the keyboard focus order with a visible focus ring
+    And  the phase expander toggles from the keyboard and Escape collapses the expanded phase
     And  record visual reference "docs/design/screens/development-report/360x780--expanded.png"
     And  record visual reference "docs/design/screens/development-report/1920x1080--expanded.png"
 
@@ -60,6 +62,7 @@ Feature: Development report
     And  the log names the lane's start, its duration, and its outcome
     And  the log names the entry's tool call id
     And  the log renders the entry's content in its bounded content region
+    And  the lane selects from the keyboard
     And  record visual reference "docs/design/screens/development-report/360x780--selected.png"
     And  record visual reference "docs/design/screens/development-report/1920x1080--selected.png"
 
@@ -78,5 +81,6 @@ Feature: Development report
     When  the consumer opens the development report in a browser
     Then  the browser shows the empty state for "demo"
     And  the browser draws no workflow phase for it
+    And  the visible interactive controls follow the keyboard focus order with a visible focus ring
     And  record visual reference "docs/design/screens/development-report/360x780--empty.png"
     And  record visual reference "docs/design/screens/development-report/1920x1080--empty.png"

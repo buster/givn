@@ -14,12 +14,12 @@ Migrate an existing project to declared user interfaces and the durable visual c
 
 ## Trigger
 
-The developer starts or completes the visual migration change prepared by `givn upgrade` for a project below Givn 1.1.0, or starts a migration change for a project that lacks a user interface declaration.
+The developer starts or completes the visual migration change prepared for a project below Givn 1.1.0, or starts a migration change for a project that lacks a user interface declaration.
 
 ## Preconditions
 
 - An initialized Givn project exists.
-- For a project below Givn 1.1.0, `givn upgrade` prepared the visual migration change unless an existing migration change or a release migration already owns the upgrade.
+- For a project below Givn 1.1.0, the upgrade prepared the visual migration change unless an existing migration change or a release migration already owns the upgrade.
 - For a `web` or `tui` migration, the project has existing screens and `@e2e` scenarios or a harness that can render the declared screen states.
 - The project's visual harness can run through the declared `@e2e` command.
 

@@ -1632,6 +1632,206 @@ fn browser_shows_a_narrower_time_range_than_before(world: &mut GivnWorld) {
     );
 }
 
+/// Mark every visible focusable control with its document-order index so a real
+/// `Tab` walk can compare the browser's focus order with the DOM order.
+fn mark_focus_order(driver: &mut BrowserDriver) -> u64 {
+    driver
+        .evaluate(
+            r##"(() => {
+  for (const node of document.querySelectorAll("[data-givn-focus-probe]")) {
+    node.removeAttribute("data-givn-focus-probe");
+  }
+  const controls = [...document.querySelectorAll("button, a[href], input, select, textarea, [tabindex]")]
+    .filter((node) => !node.disabled && node.tabIndex >= 0 && node.getClientRects().length > 0);
+  controls.forEach((node, index) => node.setAttribute("data-givn-focus-probe", String(index)));
+  return controls.length;
+})()"##,
+        )
+        .as_u64()
+        .unwrap_or_default()
+}
+
+fn focused_control(driver: &mut BrowserDriver) -> Value {
+    driver.evaluate(
+        r##"(() => {
+  const node = document.activeElement;
+  if (!node) return null;
+  const style = getComputedStyle(node);
+  return {
+    index: node.getAttribute("data-givn-focus-probe"),
+    focusVisible: node.matches(":focus-visible"),
+    outlineWidth: style.outlineWidth,
+    outlineStyle: style.outlineStyle,
+    outlineColor: style.outlineColor,
+  };
+})()"##,
+    )
+}
+
+#[then(
+    "the visible interactive controls follow the keyboard focus order with a visible focus ring"
+)]
+fn visible_controls_follow_keyboard_focus_order(world: &mut GivnWorld) {
+    let driver = browser(world);
+    let count = mark_focus_order(driver);
+    assert!(
+        count > 0,
+        "the report renders no visible focusable interactive control"
+    );
+    driver.evaluate(
+        r##"(() => {
+  document.body.setAttribute("tabindex", "-1");
+  document.body.focus();
+  return true;
+})()"##,
+    );
+    for index in 0..count {
+        driver.press(None, "Tab");
+        let focused = focused_control(driver);
+        let expected = index.to_string();
+        assert_eq!(
+            focused["index"].as_str(),
+            Some(expected.as_str()),
+            "Tab did not reach interactive control {index} in document order: {focused:#}"
+        );
+        assert_eq!(
+            focused["focusVisible"],
+            json!(true),
+            "keyboard focus on control {index} is not focus-visible: {focused:#}"
+        );
+        assert_eq!(
+            focused["outlineWidth"],
+            json!("2px"),
+            "control {index} has no 2px focus ring: {focused:#}"
+        );
+        assert_eq!(
+            focused["outlineStyle"],
+            json!("solid"),
+            "control {index} has no solid focus ring: {focused:#}"
+        );
+        assert_eq!(
+            focused["outlineColor"],
+            json!("rgb(47, 111, 208)"),
+            "control {index} does not carry the accent focus ring: {focused:#}"
+        );
+    }
+    driver.evaluate(
+        r##"(() => {
+  for (const node of document.querySelectorAll("[data-givn-focus-probe]")) {
+    node.removeAttribute("data-givn-focus-probe");
+  }
+  document.body.removeAttribute("tabindex");
+  return true;
+})()"##,
+    );
+}
+
+fn rendered_phase_expansion(driver: &mut BrowserDriver, phase: &str) -> Value {
+    let expander = phase_expander(phase);
+    let region = phase_region(phase);
+    driver.evaluate(&format!(
+        r##"(() => {{
+  const expander = document.querySelector({expander});
+  const region = document.querySelector({region});
+  return {{
+    expanded: expander ? expander.getAttribute("aria-expanded") : null,
+    hidden: region ? region.hidden : null,
+  }};
+}})()"##,
+        expander = json!(expander),
+        region = json!(region),
+    ))
+}
+
+#[then("the phase expander toggles from the keyboard and Escape collapses the expanded phase")]
+fn phase_expander_toggles_from_keyboard_and_escape_collapses(world: &mut GivnWorld) {
+    let expander = phase_expander("implement");
+    let driver = browser(world);
+    let zoom = ".phase-card[data-phase=\"implement\"] .zoom-control";
+    driver.press(Some(zoom), "Escape");
+    let escaped = rendered_phase_expansion(driver, "implement");
+    assert_eq!(
+        escaped["expanded"],
+        json!("false"),
+        "Escape did not collapse the expanded phase: {escaped:#}"
+    );
+    assert_eq!(
+        escaped["hidden"],
+        json!(true),
+        "Escape did not hide the expanded phase region: {escaped:#}"
+    );
+    for (key, expanded) in [
+        ("Enter", true),
+        ("Enter", false),
+        ("Space", true),
+        ("Space", false),
+        ("Space", true),
+    ] {
+        driver.press(Some(&expander), key);
+        let rendered = rendered_phase_expansion(driver, "implement");
+        let expected_expanded = if expanded { "true" } else { "false" };
+        assert_eq!(
+            rendered["expanded"],
+            json!(expected_expanded),
+            "{key} did not leave the phase expanded={expanded}: {rendered:#}"
+        );
+        assert_eq!(
+            rendered["hidden"],
+            json!(!expanded),
+            "{key} did not leave the phase region hidden={}: {rendered:#}",
+            !expanded
+        );
+    }
+}
+
+fn selected_lane(driver: &mut BrowserDriver) -> Value {
+    driver.evaluate(
+        r##"(() => {
+  const lane = document.querySelector('.phase-card[data-phase="implement"] .lane.is-selected');
+  return lane ? lane.dataset.lane : null;
+})()"##,
+    )
+}
+
+#[then("the lane selects from the keyboard")]
+fn lane_selects_from_keyboard(world: &mut GivnWorld) {
+    let driver = browser(world);
+    let target = support::PARALLEL_SCOUT_LANE;
+    let other = support::PARALLEL_SPAWN_LANE;
+    let selector_for = |lane: &str| {
+        format!(
+            ".phase-card[data-phase=\"implement\"] .lane-header[data-lane={}]",
+            json!(lane)
+        )
+    };
+    let other_selector = selector_for(other);
+    let target_selector = selector_for(target);
+    driver.press(Some(&other_selector), "Enter");
+    assert_eq!(
+        selected_lane(driver).as_str(),
+        Some(other),
+        "Enter on the {other} lane header did not select that lane"
+    );
+    assert_eq!(
+        driver.attribute(&other_selector, "aria-pressed").as_deref(),
+        Some("true"),
+        "the keyboard-selected {other} lane header does not report aria-pressed"
+    );
+    driver.press(Some(&target_selector), "Space");
+    assert_eq!(
+        selected_lane(driver).as_str(),
+        Some(target),
+        "Space on the {target} lane header did not select that lane"
+    );
+    assert_eq!(
+        driver
+            .attribute(&target_selector, "aria-pressed")
+            .as_deref(),
+        Some("true"),
+        "the keyboard-selected {target} lane header does not report aria-pressed"
+    );
+}
+
 fn rendered_empty_state(driver: &mut BrowserDriver) -> Value {
     driver.evaluate(
         r##"(() => {

@@ -55,6 +55,7 @@ This change also migrates the Givn repository itself: the repository declares `u
 | `development-report` | `EXTEND development-report` | The Givn self-migration adds visual reference steps to the existing browser `@e2e` scenarios. |
 | `development-record` | `EXTEND development-record` | The Givn self-migration adds visual reference steps to the existing browser `@e2e` scenarios. |
 | `agent-activity-reporting` | `EXTEND agent-activity-reporting` | The Givn self-migration adds visual reference steps to the existing browser `@e2e` scenario. |
+| `visual-approval` | `EXTEND visual-approval` | The undeclared legacy project is refused by the shared refusal on approve and reject decisions, matching request. |
 
 ## Out of Scope
 

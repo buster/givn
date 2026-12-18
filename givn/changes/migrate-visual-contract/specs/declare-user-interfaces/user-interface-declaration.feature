@@ -30,6 +30,7 @@ Feature: User interface declaration
   Scenario: Status reports the rejected legacy path and a prepared visual migration change
     Given  a givn project without a `user-interfaces` key in `givn/config.yaml`
     And  a prepared visual migration change "migrate-visual-contract-1-1-0"
+    And  an existing change named "other-change"
     When  the user runs `givn status`
     Then  the command exits 0
     And  stdout contains "User interfaces: legacy"

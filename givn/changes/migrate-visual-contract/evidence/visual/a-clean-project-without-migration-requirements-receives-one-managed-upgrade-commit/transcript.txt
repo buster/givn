@@ -1,6 +1,6 @@
 Scenario: A clean project without migration requirements receives one managed upgrade commit
 argv: givn (scenario invocation)
-cwd (fixture project root): /tmp/.tmpnOGw2B
+cwd (fixture project root): /tmp/.tmpKVnzNX
 exit code: 0
 --- stdout ---
   commit attribution: .githooks/commit-msg
@@ -85,7 +85,7 @@ exit code: 0
     - .opencode/skills/givn-steps/SKILL.md: 1 revision(s)
     - .opencode/skills/givn-tasks/SKILL.md: 1 revision(s)
   upgrade: local reachable refs (including remote-tracking); remote repositories and forks are outside the guarantee
-Refreshed commit attribution plumbing and managed Givn files for 1.1.0 in commit 5024e577009ed415fe0ea414b1f62ee7e4d67d11; no migration change was required.
+Refreshed commit attribution plumbing and managed Givn files for 1.1.0 in commit 1c884096b958c76b2f6d1030d7fcf6daecc4a002; no migration change was required.
 
 --- stderr ---
 
