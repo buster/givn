@@ -1,0 +1,1 @@
+{"failed":0,"passed":2,"product":"/home/buster/projects/givn/target/debug/givn","product_sha256":"a5723a72c4dd302cd7495ee6a4ce50cc286fa3c92db6ca58cdf5365b0c82a3e1","scenarios":["Canonical E2E policy is emitted by specs instructions","Author requests the visual design contract guidance"],"skipped":0,"total":2}
