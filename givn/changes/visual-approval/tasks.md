@@ -109,77 +109,77 @@ Owning use case: `givn/specs/verify-change/usecase.md`.
 - - Request refuses legacy, `none`, `cli`, and `Visual change: none` changes; request refreshes `visual-diff.md` first; approve/reject require a pending request and refuse stale digests naming `stale` without writing a receipt.
 - - Digests and staleness follow design.md; the version 1 exclusions and in-place screenshot limitation are pinned by tests. Component interface: `VisualApproval`.
 
-- [ ] **Scenario: An approval without a pending request is refused**
+- [x] **Scenario: An approval without a pending request is refused**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: `givn visual approve` without a request exits non-zero, stderr contains `Visual approval request`, and no receipt file exists. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
-  - [ ] COMMIT: pending -- Batch: approval-request-and-receipt
+  - [x] COMMIT: 7994837b9086d84c2c59c128ec1e20ac103599d1 -- Batch: approval-request-and-receipt
 
-- [ ] **Scenario: A stale visual approval request refuses a decision after the visual diff report changes**
+- [x] **Scenario: A stale visual approval request refuses a decision after the visual diff report changes**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: After `visual-diff.md` changes, `givn visual approve` refuses with `stale` and writes no receipt because the recomputed digest differs. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
-  - [ ] COMMIT: pending -- Batch: approval-request-and-receipt
+  - [x] COMMIT: 7994837b9086d84c2c59c128ec1e20ac103599d1 -- Batch: approval-request-and-receipt
 
-- [ ] **Scenario: An unsupported approval channel is refused**
+- [x] **Scenario: An unsupported approval channel is refused**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: `--channel homing-pigeon` is refused by clap with the supplied value in stderr and writes no receipt. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
-  - [ ] COMMIT: pending -- Batch: approval-request-and-receipt
+  - [x] COMMIT: 7994837b9086d84c2c59c128ec1e20ac103599d1 -- Batch: approval-request-and-receipt
 
-- [ ] **Scenario: A tty approval channel requires an interactive terminal**
+- [x] **Scenario: A tty approval channel requires an interactive terminal**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: A non-TTY `givn visual approve --channel tty` exits non-zero naming `interactive terminal` and writes no receipt. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
-  - [ ] COMMIT: pending -- Batch: approval-request-and-receipt
+  - [x] COMMIT: 7994837b9086d84c2c59c128ec1e20ac103599d1 -- Batch: approval-request-and-receipt
 
-- [ ] **Scenario: A human running the approve command in a terminal records a tty receipt**
+- [x] **Scenario: A human running the approve command in a terminal records a tty receipt**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: The existing `run_command_in_terminal` helper runs `givn visual approve --change visual-change --channel tty` under `script`; exit 0 and receipt channel `tty`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
-  - [ ] COMMIT: pending -- Batch: approval-request-and-receipt
+  - [x] COMMIT: 7994837b9086d84c2c59c128ec1e20ac103599d1 -- Batch: approval-request-and-receipt
 
-- [ ] **Scenario: A backend-only declared change cannot request visual approval**
+- [x] **Scenario: A backend-only declared change cannot request visual approval**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: A declared web change recording `Visual change: none` refuses `givn visual request` naming `visual diff`; no request file is written. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
-  - [ ] COMMIT: pending -- Batch: approval-request-and-receipt
+  - [x] COMMIT: 7994837b9086d84c2c59c128ec1e20ac103599d1 -- Batch: approval-request-and-receipt
 
-- [ ] **Scenario: A legacy project cannot request visual approval**
+- [x] **Scenario: A legacy project cannot request visual approval**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: A legacy project refuses `givn visual request` naming `declared`; no request file is written. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
-  - [ ] COMMIT: pending -- Batch: approval-request-and-receipt
+  - [x] COMMIT: 7994837b9086d84c2c59c128ec1e20ac103599d1 -- Batch: approval-request-and-receipt
 
-- [ ] **Scenario: Rerunning a change with the same screenshot paths keeps the approval receipt valid**
+- [x] **Scenario: Rerunning a change with the same screenshot paths keeps the approval receipt valid**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: Rewriting evidence PNG bytes at the same paths leaves the version 1 digest unchanged; `givn check review` exits 0 with the approved receipt. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
-  - [ ] COMMIT: pending -- Batch: approval-request-and-receipt
+  - [x] COMMIT: 7994837b9086d84c2c59c128ec1e20ac103599d1 -- Batch: approval-request-and-receipt
 
-- [ ] **Scenario: Non-approved inputs do not invalidate the approval receipt**
+- [x] **Scenario: Non-approved inputs do not invalidate the approval receipt**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
   Design constraints: Scenario Outline changes `docs/design/tokens.json`, `review.md`, or `design.md` after approval; the digest excludes them and `givn check review` exits 0. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
-  - [ ] COMMIT: pending -- Batch: approval-request-and-receipt
+  - [x] COMMIT: 7994837b9086d84c2c59c128ec1e20ac103599d1 -- Batch: approval-request-and-receipt
 
 ## Batch: approval-guidance
 Owning use case: `givn/specs/verify-change/usecase.md`.
