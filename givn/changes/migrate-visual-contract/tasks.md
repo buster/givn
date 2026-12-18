@@ -607,7 +607,7 @@ Component: `VisualReviewGate`.
   assert exit 0 with complete screen references, verdict, Persona, and run
   declaration.
 
-- [ ] **Scenario: A declared visual change with complete screen references passes review**
+- [x] **Scenario: A declared visual change with complete screen references passes review**
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
   Design constraints: `@e2e`; modified permanent scenario with declared web
@@ -615,7 +615,7 @@ Component: `VisualReviewGate`.
   Persona, and complete run declaration; exit 0. Scenario file:
   `givn/changes/migrate-visual-contract/specs/verify-change/visual-review-gate.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: e2e-review-gate
+  - [x] COMMIT: 24c298756e9d94e135e9fe8c1179b915448e0609 -- Batch: e2e-review-gate
 
 ## Batch: e2e-self-migration-browser-references
 
