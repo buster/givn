@@ -21,11 +21,6 @@ use crate::harness::browser::{self, BrowserDriver};
 use cucumber::then;
 use serde_json::{Value, json};
 
-const LIFECYCLE_SCENARIO: &str = "Consumer runs a lifecycle step and reads its recorded actions";
-
-const MACHINE_READABLE_SCENARIO: &str =
-    "Consumer reads the development record as machine-readable output";
-
 #[derive(Debug, Default)]
 pub(crate) struct DevelopmentRecordE2eState {
     /// The entries the last machine-readable read printed.
@@ -138,7 +133,7 @@ fn record_carries_a_duration_for_that_command(world: &mut GivnWorld) {
         duration < 60_000,
         "the recorded status command's duration is not a measured span: {duration} ms"
     );
-    commit_evidence(project_root(world), LIFECYCLE_SCENARIO);
+    open_report_browser(world);
 }
 
 #[then("the output names every recorded entry with its kind, its scope, and its duration")]
@@ -150,12 +145,12 @@ fn output_names_every_recorded_entry(world: &mut GivnWorld) {
         &scope,
         &support::record_entries(&project_root(world).root()),
     );
-    commit_evidence(project_root(world), MACHINE_READABLE_SCENARIO);
+    open_report_browser(world);
 }
 
-fn commit_evidence(root: &TestEnv, scenario: &str) {
+fn open_report_browser(world: &mut GivnWorld) {
     let out = common::run_givn(
-        root,
+        project_root(world),
         &["timeline", "--change", "demo", "--out", "report.html"],
     );
     assert!(
@@ -164,11 +159,11 @@ fn commit_evidence(root: &TestEnv, scenario: &str) {
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr),
     );
-    let report = root.path("report.html");
-    let mut browser = BrowserDriver::start();
-    browser.goto(&browser::file_url(&report));
-    browser.capture_evidence(scenario);
-    browser.quit();
+    let report = project_root(world).path("report.html");
+    let driver = world
+        .visual_browser
+        .get_or_insert_with(BrowserDriver::start);
+    driver.goto(&browser::file_url(&report));
 }
 
 fn command_entry<'a>(entries: &'a [Value], name: &str) -> &'a Value {

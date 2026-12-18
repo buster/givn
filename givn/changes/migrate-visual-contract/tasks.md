@@ -533,7 +533,7 @@ Components: existing `UserInterfaceDeclaration`, declared visual Components,
 
 ## E2E setup
 
-- [ ] **Task: set up the E2E steps, browser evidence binding, and strict-mode proof**
+- [x] **Task: set up the E2E steps, browser evidence binding, and strict-mode proof**
 
   **Design constraints**
 
@@ -548,6 +548,23 @@ Components: existing `UserInterfaceDeclaration`, declared visual Components,
   - `verify.e2e_command` remains `./run-tests.sh --e2e`.
   - Prove strict mode with an undefined probe, remove the probe, and re-run the
     baseline at exit 0; paste the command and output in this task.
+
+  **Strict-mode proof (recorded).** Probe `/tmp/givn-e2e-strict-Fzck94/probe.feature`
+  held `Given a phrase that no e2e step definition binds` in an `@e2e` scenario.
+  Command: `GIVN_FEATURES=<probe>/probe.feature GIVN_BIN=$PWD/target/debug/givn GIVN_EVIDENCE_CAPTURE=0 CARGO_TARGET_DIR=$PWD/target/e2e-package cargo test --locked --manifest-path e2e/Cargo.toml --test e2e_runner`.
+  Output: `1 scenario (1 failed)` / `1 step (1 failed)` /
+  `Step doesn't match any function`, exit status 1. The probe directory was
+  removed. Baseline re-run at exit 0:
+  `GIVN_FEATURES=givn/changes/migrate-visual-contract/specs GIVN_CUCUMBER_TAGS='@e2e and @visual-review-gate' ./run-tests.sh --e2e`
+  (1 scenario, 9 steps passed). Added the `record visual reference` binding in
+  `visual_reference_step_e2e_steps.rs`; `browser.rs` resolves
+  `<change>/evidence/visual/screens/...` from `GIVN_FEATURES` with the
+  `target/visual-evidence/...` fallback, the `development-report` state anchor
+  map, and the `GIVN_EVIDENCE_CAPTURE=0` guard; removed the legacy
+  `development-timeline` layout and wired one shared browser session across
+  report generation, record, and agent-activity scenarios. No server, database,
+  or digital twin is required: the runner drives `GIVN_BIN` and the locked
+  Playwright driver over `file://` URLs.
 
 ## Batch: e2e-upgrade-and-migration
 

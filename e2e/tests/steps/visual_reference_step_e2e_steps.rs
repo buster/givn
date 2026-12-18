@@ -1,9 +1,16 @@
 //! E2E step definitions for the `visual-reference-step` capability.
 
-use cucumber::given;
+use cucumber::{given, then};
 
 use crate::steps::GivnWorld;
+use crate::steps::development_report_e2e_steps;
 use crate::steps::visual_contract_support as support;
+
+#[then(regex = r#"^record visual reference "([^"]+)"$"#)]
+fn record_visual_reference(world: &mut GivnWorld, canonical: String) {
+    let driver = development_report_e2e_steps::ensure_visual_reference_browser(world);
+    driver.record_visual_reference(&canonical);
+}
 
 #[given(
     regex = r#"^a change "([^"]+)" whose design declares `Interface: ([^`]+)` and `Screens: ([^`]+)`$"#

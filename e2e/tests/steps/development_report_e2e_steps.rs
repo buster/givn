@@ -17,10 +17,6 @@ use cucumber::{given, then, when};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 
-const GENERATE_SCENARIO: &str = "Consumer generates the development report for a change";
-
-const OPEN_SCENARIO: &str = "Consumer opens the generated development report in a browser";
-
 const REPORT_FILE: &str = "report.html";
 
 #[derive(Debug, Default)]
@@ -28,6 +24,8 @@ pub(crate) struct DevelopmentReportE2eState {
     /// The report the scenario's own command wrote, read back as the written
     /// file rather than as the store it was built from.
     pub(crate) report_path: Option<PathBuf>,
+    /// Whether the scenario's browser session has navigated to the report.
+    pub(crate) report_opened: bool,
     /// The record the scenario's Given seeded: the steps and artifact
     /// transitions the written report's assertions read their expectations
     /// from.
@@ -40,9 +38,6 @@ pub(crate) struct DevelopmentReportE2eState {
     /// compares two observations of the page's own script rather than a
     /// re-derived value.
     pub(crate) zoomed_range: Option<(Value, Value)>,
-    /// The scenario's browser, started on the first browser step: one driver,
-    /// one browser, one context, so a page state survives across the steps.
-    pub(crate) browser: Option<BrowserDriver>,
 }
 
 fn project_root(world: &GivnWorld) -> &common::TestEnv {
@@ -67,9 +62,32 @@ fn seeded(world: &GivnWorld) -> &support::SeededReportHistory {
 }
 
 fn browser(world: &mut GivnWorld) -> &mut BrowserDriver {
-    state(world)
-        .browser
+    world
+        .visual_browser
         .get_or_insert_with(BrowserDriver::start)
+}
+
+/// The open browser a `record visual reference` step captures from. A CLI
+/// scenario that generated a report opens it here; a browser scenario reuses
+/// the already-open report.
+pub(crate) fn ensure_visual_reference_browser(world: &mut GivnWorld) -> &mut BrowserDriver {
+    if let Some(report_path) = world
+        .development_report_e2e
+        .as_ref()
+        .and_then(|state| state.report_path.clone())
+    {
+        let opened = world
+            .development_report_e2e
+            .as_ref()
+            .is_some_and(|state| state.report_opened);
+        if !opened {
+            let url = browser::file_url(&report_path);
+            let driver = browser(world);
+            driver.goto(&url);
+            state(world).report_opened = true;
+        }
+    }
+    browser(world)
 }
 
 fn report_document(world: &GivnWorld) -> String {
@@ -138,11 +156,7 @@ fn report_model_payload(document: &str) -> Value {
 fn open_report(world: &mut GivnWorld) {
     let url = browser::file_url(&report_path(world));
     browser(world).goto(&url);
-}
-
-fn commit_evidence(world: &mut GivnWorld, scenario: &str) {
-    open_report(world);
-    browser(world).capture_evidence(scenario);
+    state(world).report_opened = true;
 }
 
 #[given(
@@ -244,7 +258,6 @@ fn report_places_the_post_transition_step(world: &mut GivnWorld, phase: String) 
         rendered_phases(&document).contains(&phase),
         "the report places the step in a phase its text view does not name: {phase}"
     );
-    commit_evidence(world, GENERATE_SCENARIO);
 }
 
 fn report_scope(world: &GivnWorld) -> Scope {
@@ -618,10 +631,7 @@ fn browser_lays_the_page_out_in_one_column_at_the_mobile_viewport(world: &mut Gi
         lefts.windows(2).all(|pair| pair[0] == pair[1]),
         "the phase cards are not in one column at the mobile viewport: {lefts:?}"
     );
-    commit_evidence(world, OPEN_SCENARIO);
 }
-
-const LINKED_GROUP_SCENARIO: &str = "Consumer reads a change's linked ideation group";
 
 const LINKED_GROUP_MARKERS: [&str; 2] = ["personas", "event-storming"];
 
@@ -1011,12 +1021,7 @@ fn browser_shows_the_group_phase_vertical_lanes(world: &mut GivnWorld) {
         json!(1),
         "the group's expanded phase draws no lane log: {rendered:#}"
     );
-    // The scenario's pair: the linked group and its expanded `personas` phase,
-    // at both contract viewports, animations disabled by the driver.
-    browser(world).capture_evidence_from(LINKED_GROUP_SCENARIO, "#hybrid-ideation");
 }
-
-const EXPAND_SCENARIO: &str = "Consumer expands a workflow phase and sees its lanes";
 
 fn phase_expander(phase: &str) -> String {
     format!(".phase-card[data-phase=\"{phase}\"] .phase-expander")
@@ -1257,10 +1262,7 @@ fn browser_shows_the_per_phase_zoom_controls(world: &mut GivnWorld) {
             > mobile["laneClientWidth"].as_u64().unwrap_or_default(),
         "the lanes do not need to scroll inside their card at the mobile viewport: {mobile:#}"
     );
-    browser(world).capture_evidence_from(EXPAND_SCENARIO, &phase_region("implement"));
 }
-
-const SELECT_SCENARIO: &str = "Consumer selects a timeline element and reads its details";
 
 #[given("an open development report with a recorded history")]
 fn open_report_with_a_recorded_history(world: &mut GivnWorld) {
@@ -1473,7 +1475,6 @@ fn log_renders_the_bounded_content_region(world: &mut GivnWorld) {
         json!("auto"),
         "the content region does not scroll inside its bound: {rendered:#}"
     );
-    browser(world).capture_evidence_from(SELECT_SCENARIO, "#lane-log-implement");
 }
 
 fn time_of_day(at_ms: i64) -> String {
@@ -1485,8 +1486,6 @@ fn time_of_day(at_ms: i64) -> String {
         seconds % 60
     )
 }
-
-const ZOOM_SCENARIO: &str = "Consumer zooms the timeline to a shorter time range";
 
 fn rendered_phase_range(driver: &mut BrowserDriver, phase: &str) -> Value {
     driver.evaluate(&format!(
@@ -1631,13 +1630,7 @@ fn browser_shows_a_narrower_time_range_than_before(world: &mut GivnWorld) {
         mobile, after,
         "the zoom state did not survive the mobile layout change"
     );
-    browser(world).capture_evidence_from(
-        ZOOM_SCENARIO,
-        ".phase-card[data-phase=\"implement\"] .phase-region",
-    );
 }
-
-const EMPTY_SCENARIO: &str = "Consumer opens the report of a scope with no recorded activity";
 
 fn rendered_empty_state(driver: &mut BrowserDriver) -> Value {
     driver.evaluate(
@@ -1728,9 +1721,4 @@ fn browser_draws_no_workflow_phase(world: &mut GivnWorld) {
         json!(true),
         "the empty report's model does not declare the empty state"
     );
-    // The declared state's captures, beside the final-state pair the visual
-    // gate reads for every @e2e scenario.
-    let driver = browser(world);
-    driver.capture_evidence(EMPTY_SCENARIO);
-    driver.capture_state_evidence(EMPTY_SCENARIO, "empty");
 }

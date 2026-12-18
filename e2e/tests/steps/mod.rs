@@ -177,6 +177,8 @@ pub struct GivnWorld {
     pub(crate) ise_worktree: ise_worktree_support::IseWorktreeState,
     /// State for the enforced default-rebuild @e2e scenarios.
     pub(crate) default_rebuild: Option<default_rebuild_e2e_support::State>,
+    /// The open browser session a `record visual reference` step captures from.
+    pub(crate) visual_browser: Option<harness::browser::BrowserDriver>,
 }
 
 pub(crate) fn fixture_routing_proposal(cap: &str) -> String {

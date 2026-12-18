@@ -23,9 +23,6 @@ use cucumber::{given, then, when};
 use serde_json::{Value, json};
 use std::process::Output;
 
-const REPORTER_SCENARIO: &str =
-    "Consumer installs the agent reporter and its reported activity lands in the record";
-
 const TOOL_CALL: &str = "toolu_givn_e2e_1";
 
 const TOOL_NAME: &str = "Bash";
@@ -180,12 +177,12 @@ fn record_names_the_reported_activity(world: &mut GivnWorld) {
         );
     }
 
-    commit_evidence(project_root(world), REPORTER_SCENARIO);
+    open_report_browser(world);
 }
 
-fn commit_evidence(root: &TestEnv, scenario: &str) {
+fn open_report_browser(world: &mut GivnWorld) {
     let out = common::run_givn(
-        root,
+        project_root(world),
         &["timeline", "--change", "demo", "--out", "report.html"],
     );
     assert!(
@@ -194,11 +191,11 @@ fn commit_evidence(root: &TestEnv, scenario: &str) {
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr),
     );
-    let report = root.path("report.html");
-    let mut browser = BrowserDriver::start();
-    browser.goto(&browser::file_url(&report));
-    browser.capture_evidence(scenario);
-    browser.quit();
+    let report = project_root(world).path("report.html");
+    let driver = world
+        .visual_browser
+        .get_or_insert_with(BrowserDriver::start);
+    driver.goto(&browser::file_url(&report));
 }
 
 fn e2e_state(world: &mut GivnWorld) -> &mut AgentActivityReportingE2eState {
