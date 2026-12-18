@@ -183,16 +183,6 @@ managed-upgrade behavior.
   managed-only behavior and no-migration announcement remain for current
   projects.
 
-- [x] **Scenario: A clean project without migration requirements receives one managed upgrade commit**
-
-  Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
-  Design constraints: current-version stale project; exactly one allowlist-only
-  managed revision; no prepared visual migration change; terminal transcript
-  captured; `@e2e`. Scenario file:
-  `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
-
-  - [x] COMMIT: 815040092f44ae478a9b13e3cd82e88419c8a692 -- Batch: upgrade-declared-project-preservation
-
 - [x] **Scenario: A clean Fossil project receives the same managed upgrade revision shape**
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
@@ -584,7 +574,7 @@ Components: the `givn upgrade` composition root and migration change lifecycle.
   review`, and `givn archive`; archive promotes canonical references and keeps
   archived evidence.
 
-- [ ] **Scenario: A clean project without migration requirements receives one managed upgrade commit**
+- [x] **Scenario: A clean project without migration requirements receives one managed upgrade commit**
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   Design constraints: `@e2e`; current-version stale fixture; one allowlist-only
@@ -592,9 +582,9 @@ Components: the `givn upgrade` composition root and migration change lifecycle.
   file:
   `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: e2e-upgrade-and-migration
+  - [x] COMMIT: 0e7cbda8c36fe3a7acd5956fddb05552ea1e2942 -- Batch: e2e-upgrade-and-migration
 
-- [ ] **Scenario: Consumer completes a prepared visual migration change and canonical references are promoted**
+- [x] **Scenario: Consumer completes a prepared visual migration change and canonical references are promoted**
 
   Owning use case: `givn/specs/migrate-visual-contract/usecase.md`.
   Design constraints: `@e2e`; prepared legacy web project gets declared
@@ -603,7 +593,7 @@ Components: the `givn upgrade` composition root and migration change lifecycle.
   stays. Scenario file:
   `givn/changes/migrate-visual-contract/specs/migrate-visual-contract/visual-contract-migration.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: e2e-upgrade-and-migration
+  - [x] COMMIT: 0e7cbda8c36fe3a7acd5956fddb05552ea1e2942 -- Batch: e2e-upgrade-and-migration
 
 ## Batch: e2e-review-gate
 
