@@ -34,7 +34,7 @@ Owning use cases: `givn/specs/verify-change/usecase.md`.
 
   Owning use case: `givn/specs/verify-change/usecase.md`.
 
-  Design constraints: Scenario Outline covers `always`, empty, and list shapes; each is refused naming `visual-approval`, exits non-zero, and leaves `givn/config.yaml` bytes identical. Component `VisualApprovalPolicy`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
+  Design constraints: Scenario Outline covers `always`, empty, list, mapping, boolean, numeric, and tagged shapes; each is refused naming `visual-approval`, exits non-zero, and leaves `givn/config.yaml` bytes identical. Component `VisualApprovalPolicy`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
   - [x] COMMIT: 9aa15c248f85d0b0c388dd89500016068c8357c3 -- Batch: approval-policy-and-lock
 
@@ -500,6 +500,99 @@ Owning use case: `givn/specs/verify-change/usecase.md`.
   Design constraints: `givn visual reject --change visual-change --note "layout regressed"` exits 0; receipt records `rejected`, `agent-mediated`, and the note. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
 
   - [x] COMMIT: 62dc03b53642ddf2b862732518b939d12277e6e8 -- Batch: e2e-visual-approval-flow
+
+---
+
+## Batch: review-closure-tests
+Owning use case: `givn/specs/verify-change/usecase.md`.
+
+- [x] **Scenario: A project without a configuration file freezes the optional policy**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: A project with a `givn` directory and no `givn/config.yaml` starts a change through `givn new` and resolves the absent policy as `optional` in the lock. Component `VisualApprovalPolicy`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
+
+  - [x] COMMIT: 02473d18df506719f946e96a506be0efd8a747c9 -- Batch: review-closure-tests
+
+- [x] **Scenario: A refused visual approval policy leaves no change directory**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: An invalid `visual-approval: always` declaration refuses `givn new` naming `visual-approval`, leaves `givn/config.yaml` bytes unchanged, and creates no change directory. Component `VisualApprovalPolicy`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
+
+  - [x] COMMIT: 02473d18df506719f946e96a506be0efd8a747c9 -- Batch: review-closure-tests
+
+- [x] **Scenario: A declared non-visual project cannot request visual approval**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: Projects declaring `user-interfaces: [none]` or `user-interfaces: [cli]` refuse `givn visual request` naming `declared`. Component `VisualApproval`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
+
+  - [x] COMMIT: 02473d18df506719f946e96a506be0efd8a747c9 -- Batch: review-closure-tests
+
+- [x] **Scenario: A declared visual change without a visual diff cannot request visual approval**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: A declared web change whose design records the contract but has no reference steps refuses `givn visual request` naming `visual diff` and writes no request. Component `VisualApproval` and `VisualDiffReport`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
+
+  - [x] COMMIT: 02473d18df506719f946e96a506be0efd8a747c9 -- Batch: review-closure-tests
+
+- [x] **Scenario: A malformed or mismatched visual approval request refuses a decision**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: Scenario Outline mutates request `schema`, `change`, `status`, `digest_version`, `digest_algorithm`, `request_id`, or `digest`; `givn visual approve` refuses with the matching message and writes no receipt. Component `VisualApproval`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
+
+  - [x] COMMIT: 02473d18df506719f946e96a506be0efd8a747c9 -- Batch: review-closure-tests
+
+- [x] **Scenario: A malformed visual approval request refuses a decision**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: Malformed request JSON refuses `givn visual approve` naming `Visual approval request` and writes no receipt. Component `VisualApproval`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
+
+  - [x] COMMIT: 02473d18df506719f946e96a506be0efd8a747c9 -- Batch: review-closure-tests
+
+- [x] **Scenario: An unreadable visual approval request refuses a decision**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: An invalid UTF-8 request file refuses `givn visual approve` naming `Visual approval request` and writes no receipt. Component `VisualApproval`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
+
+  - [x] COMMIT: 02473d18df506719f946e96a506be0efd8a747c9 -- Batch: review-closure-tests
+
+- [x] **Scenario: A decision with a missing visual approval digest input is refused**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: Scenario Outline removes `visual-diff.md` or `docs/design/design-system.md` after a pending request; `givn visual approve` refuses naming the missing path and writes no receipt. Component `VisualApproval`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-approval.feature`.
+
+  - [x] COMMIT: 02473d18df506719f946e96a506be0efd8a747c9 -- Batch: review-closure-tests
+
+- [x] **Scenario: An approval receipt with an unsupported or mismatched field is refused**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: Scenario Outline mutates receipt `schema`, `change`, `digest_algorithm`, `request_id`, or `timestamp`; `givn check review` refuses with the matching message. Component `VisualReviewGate` and `VisualApproval`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-review-gate.feature`.
+
+  - [x] COMMIT: 02473d18df506719f946e96a506be0efd8a747c9 -- Batch: review-closure-tests
+
+- [x] **Scenario: An unreadable approval receipt refuses review**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: An invalid UTF-8 receipt file refuses `givn check review` naming `Visual approval receipt`. Component `VisualReviewGate` and `VisualApproval`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-review-gate.feature`.
+
+  - [x] COMMIT: 02473d18df506719f946e96a506be0efd8a747c9 -- Batch: review-closure-tests
+
+- [x] **Scenario: A declared web change with a non-visual contract interface is refused without an approval finding**
+
+  Owning use case: `givn/specs/verify-change/usecase.md`.
+
+  Design constraints: A declared web project with a required policy and a change contract declaring `Interface: none` is refused for the contract without a `Visual approval receipt` finding. Component `VisualReviewGate`. Scenario file: `givn/changes/visual-approval/specs/verify-change/visual-review-gate.feature`.
+
+  - [x] COMMIT: 02473d18df506719f946e96a506be0efd8a747c9 -- Batch: review-closure-tests
 
 ---
 
