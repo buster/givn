@@ -54,8 +54,10 @@ In scope:
 - Addon management, fixed-path Arc42 scaffolding, README enforcement, and the
   advisory outline report.
 - User interface declaration, durable `docs/design/` contract, visual reference
-  steps, generated visual diff report, archive promotion and removal, and
-  rebuild visual verification, with the legacy path preserved for undeclared
+  steps, generated visual diff report with embedded screenshots, archive
+  promotion and removal, rebuild visual verification and adopted-rebuild
+  promotion, and the configurable harness-neutral `visual-approval` policy and
+  digest-bound approval receipt, with the legacy path preserved for undeclared
   projects.
 - Skills-only guidance for the selected targets, including the dialog and
   challenge instructions.
@@ -85,7 +87,6 @@ Out of scope (limits and deferred work: [chapter 11](11-risks-and-technical-debt
 - Multi-repository workflow coordination.
 - Release binaries, Homebrew, and shell-installer infrastructure before it is
   implemented.
-- Human visual approval policy and receipts (the `visual-approval` seed) and
-  legacy migration or upgrade advisories (the `migrate-visual-contract` seed).
+- Legacy migration or upgrade advisories (the `migrate-visual-contract` seed).
 
 *[Architecture documentation index](README.md)*

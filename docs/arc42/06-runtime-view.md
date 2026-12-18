@@ -463,23 +463,32 @@ flowchart TD
     G -- no --> LEGACY[legacy or cli transcript path]
     G -- yes --> N[givn new / givn check design]
     N --> S[tokens.json, design-system.md, screens/*.md, reference steps]
-    S --> R[givn check review / evidence and visual-diff.md]
-    R --> A[givn archive: promote or remove canonical references]
-    A --> B[IS E rebuild: re-record every canonical reference; keep frozen]
+    S --> R[givn check review / evidence and visual-diff.md with embeds]
+    R --> Q[givn visual request, approve or reject / receipt and digest]
+    Q --> A[givn archive: required receipt gate, promote or remove canonical references]
+    A --> B[ISE rebuild: re-record every canonical reference; frozen during comparison; promote adopted evidence on archive]
 ```
 
 | Command | Declared visual behavior |
 |---|---|
-| `givn new <id>` | Freezes the effective `user-interfaces` list in `config-lock.yaml`; a lock without the key follows the current project declaration. |
+| `givn new <id>` | Freezes the effective `user-interfaces` list and `visual-approval` policy in `config-lock.yaml`; a lock without the `user-interfaces` key follows the current project declaration and a lock without the policy resolves `optional`. |
 | `givn check design` | Refuses a missing contract, `Interface: none`, a mismatched interface, a missing `Screens:` line, a missing reason, an ISE rebuild with `Visual change: none`, an incomplete first-change structure, a missing reference step for an affected state/size, and `docs/design` outside `keep:`. |
 | `givn lint` (project) | Validates tokens, screen descriptions, embedded and canonical references, orphans, extra files, and the legacy advisory; refuses invalid declarations without rewriting config. |
 | `givn lint --change` | Validates reference-step paths, duplicates, `@e2e` membership, removed-reference paths, and pending/orphan allowances. |
-| `givn check review` | Validates evidence completeness, PNG/SVG headers and dimensions, `VISUAL-REVIEW: PASS`, the confirmed Persona, removed references, and rebuild completeness; writes `visual-diff.md` fresh. |
-| `givn archive` | Refuses an orphan or invalid removal before mutation, promotes evidence for a non-rebuild change, removes listed canonical files, freezes canonical files for a rebuild, validates the resulting contract, and publishes `docs/design` in the candidate revision. |
+| `givn visual request\|approve\|reject` | Refreshes `visual-diff.md`, computes the version 1 digest over `visual-diff.md`, `design-system.md`, and `screens/**/*.md`, writes the pending request, and records an approved or rejected receipt with request id, timestamp, `approval_channel`, and optional note under `verification/`. |
+| `givn check review` | Validates evidence completeness, PNG/SVG headers and dimensions, `VISUAL-REVIEW: PASS`, the confirmed Persona, removed references, rebuild completeness, and when `visual-approval: required` is frozen, an approved receipt matching the current digest; writes `visual-diff.md` with before/after embeds fresh. |
+| `givn archive` | Runs the visual and required-approval gate on fresh archive and resume; refuses an orphan or invalid removal before mutation; promotes evidence for a non-rebuild change and for an adopted rebuild (leaving a discarded rebuild unchanged); removes listed canonical files; validates the resulting contract; and publishes `docs/design` in the candidate revision. |
 
 A declared visual rebuild re-records every canonical screen reference from the
 retained `@e2e` suite even when the proposal records `Behavior change: none`;
 a missing, extra, or invalid-dimension reference refuses, and a content
-difference requires a recorded `Rebuild finding` outcome. No human approval
-receipt is required in this change; the `visual-approval` seed adds that gate
-at the archive extension point.
+difference requires a recorded `Rebuild finding` outcome. Canonical references
+stay frozen during comparison; after a successful archive of an adopted
+rebuild, approved evidence is promoted to canonical references, while a
+discarded rebuild leaves them unchanged and may proceed with the visual diff
+report. The `visual-approval` policy is frozen in the change lock; when
+`required`, review and archive (including resume) require an approved
+`Visual approval receipt` matching the version 1 digest, and an agent
+`VISUAL-REVIEW: PASS` is insufficient. The policy and generic request/approve/
+reject mechanism are core visual contract; ISE rebuild approval rules and
+guidance appear only while `ise` is effective.

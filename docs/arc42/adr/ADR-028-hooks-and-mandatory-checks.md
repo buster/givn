@@ -102,6 +102,15 @@ rebuild visual completeness; the legacy path for undeclared projects stays
 unchanged. The member is non-deactivatable like the other members; no approval
 policy or receipt is added in this change.
 
+The `visual-approval` change adds the visual approval member to the integrity
+mandatory check and to `givn archive` (fresh and resume): when the change's
+frozen `visual-approval` policy is `required`, a declared `web` or `tui` visual
+change or adopted ISE rebuild requires an approved `Visual approval receipt`
+matching the version 1 visual approval digest. An agent-written
+`VISUAL-REVIEW: PASS` is insufficient when required; optional or absent policy,
+`Visual change: none`, legacy, `none`, `cli`, and a discarded ISE rebuild
+require no receipt. The member is non-deactivatable like the other members.
+
 ### Consequences
 
 - The embedded default manifest has empty `post` lists for `tasks` and `review`; older comments claiming default `post: [verify]` are not the effective runtime contract.

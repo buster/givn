@@ -35,12 +35,13 @@ givn/
 
 | Path | Owner | Writer | Tracked/Ignored | Target |
 |---|---|---|---|---|
-| `givn/config.yaml`, `givn/commands.yaml` | Project | `init`, `upgrade`; `user-interfaces` is written by `init` or edited by the project | Tracked | none |
+| `givn/config.yaml`, `givn/commands.yaml` | Project | `init`, `upgrade`; `user-interfaces` is written by `init` or edited by the project; `visual-approval` is edited by the project and frozen by `givn new` | Tracked | none |
 | `givn/ise.yaml` | Project | `init`, addon enable, `upgrade` backfill | Tracked | none |
 | `givn/specs/`, `givn/changes/`, `givn/archive/` | Project | Lifecycle commands | Tracked | none |
 | `givn/history/` | Givn | Recorder, `history`, `timeline` | Ignored | none |
 | `docs/arc42/`, `docs/glossary.md`, `docs/domain-model.md` | Project | `init` scaffold | Tracked | none |
 | `docs/design/tokens.json`, `docs/design/design-system.md`, `docs/design/screens/` | Project | Change authoring and `givn archive` promotion/removal; `init` never scaffolds them | Tracked | none |
+| `givn/changes/<id>/verification/visual-approval-request.json`, `visual-approval-receipt.json` | Change | `givn visual request\|approve\|reject`; move with the change archive as evidence | Tracked when committed | none |
 | `.githooks/commit-msg` | Givn, shared | `init`, `skills sync` | Tracked | Git |
 | `.git/info/exclude` record block / `.gitignore` managed block | Local / Givn block | Recorder, `init`, `skills sync`, `upgrade` | Untracked / Tracked | Git |
 | `.fossil-settings/ignore-glob` entry | Givn managed | `init`, `skills sync`, `upgrade` | Tracked | Fossil |

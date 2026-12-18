@@ -34,7 +34,7 @@ flowchart TB
         ISE[ise, scaffold, enforcement, rebuild decision, spec_paths]
     end
     subgraph CONTRACT[Visual contract]
-        VISUAL[config::user_interfaces and visual: tokens, screens, contract, reference_steps, review, diff, rebuild, archive, retention]
+        VISUAL[config::user_interfaces, config::visual_approval and visual: tokens, screens, contract, reference_steps, approval, review, diff, rebuild, archive, retention]
     end
     subgraph OUT[Reporting and Addons]
         RECORD[history, timeline, outline, analyzer adapters]
@@ -72,8 +72,9 @@ flowchart TB
 | `cli::ise`, `ise`, `ise::scaffold`, `ise::enforcement`, `ise::adopt` | Working-tree clean and check; Ise configuration scaffold seed; rebuild decision resolution and the enforced decision/evidence gate; one targeted evidence entry per successful command. | [8.29](08-crosscutting-concepts.md#829-the-working-tree-rebuild-and-the-frozen-specification) |
 | `cli::history`, `cli::timeline`, `history` | Record schema, intake, local store, one self-contained report. | [8.25](08-crosscutting-concepts.md#825-the-development-record-and-the-development-report) |
 | `cli::outline`, `outline`, `outline::resolve`, `outline::analyzer` | Discovery, neutral analysis, call trees, metric hints, output. | [8.26](08-crosscutting-concepts.md#826-the-outline-report-and-the-source-analysis-boundary) |
-| `config::manifest`, `config::overlay`, `config::cascade`, `config::extensions`, `config::render`, `config::ise`, `config::user_interfaces` | Schemas, overlay, cascade, extensions, scaffold, strict Ise loader, and the strict `user-interfaces` declaration and lock lookup. | [8.1](08-crosscutting-concepts.md#81-the-cascade-engine-override-files), [8.2](08-crosscutting-concepts.md#82-manifest-and-overlaypatch), [8.17](08-crosscutting-concepts.md#817-visual-review-discipline) |
-| `visual` (`tokens`, `screens`, `contract`, `reference_steps`, `review`, `diff`, `rebuild`, `archive`, `retention`, `paths`, `image`) | Durable visual contract validation, change contract, reference-step scan, evidence gate, diff report, rebuild comparison, archive promotion, retention check, and internal path and image helpers. | [8.17](08-crosscutting-concepts.md#817-visual-review-discipline) |
+| `config::manifest`, `config::overlay`, `config::cascade`, `config::extensions`, `config::render`, `config::ise`, `config::user_interfaces`, `config::visual_approval` | Schemas, overlay, cascade, extensions, scaffold, strict Ise loader, the strict `user-interfaces` declaration and lock lookup, and the strict `visual-approval` policy and lock lookup. | [8.1](08-crosscutting-concepts.md#81-the-cascade-engine-override-files), [8.2](08-crosscutting-concepts.md#82-manifest-and-overlaypatch), [8.17](08-crosscutting-concepts.md#817-visual-review-discipline) |
+| `cli::visual` | CLI adapter for `givn visual request\|approve\|reject`; enforces the `tty` interactive-terminal channel check. | [6.23](06-runtime-view.md#623-declared-visual-interface-contract), [8.17](08-crosscutting-concepts.md#817-visual-review-discipline) |
+| `visual` (`tokens`, `screens`, `contract`, `reference_steps`, `approval`, `review`, `diff`, `rebuild`, `archive`, `retention`, `paths`, `image`) | Durable visual contract validation, change contract, reference-step scan, approval request/receipt/digest, evidence gate, embed-aware diff report, rebuild comparison, archive promotion, retention check, and internal path and image helpers. | [8.17](08-crosscutting-concepts.md#817-visual-review-discipline) |
 | `gherkin::parse`, `gherkin::content`, `gherkin::delta`, `gherkin::merge` | Parse features, encode executable content, interpret deltas, merge. | [8.3](08-crosscutting-concepts.md#83-the-gherkin-delta-model) |
 | `gherkin::usecase_md`, `gherkin::interaction` | Parse use cases and fragments; check interaction inventories. | [8.21](08-crosscutting-concepts.md#821-use-case-model-discipline) |
 | `spec::merge_plan`, `spec::corpus`, `spec::projection` | One merge-text path, in-memory corpus, pre-acceptance projection. | [8.3c](08-crosscutting-concepts.md#83c-projected-interaction-integrity) |

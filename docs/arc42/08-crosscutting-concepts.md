@@ -32,10 +32,10 @@ givn/changes/<id>/config-lock.yaml  per-change addon record
 | File | Parser | Owns |
 |---|---|---|
 | `default-manifest.yaml` | embedded loader | graph, defaults, sentinels |
-| `givn/config.yaml` | generic overlay plus scaffold, strict `user-interfaces` reader | addons, artifact and `apply:` patches, `post`, `skills.targets`, `rules`, `record.mode`, `extensions`, `user-interfaces` |
+| `givn/config.yaml` | generic overlay plus scaffold, strict `user-interfaces` and `visual-approval` readers | addons, artifact and `apply:` patches, `post`, `skills.targets`, `rules`, `record.mode`, `extensions`, `user-interfaces`, `visual-approval` |
 | `givn/commands.yaml` | dedicated schema | `verify`, `coverage`, `run` |
 | `givn/ise.yaml` | strict read-only loader | `keep`, `e2e`, `source`, optional `guidance` |
-| `config-lock.yaml` | lock reader | effective addon values (an off `ise` is omitted), frozen `user-interfaces`, operator overrides |
+| `config-lock.yaml` | lock reader | effective addon values (an off `ise` is omitted), frozen `user-interfaces`, frozen `visual-approval`, operator overrides |
 
 Patches key on `id`: merge field by field, append new, `remove: true` drops;
 `requires` forms the lifecycle DAG, `optional` affects completion, and
@@ -242,13 +242,15 @@ effective between `design` and archive. Chapter 12 links the glossary.
 `givn/changes/<id>/config-lock.yaml` (format version 1); an off project omits
 `ise`. It also records the canonical `user-interfaces` list when the project
 declares one and omits the key on the legacy path; a lock without the key
-follows the current project declaration. The project-wide off dominates the
-lock, so a recorded `ise: true` cannot re-enable an Ise function. While a
-locked change is active, `givn addons enable|disable` refuses; `--operator
---reason "<reason>"` records the override. Review and archive fail on add-on
-drift except Ise drift while the project is off; the `user-interfaces` key is
-not add-on drift, so a mid-change declaration edit affects later changes. A
-missing lock marks a change that predates the lock.
+follows the current project declaration. It records `visual-approval: required|optional`
+for every new change; a lock without the field resolves `optional`, and a
+mid-change policy edit affects later changes only. The project-wide off
+dominates the lock, so a recorded `ise: true` cannot re-enable an Ise function.
+While a locked change is active, `givn addons enable|disable` refuses;
+`--operator --reason "<reason>"` records the override. Review and archive fail
+on add-on drift except Ise drift while the project is off; the
+`user-interfaces` and `visual-approval` keys are not add-on drift. A missing
+lock marks a change that predates the lock.
 
 ## 8.12 Hooks, Command Execution, and Mandatory Checks
 
@@ -385,20 +387,33 @@ capture size, the `VISUAL-REVIEW: PASS` verdict, and a confirmed Persona in
 `PERSONAS:`. Interaction and animation requirements live in the screen
 description and `@e2e` assertions on keymap, focus, overlay open or close, and
 reduced motion; video is optional and not required. Review writes a fresh
-`visual-diff.md` listing new, changed, and removed references; a listed removed
-reference must be canonical, exist, and not be embedded by the current screen
-description.
+`visual-diff.md` listing new, changed, and removed references with relative
+before and after screenshot embeds; a listed removed reference must be
+canonical, exist, and not be embedded by the current screen description. When
+the frozen `visual-approval` policy is `required`, review and archive also
+require an approved `Visual approval receipt` bound to the version 1 digest over
+`visual-diff.md`, `docs/design/design-system.md`, and
+`docs/design/screens/**/*.md`; the digest excludes screenshot binaries,
+`tokens.json`, source, tests, `review.md`, `design.md`, verification files, and
+commit hashes, so an in-place pixel change with unchanged Markdown does not
+invalidate a version 1 receipt. `givn visual request` writes a pending request,
+the agent-mediated human question records `approve` or `reject` with an
+`agent-mediated` default channel and optional `tty` terminal channel, and no
+cryptographic unforgeability is claimed. Optional or absent policy,
+`Visual change: none`, legacy, `none`, and `cli` need no receipt.
 
 **Archive and rebuild.** Archive refuses an orphan or invalid removal before
 mutation. For a non-rebuild declared visual change it promotes change evidence
 into the canonical paths and removes the listed canonical files; a rebuild
-keeps canonical references frozen and re-records every canonical reference from
-the retained `@e2e` suite even when the proposal records `Behavior change:
-none`. Missing, extra, or dimension-invalid rebuild evidence refuses, and a
-content difference requires a recorded `Rebuild finding` outcome. No human
-approval receipt is required in this change; the `visual-approval` seed adds
-the policy and receipt at the archive extension point, and
-`migrate-visual-contract` owns migration and the upgrade advisory. The
+keeps canonical references frozen during comparison and re-records every
+canonical reference from the retained `@e2e` suite even when the proposal
+records `Behavior change: none`. Missing, extra, or dimension-invalid rebuild
+evidence refuses, and a content difference requires a recorded `Rebuild
+finding` outcome. After a successful archive of an adopted rebuild, approved
+rebuild evidence is promoted to the new canonical references; a discarded
+rebuild leaves canonical references unchanged and may proceed with the visual
+diff report. Review and archive (fresh and resume) enforce a required approval
+receipt; `migrate-visual-contract` owns migration and the upgrade advisory. The
 legacy path stays unchanged for undeclared projects: the
 `evidence/visual/<scenario-slug>/<viewport>.png` layout, terminal
 `transcript.txt`, `Interface: none` exemption, `VISUAL-REVIEW: PASS`,
@@ -409,7 +424,9 @@ on a declared visual project records the declared contract form; a style
 improvement within the contract updates tokens, primitives, or reference views
 in the same change. `givn instructions design`, `steps`, `review`, and `specs`
 serve the declared artifact names, canonical path, evidence location,
-interaction assertions, and rebuild obligation.
+interaction assertions, the core request/approve/reject approval flow, and the
+ISE rebuild obligation; ISE rebuild approval rules appear only inside the
+effective `ise` condition.
 
 ## 8.18 SCM Backend Selection
 
