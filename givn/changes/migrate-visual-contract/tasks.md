@@ -8,9 +8,9 @@ Owning use cases: `migrate-visual-contract`, `upgrade-a-project`,
 `givn/specs/<id>/usecase.md`; each task names the durable path and the delta
 scenario file.
 
-This change records 86 delta scenario entries: 33 `@givn.added`, 18
-`@givn.modified`, and 35 `@givn.removed`. The 51 active scenarios comprise 38
-non-`@e2e` scenarios and 13 `@e2e` scenarios. The 35 removed entries withdraw
+This change records 87 delta scenario entries: 33 `@givn.added`, 19
+`@givn.modified`, and 35 `@givn.removed`. The 52 active scenarios comprise 38
+non-`@e2e` scenarios and 14 `@e2e` scenarios. The 35 removed entries withdraw
 legacy-acceptance scenarios and the superseded legacy E2E title; they are
 listed here as withdrawal scope for the archive merge, not as separate scenario
 tasks. All boxes start unchecked; record the actual batch commit on each
@@ -384,6 +384,18 @@ Components: `UserInterfaceDeclaration`, `VisualDesignContract`,
   `user-interfaces`; no tokens or screen descriptions are created. Scenario
   file:
   `givn/changes/migrate-visual-contract/specs/initialize-project/initialize-a-project.feature`.
+
+  - [x] COMMIT: 9a128cad5798f43b4d2aa89da942758325d5d2e2 -- Batch: legacy-refusal-lint-design-guidance
+
+- [x] **Scenario: Canonical E2E policy is emitted by specs instructions**
+
+  Owning use case: `givn/specs/create-change/usecase.md`.
+  Design constraints: specs guidance serves the declared visual-contract
+  evidence policy (`record visual reference`, `evidence/visual/screens/`,
+  `docs/design/tokens.json`) and omits the removed legacy viewport wording;
+  the proposal records the `prose-consolidation` routing decision. Scenario
+  file:
+  `givn/changes/migrate-visual-contract/specs/create-change/prose-consolidation.feature`.
 
   - [x] COMMIT: 9a128cad5798f43b4d2aa89da942758325d5d2e2 -- Batch: legacy-refusal-lint-design-guidance
 
