@@ -1,6 +1,6 @@
 # Change seed: visual-approval
 
-Status: ready
+Status: proposed by visual-approval
 
 - Use-case IDs: `verify-change`, `archive-change`, `rebuild-in-working-tree`
 - Topic: `visual-interface-contract`
