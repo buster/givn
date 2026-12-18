@@ -48,6 +48,7 @@ This change also migrates the Givn repository itself: the repository declares `u
 | `apply-a-managed-upgrade` | `EXTEND apply-a-managed-upgrade` | Upgrade prepares the visual migration change, reports the strong hint, preserves existing changes, preserves declared visual files, and keeps release migration precedence. |
 | `user-interface-declaration` | `EXTEND user-interface-declaration` | An absent declaration is refused instead of carrying an accepted legacy advisory; status reports the rejection and pending change. |
 | `visual-design-contract` | `EXTEND visual-design-contract` | The design check and served guidance no longer accept the legacy contract form and serve the declared form with a missing-declaration notice. |
+| `prose-consolidation` | `EXTEND prose-consolidation` | Specs guidance serves the declared visual-contract evidence policy and withdraws the legacy branch assertions. |
 | `visual-review-gate` | `EXTEND visual-review-gate` | The review gate refuses an undeclared project; legacy acceptance scenarios are removed and the E2E smoke moves to the declared path. |
 | `screen-reference-promotion` | `EXTEND screen-reference-promotion` | Archive and archive resume refuse a legacy project before promotion; normal migration promotion is unchanged. |
 | `initialize-a-project` | `EXTEND initialize-a-project` | Initialization warns that an unset declaration leaves the legacy path rejected and no longer presents it as accepted. |
