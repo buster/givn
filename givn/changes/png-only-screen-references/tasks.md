@@ -192,6 +192,19 @@ changed `@e2e` scenarios are existing interaction titles with updated PNG
 assertions. The shared PNG fixture support in `e2e/tests/steps/` is updated in
 the same `png-guidance` batch commit.
 
+- [x] **Task: configure the E2E runner and prove strict mode**
+
+  **Design constraints**
+  - E2E runner `./run-tests.sh --e2e`; `verify.e2e_command` stays unchanged and
+    selects only `@e2e` scenarios through the cucumber tag filter.
+  - Strict mode is the existing cucumber-rs `.fail_on_skipped()` configuration.
+  - Local run command is `cargo run -- instructions`; the CLI needs no service,
+    database, container, or digital twin.
+  - Strict-mode proof: the undefined-step probe exited 1 with
+    `Step doesn't match any function`; the delta E2E run
+    `GIVN_FEATURES="$PWD/givn/changes/png-only-screen-references/specs" ./run-tests.sh --e2e`
+    passed 2 scenarios and 25 steps through `GIVN_BIN`.
+
 - [x] **@e2e Scenario: Author requests the visual design contract guidance**
   - [x] COMMIT: 32a38a461a07f88f17f840996b2fd4a07c7d316f -- Batch: png-guidance
 
