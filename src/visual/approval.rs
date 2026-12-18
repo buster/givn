@@ -56,15 +56,6 @@ pub enum ApprovalChannel {
     Tty,
 }
 
-impl ApprovalChannel {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::AgentMediated => "agent-mediated",
-            Self::Tty => "tty",
-        }
-    }
-}
-
 /// The pending visual approval request written by `givn visual request`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VisualApprovalRequest {

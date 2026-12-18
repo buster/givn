@@ -155,6 +155,11 @@ mod tests {
                 canonical: "docs/design/screens/reader/360x780--new.png".to_string(),
                 evidence: Some("evidence/visual/screens/reader/360x780--new.png".to_string()),
             },
+            VisualDiffEntry {
+                status: VisualDiffStatus::Changed,
+                canonical: "docs/design/screens/reader/360x780--missing-after.png".to_string(),
+                evidence: None,
+            },
         ];
         let report = VisualDiffReport::render("reader-change", &entries);
         assert_eq!(
@@ -164,6 +169,7 @@ mod tests {
              |---|---|---|---|\n\
              | new | docs/design/screens/reader/360x780--new.png | (none) | ![after](evidence/visual/screens/reader/360x780--new.png) |\n\
              | changed | docs/design/screens/reader/1920x1080--toc-open.png | ![before](../../../docs/design/screens/reader/1920x1080--toc-open.png) | ![after](evidence/visual/screens/reader/1920x1080--toc-open.png) |\n\
+             | changed | docs/design/screens/reader/360x780--missing-after.png | ![before](../../../docs/design/screens/reader/360x780--missing-after.png) | (none) |\n\
              | removed | docs/design/screens/reader/360x780--old.png | ![before](../../../docs/design/screens/reader/360x780--old.png) | (none) |\n"
         );
     }

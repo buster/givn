@@ -198,6 +198,59 @@ fn visual_approval_receipt_is_malformed(world: &mut GivnWorld) {
     std::fs::write(&path, "{\n  \"schema\": 1,\n").expect("write malformed receipt");
 }
 
+#[given("the visual approval request is malformed")]
+fn visual_approval_request_is_malformed(world: &mut GivnWorld) {
+    let path = support::approval_request_path(&change_dir(world));
+    std::fs::write(&path, "{\n  \"schema\": 1,\n").expect("write malformed request");
+}
+
+#[given("the visual approval request is not readable")]
+fn visual_approval_request_is_not_readable(world: &mut GivnWorld) {
+    let path = support::approval_request_path(&change_dir(world));
+    std::fs::write(&path, [0xff, 0xfe, 0xfd]).expect("write unreadable request");
+}
+
+#[given("the visual approval receipt is not readable")]
+fn visual_approval_receipt_is_not_readable(world: &mut GivnWorld) {
+    let path = support::approval_receipt_path(&change_dir(world));
+    std::fs::write(&path, [0xff, 0xfe, 0xfd]).expect("write unreadable receipt");
+}
+
+fn replace_approval_field(path: &std::path::Path, field: &str, raw_value: &str) {
+    let mut record = read_approval_json(path);
+    let value: serde_json::Value = serde_json::from_str(raw_value)
+        .unwrap_or_else(|error| panic!("parse value {raw_value:?}: {error}"));
+    record[field] = value;
+    let mut text = serde_json::to_string_pretty(&record).expect("serialize approval record");
+    text.push('\n');
+    std::fs::write(path, text).expect("rewrite approval record");
+}
+
+#[given(regex = r#"^the visual approval request field "([^"]+)" is (.+)$"#)]
+fn visual_approval_request_field_is(world: &mut GivnWorld, field: String, value: String) {
+    let path = support::approval_request_path(&change_dir(world));
+    replace_approval_field(&path, &field, &value);
+}
+
+#[given(regex = r#"^the visual approval receipt field "([^"]+)" is (.+)$"#)]
+fn visual_approval_receipt_field_is(world: &mut GivnWorld, field: String, value: String) {
+    let path = support::approval_receipt_path(&change_dir(world));
+    replace_approval_field(&path, &field, &value);
+}
+
+#[given(regex = r#"^the visual approval digest input "([^"]+)" is removed$"#)]
+fn visual_approval_digest_input_removed(world: &mut GivnWorld, path: String) {
+    let env = project(world);
+    let target = if path.starts_with("docs/") {
+        env.path(&path)
+    } else {
+        change_dir(world).join(&path)
+    };
+    std::fs::remove_file(&target)
+        .unwrap_or_else(|error| panic!("remove {}: {error}", target.display()));
+    assert!(!target.exists(), "digest input {path} still exists");
+}
+
 #[given("a legacy project with a required approval policy and a visual change")]
 fn legacy_project_with_required_approval_policy_and_visual_change(world: &mut GivnWorld) {
     let env = common::make_init_root();

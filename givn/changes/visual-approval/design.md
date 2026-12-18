@@ -351,34 +351,39 @@ One permanent step file per capability; no delta step copy is created. Shared fi
 | `screen-reference-promotion` | `tests/steps/screen_reference_promotion_steps.rs` | `e2e/tests/steps/screen_reference_promotion_e2e_steps.rs` | same files |
 | `verify-rebuild-visuals` | `tests/steps/verify_rebuild_visuals_steps.rs` | `e2e/tests/steps/verify_rebuild_visuals_e2e_steps.rs` | same files |
 
+## Step Phrase Bindings
+
 Register the new modules in `tests/steps/mod.rs` and `e2e/tests/steps/mod.rs`. New step phrases and fixture bindings:
 
 | Phrase | Kind | Location | Behavior |
 |---|---|---|---|
-| `the project sets \`visual-approval: <value>\` in \`givn/config.yaml\`` | Given | `visual_approval_steps.rs` | Replace or append the top-level key preserving the rest of config. |
+| `the project sets \`visual-approval: <value>\` in \`givn/config.yaml\`` | Given | `visual_approval_steps.rs`, `visual_approval_e2e_steps.rs` | Replace or append the top-level key preserving the rest of config. |
 | `the user changes the visual approval policy to \`<value>\`` | When | `visual_approval_steps.rs` | Replace the top-level key after change start, preserving `user-interfaces`. |
 | `the change lock for "<id>" records \`visual-approval: <value>\`` | Then | `visual_approval_steps.rs` | Parse `config-lock.yaml` and assert the value. |
 | `the project disables the \`ise\` addon` | Given | `visual_approval_steps.rs` | Set `addons.ise: false` in config preserving other keys. |
 | `the project adds \`visual-approval: required\` to \`givn/ise.yaml\`` | Given | `visual_approval_steps.rs` | Append the unknown key to the strict Ise configuration. |
 | `the change "<id>" declares a complete visual change with passing review` | Given | `visual_approval_steps.rs` | Write contract, delta reference steps, evidence, review verdict, Persona, and run declaration on the existing change. |
-| `the change has a pending visual approval request` | Given | `visual_approval_steps.rs` | Run `givn visual request --change <id>` through the CLI fixture. |
+| `the change has a pending visual approval request` | Given | `visual_approval_steps.rs`, `visual_approval_e2e_steps.rs` | Run `givn visual request --change <id>` through the CLI fixture. |
 | `the change has an approved visual approval receipt` | Given | `visual_approval_steps.rs` | Run request then approve through the CLI fixture. |
 | `the change has a rejected visual approval receipt` | Given | `visual_approval_steps.rs` | Run request then reject through the CLI fixture. |
-| `the visual approval request records a digest and a request id` / `records status "<status>"` | Then | `visual_approval_steps.rs` | Parse `verification/visual-approval-request.json`. |
-| `the visual approval receipt records decision "<decision>" and approval channel "<channel>"` / `records decision "<decision>" and the note "<note>"` / `records the request id and digest of the pending request` / `records a timestamp` | Then | `visual_approval_steps.rs` | Parse `verification/visual-approval-receipt.json` and compare with request fields. |
+| `the visual approval request records a digest and a request id` / `records status "<status>"` | Then | `visual_approval_steps.rs`, `visual_approval_e2e_steps.rs` | Parse `verification/visual-approval-request.json`. |
+| `the visual approval receipt records decision "<decision>" and approval channel "<channel>"` / `records decision "<decision>" and the note "<note>"` / `records the request id and digest of the pending request` / `records a timestamp` | Then | `visual_approval_steps.rs`, `visual_approval_e2e_steps.rs` | Parse `verification/visual-approval-receipt.json` and compare with request fields. |
 | `no visual approval receipt exists` | Then | `visual_approval_steps.rs` | Assert `verification/visual-approval-receipt.json` is absent. |
 | `the visual diff report changes after the approval request` | Given | `visual_approval_steps.rs` | Append deterministic content to `visual-diff.md` after request. |
 | `the visual approval digest input "<path>" changes after approval` | Given | `visual_approval_steps.rs` | Mutate a visual Markdown file or `visual-diff.md` after receipt. |
 | `the approval-excluded file "<path>" changes after approval` | Given | `visual_approval_steps.rs` | Mutate `tokens.json`, `review.md`, or `design.md` without changing the digest. |
 | `the visual evidence images are rewritten in place` | Given | `visual_approval_steps.rs` | Rewrite evidence PNG bytes with different valid bytes at the same paths. |
-| `the visual approval receipt digest version is changed to <n>` / `the visual approval receipt is malformed` | Given | `visual_approval_steps.rs` | Edit the JSON receipt. |
+| `the visual approval receipt digest version is changed to <n>` / `the visual approval receipt is malformed` / `the visual approval receipt is not readable` / `the visual approval receipt field "<field>" is <value>` | Given | `visual_approval_steps.rs` | Edit the JSON receipt. |
+| `the visual approval request is malformed` / `the visual approval request is not readable` / `the visual approval request field "<field>" is <value>` | Given | `visual_approval_steps.rs` | Edit the JSON request. |
+| `the visual approval digest input "<path>" is removed` | Given | `visual_approval_steps.rs` | Remove a digest input file. |
 | `the developer runs the visual approval command for "<id>" in a terminal` | When | `visual_approval_steps.rs` | Run `script -qec "givn visual approve --change <id> --channel tty"` via the existing `run_command_in_terminal` helper. |
 | `a legacy project with a required approval policy and a visual change` | Given | `visual_approval_steps.rs` | Build a legacy project with required policy, a change started after the policy, legacy visual contract, screenshots, review verdict, and complete run declaration. |
 | `an unproven declared visual archive candidate "<id>" whose required approval receipt is "<state>"` | Given | `archive_proof_steps.rs` | Build a completed declared visual change with required policy and approved receipt, run archive against a failing suite to create a pending candidate, then remove, reject, or stale the receipt according to state while keeping the candidate recoverable. |
 | `a completed rebuild change "<id>" with a discarded outcome and fresh differing rebuild evidence` | Given | `screen_reference_promotion_steps.rs` | Build the existing rebuild fixture with `Rebuild outcome: discard`, recorded canonical bytes, and differing fresh evidence. |
 | `an adopted rebuild change "<id>" with canonical screen references` | Given | `verify_rebuild_visuals_steps.rs` | Build the existing rebuild fixture with `Rebuild outcome: adopt`. |
 | `the canonical screen reference "<path>" bytes are recorded` | Given | `verify_rebuild_visuals_steps.rs` | Record canonical bytes for the existing `is unchanged` assertion. |
-| `the generated \`visual-diff.md\` embeds the before and after screenshots for "<canonical>"` / `embeds only the after screenshot for "<canonical>"` / `embeds only the before screenshot for "<canonical>"` | Then | `visual_diff_report_steps.rs`, `visual_diff_report_e2e_steps.rs`, `visual_approval_steps.rs` | Assert the exact relative Markdown embed links and absence of the other side where specified. |
+| `the generated \`visual-diff.md\` embeds the before and after screenshots for "<canonical>"` / `embeds only the after screenshot for "<canonical>"` / `embeds only the before screenshot for "<canonical>"` | Then | `visual_diff_report_steps.rs`, `visual_diff_report_e2e_steps.rs` | Assert the exact relative Markdown embed links and absence of the other side where specified. |
+| `the generated \`visual-diff.md\` embeds the before and after screenshots` | Then | `visual_approval_e2e_steps.rs` | Assert both relative embed links for both default web sizes. |
 
 Single-scenario invocation:
 

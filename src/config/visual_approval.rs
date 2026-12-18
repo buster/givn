@@ -122,9 +122,15 @@ fn parse_raw_value(value: &Value) -> Result<VisualApprovalPolicy> {
         Value::Mapping(_) => {
             bail!("`visual-approval` must be a scalar value (required or optional), not a mapping")
         }
-        other => bail!(
+        Value::Bool(value) => {
+            bail!("unknown visual-approval value '{value}'; accepted values are required, optional")
+        }
+        Value::Number(value) => {
+            bail!("unknown visual-approval value '{value}'; accepted values are required, optional")
+        }
+        Value::Tagged(tagged) => bail!(
             "unknown visual-approval value '{}'; accepted values are required, optional",
-            render_scalar(other)
+            tagged.tag
         ),
     }
 }
@@ -137,16 +143,6 @@ fn parse_scalar(raw: &str) -> Result<VisualApprovalPolicy> {
         other => {
             bail!("unknown visual-approval value '{other}'; accepted values are required, optional")
         }
-    }
-}
-
-fn render_scalar(value: &Value) -> String {
-    match value {
-        Value::Bool(value) => value.to_string(),
-        Value::Number(value) => value.to_string(),
-        Value::String(value) => value.clone(),
-        Value::Tagged(tagged) => tagged.tag.to_string(),
-        _ => "<scalar>".to_string(),
     }
 }
 
@@ -189,6 +185,32 @@ mod tests {
     }
 
     #[test]
+    fn a_missing_configuration_file_resolves_optional() {
+        let directory = tempfile::tempdir().unwrap();
+        assert_eq!(
+            VisualApprovalPolicy::load(directory.path()).unwrap(),
+            VisualApprovalPolicy::Optional
+        );
+    }
+
+    #[test]
+    fn duplicate_unrelated_keys_fall_back_to_the_policy_only_read() {
+        let yaml = "addons:\n  ise: true\naddons:\n  arc42: true\nvisual-approval: required\n";
+        assert_eq!(
+            VisualApprovalPolicy::parse_config_yaml(yaml).unwrap(),
+            VisualApprovalPolicy::Required
+        );
+    }
+
+    #[test]
+    fn a_non_mapping_document_resolves_optional() {
+        assert_eq!(
+            VisualApprovalPolicy::parse_config_yaml("- visual-approval: required\n").unwrap(),
+            VisualApprovalPolicy::Optional
+        );
+    }
+
+    #[test]
     fn invalid_policies_are_refused_by_name() {
         for (yaml, expected) in [
             ("visual-approval: always\n", "always"),
@@ -197,6 +219,9 @@ mod tests {
             ("visual-approval: [required]\n", "list"),
             ("visual-approval:\n  value: required\n", "mapping"),
             ("visual-approval: true\n", "true"),
+            ("visual-approval: 7\n", "7"),
+            ("visual-approval: {required: true}\n", "mapping"),
+            ("visual-approval: !custom required\n", "!custom"),
         ] {
             let error = VisualApprovalPolicy::parse_config_yaml(yaml)
                 .expect_err("invalid visual-approval must be refused");

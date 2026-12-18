@@ -211,7 +211,7 @@ fn check_visual_declared(
         check_cli_transcript(project_root, change_dir, &mut outcome.findings)?;
         return Ok(outcome);
     }
-    if approval_applies(project_root, change_dir, &design, &section, interfaces)? {
+    if approval_applies(project_root, change_dir, &design, &section)? {
         outcome
             .findings
             .extend(VisualApproval::gate_findings(project_root, change_dir)?);
@@ -256,11 +256,7 @@ fn approval_applies(
     change_dir: &Path,
     design: &str,
     section: &VisualContractSection,
-    interfaces: &UserInterfaces,
 ) -> Result<bool> {
-    if !interfaces.has_visual_interface() {
-        return Ok(false);
-    }
     let contract_interface = section
         .interface
         .as_deref()

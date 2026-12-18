@@ -104,8 +104,9 @@ You don't need to write tests for every legacy feature up front. Run an initial 
 
 | File / Command | Purpose |
 |---|---|
-| `givn/config.yaml` | Toggle addons (`false` to opt out), configure agent targets, extend agent instructions, and declare `user-interfaces` (`web`, `tui`, `cli`, `none`, or a hybrid list). |
+| `givn/config.yaml` | Toggle addons (`false` to opt out), configure agent targets, extend agent instructions, declare `user-interfaces` (`web`, `tui`, `cli`, `none`, or a hybrid list), and set `visual-approval` (`required` or `optional`; absent is `optional`, frozen per change in `config-lock.yaml`). |
 | `givn/commands.yaml` | Define project-specific test runner, coverage, and startup commands. |
+| `givn visual request\|approve\|reject --change <id>` | Refresh `visual-diff.md`, write the pending visual approval request, and record the human approval or rejection receipt under the change `verification/` directory. |
 | `givn skills sync` | Regenerate agent skill files after changing config. |
 | `givn commit -m "<msg>" <paths...>` | Commit explicit paths for a behavior batch without sweeping in unrelated working-tree edits. |
 

@@ -53,6 +53,25 @@ Feature: Visual approval
       | visual-approval: always |
       | visual-approval: |
       | visual-approval: [required] |
+      | visual-approval: {required: true} |
+      | visual-approval: true |
+      | visual-approval: 7 |
+      | visual-approval: !custom required |
+
+  @givn.added
+  Scenario: A project without a configuration file freezes the optional policy
+    Given  a givn project with a givn directory but no configuration file
+    When  the user starts a change "bare-change"
+    Then  the change lock for "bare-change" records `visual-approval: optional`
+
+  @givn.added
+  Scenario: A refused visual approval policy leaves no change directory
+    Given  a givn project whose `givn/config.yaml` declaration is "visual-approval: always" and whose bytes are recorded
+    When  the user runs `givn new refused-change`
+    Then  the command exits non-zero
+    And  stderr names "visual-approval"
+    And  the `givn/config.yaml` bytes equal the recorded bytes
+    And  the directory "givn/changes/refused-change" does not exist
 
   @givn.added
   Scenario: The change lock records the visual approval policy from change start
@@ -184,6 +203,100 @@ Feature: Visual approval
     When  the user runs `givn visual request --change legacy-change`
     Then  the command exits non-zero
     And  stderr contains "declared"
+
+  @givn.added
+  Scenario Outline: A declared non-visual project cannot request visual approval
+    Given  a givn project declaring `<declaration>` in `givn/config.yaml`
+    And  the user starts a change "non-visual-change"
+    When  the user runs `givn visual request --change non-visual-change`
+    Then  the command exits non-zero
+    And  stderr contains "declared"
+
+    Examples:
+      | declaration |
+      | user-interfaces: [none] |
+      | user-interfaces: [cli] |
+
+  @givn.added
+  Scenario: A declared visual change without a visual diff cannot request visual approval
+    Given  a declared web project with a complete valid visual contract
+    And  the project sets `visual-approval: required` in `givn/config.yaml`
+    And  a change "no-diff-change" whose design declares `Interface: web` and `Screens: reader (default)`
+    When  the user runs `givn visual request --change no-diff-change`
+    Then  the command exits non-zero
+    And  stderr contains "visual diff"
+    And  the file "givn/changes/no-diff-change/verification/visual-approval-request.json" does not exist
+
+  @givn.added
+  Scenario Outline: A malformed or mismatched visual approval request refuses a decision
+    Given  a declared web project with a complete valid visual contract
+    And  the project sets `visual-approval: required` in `givn/config.yaml`
+    And  a change "visual-change" whose design declares `Interface: web` and `Screens: reader (default)`
+    And  the change's delta spec contains an @e2e scenario with visual reference steps for `reader` state `default` at both default web sizes
+    And  the change has valid screen reference evidence for `reader` state `default` at both default web sizes
+    And  the change has a pending visual approval request
+    And  the visual approval request field "<field>" is <value>
+    When  the user runs `givn visual approve --change visual-change`
+    Then  the command exits non-zero
+    And  stderr contains "<error>"
+    And  no visual approval receipt exists
+
+    Examples:
+      | field | value | error |
+      | schema | 2 | schema |
+      | change | "other-change" | belongs to change |
+      | status | "approved" | not pending |
+      | digest_version | 2 | digest version |
+      | digest_algorithm | "md5" | digest algorithm |
+      | request_id | "" | missing request id |
+      | digest | "" | missing digest |
+
+  @givn.added
+  Scenario: A malformed visual approval request refuses a decision
+    Given  a declared web project with a complete valid visual contract
+    And  the project sets `visual-approval: required` in `givn/config.yaml`
+    And  a change "visual-change" whose design declares `Interface: web` and `Screens: reader (default)`
+    And  the change's delta spec contains an @e2e scenario with visual reference steps for `reader` state `default` at both default web sizes
+    And  the change has valid screen reference evidence for `reader` state `default` at both default web sizes
+    And  the change has a pending visual approval request
+    And  the visual approval request is malformed
+    When  the user runs `givn visual approve --change visual-change`
+    Then  the command exits non-zero
+    And  stderr contains "Visual approval request"
+    And  no visual approval receipt exists
+
+  @givn.added
+  Scenario: An unreadable visual approval request refuses a decision
+    Given  a declared web project with a complete valid visual contract
+    And  the project sets `visual-approval: required` in `givn/config.yaml`
+    And  a change "visual-change" whose design declares `Interface: web` and `Screens: reader (default)`
+    And  the change's delta spec contains an @e2e scenario with visual reference steps for `reader` state `default` at both default web sizes
+    And  the change has valid screen reference evidence for `reader` state `default` at both default web sizes
+    And  the change has a pending visual approval request
+    And  the visual approval request is not readable
+    When  the user runs `givn visual approve --change visual-change`
+    Then  the command exits non-zero
+    And  stderr contains "Visual approval request"
+    And  no visual approval receipt exists
+
+  @givn.added
+  Scenario Outline: A decision with a missing visual approval digest input is refused
+    Given  a declared web project with a complete valid visual contract
+    And  the project sets `visual-approval: required` in `givn/config.yaml`
+    And  a change "visual-change" whose design declares `Interface: web` and `Screens: reader (default)`
+    And  the change's delta spec contains an @e2e scenario with visual reference steps for `reader` state `default` at both default web sizes
+    And  the change has valid screen reference evidence for `reader` state `default` at both default web sizes
+    And  the change has a pending visual approval request
+    And  the visual approval digest input "<path>" is removed
+    When  the user runs `givn visual approve --change visual-change`
+    Then  the command exits non-zero
+    And  stderr contains "<path>"
+    And  no visual approval receipt exists
+
+    Examples:
+      | path |
+      | visual-diff.md |
+      | docs/design/design-system.md |
 
   @givn.added
   Scenario: Rerunning a change with the same screenshot paths keeps the approval receipt valid
