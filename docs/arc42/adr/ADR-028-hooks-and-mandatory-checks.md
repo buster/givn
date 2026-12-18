@@ -98,9 +98,10 @@ to the integrity mandatory check: for a declared `web` or `tui` project,
 fail-closed Visual Design Contract, the durable `docs/design/` contract, the
 affected-state reference steps, evidence headers and dimensions, the
 `VISUAL-REVIEW: PASS` verdict and confirmed Persona, removed references, and
-rebuild visual completeness; the legacy path for undeclared projects stays
-unchanged. The member is non-deactivatable like the other members; no approval
-policy or receipt is added in this change.
+rebuild visual completeness; the legacy path for undeclared projects stayed
+unchanged (superseded by the migrate-visual-contract amendment below). The
+member is non-deactivatable like the other members; no approval policy or
+receipt is added in this change.
 
 The `visual-approval` change adds the visual approval member to the integrity
 mandatory check and to `givn archive` (fresh and resume): when the change's
