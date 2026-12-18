@@ -42,6 +42,16 @@ Feature: Visual Design Contract
     Given  a project root with givn/ initialised
 
   @givn.modified @visual-design-contract
+  Scenario: The design template carries the state, breakpoint, and accessibility lines
+    Given  a project root with givn/ initialised
+    When  the user runs `givn eject design:template`
+    Then  the command succeeds
+    And  the ejected design template contains "Screens:"
+    And  the ejected design template contains "Breakpoints"
+    And  the ejected design template contains "Accessibility"
+    And  the ejected design template does not contain "States:"
+
+  @givn.modified @visual-design-contract
   Scenario: Guidance uses the change's frozen declaration when the project declaration is removed
     Given  a givn project declaring `user-interfaces: [web]` in `givn/config.yaml`
     And  a change "locked-change" started from that declaration

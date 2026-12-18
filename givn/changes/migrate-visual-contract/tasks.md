@@ -8,8 +8,8 @@ Owning use cases: `migrate-visual-contract`, `upgrade-a-project`,
 `givn/specs/<id>/usecase.md`; each task names the durable path and the delta
 scenario file.
 
-This change records 83 delta scenario entries: 33 `@givn.added`, 15
-`@givn.modified`, and 35 `@givn.removed`. The 48 active scenarios comprise 35
+This change records 86 delta scenario entries: 33 `@givn.added`, 18
+`@givn.modified`, and 35 `@givn.removed`. The 51 active scenarios comprise 38
 non-`@e2e` scenarios and 13 `@e2e` scenarios. The 35 removed entries withdraw
 legacy-acceptance scenarios and the superseded legacy E2E title; they are
 listed here as withdrawal scope for the archive merge, not as separate scenario
