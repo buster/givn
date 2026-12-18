@@ -147,7 +147,6 @@ N/A when the change's design declares no visual interface. Otherwise record
 the contract, the evidence completeness, the baseline, and the persona lens
 findings here.
 
-{{#if user_interfaces.declared}}
 For a declared `web` or `tui` project, evidence lives under
 `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>` and
 the generated `visual-diff.md` lists every new, changed, and removed
@@ -166,17 +165,6 @@ the diff report, a confirmed Persona, and the required receipt.
 | @e2e Scenario | Screen | Screen capture size | Evidence file | Present and non-empty? |
 |---|---|---|---|---|
 | | | | | |
-{{else}}
-Each delta `@e2e` scenario commits one final-state screenshot per contract
-viewport under `evidence/visual/<scenario-slug>/<viewport>.png`, or a
-transcript under `evidence/visual/<scenario-slug>/transcript.txt` for a
-terminal interface. Review records `VISUAL-REVIEW: PASS` after checking the
-evidence and a confirmed Persona.
-
-| @e2e Scenario | Viewport | Evidence file | Present and non-empty? |
-|---|---|---|---|
-| | | | |
-{{/if}}
 
 | confirmed persona | Goal | Finding | Persona review |
 |---|---|---|---|

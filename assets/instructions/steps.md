@@ -88,7 +88,6 @@ driver; it does not define another policy.
 
 ## Visual reference mechanics
 
-{{#if user_interfaces.declared}}
 For a declared `web` or `tui` interface, record each affected Screen state
 with the explicit step
 `Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>"`.
@@ -102,17 +101,6 @@ implementation. Before every reference image animations are frozen (or
 `prefers-reduced-motion` is emulated) and fonts and network are settled, so
 the final-state evidence stays deterministic. Per-assertion screenshots live
 under `reports/` and are debug artifacts, not review evidence.
-{{else}}
-For a visual interface, each `@e2e` scenario records a final-state
-screenshot per contract viewport after the final assertion. When the contract
-declares UI states, each state the scenario traverses is recorded as
-`<viewport>--<state>.png` (for example `mobile--empty.png`). Before every
-screenshot, animations are frozen (or `prefers-reduced-motion` is emulated) and
-fonts and network are settled, so the evidence is deterministic. Committed
-evidence lives under `evidence/visual/<scenario-slug>/<viewport>.png` — or
-`transcript.txt` for a terminal interface; per-assertion screenshots live under
-`reports/` and are debug artifacts, not review evidence.
-{{/if}}
 
 ## Prefer the real interface
 

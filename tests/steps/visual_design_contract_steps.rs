@@ -285,6 +285,7 @@ fn declared_web_without_contract_artifacts(world: &mut GivnWorld) {
 #[given("a givn project without a `user-interfaces` key")]
 fn project_without_declaration(world: &mut GivnWorld) {
     let env = common::make_init_root();
+    support::replace_config_declaration(&env, "# no user interface declaration");
     assert!(
         support::declared_interfaces(&env).is_none(),
         "the legacy fixture unexpectedly declares user interfaces"

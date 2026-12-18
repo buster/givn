@@ -82,18 +82,6 @@ pub(crate) fn approval_receipt_path(change_dir: &Path) -> PathBuf {
     change_dir.join("verification/visual-approval-receipt.json")
 }
 
-/// Append one top-level declaration line verbatim to `givn/config.yaml`.
-pub(crate) fn append_config_line(env: &common::TestEnv, line: &str) {
-    let path = env.path("givn/config.yaml");
-    let mut content = std::fs::read_to_string(&path).expect("read givn/config.yaml");
-    if !content.ends_with('\n') {
-        content.push('\n');
-    }
-    content.push_str(line);
-    content.push('\n');
-    std::fs::write(&path, content).expect("write givn/config.yaml");
-}
-
 /// Replace the fixture's declaration with the given top-level line, preserving
 /// the rest of `givn/config.yaml` byte for byte.
 pub(crate) fn replace_config_declaration(env: &common::TestEnv, declaration: &str) {

@@ -254,6 +254,7 @@ fn visual_approval_digest_input_removed(world: &mut GivnWorld, path: String) {
 #[given("a legacy project with a required approval policy and a visual change")]
 fn legacy_project_with_required_approval_policy_and_visual_change(world: &mut GivnWorld) {
     let env = common::make_init_root();
+    support::replace_config_declaration(&env, "# legacy visual path");
     world.env = Some(env);
     let env = support::env(world);
     support::set_visual_approval_policy(env, "required");

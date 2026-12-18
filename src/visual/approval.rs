@@ -204,6 +204,7 @@ impl VisualApproval {
         change_id: &str,
     ) -> Result<VisualApprovalRequest> {
         let interfaces = UserInterfaceDeclaration::effective_for_change(project_root, change_dir)?;
+        interfaces.require_declared()?;
         if !interfaces.has_visual_interface() {
             bail!(
                 "visual approval requires a declared web or tui user interface; effective interfaces: {}",
@@ -245,6 +246,8 @@ impl VisualApproval {
         channel: ApprovalChannel,
         note: Option<&str>,
     ) -> Result<VisualApprovalReceipt> {
+        let interfaces = UserInterfaceDeclaration::effective_for_change(project_root, change_dir)?;
+        interfaces.require_declared()?;
         let request = load_pending_request(change_dir, change_id)?;
         let current = Self::digest(project_root, change_dir)?;
         if current != request.digest {

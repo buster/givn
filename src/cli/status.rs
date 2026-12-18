@@ -30,7 +30,7 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
             if archived_dir.exists() {
                 let interfaces =
                     UserInterfaceDeclaration::effective_for_change(&project_root, &archived_dir)?;
-                report_user_interfaces(&interfaces, !json);
+                report_user_interfaces(&project_root, &interfaces, !json);
                 let proof = archive_state(&project_root, id);
                 if json {
                     println!(
@@ -58,7 +58,7 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
         }
         let interfaces =
             UserInterfaceDeclaration::effective_for_change(&project_root, &change_dir)?;
-        report_user_interfaces(&interfaces, !json);
+        report_user_interfaces(&project_root, &interfaces, !json);
         let state = ChangeState::from_manifest(&change_dir, &manifest);
         if json {
             print_json(&state, scm)?;
@@ -82,11 +82,11 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
                     "scm": scm,
                 });
                 println!("{}", serde_json::to_string_pretty(&out)?);
-                report_user_interfaces(&interfaces, false);
+                report_user_interfaces(&project_root, &interfaces, false);
             } else {
                 print_detail(&changes[0]);
                 print_unproven_archives(&unproven);
-                report_user_interfaces(&interfaces, true);
+                report_user_interfaces(&project_root, &interfaces, true);
             }
             return Ok(());
         }
@@ -102,10 +102,10 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
                         "scm": scm,
                     }))?
                 );
-                report_user_interfaces(&interfaces, false);
+                report_user_interfaces(&project_root, &interfaces, false);
             } else {
                 println!("No changes found. Run `givn new <id>` to create one.");
-                report_user_interfaces(&interfaces, true);
+                report_user_interfaces(&project_root, &interfaces, true);
             }
             return Ok(());
         }
@@ -119,7 +119,7 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
                 "scm": scm,
             });
             println!("{}", serde_json::to_string_pretty(&out)?);
-            report_user_interfaces(&interfaces, false);
+            report_user_interfaces(&project_root, &interfaces, false);
         } else {
             if !changes.is_empty() {
                 println!("Active changes:\n");
@@ -131,7 +131,7 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
                 println!("\nArchived: {}", archived.join(", "));
             }
             print_unproven_archives(&unproven);
-            report_user_interfaces(&interfaces, true);
+            report_user_interfaces(&project_root, &interfaces, true);
         }
     }
 
@@ -186,14 +186,28 @@ fn scm_name(project_root: &std::path::Path) -> &'static str {
     }
 }
 
-/// Report the effective user interfaces. The legacy path writes an advisory
-/// to stderr and leaves the command exit code at 0.
-fn report_user_interfaces(interfaces: &UserInterfaces, print_line: bool) {
+/// Report the effective user interfaces. The legacy path reports the shared
+/// rejection on stderr and leaves the command exit code at 0.
+fn report_user_interfaces(
+    project_root: &std::path::Path,
+    interfaces: &UserInterfaces,
+    print_line: bool,
+) {
     if print_line {
         println!("User interfaces: {}", interfaces.display());
     }
     if interfaces.is_legacy() {
-        eprintln!("no user interface declaration");
+        let pending = crate::visual::migration::pending_visual_migration_change(project_root);
+        match pending {
+            Some(id) => eprintln!(
+                "{} (pending visual migration change: {id})",
+                crate::config::user_interfaces::LEGACY_VISUAL_PATH_REFUSAL
+            ),
+            None => eprintln!(
+                "{}",
+                crate::config::user_interfaces::LEGACY_VISUAL_PATH_REFUSAL
+            ),
+        }
     }
 }
 

@@ -94,7 +94,6 @@ pub mod validate_artifact_id_input_steps;
 pub mod validate_change_id_input_steps;
 pub mod verify_rebuild_visuals_steps;
 pub mod visual_approval_steps;
-#[allow(dead_code)]
 pub mod visual_contract_migration_steps;
 #[allow(dead_code)]
 pub mod visual_contract_support;

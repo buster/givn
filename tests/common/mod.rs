@@ -85,6 +85,13 @@ pub fn make_bare_root() -> TestEnv {
 /// (`declare_run`/`strip_run` in `run_declaration_fixtures_support`).
 pub fn make_init_root() -> TestEnv {
     let env = make_init_root_without_git();
+    let config_path = env.path("givn/config.yaml");
+    let mut config = std::fs::read_to_string(&config_path).expect("read fixture config");
+    if !config.ends_with('\n') {
+        config.push('\n');
+    }
+    config.push_str("user-interfaces: [none]\n");
+    std::fs::write(&config_path, config).expect("write fixture declaration");
     git_init(&env);
     env
 }

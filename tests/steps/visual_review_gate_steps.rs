@@ -24,10 +24,13 @@ fn change_dir(world: &GivnWorld) -> PathBuf {
 fn write_visual_contract(world: &GivnWorld, interface: &str, viewports: Option<&str>) {
     let mut contract =
         format!("# Design: fixture\n\n## Visual Design Contract\n\n- Interface: {interface}\n");
-    if let Some(viewports) = viewports {
-        contract.push_str(&format!("- Viewports: {viewports}\n"));
+    if interface != "none" {
+        if let Some(viewports) = viewports {
+            contract.push_str(&format!("- Viewports: {viewports}\n"));
+        }
+        contract.push_str("- Design system: docs/design/design-system.md\n");
     }
-    contract.push_str("- Design system: docs/design/design-system.md\n\nFixture contract.\n");
+    contract.push_str("\nFixture contract.\n");
     std::fs::write(change_dir(world).join("design.md"), contract).expect("write design.md");
     ensure_fixture_delta(world);
 }

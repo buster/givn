@@ -45,19 +45,30 @@ impl UserInterface {
     }
 }
 
+/// The shared refusal for an undeclared project on the rejected legacy path.
+pub const LEGACY_VISUAL_PATH_REFUSAL: &str = "no user interface declaration (no declared user interface value): the legacy visual path is rejected in Givn 1.1.0; add user-interfaces: [web], [tui], [cli], or [none] in givn/config.yaml (run `givn upgrade` to prepare the visual migration change)";
+
 /// The effective user interface declaration for a project or change.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UserInterfaces {
-    /// No `user-interfaces` key: the legacy visual path.
+    /// No `user-interfaces` key: the rejected legacy visual path.
     Legacy,
     /// The canonical, lexicographically ordered declaration.
     Declared(Vec<UserInterface>),
 }
 
 impl UserInterfaces {
-    /// Whether the project has no declaration and stays on the legacy path.
+    /// Whether the project has no declaration and is on the rejected legacy path.
     pub fn is_legacy(&self) -> bool {
         matches!(self, Self::Legacy)
+    }
+
+    /// Refuse the undeclared legacy path with the shared Givn 1.1.0 refusal.
+    pub fn require_declared(&self) -> Result<()> {
+        if self.is_legacy() {
+            bail!(LEGACY_VISUAL_PATH_REFUSAL);
+        }
+        Ok(())
     }
 
     /// The canonical values of a declaration, or `None` for the legacy path.

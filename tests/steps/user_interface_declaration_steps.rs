@@ -96,10 +96,17 @@ fn change_lock_records_declaration(world: &mut GivnWorld, id: String, expected: 
 )]
 fn project_with_recorded_declaration(world: &mut GivnWorld, declaration: String) {
     let env = common::make_init_root();
-    support::append_config_line(&env, &declaration);
+    support::replace_config_declaration(&env, &declaration);
     world.visual_contract.recorded_config_bytes =
         Some(std::fs::read(env.path("givn/config.yaml")).expect("read recorded givn/config.yaml"));
     world.env = Some(env);
+}
+
+#[given(regex = r#"^the `givn/config\.yaml` bytes are recorded$"#)]
+fn config_bytes_are_recorded(world: &mut GivnWorld) {
+    let env = support::env(world);
+    world.visual_contract.recorded_config_bytes =
+        Some(std::fs::read(env.path("givn/config.yaml")).expect("read recorded givn/config.yaml"));
 }
 
 #[then(regex = r#"^the `givn/config\.yaml` bytes equal the recorded bytes$"#)]
@@ -129,6 +136,7 @@ fn project_without_configuration_file(world: &mut GivnWorld) {
 #[given(regex = r#"^a givn project without a `user-interfaces` key in `givn/config\.yaml`$"#)]
 fn project_without_declaration(world: &mut GivnWorld) {
     let env = common::make_init_root();
+    support::replace_config_declaration(&env, "# no user interface declaration");
     assert!(
         support::declared_interfaces(&env).is_none(),
         "the legacy fixture unexpectedly declares user interfaces"
@@ -136,9 +144,12 @@ fn project_without_declaration(world: &mut GivnWorld) {
     world.env = Some(env);
 }
 
-#[given(regex = r"^a givn project without a `user-interfaces` key and a clean feature$")]
+#[given(
+    regex = r"^a givn project without a `user-interfaces` key(?: in `givn/config\.yaml`)? and a clean feature$"
+)]
 fn project_without_declaration_and_clean_feature(world: &mut GivnWorld) {
     let env = common::make_init_root();
+    support::replace_config_declaration(&env, "# no user interface declaration");
     assert!(
         support::declared_interfaces(&env).is_none(),
         "the legacy fixture unexpectedly declares user interfaces"

@@ -43,9 +43,39 @@ impl VisualDesignContract {
 
     /// Refuse legacy fields and the legacy `Interface: terminal` value in a
     /// declared project, pointing at the correct declared field or value.
-    /// Delegates the legacy-field list to the legacy boundary module.
     pub fn validate_declared_form(design: &str) -> Result<()> {
-        crate::visual::legacy::LegacyVisualContract::refuse_in_declared_project(design)
+        let mut errors = Vec::new();
+        for (key, value) in contract_fields(design) {
+            match key.as_str() {
+                "Viewports" => errors.push(
+                    "legacy field 'Viewports:' is not accepted in a declared project; use \
+                     'Screens: <screen> (<state>, ...)' with screen capture sizes from \
+                     docs/design/tokens.json instead"
+                        .to_string(),
+                ),
+                "States" => errors.push(
+                    "legacy field 'States:' is not accepted in a declared project; declare \
+                     states in 'Screens: <screen> (<state>, ...)' instead"
+                        .to_string(),
+                ),
+                "Design system" => errors.push(
+                    "legacy field 'Design system:' is not accepted in a declared project; the \
+                     durable design system is docs/design/design-system.md and affected screens \
+                     are named by 'Screens:'"
+                        .to_string(),
+                ),
+                "Interface" if value.eq_ignore_ascii_case("terminal") => errors.push(
+                    "legacy value 'Interface: terminal' is not accepted in a declared project; \
+                     use 'Interface: tui' (declared values: web, tui, cli, none)"
+                        .to_string(),
+                ),
+                _ => {}
+            }
+        }
+        if !errors.is_empty() {
+            bail!("Visual Design Contract: {}", errors.join("; "));
+        }
+        Ok(())
     }
 
     /// Validate the change's Visual Design Contract for a declared web or tui
@@ -189,6 +219,38 @@ pub(crate) fn contract_body(design: &str) -> Option<String> {
     None
 }
 
+fn contract_fields(design: &str) -> Vec<(String, String)> {
+    let Some(body) = contract_body(design) else {
+        return Vec::new();
+    };
+    let mut fields = Vec::new();
+    for line in body.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let line = trimmed
+            .strip_prefix("- ")
+            .or_else(|| trimmed.strip_prefix("* "))
+            .unwrap_or(trimmed);
+        let Some((raw_key, raw_value)) = line.split_once(':') else {
+            continue;
+        };
+        let key = raw_key
+            .trim()
+            .trim_matches(['*', '`', '_'])
+            .trim()
+            .to_string();
+        let value = raw_value
+            .trim()
+            .trim_matches(['`', '*', '_'])
+            .trim()
+            .to_string();
+        fields.push((key, value));
+    }
+    fields
+}
+
 fn parse_screens(value: &str, errors: &mut Vec<String>) -> Vec<ScreenStates> {
     let mut entries = Vec::new();
     let mut current = String::new();
@@ -280,4 +342,47 @@ fn durable_structure_exists(project_root: &Path, change_dir: &Path) -> bool {
         VisualReferenceSteps::has_reference_step_in_dir(&change_dir.join("specs"))
             || VisualReferenceSteps::has_reference_step_in_dir(&project_root.join("givn/specs"));
     tokens && design_system && screens && reference_steps
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn declared_format_requires_declared_fields() {
+        for (design, expected) in [
+            (
+                "## Visual Design Contract\n\n- Interface: web\n- Viewports: mobile (360x780)\n",
+                vec!["Viewports:", "Screens:"],
+            ),
+            (
+                "## Visual Design Contract\n\n- Interface: web\n- States: empty\n",
+                vec!["States:", "Screens:"],
+            ),
+            (
+                "## Visual Design Contract\n\n- Interface: web\n- Design system: docs/design/design-system.md\n",
+                vec!["Design system:", "docs/design/design-system.md"],
+            ),
+            (
+                "## Visual Design Contract\n\n- Interface: terminal\n",
+                vec!["Interface: terminal", "tui"],
+            ),
+        ] {
+            let error = VisualDesignContract::validate_declared_form(design)
+                .expect_err("legacy form must be refused in a declared project");
+            let message = error.to_string();
+            for needle in expected {
+                assert!(
+                    message.contains(needle),
+                    "refusal missing {needle:?}: {message}"
+                );
+            }
+        }
+        assert!(
+            VisualDesignContract::validate_declared_form(
+                "## Visual Design Contract\n\n- Interface: tui\n- Screens: reader (default)\n"
+            )
+            .is_ok()
+        );
+    }
 }

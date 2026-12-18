@@ -88,50 +88,8 @@ fn run_with_root(
     if default_scope {
         let interfaces = UserInterfaceDeclaration::load(project_root)?;
         if interfaces.is_legacy() {
-            // Rendered with Advisory severity and machine-readable in JSON,
-            // but not counted in the blocking summary: the legacy path stays
-            // clean and keeps its exit code.
-            findings.push(Finding {
-                kind: "legacy_visual_path".to_string(),
-                level: "warning".to_string(),
-                files: vec!["givn/config.yaml".to_string()],
-                titles: vec![
-                    "legacy visual path: no user interface declaration; declare user-interfaces in givn/config.yaml to activate the visual contract gates"
-                        .to_string(),
-                ],
-                contradiction: false,
-            });
-            let mut changes = std::fs::read_dir(project_root.join("givn/changes"))
-                .map(|entries| {
-                    entries
-                        .flatten()
-                        .map(|entry| entry.path())
-                        .filter(|path| path.is_dir())
-                        .collect::<Vec<_>>()
-                })
-                .unwrap_or_default();
-            changes.sort();
-            for change_dir in changes {
-                let effective =
-                    UserInterfaceDeclaration::effective_for_change(project_root, &change_dir)?;
-                if !effective.is_legacy() {
-                    continue;
-                }
-                let design =
-                    std::fs::read_to_string(change_dir.join("design.md")).unwrap_or_default();
-                if let Some(advisory) =
-                    crate::visual::legacy::LegacyVisualContract::migration_advisory(&design)
-                {
-                    let id = change_dir
-                        .file_name()
-                        .and_then(|name| name.to_str())
-                        .unwrap_or("change");
-                    findings.push(legacy_migration_finding(
-                        format!("givn/changes/{id}/design.md"),
-                        advisory,
-                    ));
-                }
-            }
+            visual_error_count += 1;
+            findings.push(legacy_visual_path_finding());
         } else {
             let visual_findings = crate::visual::validate_durable_contract(
                 project_root,
@@ -151,14 +109,8 @@ fn run_with_root(
         let interfaces = UserInterfaceDeclaration::effective_for_change(project_root, &change_dir)?;
         let design = std::fs::read_to_string(change_dir.join("design.md")).unwrap_or_default();
         if interfaces.is_legacy() {
-            if let Some(advisory) =
-                crate::visual::legacy::LegacyVisualContract::migration_advisory(&design)
-            {
-                findings.push(legacy_migration_finding(
-                    change_dir.join("design.md").display().to_string(),
-                    advisory,
-                ));
-            }
+            visual_error_count += 1;
+            findings.push(legacy_visual_path_finding());
         } else if let Err(error) =
             crate::visual::contract::VisualDesignContract::validate_declared_form(&design)
         {
@@ -494,25 +446,24 @@ fn severity_for(kind: &str) -> Severity {
         | "interaction_mismatch"
         | "usecase_interaction_invalid"
         | "undeclared_capability"
-        | "visual_contract" => Severity::Blocking,
+        | "visual_contract"
+        | "legacy_visual_path" => Severity::Blocking,
         "ise_config_path_missing"
         | "ise_config_feature_unretained"
         | "ise_config_e2e_boundary"
-        | "ise_config_docs_design_unretained"
-        | "legacy_visual_path"
-        | "legacy_visual_migration" => Severity::Advisory,
+        | "ise_config_docs_design_unretained" => Severity::Advisory,
         "wip" | "e2e_intent" => Severity::Finding,
         _ => Severity::Advisory,
     }
 }
 
-/// A non-blocking migration advisory for an undeclared legacy project.
-fn legacy_migration_finding(file: String, message: String) -> Finding {
+/// The blocking finding for an undeclared project on the rejected legacy path.
+fn legacy_visual_path_finding() -> Finding {
     Finding {
-        kind: "legacy_visual_migration".to_string(),
-        level: "warning".to_string(),
-        files: vec![file],
-        titles: vec![message],
+        kind: "legacy_visual_path".to_string(),
+        level: "error".to_string(),
+        files: vec!["givn/config.yaml".to_string()],
+        titles: vec![crate::config::user_interfaces::LEGACY_VISUAL_PATH_REFUSAL.to_string()],
         contradiction: false,
     }
 }
@@ -627,6 +578,9 @@ mod tests {
     fn temp_project(files: &[(&str, &str)]) -> (tempfile::TempDir, std::path::PathBuf) {
         let root = tempfile::TempDir::new().unwrap();
         let project = root.path().to_path_buf();
+        let config = project.join("givn/config.yaml");
+        std::fs::create_dir_all(config.parent().unwrap()).unwrap();
+        std::fs::write(&config, "user-interfaces: [none]\n").unwrap();
         for (rel, text) in files {
             let path = project.join(rel);
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();

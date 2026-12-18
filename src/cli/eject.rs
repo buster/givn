@@ -85,12 +85,7 @@ fn eject_template(project_root: &std::path::Path, artifact_id: &str, force: bool
             )
         })
         .collect();
-    let interfaces = crate::config::user_interfaces::UserInterfaceDeclaration::load(project_root)?;
-    let rendered = crate::skills::render::render_template_conditionals(
-        &content,
-        &addons,
-        !interfaces.is_legacy(),
-    )?;
+    let rendered = crate::skills::render::render_conditionals(&content, &addons)?;
     write_file(&dest, &rendered, force)?;
     println!("ejected  {}", dest.display());
     println!("Edit this file to customise the template for '{artifact_id}'.");

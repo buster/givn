@@ -33,8 +33,10 @@ givn_config_version: "{{GIVN_VERSION}}"
 # machine-only tools; hybrids such as `[cli, web]` are accepted. `none` cannot
 # be combined with another value, and duplicates, unknown values, and empty
 # declarations are refused without rewriting this file. The bare `interfaces`
-# key is refused by name. An absent key keeps the legacy visual path with an
-# advisory on `givn status` and `givn lint`.
+# key is refused by name. The declaration is required in Givn 1.1.0: an absent
+# key is the rejected legacy visual path, reported by `givn status` and refused
+# by `givn lint` and every visual gate until `user-interfaces` is declared
+# (`givn upgrade` prepares the visual migration change).
 #
 # The declaration is frozen in each change's `config-lock.yaml` as
 # `user-interfaces`; a lock without the key follows the current project

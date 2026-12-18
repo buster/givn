@@ -396,7 +396,6 @@ document section that proves it.
 Run this when the design declares a visual interface (a
 `## Visual Design Contract` whose `Interface:` is not `none`).
 
-{{#if user_interfaces.declared}}
 - For a declared `web` or `tui` project, visual evidence lives under
   `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>` for
   every `record visual reference` step. Validate every file is non-empty, has
@@ -439,11 +438,6 @@ Run this when the design declares a visual interface (a
   diff report and no receipt. Archive promotes an adopted rebuild's fresh
   evidence to the new canonical Screen references and leaves a discarded
   rebuild unchanged.
-{{/if}}
-{{else}}
-- Evidence is complete: every delta `@e2e` scenario has one committed
-  final-state screenshot per contract viewport, or a transcript for a terminal
-  interface. Missing evidence blocks the review.
 {{/if}}
 - The vision review runs in the recorded context: the reviewer sees the
   committed screenshots and judges, for each confirmed Persona, whether that

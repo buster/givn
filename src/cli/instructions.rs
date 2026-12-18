@@ -1,6 +1,8 @@
 use crate::config::ise::{IseConfig, IseGuidance};
 use crate::config::overlay::load_effective;
-use crate::config::user_interfaces::UserInterfaceDeclaration;
+use crate::config::user_interfaces::{
+    LEGACY_VISUAL_PATH_REFUSAL, UserInterfaceDeclaration, UserInterfaces,
+};
 use crate::state::{ChangeState, list_archived, list_changes};
 use anyhow::{Result, bail};
 use std::path::Path;
@@ -131,7 +133,7 @@ fn run_artifact(
             None
         };
         let ise = instruction_ise(project_root, &manifest, change_dir.as_deref())?;
-        let declared_user_interfaces = instruction_declared(project_root, change_dir.as_deref())?;
+        let user_interfaces = instruction_interfaces(project_root, change_dir.as_deref())?;
         let content = render_resolved_instruction(
             content,
             artifact,
@@ -139,7 +141,7 @@ fn run_artifact(
             project_root,
             &manifest,
             ise,
-            declared_user_interfaces,
+            &user_interfaces,
         )?;
         let skill_to_load = domain_skill_to_load(manifest.addons.domain_modeling);
         if json {
@@ -276,7 +278,7 @@ fn implement_instruction(
     if !ise.default_rebuild {
         return Ok(None);
     }
-    let declared_user_interfaces = instruction_declared(project_root, Some(&change_dir))?;
+    let user_interfaces = instruction_interfaces(project_root, Some(&change_dir))?;
     let content = crate::config::cascade::resolve_instruction("tasks")?;
     let content = render_resolved_instruction(
         content,
@@ -285,7 +287,7 @@ fn implement_instruction(
         project_root,
         manifest,
         ise,
-        declared_user_interfaces,
+        &user_interfaces,
     )?;
     Ok(Some(content))
 }
@@ -323,17 +325,19 @@ struct InstructionIse {
     default_rebuild: bool,
 }
 
-/// Whether the selected change or project has an effective `user-interfaces`
-/// declaration. A change context supplies the frozen declaration from its
-/// lock; a policy instruction without one uses the project declaration.
-fn instruction_declared(project_root: &Path, change_dir: Option<&Path>) -> Result<bool> {
-    let interfaces = match change_dir {
+/// The effective `user-interfaces` declaration for the selected change or
+/// project. A change context supplies the frozen declaration from its lock; a
+/// policy instruction without one uses the project declaration.
+fn instruction_interfaces(
+    project_root: &Path,
+    change_dir: Option<&Path>,
+) -> Result<UserInterfaces> {
+    match change_dir {
         Some(change_dir) => {
-            UserInterfaceDeclaration::effective_for_change(project_root, change_dir)?
+            UserInterfaceDeclaration::effective_for_change(project_root, change_dir)
         }
-        None => UserInterfaceDeclaration::load(project_root)?,
-    };
-    Ok(!interfaces.is_legacy())
+        None => UserInterfaceDeclaration::load(project_root),
+    }
 }
 
 /// Resolve the effective Ise state for one served instruction. A change
@@ -411,15 +415,19 @@ fn render_resolved_instruction(
     project_root: &Path,
     manifest: &crate::config::manifest::Manifest,
     ise: InstructionIse,
-    declared_user_interfaces: bool,
+    user_interfaces: &UserInterfaces,
 ) -> Result<String> {
     let addons = instruction_addon_flags(manifest, ise.effective);
     let conditions = crate::skills::render::InstructionConditions {
         ise_default_rebuild: ise.default_rebuild,
-        user_interfaces_declared: declared_user_interfaces,
     };
     let content =
         crate::skills::render::render_instruction_conditionals(&content, &addons, conditions)?;
+    let content = if user_interfaces.is_legacy() {
+        format!("{LEGACY_VISUAL_PATH_REFUSAL}\n\n{content}")
+    } else {
+        content
+    };
     let content =
         crate::config::extensions::append(&content, &extension_rules(project_root, instruction_id));
     Ok(with_configured_guidance(
@@ -441,7 +449,7 @@ fn render_served_instruction(
 ) -> Result<String> {
     let content = crate::config::cascade::resolve_instruction(instruction_id)?;
     let ise = instruction_ise(project_root, manifest, change_dir)?;
-    let declared_user_interfaces = instruction_declared(project_root, change_dir)?;
+    let user_interfaces = instruction_interfaces(project_root, change_dir)?;
     render_resolved_instruction(
         content,
         instruction_id,
@@ -449,7 +457,7 @@ fn render_served_instruction(
         project_root,
         manifest,
         ise,
-        declared_user_interfaces,
+        &user_interfaces,
     )
 }
 

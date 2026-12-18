@@ -285,7 +285,7 @@ pub fn run(
 /// forced re-init preserves the existing declaration; an empty answer leaves
 /// the declaration unset.
 fn read_interface_answer(project_root: &Path) -> Result<UserInterfaces> {
-    print!("User interfaces (web, tui, cli, none; comma-separated, blank for legacy): ");
+    print!("User interfaces (web, tui, cli, none; comma-separated): ");
     std::io::stdout().flush()?;
     let mut line = String::new();
     let bytes = std::io::stdin().lock().read_line(&mut line)?;
@@ -326,7 +326,19 @@ fn append_user_interfaces(project_root: &Path, declaration: &UserInterfaces) -> 
 }
 
 /// Print the durable visual artifact paths for declared `web` or `tui`.
+///
+/// An unset declaration is accepted but warns that the legacy visual path is
+/// rejected in Givn 1.1.0. Initialization never scaffolds tokens or screen
+/// descriptions.
 fn print_user_interface_guidance(declaration: &UserInterfaces) {
+    if declaration.is_legacy() {
+        println!(
+            "warning: {}",
+            crate::config::user_interfaces::LEGACY_VISUAL_PATH_REFUSAL
+        );
+        println!();
+        return;
+    }
     if !declaration.has_visual_interface() {
         return;
     }
