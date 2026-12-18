@@ -250,7 +250,12 @@ fn check_visual_declared(
         for step in &scan.steps {
             validate_step_evidence(change_dir, step, expected_extension, &mut outcome.findings);
         }
-        if let Ok(tokens) = VisualTokens::load(project_root) {
+        let no_behavior_change =
+            crate::proof::change_verification_not_applicable(change_dir).unwrap_or(false);
+        if scan.steps.is_empty()
+            && !no_behavior_change
+            && let Ok(tokens) = VisualTokens::load(project_root)
+        {
             let screens = ScreenDescriptions::load(project_root).unwrap_or_default();
             outcome
                 .findings
