@@ -183,7 +183,7 @@ managed-upgrade behavior.
   managed-only behavior and no-migration announcement remain for current
   projects.
 
-- [ ] **Scenario: A clean project without migration requirements receives one managed upgrade commit**
+- [x] **Scenario: A clean project without migration requirements receives one managed upgrade commit**
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   Design constraints: current-version stale project; exactly one allowlist-only
@@ -191,18 +191,18 @@ managed-upgrade behavior.
   captured; `@e2e`. Scenario file:
   `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: upgrade-declared-project-preservation
+  - [x] COMMIT: 815040092f44ae478a9b13e3cd82e88419c8a692 -- Batch: upgrade-declared-project-preservation
 
-- [ ] **Scenario: A clean Fossil project receives the same managed upgrade revision shape**
+- [x] **Scenario: A clean Fossil project receives the same managed upgrade revision shape**
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   Design constraints: current-version Fossil fixture; one allowlist-only
   managed check-in and no migration change. Scenario file:
   `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: upgrade-declared-project-preservation
+  - [x] COMMIT: 815040092f44ae478a9b13e3cd82e88419c8a692 -- Batch: upgrade-declared-project-preservation
 
-- [ ] **Scenario: A local-only upgrade publishes rule removals without AGENTS.md**
+- [x] **Scenario: A local-only upgrade publishes rule removals without AGENTS.md**
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   Design constraints: current-version local-only fixture; one managed revision
@@ -210,9 +210,9 @@ managed-upgrade behavior.
   disk and leaving `AGENTS.md` untouched. Scenario file:
   `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: upgrade-declared-project-preservation
+  - [x] COMMIT: 815040092f44ae478a9b13e3cd82e88419c8a692 -- Batch: upgrade-declared-project-preservation
 
-- [ ] **Scenario: An upgrade preserves project-authored visual contract files byte-for-byte for a declared web project**
+- [x] **Scenario: An upgrade preserves project-authored visual contract files byte-for-byte for a declared web project**
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   Design constraints: record tokens, design-system, screen description, and
@@ -220,9 +220,9 @@ managed-upgrade behavior.
   bytes match. Scenario file:
   `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: upgrade-declared-project-preservation
+  - [x] COMMIT: 815040092f44ae478a9b13e3cd82e88419c8a692 -- Batch: upgrade-declared-project-preservation
 
-- [ ] **Scenario: An upgrade reports an unretained docs/design contract without rewriting the Ise configuration**
+- [x] **Scenario: An upgrade reports an unretained docs/design contract without rewriting the Ise configuration**
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   Design constraints: declared web project with `ise` effective and `keep:`
@@ -231,9 +231,9 @@ managed-upgrade behavior.
   `givn/ise.yaml` diff. Scenario file:
   `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: upgrade-declared-project-preservation
+  - [x] COMMIT: 815040092f44ae478a9b13e3cd82e88419c8a692 -- Batch: upgrade-declared-project-preservation
 
-- [ ] **Scenario: An upgrade does not invent missing visual contract artifacts for a declared project**
+- [x] **Scenario: An upgrade does not invent missing visual contract artifacts for a declared project**
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   Design constraints: declared web project without tokens; stdout names
@@ -241,9 +241,9 @@ managed-upgrade behavior.
   created. Scenario file:
   `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: upgrade-declared-project-preservation
+  - [x] COMMIT: 815040092f44ae478a9b13e3cd82e88419c8a692 -- Batch: upgrade-declared-project-preservation
 
-- [ ] **Scenario Outline: A declared non-visual project needs no screen reference scaffold**
+- [x] **Scenario Outline: A declared non-visual project needs no screen reference scaffold**
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
   Design constraints: `none` and `cli` declarations at `1.0.0`; no `docs/design`
@@ -251,7 +251,7 @@ managed-upgrade behavior.
   Scenario file:
   `givn/changes/migrate-visual-contract/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
-  - [ ] COMMIT: ___ -- Batch: upgrade-declared-project-preservation
+  - [x] COMMIT: 815040092f44ae478a9b13e3cd82e88419c8a692 -- Batch: upgrade-declared-project-preservation
 
 ## Batch: legacy-refusal-lint-design-guidance
 
