@@ -1566,6 +1566,7 @@ fn given_route_was_supplied(world: &mut GivnWorld) {
 fn given_completed_maintenance_migration(world: &mut GivnWorld) {
     let env = common::make_init_root_without_git();
     mark_config_version(&env, SYNTHETIC_SOURCE);
+    append_config(&env, "user-interfaces: [none]\n");
     seed_user_files(&env);
     common::git_init(&env);
     let state = UpgradeState {
