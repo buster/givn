@@ -356,7 +356,7 @@ with `reduced_motion`, contrast pairs, and declared screen capture sizes),
 `docs/design/design-system.md`, and `docs/design/screens/<screen>.md`. A screen
 description has `Hierarchy`, `Layout`, `Overlays`, `Focus and keymap`, `Motion`,
 and `References` sections and embeds every canonical `Screen reference` under
-`docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>`. There is
+`docs/design/screens/<screen>/<screen-capture-size>--<state>.png`. There is
 no manifest and no handbook; any extra file, dead link, cross-screen reference,
 malformed file name, or orphan is refused by `givn lint`. The first UI change
 must establish tokens, the design system, at least one screen description, and
@@ -378,11 +378,14 @@ or records `- Visual change: none` with a non-empty `- Visual change reason:`.
 An ISE rebuild never records `Visual change: none`. `Interface: none` on a
 declared visual change, a mismatched interface, a missing `Screens:` line, and a
 missing reason are refused. An `@e2e` scenario records a visible state with the
-explicit step `record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>"`;
+explicit step `record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.png"`;
 every affected screen state and screen capture size needs one, duplicates and
-non-`@e2e` steps refuse, and a rename is a removal plus a new reference. Change
-evidence lives under `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>`;
-review validates non-empty files, PNG/SVG headers, dimensions matching the
+non-`@e2e` steps refuse, and a rename is a removal plus a new reference.
+Screen references are PNG images only; an SVG path is refused as malformed,
+and served design, steps, specs, and review guidance plus ejected templates
+prescribe `.png` without a format placeholder or SVG option. Change evidence
+lives under `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png`;
+review validates non-empty files, PNG headers, dimensions matching the
 capture size, the `VISUAL-REVIEW: PASS` verdict, and a confirmed Persona in
 `PERSONAS:`. Interaction and animation requirements live in the screen
 description and `@e2e` assertions on keymap, focus, overlay open or close, and

@@ -24,8 +24,9 @@
 > `docs/design/tokens.json`, `docs/design/design-system.md`, and
 > `docs/design/screens/<screen>.md`; there is no manifest and no handbook.
 > Each affected state is recorded by
-> `Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>"`
-> with change evidence under `evidence/visual/screens/`. A backend-only
+> `Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.png"`
+> with change evidence under `evidence/visual/screens/`. Screen references are
+> PNG images only; SVG is refused. A backend-only
 > change records `- Visual change: none` with `- Visual change reason: <reason>`
 > once the durable structure exists.
 >

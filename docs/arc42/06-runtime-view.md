@@ -479,13 +479,15 @@ flowchart TD
 | `givn lint` (project) | Validates tokens, screen descriptions, embedded and canonical references, orphans, extra files, and invalid declarations without rewriting config; an undeclared effective project is a blocking legacy-path finding. |
 | `givn lint --change` | Validates reference-step paths, duplicates, `@e2e` membership, removed-reference paths, and pending/orphan allowances. |
 | `givn visual request\|approve\|reject` | Refreshes `visual-diff.md`, computes the version 1 digest over `visual-diff.md`, `design-system.md`, and `screens/**/*.md`, writes the pending request, and records an approved or rejected receipt with request id, timestamp, `approval_channel`, and optional note under `verification/`. |
-| `givn check review` | Validates evidence completeness, PNG/SVG headers and dimensions, `VISUAL-REVIEW: PASS`, the confirmed Persona, removed references, rebuild completeness, and when `visual-approval: required` is frozen, an approved receipt matching the current digest; writes `visual-diff.md` with before/after embeds fresh. |
+| `givn check review` | Validates evidence completeness, PNG headers and dimensions, `VISUAL-REVIEW: PASS`, the confirmed Persona, removed references, rebuild completeness, and when `visual-approval: required` is frozen, an approved receipt matching the current digest; writes `visual-diff.md` with before/after embeds fresh. |
 | `givn archive` | Runs the visual and required-approval gate on fresh archive and resume; refuses an orphan or invalid removal before mutation; promotes evidence for a non-rebuild change and for an adopted rebuild (leaving a discarded rebuild unchanged); removes listed canonical files; validates the resulting contract; and publishes `docs/design` in the candidate revision. |
 
 A declared visual rebuild re-records every canonical screen reference from the
 retained `@e2e` suite even when the proposal records `Behavior change: none`;
 a missing, extra, or invalid-dimension reference refuses, and a content
-difference requires a recorded `Rebuild finding` outcome. Canonical references
+difference requires a recorded `Rebuild finding` outcome. Served design,
+steps, specs, and review guidance and ejected templates prescribe `.png` screen
+references only; SVG screen reference paths are refused. Canonical references
 stay frozen during comparison; after a successful archive of an adopted
 rebuild, approved evidence is promoted to canonical references, while a
 discarded rebuild leaves them unchanged and may proceed with the visual diff

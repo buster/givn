@@ -148,9 +148,9 @@ the contract, the evidence completeness, the baseline, and the persona lens
 findings here.
 
 For a declared `web` or `tui` project, evidence lives under
-`evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>` and
+`evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png` and
 the generated `visual-diff.md` lists every new, changed, and removed
-reference. The frozen `visual-approval` policy decides whether the human
+reference. Screen references are PNG images only; SVG is refused. The frozen `visual-approval` policy decides whether the human
 decision is required: when `required`, run
 `givn visual request --change <id>`, show `visual-diff.md` with its embedded
 before and after screenshots, ask the human, and record the answer with

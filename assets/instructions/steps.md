@@ -90,10 +90,11 @@ driver; it does not define another policy.
 
 For a declared `web` or `tui` interface, record each affected Screen state
 with the explicit step
-`Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>"`.
+`Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.png"`.
 The step renders the current state into the change's visual evidence under
-`evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>`,
-never under `docs/design/`. The canonical path under `docs/design/screens/`
+`evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png`,
+never under `docs/design/`. Screen references are PNG images only; SVG is
+refused. The canonical path under `docs/design/screens/`
 names the screen, screen capture size, and state; the change-scoped evidence
 is compared against it in `visual-diff.md` and promoted on archive. The step
 appears only in an `@e2e` scenario and uses the project's single generic step

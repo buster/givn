@@ -112,6 +112,6 @@ of them.
 | `libc` (unix) | Signal forwarding and process-group control in `givn run` |
 | `tempfile` | Declared under `[dependencies]` because unit tests in `src/` use it; test fixtures and temporary directories |
 
-No dependency is added for the visual contract. PNG headers and SVG dimensions are parsed by internal code in `src/visual/image.rs`; JSON and YAML keep using `serde_json` and `serde_yaml_ng`.
+No dependency is added for the visual contract. PNG headers are parsed by internal code in `src/visual/image.rs`; SVG screen reference paths are refused, and unrelated SVG content stays outside the screen-reference contract. JSON and YAML keep using `serde_json` and `serde_yaml_ng`.
 
 *[Architecture documentation index](README.md)*

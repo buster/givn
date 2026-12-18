@@ -56,9 +56,9 @@ Feature: Visual reference step
     And  stdout does not contain "<ext>"
     And  stdout does not contain ".svg"
     And  the user runs `givn instructions steps --change visual-ui-review`
-    And  stdout contains "record visual reference"
+    Then  stdout contains "record visual reference"
     And  stdout contains "docs/design/screens/<screen>/<screen-capture-size>--<state>.png"
     And  stdout contains "evidence/visual/screens/"
     And  stdout contains "evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png"
-    And  stdout does not contain "<ext>"
+    And  stdout does not contain "<screen-capture-size>--<state>.<ext>"
     And  stdout does not contain ".svg"

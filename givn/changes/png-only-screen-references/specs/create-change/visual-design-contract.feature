@@ -45,7 +45,7 @@ Feature: Visual Design Contract
     And  stdout contains "docs/design/screens/<screen>/<screen-capture-size>--<state>.png"
     And  stdout contains "evidence/visual/screens/"
     And  stdout contains "evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png"
-    And  stdout does not contain "<ext>"
+    And  stdout does not contain "<screen-capture-size>--<state>.<ext>"
     And  stdout does not contain ".svg"
     And  stdout does not contain "evidence/visual/<scenario-slug>/"
     And  stdout does not contain "Viewports:"

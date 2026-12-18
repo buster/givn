@@ -397,9 +397,10 @@ Run this when the design declares a visual interface (a
 `## Visual Design Contract` whose `Interface:` is not `none`).
 
 - For a declared `web` or `tui` project, visual evidence lives under
-  `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>` for
-  every `record visual reference` step. Validate every file is non-empty, has
-  a valid image header, and matches the declared screen capture size; read the
+  `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png` for
+  every `record visual reference` step. Screen references are PNG images
+  only; SVG is refused. Validate every file is non-empty, has a valid PNG
+  header, and matches the declared screen capture size; read the
   generated `visual-diff.md` for every new, changed, and removed reference.
   The frozen `visual-approval` policy decides whether a human decision is
   required. When it is `required`, run `givn visual request --change <id>`,

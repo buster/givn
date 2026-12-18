@@ -219,12 +219,14 @@ A declared `web` or `tui` project carries exactly three durable artifacts under
 | `docs/design/design-system.md` | Non-empty global design rules |
 | `docs/design/screens/<screen>.md` | Required sections `Hierarchy`, `Layout`, `Overlays`, `Focus and keymap`, `Motion`, `References`, embedding its canonical screen references |
 
-Canonical screen references live at
-`docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>` (`png` for
-web, `svg` for tui) and are embedded by their owning screen description. An
-`@e2e` scenario records a visible state with the explicit step
-`Then record visual reference "<canonical path>"`; change evidence lives at
-`evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>` and the
+Canonical screen references are PNG images at
+`docs/design/screens/<screen>/<screen-capture-size>--<state>.png` for every
+declared interface; SVG references are refused, and served visual guidance and
+ejected templates prescribe `.png` only. References are embedded by their
+owning screen description. An `@e2e` scenario records a visible state with the
+explicit step `Then record visual reference "<canonical path>"`; change
+evidence lives at
+`evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png` and the
 canonical path is never written by the step. Screen capture sizes default to
 `360x780` and `1920x1080` for web, and `80x24` and `120x40` for tui.
 
@@ -232,7 +234,7 @@ canonical path is never written by the step. Screen capture sizes default to
 |---|---|
 | `givn lint` | Validates tokens, screen descriptions, embedded and canonical references, orphans, extra files, and removed references; refuses an undeclared legacy project with the shared missing-declaration message; change-scoped lint also validates reference-step syntax, duplicates, and `@e2e` membership. |
 | `givn check design --change <id>` | Refuses a missing Visual Design Contract, `Interface: none`, an undeclared interface, a missing `Screens:` line, an incomplete first-change structure, missing affected-state or screen-capture-size reference steps, `Visual change: none` without a reason, and `Visual change: none` on an ISE rebuild; refuses an undeclared legacy project; validates the durable contract and Ise `keep:` retention. |
-| `givn check review --change <id>` | Validates evidence completeness for every affected state and size, PNG/SVG headers and dimensions, `VISUAL-REVIEW: PASS`, the confirmed Persona disposition, removed references, rebuild completeness, and, when the frozen `visual-approval` policy is `required` for a declared `web`/`tui` change or adopted ISE rebuild, an approved `Visual approval receipt` matching the version 1 digest; writes `givn/changes/<id>/visual-diff.md` fresh on every run with before/after screenshot embeds. |
+| `givn check review --change <id>` | Validates evidence completeness for every affected state and size, PNG headers and dimensions, `VISUAL-REVIEW: PASS`, the confirmed Persona disposition, removed references, rebuild completeness, and, when the frozen `visual-approval` policy is `required` for a declared `web`/`tui` change or adopted ISE rebuild, an approved `Visual approval receipt` matching the version 1 digest; writes `givn/changes/<id>/visual-diff.md` fresh on every run with before/after screenshot embeds. |
 | `givn archive --change <id>` | Runs the visual review gate and required approval gate before mutation on fresh archive and resume, refuses an undeclared legacy project before mutation, promotes evidence to canonical references, replaces changed canonical files, removes listed canonical references, and refuses orphans. An adopted ISE rebuild promotes its fresh rebuild evidence; a discarded ISE rebuild leaves canonical references unchanged and may proceed with the visual diff report. Declared `none` projects archive without promotion; historical legacy archives stay readable. |
 | `givn visual request --change <id>` | Refreshes `visual-diff.md`, writes a pending `Visual approval request` under `verification/` with request id and version 1 digest, and refuses a legacy, `none`, `cli`, or `Visual change: none` change. |
 | `givn visual approve\|reject --change <id>` | Records an approved or rejected `Visual approval receipt` bound to the pending request id and digest; `approval_channel` defaults to `agent-mediated` and `tty` requires an interactive terminal. A missing or stale request refuses and writes no receipt. |

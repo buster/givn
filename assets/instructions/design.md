@@ -210,10 +210,11 @@ Selenium or WebDriverIO are acceptable only when the design justifies the choice
   screens covered.
 - **Visual reference step and evidence path**: every `@e2e` scenario records
   each affected Screen state with the explicit step
-  `Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>"`.
+  `Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.png"`.
   The step renders the current state into change evidence under
-  `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>`;
+  `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png`;
   never write canonical references under `docs/design/` during a change.
+  Screen references are PNG images only; SVG is refused.
   Intermediate screenshots live under `reports/visual/` and are not review
   evidence.
 - **Motion**: record the motion rules; screenshots do not show motion, so
@@ -234,10 +235,11 @@ no video evidence is required, and an optional human-reviewed motion video is
 never required.
 
 An `@e2e` scenario records each affected Screen state with the explicit step
-`Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>"`.
+`Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.png"`.
 The step renders the current state into change evidence under
-`evidence/visual/screens/<screen>/<screen-capture-size>--<state>.<ext>`; never
-write canonical references under `docs/design/` during a change.
+`evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png`; never
+write canonical references under `docs/design/` during a change. Screen
+references are PNG images only; SVG is refused.
 
 The top-level `visual-approval` policy in `givn/config.yaml` accepts `required`
 or `optional`; an absent key resolves `optional`, and the resolved value is
