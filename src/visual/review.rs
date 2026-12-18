@@ -6,9 +6,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 
-use crate::config::user_interfaces::{
-    LEGACY_VISUAL_PATH_REFUSAL, UserInterface, UserInterfaces,
-};
+use crate::config::user_interfaces::{LEGACY_VISUAL_PATH_REFUSAL, UserInterface, UserInterfaces};
 use crate::config::visual_approval::VisualApprovalPolicy;
 use crate::ise::adopt::RebuildOutcome;
 use crate::state::actual_entries;

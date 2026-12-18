@@ -165,7 +165,7 @@ fn verdict_index(lines: &[String]) -> Option<usize> {
 }
 
 #[given(regex = r##"^the change's review\.md contains "([^"]+)"$"##)]
-fn review_md_contains(world: &mut GivnWorld, text: String) {
+pub(crate) fn review_md_contains(world: &mut GivnWorld, text: String) {
     let env = world.env.as_ref().expect("a fixture project is required");
     support::ensure_fixture_persona(&env.root());
     let path = change_dir(world).join("review.md");

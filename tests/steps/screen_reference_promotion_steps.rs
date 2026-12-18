@@ -380,11 +380,8 @@ fn proven_legacy_archive_change(world: &mut GivnWorld, id: String) {
         },
         "merge_completed": true
     });
-    std::fs::write(
-        archive.join("verification.json"),
-        format!("{receipt}\n"),
-    )
-    .expect("write proven legacy archive receipt");
+    std::fs::write(archive.join("verification.json"), format!("{receipt}\n"))
+        .expect("write proven legacy archive receipt");
     remember_change(world, &id);
 }
 
@@ -403,8 +400,9 @@ fn archived_legacy_evidence_recorded(world: &mut GivnWorld) {
     let recorded: Vec<(String, Vec<u8>)> = files
         .into_iter()
         .map(|relative| {
-            let bytes = std::fs::read(archive.join(&relative))
-                .unwrap_or_else(|error| panic!("read archived legacy evidence {relative}: {error}"));
+            let bytes = std::fs::read(archive.join(&relative)).unwrap_or_else(|error| {
+                panic!("read archived legacy evidence {relative}: {error}")
+            });
             (relative, bytes)
         })
         .collect();
@@ -421,9 +419,8 @@ fn archived_legacy_evidence_equal(world: &mut GivnWorld) {
         "no archived legacy evidence bytes were recorded"
     );
     for (relative, expected) in recorded {
-        let actual = std::fs::read(archive.join(&relative)).unwrap_or_else(|error| {
-            panic!("read archived legacy evidence {relative}: {error}")
-        });
+        let actual = std::fs::read(archive.join(&relative))
+            .unwrap_or_else(|error| panic!("read archived legacy evidence {relative}: {error}"));
         assert_eq!(
             actual, expected,
             "archived legacy evidence {relative} changed"
