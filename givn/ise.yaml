@@ -20,6 +20,9 @@ keep:
   - "docs/internals-glossary.md"
   - "docs/domain-model.md"
 
+  # Durable visual contract (design system, tokens, screen descriptions).
+  - "docs/design/**"
+
   # Templates and static rebuild inputs.
   - "assets/templates/**"
   - "assets/addons/arc42-docs/chapters/**"
