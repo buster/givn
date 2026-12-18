@@ -378,69 +378,69 @@ Owning use cases: `givn/specs/rebuild-in-working-tree/usecase.md`, `givn/specs/a
 - - Approval applicability exempts a discarded rebuild only while `ise` is effective; adopted rebuilds require the receipt when the frozen policy is `required`.
 - - `tests/steps/verify_rebuild_visuals_steps.rs` adds the adopted-rebuild fixture and canonical bytes recording; `tests/steps/screen_reference_promotion_steps.rs` adds the discarded-rebuild fixture.
 
-- [ ] **Scenario: An adopted rebuild comparison keeps canonical references frozen before archive**
+- [x] **Scenario: An adopted rebuild comparison keeps canonical references frozen before archive**
 
   Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
 
   Design constraints: Adopted rebuild fixture with matching evidence records canonical bytes; `givn check review` exits 0 and the canonical file is unchanged. Scenario file: `givn/changes/visual-approval/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
 
-  - [ ] COMMIT: pending -- Batch: rebuild-approval-and-promotion
+  - [x] COMMIT: 4af08b58b58d61a8681f0e8c507867d3aba8cff9 -- Batch: rebuild-approval-and-promotion
 
-- [ ] **Scenario: A required approval policy refuses an adopted rebuild review without a receipt**
+- [x] **Scenario: A required approval policy refuses an adopted rebuild review without a receipt**
 
   Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
 
   Design constraints: Adopted rebuild with required policy and no receipt: `givn check review` exits non-zero naming `Visual approval receipt`. Scenario file: `givn/changes/visual-approval/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
 
-  - [ ] COMMIT: pending -- Batch: rebuild-approval-and-promotion
+  - [x] COMMIT: 4af08b58b58d61a8681f0e8c507867d3aba8cff9 -- Batch: rebuild-approval-and-promotion
 
-- [ ] **Scenario: An approved adopted rebuild passes review when approval is required**
+- [x] **Scenario: An approved adopted rebuild passes review when approval is required**
 
   Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
 
   Design constraints: Adopted rebuild with required policy and approved receipt: `givn check review` exits 0. Scenario file: `givn/changes/visual-approval/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
 
-  - [ ] COMMIT: pending -- Batch: rebuild-approval-and-promotion
+  - [x] COMMIT: 4af08b58b58d61a8681f0e8c507867d3aba8cff9 -- Batch: rebuild-approval-and-promotion
 
-- [ ] **Scenario: A discarded rebuild review proceeds without an approval receipt when policy is required**
+- [x] **Scenario: A discarded rebuild review proceeds without an approval receipt when policy is required**
 
   Owning use case: `givn/specs/rebuild-in-working-tree/usecase.md`.
 
   Design constraints: Discarded rebuild with differing evidence and a recorded `Rebuild finding` under a required policy: `givn check review` exits 0 and `visual-diff.md` lists every canonical reference. Scenario file: `givn/changes/visual-approval/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature`.
 
-  - [ ] COMMIT: pending -- Batch: rebuild-approval-and-promotion
+  - [x] COMMIT: 4af08b58b58d61a8681f0e8c507867d3aba8cff9 -- Batch: rebuild-approval-and-promotion
 
-- [ ] **Scenario: Archive promotes an adopted ISE rebuild's fresh references**
+- [x] **Scenario: Archive promotes an adopted ISE rebuild's fresh references**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: Adopted rebuild with fresh differing evidence and a recorded `Rebuild finding` under optional/absent policy: archive exits 0, canonical file equals rebuild evidence, archived change keeps evidence. Scenario file: `givn/changes/visual-approval/specs/archive-change/screen-reference-promotion.feature`.
 
-  - [ ] COMMIT: pending -- Batch: rebuild-approval-and-promotion
+  - [x] COMMIT: 4af08b58b58d61a8681f0e8c507867d3aba8cff9 -- Batch: rebuild-approval-and-promotion
 
-- [ ] **Scenario: Archive promotes an approved adopted ISE rebuild behind a required approval receipt**
+- [x] **Scenario: Archive promotes an approved adopted ISE rebuild behind a required approval receipt**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: Adopted rebuild with required policy and approved receipt: archive exits 0 and promotes the rebuild evidence. Scenario file: `givn/changes/visual-approval/specs/archive-change/screen-reference-promotion.feature`.
 
-  - [ ] COMMIT: pending -- Batch: rebuild-approval-and-promotion
+  - [x] COMMIT: 4af08b58b58d61a8681f0e8c507867d3aba8cff9 -- Batch: rebuild-approval-and-promotion
 
-- [ ] **Scenario: Archive refuses an adopted ISE rebuild without the required approval receipt**
+- [x] **Scenario: Archive refuses an adopted ISE rebuild without the required approval receipt**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: Adopted rebuild with required policy and no receipt: archive refuses naming `Visual approval receipt` and leaves the change active. Scenario file: `givn/changes/visual-approval/specs/archive-change/screen-reference-promotion.feature`.
 
-  - [ ] COMMIT: pending -- Batch: rebuild-approval-and-promotion
+  - [x] COMMIT: 4af08b58b58d61a8681f0e8c507867d3aba8cff9 -- Batch: rebuild-approval-and-promotion
 
-- [ ] **Scenario: Archive leaves canonical references unchanged for a discarded ISE rebuild**
+- [x] **Scenario: Archive leaves canonical references unchanged for a discarded ISE rebuild**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
   Design constraints: Discarded rebuild with fresh differing evidence under a required policy: archive exits 0 without a receipt, canonical file stays unchanged, archived change keeps evidence. Scenario file: `givn/changes/visual-approval/specs/archive-change/screen-reference-promotion.feature`.
 
-  - [ ] COMMIT: pending -- Batch: rebuild-approval-and-promotion
+  - [x] COMMIT: 4af08b58b58d61a8681f0e8c507867d3aba8cff9 -- Batch: rebuild-approval-and-promotion
 
 ---
 
