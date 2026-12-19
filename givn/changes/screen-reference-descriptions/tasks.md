@@ -62,7 +62,7 @@ Scenario file: `givn/changes/screen-reference-descriptions/specs/describe-screen
 - No rendered screen, canonical path grammar, PNG check, approval, diff, or
   archive behavior changes.
 
-- [ ] **Scenario: A screen reference without a visible description is refused**
+- [x] **Scenario: A screen reference without a visible description is refused**
 
   Owning use case: `givn/specs/describe-screens/usecase.md`.
 
@@ -74,9 +74,9 @@ Scenario file: `givn/changes/screen-reference-descriptions/specs/describe-screen
   - Scenario file:
     `givn/changes/screen-reference-descriptions/specs/describe-screens/screen-descriptions.feature`.
 
-  - [ ] COMMIT: <hash> -- Batch: screen-reference-descriptions
+  - [x] COMMIT: 966a15c9519108d501689b86f67db87e70e291cb -- Batch: screen-reference-descriptions
 
-- [ ] **Scenario: Design guidance requires a short description for each screen reference**
+- [x] **Scenario: Design guidance requires a short description for each screen reference**
 
   Owning use case: `givn/specs/describe-screens/usecase.md`.
 
@@ -89,7 +89,7 @@ Scenario file: `givn/changes/screen-reference-descriptions/specs/describe-screen
   - Scenario file:
     `givn/changes/screen-reference-descriptions/specs/describe-screens/screen-descriptions.feature`.
 
-  - [ ] COMMIT: <hash> -- Batch: screen-reference-descriptions
+  - [x] COMMIT: 966a15c9519108d501689b86f67db87e70e291cb -- Batch: screen-reference-descriptions
 
 ---
 
