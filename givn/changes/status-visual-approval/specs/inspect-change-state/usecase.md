@@ -1,4 +1,4 @@
-<!-- givn:base-sha256:8f4841dd352cfa5ef02709bb7d2e2aacf5c29c994e99ff311c51f7cfaa49202d -->
+<!-- givn:base-sha256:5c96211c255af34a039271f8681e30201bc2eb3886ff9af7fce96c1a4edd2aa9 -->
 # Use case: inspect-change-state
 
 ## Level
