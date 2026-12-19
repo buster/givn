@@ -47,8 +47,8 @@ Owning use cases: `givn/specs/describe-screens/usecase.md`,
 `givn/specs/verify-change/usecase.md`, and
 `givn/specs/rebuild-in-working-tree/usecase.md`.
 
-- [ ] **Scenario Outline: A malformed TUI screen capture size is refused with a named finding**
-  - [ ] COMMIT: <hash> -- Batch: tui-token-cell-pixel-schema
+- [x] **Scenario Outline: A malformed TUI screen capture size is refused with a named finding**
+  - [x] COMMIT: 44e7cb7f5eeec64b708182f4a461c252dfb00617 -- Batch: tui-token-cell-pixel-schema
 
   **Design constraints**
   - `src/visual/tokens.rs` validates TUI entries as objects with exactly
@@ -59,8 +59,8 @@ Owning use cases: `givn/specs/describe-screens/usecase.md`,
     helper; `tests/steps/visual_contract_support.rs` emits the TUI object
     schema and maps cell keys to declared pixel bytes.
 
-- [ ] **Scenario: A tui token set declares each cell grid with its PNG pixel size**
-  - [ ] COMMIT: <hash> -- Batch: tui-token-cell-pixel-schema
+- [x] **Scenario: A tui token set declares each cell grid with its PNG pixel size**
+  - [x] COMMIT: 44e7cb7f5eeec64b708182f4a461c252dfb00617 -- Batch: tui-token-cell-pixel-schema
 
   **Design constraints**
   - Valid TUI tokens are `[{ "cells": "80x24", "pixels": "800x480" }, { "cells": "120x40", "pixels": "1200x800" }]`;
@@ -68,8 +68,8 @@ Owning use cases: `givn/specs/describe-screens/usecase.md`,
   - `VisualTokens::declared_sizes` preserves canonical keys (`80x24`, `120x40`)
     and resolves pixels; web token schema stays viewport pixel strings.
 
-- [ ] **Scenario: A terminal screen reference PNG must match the terminal size**
-  - [ ] COMMIT: <hash> -- Batch: tui-token-cell-pixel-schema
+- [x] **Scenario: A terminal screen reference PNG must match the terminal size**
+  - [x] COMMIT: 44e7cb7f5eeec64b708182f4a461c252dfb00617 -- Batch: tui-token-cell-pixel-schema
 
   **Design constraints**
   - `src/visual/review.rs` resolves TUI cell key `80x24` through tokens to
@@ -78,8 +78,8 @@ Owning use cases: `givn/specs/describe-screens/usecase.md`,
   - `tests/steps/visual_review_gate_steps.rs` writes the explicit wrong
     80x24-pixel PNG for the TUI dimension scenario.
 
-- [ ] **Scenario: A terminal screenshot with the declared pixel size passes review**
-  - [ ] COMMIT: <hash> -- Batch: tui-token-cell-pixel-schema
+- [x] **Scenario: A terminal screenshot with the declared pixel size passes review**
+  - [x] COMMIT: 44e7cb7f5eeec64b708182f4a461c252dfb00617 -- Batch: tui-token-cell-pixel-schema
 
   **Design constraints**
   - TUI fixture evidence for `80x24` cells is an 800x480 PNG and for `120x40`
@@ -88,8 +88,8 @@ Owning use cases: `givn/specs/describe-screens/usecase.md`,
   - `tests/steps/visual_contract_support.rs` and the e2e fixture support map
     the cell keys to those pixel dimensions for canonical and evidence files.
 
-- [ ] **Scenario: A TUI rebuild accepts fresh evidence at the declared pixel size**
-  - [ ] COMMIT: <hash> -- Batch: tui-token-cell-pixel-schema
+- [x] **Scenario: A TUI rebuild accepts fresh evidence at the declared pixel size**
+  - [x] COMMIT: 44e7cb7f5eeec64b708182f4a461c252dfb00617 -- Batch: tui-token-cell-pixel-schema
 
   **Design constraints**
   - `src/visual/rebuild.rs` resolves each canonical key through
@@ -98,8 +98,8 @@ Owning use cases: `givn/specs/describe-screens/usecase.md`,
   - New TUI rebuild fixture steps create an `Interface: tui` rebuild change and
     matching evidence via the shared cell-to-pixel writer.
 
-- [ ] **Scenario: A TUI rebuild refuses fresh evidence at the cell grid pixel count**
-  - [ ] COMMIT: <hash> -- Batch: tui-token-cell-pixel-schema
+- [x] **Scenario: A TUI rebuild refuses fresh evidence at the cell grid pixel count**
+  - [x] COMMIT: 44e7cb7f5eeec64b708182f4a461c252dfb00617 -- Batch: tui-token-cell-pixel-schema
 
   **Design constraints**
   - Rebuild mismatch messages use the same TUI pixel/cell wording:
