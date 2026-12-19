@@ -294,7 +294,11 @@ The canonical path names the Screen reference under `docs/design/screens/`,
 and the change-scoped visual evidence lives under
 `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png`
 relative to the active change. Screen references are PNG images only; SVG is
-not accepted. Screenshots are taken after the final
+not accepted. For a declared `tui` interface, tokens pair `cells` with
+`pixels` (for example `80x24` cells with `800x480` pixels); the reference
+path uses the cell grid and the PNG dimensions must equal the declared
+`pixels`, not the cell count. For `web`, the path and PNG dimensions use
+viewport pixels such as `360x780`. Screenshots are taken after the final
 assertion with animations frozen and fonts and network settled; intermediate
 screenshots live under `reports/` and are debug artifacts, not review evidence.
 A declared `cli` interface keeps the transcript contract; API-only

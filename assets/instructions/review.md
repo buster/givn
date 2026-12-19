@@ -400,7 +400,10 @@ Run this when the design declares a visual interface (a
   `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png` for
   every `record visual reference` step. Screen references are PNG images
   only; SVG is refused. Validate every file is non-empty, has a valid PNG
-  header, and matches the declared screen capture size; read the
+  header, and matches the declared pixel size: viewport pixels for `web`, and
+  the declared `pixels` mapped from `cells` for `tui` (for example `800x480`
+  pixels for `80x24` cells, not `80x24` pixels). A mismatch names expected
+  pixels, the `tui` cells when applicable, and actual pixels; read the
   generated `visual-diff.md` for every new, changed, and removed reference.
   The frozen `visual-approval` policy decides whether a human decision is
   required. When it is `required`, run `givn visual request --change <id>`,

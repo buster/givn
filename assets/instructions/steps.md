@@ -94,7 +94,11 @@ with the explicit step
 The step renders the current state into the change's visual evidence under
 `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png`,
 never under `docs/design/`. Screen references are PNG images only; SVG is
-refused. The canonical path under `docs/design/screens/`
+refused. For a declared `tui` interface, tokens pair `cells` with `pixels`
+(for example `80x24` cells with `800x480` pixels); the canonical path uses the
+cell grid and the PNG dimensions match the declared `pixels`, not the cell
+count. For `web`, the canonical path and PNG dimensions use viewport pixels.
+The canonical path under `docs/design/screens/`
 names the screen, screen capture size, and state; the change-scoped evidence
 is compared against it in `visual-diff.md` and promoted on archive. The step
 appears only in an `@e2e` scenario and uses the project's single generic step

@@ -26,7 +26,9 @@
 > Each affected state is recorded by
 > `Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.png"`
 > with change evidence under `evidence/visual/screens/`. Screen references are
-> PNG images only; SVG is refused. A backend-only
+> PNG images only; SVG is refused. For `tui`, tokens pair `cells` (for example
+> `80x24`) with `pixels` (for example `800x480`); the canonical path uses the
+> cell grid and the PNG must match the declared `pixels`. A backend-only
 > change records `- Visual change: none` with `- Visual change reason: <reason>`
 > once the durable structure exists.
 >

@@ -352,7 +352,8 @@ reports the rejection and any pending prepared visual migration change.
 
 A declared `web` or `tui` project carries exactly three durable artifacts under
 `docs/design/`: `docs/design/tokens.json` (colors, spacing, typography, motion
-with `reduced_motion`, contrast pairs, and declared screen capture sizes),
+with `reduced_motion`, contrast pairs, and declared screen capture sizes: web
+viewport pixel strings and TUI objects pairing `cells` with `pixels`),
 `docs/design/design-system.md`, and `docs/design/screens/<screen>.md`. A screen
 description has `Hierarchy`, `Layout`, `Overlays`, `Focus and keymap`, `Motion`,
 and `References` sections and embeds every canonical `Screen reference` under
@@ -386,8 +387,8 @@ and served design, steps, specs, and review guidance plus ejected templates
 prescribe `.png` without a format placeholder or SVG option. Change evidence
 lives under `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png`;
 review validates non-empty files, PNG headers, dimensions matching the
-capture size, the `VISUAL-REVIEW: PASS` verdict, and a confirmed Persona in
-`PERSONAS:`. Interaction and animation requirements live in the screen
+declared pixel size (viewport pixels for web, mapped `pixels` for TUI cells),
+the `VISUAL-REVIEW: PASS` verdict, and a confirmed Persona in `PERSONAS:`. Interaction and animation requirements live in the screen
 description and `@e2e` assertions on keymap, focus, overlay open or close, and
 reduced motion; video is optional and not required. Review writes a fresh
 `visual-diff.md` listing new, changed, and removed references with relative

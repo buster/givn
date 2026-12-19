@@ -234,6 +234,14 @@ canonical reference of its screen. Interaction rules live there and in
 no video evidence is required, and an optional human-reviewed motion video is
 never required.
 
+For a declared `tui` interface, `tokens.json` declares each screen capture
+size as an object pairing `cells` (for example `80x24`) with `pixels` (for
+example `800x480`). The canonical path uses the cell grid
+(`80x24--state.png`) and the PNG dimensions must equal the declared `pixels`
+(`800x480`), not the cell count. For a declared `web` interface, screen capture
+sizes and canonical paths use viewport pixel dimensions such as `360x780` and
+`1920x1080`.
+
 An `@e2e` scenario records each affected Screen state with the explicit step
 `Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.png"`.
 The step renders the current state into change evidence under
