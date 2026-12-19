@@ -53,10 +53,11 @@ givn_config_version: "{{GIVN_VERSION}}"
 # approval flow are core visual contract and work without the `ise` addon; the
 # key never belongs in `givn/ise.yaml`, which refuses it. The resolved policy
 # is frozen in each change's `config-lock.yaml` when the change starts, so a
-# mid-change edit applies only to later changes. The flow is harness-neutral
-# and agent-mediated through `givn visual request`, `givn visual approve`, and
-# `givn visual reject` with the default `agent-mediated` channel or an
-# interactive-terminal `tty` channel.
+# mid-change edit applies only to later changes. `givn status` reports the
+# effective policy for the project and the frozen policy for a named change.
+# The flow is harness-neutral and agent-mediated through `givn visual request`,
+# `givn visual approve`, and `givn visual reject` with the default
+# `agent-mediated` channel or an interactive-terminal `tty` channel.
 #
 # visual-approval: required
 

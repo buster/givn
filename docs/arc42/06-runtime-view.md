@@ -128,7 +128,11 @@ is descriptive, and flags drive the exit code.
 
 Derives state from the filesystem; state and receipt provenance:
 [08 §8.6](08-crosscutting-concepts.md#86-filesystem-derived-state). Status never
-writes.
+writes. Text and JSON output report the effective `user-interfaces`
+declaration and `visual-approval` policy; a named active or archived change
+reports the policy frozen in its `config-lock.yaml`, while a project-wide view
+reports the current project configuration (`optional` when absent or
+unconfigured).
 
 ## 6.6 `givn check`
 

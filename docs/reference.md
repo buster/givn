@@ -18,7 +18,7 @@ step obligations are owned by the served instructions (`givn instructions <id>`)
 | `givn visual request --change <id>` | Refreshes the deterministic `visual-diff.md`, computes the version 1 visual approval digest, and writes the pending `verification/visual-approval-request.json`; refuses legacy, `none`, `cli`, and `Visual change: none` changes. |
 | `givn visual approve\|reject --change <id> [--channel agent-mediated\|tty] [--note <text>]` | Validates the pending request and current digest, enforces an interactive terminal for `tty`, and writes `verification/visual-approval-receipt.json` with decision, digest, request id, timestamp, `approval_channel`, and optional note. |
 | `givn check rules` | Reports generated agent-file cleanliness; exits non-zero while tracked or reachable-history files violate `rules:`. |
-| `givn status [--change <id>] [--json]` | Filesystem-derived SCM, stage, checklist, task progress, next steps, effective user interfaces, the legacy-path rejection and any pending visual migration change, and unproven archive candidates; computes no tests. |
+| `givn status [--change <id>] [--json]` | Filesystem-derived SCM, stage, checklist, task progress, next steps, effective user interfaces and `visual-approval` policy, the legacy-path rejection and any pending visual migration change, and unproven archive candidates; a named change reports its frozen policy and JSON carries `visual_approval`; computes no tests. |
 | `givn readme check` | Reports placeholders, scaffold remnants, and damaged managed markers; exits non-zero while findings remain and never rewrites the README. |
 | `givn spec duplicates\|tree [--format text\|json]` | Advisory permanent-spec analysis: duplicate audit, or Group/Actor/Goal and per-capability scenario/E2E inventory. |
 | `givn spec find <query>` / `route [--change <id> \| --file <proposal>]` | Lexical search over permanent scenarios, or advisory capability-routing candidates; the recorded routing decision stays authoritative. |
@@ -198,8 +198,9 @@ refused with manual-edit instructions.
   and the strict `givn/ise.yaml` loader refuses it as unknown. The resolved
   value is frozen in `config-lock.yaml` as `visual-approval` when a change
   starts, so a mid-change edit applies to later changes only; a lock without the
-  field resolves `optional`. The policy and generic approval mechanism are core
-  visual contract and work without the `ise` addon.
+  field resolves `optional`. `givn status` reports the effective policy for the
+  project and the frozen policy for a named change. The policy and generic
+  approval mechanism are core visual contract and work without the `ise` addon.
 - `givn_config_version`: the managed scaffold version, not proof that project
   migration work is complete.
 
