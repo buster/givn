@@ -66,7 +66,7 @@ Scenario file: `givn/changes/status-visual-approval/specs/inspect-change-state/r
 - No new `@e2e` scenario, step definition, dependency, or Component interface
   is introduced.
 
-- [ ] **Scenario Outline: Status reports the effective visual approval policy**
+- [x] **Scenario Outline: Status reports the effective visual approval policy**
 
   Owning use case: `givn/specs/inspect-change-state/usecase.md`.
 
@@ -78,9 +78,9 @@ Scenario file: `givn/changes/status-visual-approval/specs/inspect-change-state/r
   - Scenario file:
     `givn/changes/status-visual-approval/specs/inspect-change-state/report-change-status.feature`.
 
-  - [ ] COMMIT: <hash> -- Batch: status-visual-approval-output
+  - [x] COMMIT: 27c152c0337c6294f67bc7f05e5609b954145f59 -- Batch: status-visual-approval-output
 
-- [ ] **Scenario: Status reports optional approval when the configuration file is absent**
+- [x] **Scenario: Status reports optional approval when the configuration file is absent**
 
   Owning use case: `givn/specs/inspect-change-state/usecase.md`.
 
@@ -92,9 +92,9 @@ Scenario file: `givn/changes/status-visual-approval/specs/inspect-change-state/r
   - Scenario file:
     `givn/changes/status-visual-approval/specs/inspect-change-state/report-change-status.feature`.
 
-  - [ ] COMMIT: <hash> -- Batch: status-visual-approval-output
+  - [x] COMMIT: 27c152c0337c6294f67bc7f05e5609b954145f59 -- Batch: status-visual-approval-output
 
-- [ ] **Scenario Outline: Status reports the frozen visual approval policy for an active change**
+- [x] **Scenario Outline: Status reports the frozen visual approval policy for an active change**
 
   Owning use case: `givn/specs/inspect-change-state/usecase.md`.
 
@@ -107,9 +107,9 @@ Scenario file: `givn/changes/status-visual-approval/specs/inspect-change-state/r
   - Scenario file:
     `givn/changes/status-visual-approval/specs/inspect-change-state/report-change-status.feature`.
 
-  - [ ] COMMIT: <hash> -- Batch: status-visual-approval-output
+  - [x] COMMIT: 27c152c0337c6294f67bc7f05e5609b954145f59 -- Batch: status-visual-approval-output
 
-- [ ] **Scenario Outline: Status reports the effective visual approval policy in the active change list**
+- [x] **Scenario Outline: Status reports the effective visual approval policy in the active change list**
 
   Owning use case: `givn/specs/inspect-change-state/usecase.md`.
 
@@ -122,9 +122,9 @@ Scenario file: `givn/changes/status-visual-approval/specs/inspect-change-state/r
   - Scenario file:
     `givn/changes/status-visual-approval/specs/inspect-change-state/report-change-status.feature`.
 
-  - [ ] COMMIT: <hash> -- Batch: status-visual-approval-output
+  - [x] COMMIT: 27c152c0337c6294f67bc7f05e5609b954145f59 -- Batch: status-visual-approval-output
 
-- [ ] **Scenario Outline: Status reports the effective visual approval policy for a single active change**
+- [x] **Scenario Outline: Status reports the effective visual approval policy for a single active change**
 
   Owning use case: `givn/specs/inspect-change-state/usecase.md`.
 
@@ -137,9 +137,9 @@ Scenario file: `givn/changes/status-visual-approval/specs/inspect-change-state/r
   - Scenario file:
     `givn/changes/status-visual-approval/specs/inspect-change-state/report-change-status.feature`.
 
-  - [ ] COMMIT: <hash> -- Batch: status-visual-approval-output
+  - [x] COMMIT: 27c152c0337c6294f67bc7f05e5609b954145f59 -- Batch: status-visual-approval-output
 
-- [ ] **Scenario: Status reports the effective visual approval policy for an archived change**
+- [x] **Scenario: Status reports the effective visual approval policy for an archived change**
 
   Owning use case: `givn/specs/inspect-change-state/usecase.md`.
 
@@ -152,7 +152,7 @@ Scenario file: `givn/changes/status-visual-approval/specs/inspect-change-state/r
   - Scenario file:
     `givn/changes/status-visual-approval/specs/inspect-change-state/report-change-status.feature`.
 
-  - [ ] COMMIT: <hash> -- Batch: status-visual-approval-output
+  - [x] COMMIT: 27c152c0337c6294f67bc7f05e5609b954145f59 -- Batch: status-visual-approval-output
 
 ---
 
