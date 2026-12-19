@@ -32,13 +32,20 @@ pub const DESIGN_SYSTEM_PATH: &str = "docs/design/design-system.md";
 /// The project-relative screens directory.
 pub const SCREENS_DIR: &str = "docs/design/screens/";
 
+/// One parsed Screen reference entry from the References section.
+#[derive(Debug, Clone)]
+pub struct ScreenReferenceEntry {
+    pub target: String,
+    pub described: bool,
+}
+
 /// One parsed screen description.
 #[derive(Debug, Clone)]
 pub struct ScreenDescription {
     pub name: String,
     pub path: String,
     pub content: String,
-    pub references: Vec<String>,
+    pub references: Vec<ScreenReferenceEntry>,
 }
 
 /// Active-change allowances for pending and removed references.
@@ -80,7 +87,7 @@ impl ScreenDescriptions {
             };
             let content = std::fs::read_to_string(&path)
                 .with_context(|| format!("read '{}'", path.display()))?;
-            let references = references_section_targets(&content);
+            let references = references_section_entries(&content);
             screens.insert(
                 name.to_string(),
                 ScreenDescription {
@@ -98,8 +105,8 @@ impl ScreenDescriptions {
     pub fn embedded_project_paths(&self) -> BTreeSet<String> {
         let mut paths = BTreeSet::new();
         for description in self.screens.values() {
-            for target in &description.references {
-                if let Ok(reference) = CanonicalReference::parse_relative(target) {
+            for entry in &description.references {
+                if let Ok(reference) = CanonicalReference::parse_relative(&entry.target) {
                     paths.insert(reference.project_relative());
                 }
             }
@@ -183,7 +190,8 @@ impl ScreenDescriptions {
             }
 
             let mut embedded_own = BTreeSet::new();
-            for target in &description.references {
+            for entry in &description.references {
+                let target = &entry.target;
                 if target.starts_with("http://")
                     || target.starts_with("https://")
                     || target.starts_with('#')
@@ -215,6 +223,15 @@ impl ScreenDescriptions {
                 }
                 let canonical = reference.project_relative();
                 embedded_own.insert(canonical.clone());
+                if !entry.described {
+                    findings.push(VisualFinding {
+                        path: canonical.clone(),
+                        message: format!(
+                            "screen description '{}' embeds screen reference '{}' without a visible description",
+                            description.name, target
+                        ),
+                    });
+                }
                 if tokens.is_some() && !allowed_sizes.contains(&reference.size) {
                     findings.push(VisualFinding {
                         path: canonical.clone(),
@@ -334,19 +351,35 @@ fn parse_sections(content: &str) -> BTreeMap<String, String> {
     sections
 }
 
-fn references_section_targets(content: &str) -> Vec<String> {
+fn references_section_entries(content: &str) -> Vec<ScreenReferenceEntry> {
     let sections = parse_sections(content);
     let Some(references) = sections.get("References") else {
         return Vec::new();
     };
+    let mut entries = Vec::new();
+    for line in references.lines() {
+        let described = line_has_visible_description(line);
+        for target in markdown_image_targets(line) {
+            entries.push(ScreenReferenceEntry { target, described });
+        }
+    }
+    entries
+}
+
+fn markdown_image_targets(line: &str) -> Vec<String> {
     let mut targets = Vec::new();
-    let mut rest = references.as_str();
-    while let Some(index) = rest.find("](") {
-        rest = &rest[index + 2..];
-        let Some(end) = rest.find(')') else {
+    let mut rest = line;
+    while let Some(start) = rest.find("![") {
+        let after = &rest[start + 2..];
+        let Some(alt_end) = after.find("](") else {
+            rest = &rest[start + 2..];
+            continue;
+        };
+        let after_alt = &after[alt_end + 2..];
+        let Some(target_end) = after_alt.find(')') else {
             break;
         };
-        let target = rest[..end].trim();
+        let target = after_alt[..target_end].trim();
         let target = target
             .strip_prefix('<')
             .and_then(|value| value.strip_suffix('>'))
@@ -355,9 +388,39 @@ fn references_section_targets(content: &str) -> Vec<String> {
         if !target.is_empty() {
             targets.push(target.to_string());
         }
-        rest = &rest[end + 1..];
+        rest = &after_alt[target_end + 1..];
     }
     targets
+}
+
+fn line_has_visible_description(line: &str) -> bool {
+    let mut text = String::new();
+    let mut rest = line;
+    while let Some(start) = rest.find("![") {
+        text.push_str(&rest[..start]);
+        let after = &rest[start + 2..];
+        let Some(alt_end) = after.find("](") else {
+            text.push_str(&rest[start..]);
+            rest = "";
+            break;
+        };
+        let after_alt = &after[alt_end + 2..];
+        let Some(target_end) = after_alt.find(')') else {
+            text.push_str(&rest[start..]);
+            rest = "";
+            break;
+        };
+        rest = &after_alt[target_end + 1..];
+    }
+    text.push_str(rest);
+    let trimmed = text.trim_start_matches(|character: char| {
+        character == '-'
+            || character == '*'
+            || character == '+'
+            || character == '#'
+            || character.is_whitespace()
+    });
+    trimmed.chars().any(char::is_alphanumeric)
 }
 
 fn files_under_docs_design(project_root: &Path) -> Vec<String> {

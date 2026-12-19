@@ -207,6 +207,22 @@ fn screen_description_embeds_reference(world: &mut GivnWorld, screen: String, re
     );
 }
 
+#[given(
+    regex = r#"^a declared web project whose screen description "([^"]+)" embeds a reference without a description$"#
+)]
+fn screen_description_embeds_reference_without_description(world: &mut GivnWorld, screen: String) {
+    let env = declared_web_base(world);
+    support::write_tokens(&env.root(), &support::tokens_document(true, false));
+    support::write_design_system(&env.root());
+    let reference = format!("{screen}/360x780--default.png");
+    support::write_canonical_for_size(&env.root(), &reference);
+    support::write_screen_description(
+        &env.root(),
+        &screen,
+        &support::screen_description_without_reference_description(&screen, &reference),
+    );
+}
+
 #[given(regex = r#"^an extra file "([^"]+)"$"#)]
 fn extra_file(world: &mut GivnWorld, path: String) {
     let env = support::env(world);

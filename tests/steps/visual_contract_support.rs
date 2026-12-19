@@ -229,12 +229,22 @@ pub(crate) fn write_tokens(root: &Path, document: &str) {
 pub(crate) fn screen_description(screen: &str, references: &[&str]) -> String {
     let mut links: String = references
         .iter()
-        .map(|reference| format!("![{state}]({reference})\n", state = reference))
+        .map(|reference| format!("- Screen state reference: ![{reference}]({reference})\n"))
         .collect();
     links.push_str("[design notes](https://example.com/design)\n");
     format!(
         "# Screen: {screen}\n\n## Hierarchy\n\nPrimary content first.\n\n## Layout\n\nSingle column at every size.\n\n## Overlays\n\nNo overlay.\n\n## Focus and keymap\n\nFocus starts on the primary action.\n\n## Motion\n\nReduced motion removes transitions.\n\n## References\n\n{links}"
     )
+}
+
+/// A screen description whose References section embeds one bare image line.
+pub(crate) fn screen_description_without_reference_description(
+    screen: &str,
+    reference: &str,
+) -> String {
+    let mut content = screen_description(screen, &[]);
+    content.push_str(&format!("- ![{reference}]({reference})\n"));
+    content
 }
 
 /// Write `docs/design/screens/<screen>.md`.
@@ -305,7 +315,9 @@ pub(crate) fn screen_description_without_section(
         content.push_str(&format!("## {heading}\n\n"));
         if heading == "References" {
             for reference in references {
-                content.push_str(&format!("![{reference}]({reference})\n"));
+                content.push_str(&format!(
+                    "- Screen state reference: ![{reference}]({reference})\n"
+                ));
             }
             content.push('\n');
         } else {
@@ -469,7 +481,9 @@ pub(crate) fn embed_reference_in_screen_description(root: &Path, screen: &str, r
     if !content.ends_with('\n') {
         content.push('\n');
     }
-    content.push_str(&format!("![{relative}]({relative})\n"));
+    content.push_str(&format!(
+        "- Screen state reference: ![{relative}]({relative})\n"
+    ));
     std::fs::write(path, content).expect("write screen description");
 }
 

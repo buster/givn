@@ -357,7 +357,11 @@ viewport pixel strings and TUI objects pairing `cells` with `pixels`),
 `docs/design/design-system.md`, and `docs/design/screens/<screen>.md`. A screen
 description has `Hierarchy`, `Layout`, `Overlays`, `Focus and keymap`, `Motion`,
 and `References` sections and embeds every canonical `Screen reference` under
-`docs/design/screens/<screen>/<screen-capture-size>--<state>.png`. There is
+`docs/design/screens/<screen>/<screen-capture-size>--<state>.png`. Each
+reference line carries a short visible description of the depicted screen
+state on the same line as the image, for example
+`- Setup screen: ![inbox setup 80x24](inbox/80x24--setup.png)`; a line with
+only the image and optional list or heading markers is refused. There is
 no manifest and no handbook; any extra file, dead link, cross-screen reference,
 malformed file name, or orphan is refused by `givn lint`. The first UI change
 must establish tokens, the design system, at least one screen description, and

@@ -189,7 +189,7 @@ pub(crate) fn write_tokens(root: &Path, document: &str) {
 pub(crate) fn screen_description(screen: &str, references: &[&str]) -> String {
     let links: String = references
         .iter()
-        .map(|reference| format!("![{reference}]({reference})\n"))
+        .map(|reference| format!("- Screen state reference: ![{reference}]({reference})\n"))
         .collect();
     format!(
         "# Screen: {screen}\n\n## Hierarchy\n\nPrimary content first.\n\n## Layout\n\nSingle column at every size.\n\n## Overlays\n\nNo overlay.\n\n## Focus and keymap\n\nFocus starts on the primary action.\n\n## Motion\n\nReduced motion removes transitions.\n\n## References\n\n{links}"
@@ -362,7 +362,9 @@ pub(crate) fn embed_reference_in_screen_description(root: &Path, screen: &str, r
     if !content.ends_with('\n') {
         content.push('\n');
     }
-    content.push_str(&format!("![{relative}]({relative})\n"));
+    content.push_str(&format!(
+        "- Screen state reference: ![{relative}]({relative})\n"
+    ));
     std::fs::write(path, content).expect("write screen description");
 }
 

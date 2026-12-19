@@ -229,10 +229,15 @@ Screen references under `docs/design/screens/<screen>/`. There is no manifest
 and no handbook; any other file under `docs/design/` is refused. A screen
 description carries the six required sections `Hierarchy`, `Layout`,
 `Overlays`, `Focus and keymap`, `Motion`, and `References`, and embeds every
-canonical reference of its screen. Interaction rules live there and in
-`@e2e` assertions on keymap, focus, overlay open or close, and reduced motion;
-no video evidence is required, and an optional human-reviewed motion video is
-never required.
+canonical reference of its screen. Each canonical reference in `References`
+carries a short visible description of the depicted screen state on the
+same line as the image, for example
+`- Setup screen: ![inbox setup 80x24](inbox/80x24--setup.png)`. A line
+containing only the image and optional list or heading markers is refused;
+the image path and alt text alone are not a description. Interaction rules
+live there and in `@e2e` assertions on keymap, focus, overlay open or close,
+and reduced motion; no video evidence is required, and an optional
+human-reviewed motion video is never required.
 
 For a declared `tui` interface, `tokens.json` declares each screen capture
 size as an object pairing `cells` (for example `80x24`) with `pixels` (for

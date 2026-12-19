@@ -218,7 +218,7 @@ A declared `web` or `tui` project carries exactly three durable artifacts under
 |---|---|
 | `docs/design/tokens.json` | Colors, spacing, typography, motion with `reduced_motion`, contrast pairs, and declared `screen_capture_sizes`: web viewport pixel strings and TUI `{ "cells": "<cols>x<rows>", "pixels": "<width>x<height>" }` entries |
 | `docs/design/design-system.md` | Non-empty global design rules |
-| `docs/design/screens/<screen>.md` | Required sections `Hierarchy`, `Layout`, `Overlays`, `Focus and keymap`, `Motion`, `References`, embedding its canonical screen references |
+| `docs/design/screens/<screen>.md` | Required sections `Hierarchy`, `Layout`, `Overlays`, `Focus and keymap`, `Motion`, `References`, embedding its canonical screen references with a short visible description on each reference line |
 
 Canonical screen references are PNG images at
 `docs/design/screens/<screen>/<screen-capture-size>--<state>.png` for every
@@ -229,7 +229,11 @@ pixel size for web and the declared terminal cell grid for tui (`80x24`,
 `{ "cells": "80x24", "pixels": "800x480" }`; the PNG image dimensions must
 equal the declared `pixels` (`800x480`), not the cell count (`80x24`). Web
 references and tokens use viewport pixel dimensions such as `360x780` and
-`1920x1080`. References are embedded by their owning screen description. An
+`1920x1080`. References are embedded by their owning screen description, and
+each reference line carries a short visible description of the depicted screen
+state outside the image syntax, for example
+`- Setup screen: ![inbox setup 80x24](inbox/80x24--setup.png)`; a line with
+only the image and optional list or heading markers is refused. An
 `@e2e` scenario records a visible state with the explicit step
 `Then record visual reference "<canonical path>"`; change evidence lives at
 `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png` and the
@@ -237,7 +241,7 @@ canonical path is never written by the step.
 
 | Surface | Declared visual behavior |
 |---|---|
-| `givn lint` | Validates tokens, screen descriptions, embedded and canonical references, orphans, extra files, and removed references; refuses an undeclared legacy project with the shared missing-declaration message; change-scoped lint also validates reference-step syntax, duplicates, and `@e2e` membership. |
+| `givn lint` | Validates tokens, screen descriptions, embedded and canonical references, reference descriptions, orphans, extra files, and removed references; refuses an undeclared legacy project with the shared missing-declaration message; change-scoped lint also validates reference-step syntax, duplicates, and `@e2e` membership. |
 | `givn check design --change <id>` | Refuses a missing Visual Design Contract, `Interface: none`, an undeclared interface, a missing `Screens:` line, an incomplete first-change structure, missing affected-state or screen-capture-size reference steps, `Visual change: none` without a reason, and `Visual change: none` on an ISE rebuild; refuses an undeclared legacy project; validates the durable contract and Ise `keep:` retention. |
 | `givn check review --change <id>` | Validates evidence completeness for every affected state and size, PNG headers and pixel dimensions against the declared pixel size (viewport pixels for web, mapped `pixels` for TUI `cells`), `VISUAL-REVIEW: PASS`, the confirmed Persona disposition, removed references, rebuild completeness, and, when the frozen `visual-approval` policy is `required` for a declared `web`/`tui` change or adopted ISE rebuild, an approved `Visual approval receipt` matching the version 1 digest; writes `givn/changes/<id>/visual-diff.md` fresh on every run with before/after screenshot embeds. |
 | `givn archive --change <id>` | Runs the visual review gate and required approval gate before mutation on fresh archive and resume, refuses an undeclared legacy project before mutation, promotes evidence to canonical references, replaces changed canonical files, removes listed canonical references, and refuses orphans. An adopted ISE rebuild promotes its fresh rebuild evidence; a discarded ISE rebuild leaves canonical references unchanged and may proceed with the visual diff report. Declared `none` projects archive without promotion; historical legacy archives stay readable. |
