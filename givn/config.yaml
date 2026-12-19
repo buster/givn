@@ -13,7 +13,7 @@
 # ============================================================================
 
 # Managed by givn. Do not delete the next line.
-givn_config_version: "1.1.0"
+givn_config_version: "1.0.0"
 
 # Declared user interfaces for this project.
 user-interfaces: [cli, web]
