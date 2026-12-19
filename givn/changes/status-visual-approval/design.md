@@ -89,9 +89,15 @@ None. `givn/config.yaml` and `config-lock.yaml` keep their existing `visual-appr
 
 | Capability | Step definition file | Permanent merge target |
 |---|---|---|
-| `report-change-status` | Existing bindings in `tests/steps/mod.rs`, `tests/steps/run_command_steps.rs`, `tests/steps/user_interface_declaration_steps.rs`, and `tests/steps/visual_approval_steps.rs` | Same files; no new step definition is added |
+| `report-change-status` | `tests/steps/mod.rs` | same file; no new step definition is added |
 
-The delta scenarios reuse existing phrases exactly: project setup and `user-interfaces` declaration, policy setting, starting a change, changing the policy, running a command, exit status, and stdout containment. No delta step-definition copy is added.
+No new step definition or file is added. The delta scenarios reuse existing
+phrases exactly in `tests/steps/mod.rs`, `tests/steps/run_command_steps.rs`,
+`tests/steps/user_interface_declaration_steps.rs`, and
+`tests/steps/visual_approval_steps.rs`: project setup and `user-interfaces`
+declaration, policy setting, starting a change, changing the policy, running a
+command, exit status, and stdout containment. No delta step-definition copy is
+added.
 
 Test runner commands (from `givn/commands.yaml`):
 
