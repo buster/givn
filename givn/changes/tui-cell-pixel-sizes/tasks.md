@@ -112,8 +112,8 @@ Owning use cases: `givn/specs/describe-screens/usecase.md`,
 Owning use cases: `givn/specs/create-change/usecase.md` and
 `givn/specs/describe-screens/usecase.md`.
 
-- [ ] **Scenario: Visual guidance distinguishes terminal cells from PNG pixels**
-  - [ ] COMMIT: <hash> -- Batch: tui-cell-pixel-guidance
+- [x] **Scenario: Visual guidance distinguishes terminal cells from PNG pixels**
+  - [x] COMMIT: cb05999cd341fad0ad33e7daf68c8dbb049e06d8 -- Batch: tui-cell-pixel-guidance
 
   **Design constraints**
   - `assets/instructions/design.md`, `specs.md`, `steps.md`, and `review.md`
@@ -121,8 +121,8 @@ Owning use cases: `givn/specs/create-change/usecase.md` and
     example, cell-keyed canonical paths, and pixel-based validation.
   - `EffectiveGuidance` serves the changed assets through `givn instructions`.
 
-- [ ] **Scenario: The ejected design template shows only the declared visual contract form**
-  - [ ] COMMIT: <hash> -- Batch: tui-cell-pixel-guidance
+- [x] **Scenario: The ejected design template shows only the declared visual contract form**
+  - [x] COMMIT: cb05999cd341fad0ad33e7daf68c8dbb049e06d8 -- Batch: tui-cell-pixel-guidance
 
   **Design constraints**
   - `assets/templates/design.md` includes the TUI `cells`/`pixels` example
