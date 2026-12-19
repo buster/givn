@@ -1,0 +1,24 @@
+{
+  "schema": 4,
+  "change": "screen-reference-descriptions",
+  "status": "pending",
+  "candidate_revision": null,
+  "tested_revision": null,
+  "test_levels": {},
+  "coverage": null,
+  "test_level_evidence": {},
+  "coverage_inputs": null,
+  "merge_completed": true,
+  "merged_deltas": [
+    "describe-screens/screen-descriptions.feature"
+  ],
+  "merge_in_progress": null,
+  "merge_plan": [
+    "describe-screens/screen-descriptions.feature"
+  ],
+  "merge_targets": {
+    "describe-screens/screen-descriptions.feature": "givn/specs/describe-screens/screen-descriptions.feature"
+  },
+  "started_at_unix": 1797710334,
+  "finished_at_unix": null
+}
