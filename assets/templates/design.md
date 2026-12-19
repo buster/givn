@@ -23,6 +23,11 @@
 > For a declared `web` or `tui` project, the durable contract is exactly
 > `docs/design/tokens.json`, `docs/design/design-system.md`, and
 > `docs/design/screens/<screen>.md`; there is no manifest and no handbook.
+> The visual feature is controlled by `user-interfaces`: `web` and `tui`
+> enable it, `none` disables it with no screenshots, visual evidence, or
+> visual gates, and `cli` keeps terminal transcript evidence. With `web` or
+> `tui`, visual evidence is reviewed by default; human approval is opt-in
+> through `visual-approval: required` (the default is `optional`).
 > Each affected state is recorded by
 > `Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.png"`
 > with change evidence under `evidence/visual/screens/`. Screen references are

@@ -173,6 +173,11 @@ A change that introduces or visibly changes a screen records this section in
 its design. The contract is style-level, not pixel-level: it names the rules,
 not the pixels.
 
+The visual reference and evidence feature is controlled by `user-interfaces`:
+`web` and `tui` enable it, `none` disables it with no screenshots, visual
+evidence, or visual gates, and `cli` keeps terminal transcript evidence. With
+`web` or `tui`, visual evidence is recorded and checked in review by default.
+
 A project that declares `user-interfaces` uses the declared form, which names
 the change's interface and affected screens:
 
@@ -255,8 +260,11 @@ write canonical references under `docs/design/` during a change. Screen
 references are PNG images only; SVG is refused.
 
 The top-level `visual-approval` policy in `givn/config.yaml` accepts `required`
-or `optional`; an absent key resolves `optional`, and the resolved value is
-frozen in the change `config-lock.yaml` when the change starts. The policy and
+or `optional`; an absent key resolves `optional` (the default), and the
+resolved value is frozen in the change `config-lock.yaml` when the change
+starts. The default `optional` policy keeps visual evidence capture and the
+generated `visual-diff.md` review active without a human approval receipt;
+`required` opts into the flow below. The policy and
 the generic approval flow are core visual contract and work without `ise`;
 `givn/ise.yaml` never carries the key. For a declared `web` or `tui` change
 whose frozen policy is `required`, run `givn visual request --change <id>` to

@@ -9,7 +9,7 @@ step obligations are owned by the served instructions (`givn instructions <id>`)
 
 | Command | Purpose |
 | --- | --- |
-| `givn init [--force] [--no-addons] [--agents <list>] [--user-interfaces <list>]` | Scaffold `givn/{specs,changes,archive}`, write `config.yaml` and `commands.yaml`, install enabled addons, and generate skills. `--agents` accepts comma-separated `opencode\|agents\|claude\|omp\|maki\|all` (`all` selects every target). `--user-interfaces` accepts comma-separated `web\|tui\|cli\|none`, is validated before the first write, and skips the interface prompt; an unset flag with a blank answer leaves the declaration absent. `ise` is opt-in; `--no-addons` writes explicit `false` for all seven. |
+| `givn init [--force] [--no-addons] [--agents <list>] [--user-interfaces <list>]` | Scaffold `givn/{specs,changes,archive}`, write `config.yaml` and `commands.yaml`, install enabled addons, and generate skills. `--agents` accepts comma-separated `opencode\|agents\|claude\|omp\|maki\|all` (`all` selects every target). `--user-interfaces` accepts comma-separated `web\|tui\|cli\|none`, is validated before the first write, and skips the interface prompt; `web` and `tui` enable visual references and evidence, `none` disables them, and `cli` keeps transcripts; an unset flag with a blank answer leaves the declaration absent. `ise` is opt-in; `--no-addons` writes explicit `false` for all seven. |
 | `givn new <id> [--skip a,b]` | Create a change directory and record the effective addon values and frozen `user-interfaces` and `visual-approval` policies in `config-lock.yaml`; `--skip` writes `.givn-skip`. A refused `visual-approval` value aborts before the change directory is created. |
 | `givn instructions [<id>] [--change <id>] [--json]` | No id: project state and routing, with `next_command` and `next_skill` in JSON. With an artifact, policy, or step id: its rendered instruction. `implement` is served only while the project has `ise` enabled, the change lock does not record `ise: false`, and `default_rebuild: true`; otherwise it keeps the pre-change unknown-artifact output. A project-wide off keeps this id and every Ise function off even when the lock records true, treats `ise` as an unknown instruction id, and omits it from the known-id list; a project-on lock-false change keeps both off. A report still naming a built-in-core addon key carries a text-only 1.0 advisory. |
 | `givn lint [--change <id>] [paths...] [--json]` | Static feature, use-case, and declared visual contract analysis; runs no project tests. Exit `0` clean, `1` parse, use-case, interaction, capability, Ise-config, or visual contract error, `2` `@wip`/`PENDING`, `3` duplicate title or empty feature; precedence `1 > 3 > 2 > 0`. |
@@ -181,26 +181,36 @@ refused with manual-edit instructions.
 - `rules:`: `local-only` (default) or `versioned`.
 - `record.mode:`: `on` (default), `off`, or `full`.
 - `user-interfaces:`: top-level scalar or list of `web`, `tui`, `cli`, `none`.
-  `web` and `tui` activate the durable `docs/design/` contract and its gates;
-  `cli` keeps the transcript contract; `none` exempts machine-only tools.
-  `none` cannot be combined with another value; empty, duplicate, and unknown
-  declarations and the bare `interfaces` key are refused by name without
-  rewriting the file. In Givn 1.1.0 an absent key is the rejected legacy visual
-  path: visual gates and checks refuse with the shared missing-declaration
-  message, `givn status` reports the rejection, and `givn upgrade` prepares the
-  normal visual migration change for a project below `1.1.0`.
-  The declaration is frozen in `config-lock.yaml` as `user-interfaces`; a lock
-  without the key follows the current project declaration.
+  `web` and `tui` enable the visual reference and evidence feature: the durable
+  `docs/design/` contract, explicit `record visual reference` steps, change
+  evidence, `visual-diff.md`, and the visual gates. `none` disables the
+  feature completely, with no tokens, screen descriptions, screenshots, visual
+  evidence, or visual gates (for libraries, APIs, and machine-only tools);
+  `cli` keeps the transcript contract without screenshots. `none` cannot be
+  combined with another value; empty, duplicate, and unknown declarations and
+  the bare `interfaces` key are refused by name without rewriting the file. In
+  Givn 1.1.0 an absent key is the rejected legacy visual path: visual gates
+  and checks refuse with the shared missing-declaration message, `givn status`
+  reports the rejection, and `givn upgrade` prepares the normal visual
+  migration change for a project below `1.1.0`. The declaration is frozen in
+  `config-lock.yaml` as `user-interfaces`; a lock without the key follows the
+  current project declaration.
 - `visual-approval:`: top-level scalar `required` or `optional`; an absent key
-  resolves `optional`. An invalid scalar, empty value, null, list, or object is
-  refused by name without rewriting the file. The key belongs only to
-  `givn/config.yaml`: `givn/commands.yaml` refuses it as a misplaced policy key
-  and the strict `givn/ise.yaml` loader refuses it as unknown. The resolved
-  value is frozen in `config-lock.yaml` as `visual-approval` when a change
-  starts, so a mid-change edit applies to later changes only; a lock without the
-  field resolves `optional`. `givn status` reports the effective policy for the
-  project and the frozen policy for a named change. The policy and generic
-  approval mechanism are core visual contract and work without the `ise` addon.
+  resolves `optional`. The default `optional` policy keeps visual evidence
+  capture and review active, including the generated `visual-diff.md`,
+  `VISUAL-REVIEW: PASS`, and a confirmed Persona, but requires no human
+  approval receipt. `required` opts into the `givn visual request`,
+  `givn visual approve`, and `givn visual reject` receipt gate for declared
+  visual changes and adopted ISE rebuilds. An invalid scalar, empty value,
+  null, list, or object is refused by name without rewriting the file. The key
+  belongs only to `givn/config.yaml`: `givn/commands.yaml` refuses it as a
+  misplaced policy key and the strict `givn/ise.yaml` loader refuses it as
+  unknown. The resolved value is frozen in `config-lock.yaml` as
+  `visual-approval` when a change starts, so a mid-change edit applies to later
+  changes only; a lock without the field resolves `optional`. `givn status`
+  reports the effective policy for the project and the frozen policy for a
+  named change. The policy and generic approval mechanism are core visual
+  contract and work without the `ise` addon.
 - `givn_config_version`: the managed scaffold version, not proof that project
   migration work is complete.
 
@@ -210,6 +220,19 @@ Review and archive fail on add-on drift; a `user-interfaces` or `visual-approval
 change is not add-on drift and applies to later changes only.
 
 ## Visual interface contract
+
+Visual references and visual evidence are a project-level feature enabled or
+disabled by `user-interfaces` in `givn/config.yaml`. `web` and `tui` enable the
+feature; `none` disables it completely, with no tokens, screen descriptions,
+screenshots, visual evidence, or visual gates; `cli` keeps the terminal
+transcript contract; hybrids enable each selected interface. The declaration
+is required in Givn 1.1.0 and frozen in each change's `config-lock.yaml`.
+
+With `web` or `tui` enabled, visual evidence is produced and checked in review
+by default. Human approval is opt-in: `visual-approval` defaults to `optional`,
+so review checks evidence, `visual-diff.md`, the verdict, and Personas without
+a human approval receipt. Set `visual-approval: required` to add the
+request/approve/reject receipt gate described below.
 
 A declared `web` or `tui` project carries exactly three durable artifacts under
 `docs/design/`:
@@ -257,9 +280,11 @@ layout is historical only and is never accepted or imported.
 
 ### Visual approval
 
-Approval is harness-neutral and agent-mediated. Request and receipt files live
-under the change verification directory so writing them never invalidates change
-verification:
+Approval is harness-neutral and agent-mediated. It is opt-in through
+`visual-approval: required`; the default `optional` policy keeps visual
+evidence and `visual-diff.md` review active without a human receipt. Request
+and receipt files live under the change verification directory so writing them
+never invalidates change verification:
 
 ```json
 {

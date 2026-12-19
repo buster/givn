@@ -338,6 +338,17 @@ block review and archive.
 A visual interface is one whose evidence is what the consumer sees (web) or
 reads (terminal); rendering HTML, CSS, or JavaScript makes it a Web UI.
 
+**Activation and default.** `web` and `tui` enable the visual reference and
+evidence feature; `none` disables it completely, with no tokens, screen
+descriptions, screenshots, visual evidence, or visual gates, and applies to
+libraries, APIs, and machine-only tools; `cli` keeps the transcript contract
+without screenshots. When enabled, visual evidence is captured for every
+affected Screen state and checked in review by default. The default
+`visual-approval` policy is `optional`: visual evidence, `visual-diff.md`, the
+`VISUAL-REVIEW: PASS` verdict, and a confirmed Persona remain required, but no
+human approval receipt is required. `required` opts into the request, approve,
+and reject receipt gate.
+
 **Declaration and durable contract.** A project declares `user-interfaces` at
 the top level of `givn/config.yaml` as a scalar or list of `web`, `tui`, `cli`,
 and `none`. The bare `interfaces` key, an empty value, an unknown value, a
@@ -407,9 +418,11 @@ commit hashes, so an in-place pixel change with unchanged Markdown does not
 invalidate a version 1 receipt. `givn visual request` writes a pending request,
 the agent-mediated human question records `approve` or `reject` with an
 `agent-mediated` default channel and optional `tty` terminal channel, and no
-cryptographic unforgeability is claimed. Optional or absent policy,
-`Visual change: none`, declared `none`, and `cli` need no receipt; an undeclared
-legacy project is refused by the visual review gate instead.
+cryptographic unforgeability is claimed. An optional or absent policy,
+`Visual change: none`, declared `none`, and `cli` need no approval receipt; the
+default `optional` policy still requires visual evidence and the generated
+diff, while declared `none` disables visual references and visual gates. An
+undeclared legacy project is refused by the visual review gate instead.
 
 **Archive and rebuild.** Archive refuses an orphan or invalid removal before
 mutation. For a non-rebuild declared visual change it promotes change evidence

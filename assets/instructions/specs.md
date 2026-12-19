@@ -286,6 +286,12 @@ different infrastructure (browser driver, HTTP client, test harness).
 ## Visual evidence and baseline (Web UI and terminal)
 
 A visual interface is one whose evidence is what the consumer sees or reads.
+The visual reference and evidence feature is controlled by `user-interfaces`:
+`web` and `tui` enable it, `none` disables it with no screenshots, visual
+evidence, or visual gates, and `cli` keeps terminal transcript evidence. With
+`web` or `tui`, visual evidence is captured and reviewed by default; human
+approval is opt-in through `visual-approval: required` (the default is
+`optional`).
 
 For a declared `web` or `tui` interface, each `@e2e` scenario records each
 affected Screen state through the explicit step

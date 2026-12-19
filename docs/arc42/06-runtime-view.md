@@ -456,11 +456,22 @@ The event-log evidence has two layers: the ordinary `command` entry proves the C
 
 ## 6.23 Declared visual interface contract
 
-A project's `user-interfaces` declaration selects the visual contract in
+A project's `user-interfaces` declaration enables or disables the visual
+reference and evidence feature and selects the visual contract in
 `givn/config.yaml` and its frozen copy in the change lock. Declared `web` and
-`tui` projects fail closed; `none` is exempt; `cli` keeps the transcript
-contract; an undeclared project is refused with the shared legacy-path
-refusal in Givn 1.1.0, while historical archived changes stay readable.
+`tui` projects enable the feature and fail closed; `none` disables it
+completely, with no screenshots, visual evidence, or visual gates, and applies
+to libraries, APIs, and machine-only tools; `cli` keeps the transcript
+contract without screenshots. An undeclared project is refused with the shared
+legacy-path refusal in Givn 1.1.0, while historical archived changes stay
+readable.
+
+When the feature is enabled, visual evidence is produced and checked in review
+by default. `visual-approval` defaults to `optional`: review checks evidence
+completeness, PNG dimensions, `visual-diff.md`, the `VISUAL-REVIEW: PASS`
+verdict, and a confirmed Persona without requiring a human approval receipt.
+Setting `visual-approval: required` opts into the digest-bound receipt gate
+before review and archive pass.
 
 For `tui`, `tokens.json` entries pair a terminal cell grid with its PNG pixel
 size (`{"cells": "80x24", "pixels": "800x480"}`). Canonical TUI paths use
@@ -477,8 +488,10 @@ flowchart TD
     G -- yes --> N[givn new / givn check design]
     N --> S[tokens.json, design-system.md, screens/*.md, reference steps]
     S --> R[givn check review / evidence and visual-diff.md with embeds]
-    R --> Q[givn visual request, approve or reject / receipt and digest]
-    Q --> A[givn archive: required receipt gate, promote or remove canonical references]
+    R --> P{frozen visual-approval required?}
+    P -->|no, default optional| A[givn archive: promote or remove canonical references]
+    P -->|yes| Q[givn visual request, approve or reject / receipt and digest]
+    Q --> A
     A --> B[ISE rebuild: re-record every canonical reference; frozen during comparison; promote adopted evidence on archive]
 ```
 
@@ -501,12 +514,14 @@ references only; SVG screen reference paths are refused. Canonical references
 stay frozen during comparison; after a successful archive of an adopted
 rebuild, approved evidence is promoted to canonical references, while a
 discarded rebuild leaves them unchanged and may proceed with the visual diff
-report. The `visual-approval` policy is frozen in the change lock; when
-`required`, review and archive (including resume) require an approved
-`Visual approval receipt` matching the version 1 digest, and an agent
-`VISUAL-REVIEW: PASS` is insufficient. The policy and generic request/approve/
-reject mechanism are core visual contract; ISE rebuild approval rules and
-guidance appear only while `ise` is effective.
+report. The `visual-approval` policy is frozen in the change lock; the default
+`optional` policy keeps visual evidence, `visual-diff.md`, the verdict, and a
+confirmed Persona required without a human approval receipt. When `required`,
+review and archive (including resume) require an approved `Visual approval
+receipt` matching the version 1 digest, and an agent `VISUAL-REVIEW: PASS` is
+insufficient. The policy and generic request/approve/reject mechanism are core
+visual contract; ISE rebuild approval rules and guidance appear only while
+`ise` is effective.
 
 ## 6.24 Upgrade visual migration preparation
 

@@ -153,8 +153,12 @@ the generated `visual-diff.md` lists every new, changed, and removed
 reference. Screen references are PNG images only; SVG is refused. For `tui`,
 tokens pair `cells` (for example `80x24`) with `pixels` (for example
 `800x480`); review validates each PNG against the declared `pixels`, not the
-cell count. The frozen `visual-approval` policy decides whether the human
-decision is required: when `required`, run
+cell count. The visual feature is controlled by `user-interfaces`: `web` and
+`tui` enable it, `none` disables it with no screenshots, visual evidence, or
+visual gates, and `cli` keeps terminal transcript evidence. With `web` or
+`tui`, visual evidence is reviewed by default. The frozen `visual-approval`
+policy decides whether the human decision is required: it defaults to
+`optional`, so no receipt is required; when `required`, run
 `givn visual request --change <id>`, show `visual-diff.md` with its embedded
 before and after screenshots, ask the human, and record the answer with
 `givn visual approve --change <id>` or `givn visual reject --change <id>`.

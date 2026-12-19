@@ -396,6 +396,11 @@ document section that proves it.
 Run this when the design declares a visual interface (a
 `## Visual Design Contract` whose `Interface:` is not `none`).
 
+The feature is enabled by declared `web` or `tui`; `user-interfaces: [none]`
+disables visual evidence and visual gates, and `cli` keeps the transcript
+contract. With `web` or `tui`, visual evidence and the generated diff are
+reviewed by default even when human approval is optional.
+
 - For a declared `web` or `tui` project, visual evidence lives under
   `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png` for
   every `record visual reference` step. Screen references are PNG images
@@ -406,7 +411,9 @@ Run this when the design declares a visual interface (a
   pixels, the `tui` cells when applicable, and actual pixels; read the
   generated `visual-diff.md` for every new, changed, and removed reference.
   The frozen `visual-approval` policy decides whether a human decision is
-  required. When it is `required`, run `givn visual request --change <id>`,
+  required. It defaults to `optional`, so visual evidence and the generated
+  `visual-diff.md` remain required without a human approval receipt. When it
+  is `required`, run `givn visual request --change <id>`,
   show `visual-diff.md` (with its embedded before and after screenshots) to
   the human in the harness or ACP client in use, ask the human, and record the
   answer with `givn visual approve --change <id>` or

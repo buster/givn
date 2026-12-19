@@ -27,16 +27,24 @@ givn_config_version: "{{GIVN_VERSION}}"
 
 # --- User interfaces ----------------------------------------------------------
 # Declare the project's external interfaces with the top-level `user-interfaces`
-# key as a scalar or list of `web`, `tui`, `cli`, and `none`. `web` and `tui`
-# activate the durable `docs/design/` visual contract and its fail-closed gates;
-# `cli` keeps the transcript contract; `none` exempts libraries, APIs, and
-# machine-only tools; hybrids such as `[cli, web]` are accepted. `none` cannot
-# be combined with another value, and duplicates, unknown values, and empty
-# declarations are refused without rewriting this file. The bare `interfaces`
-# key is refused by name. The declaration is required in Givn 1.1.0: an absent
-# key is the rejected legacy visual path, reported by `givn status` and refused
-# by `givn lint` and every visual gate until `user-interfaces` is declared
-# (`givn upgrade` prepares the visual migration change).
+# key as a scalar or list of `web`, `tui`, `cli`, and `none`. This key enables
+# and disables the visual reference and evidence feature:
+#   - `web` and `tui` enable the durable `docs/design/` visual contract, the
+#     explicit `record visual reference` steps, change-scoped visual evidence
+#     under `evidence/visual/`, the generated `visual-diff.md`, and the
+#     fail-closed visual gates;
+#   - `none` turns the feature off completely: no tokens, screen descriptions,
+#     screenshots, visual evidence, or visual gates apply (for libraries, APIs,
+#     and machine-only tools);
+#   - `cli` keeps the transcript contract without screenshots;
+#   - hybrids such as `[cli, web]` are accepted.
+# `none` cannot be combined with another value, and duplicates, unknown values,
+# and empty declarations are refused without rewriting this file. The bare
+# `interfaces` key is refused by name. The declaration is required in Givn
+# 1.1.0: an absent key is the rejected legacy visual path, reported by
+# `givn status` and refused by `givn lint` and every visual gate until
+# `user-interfaces` is declared (`givn upgrade` prepares the visual migration
+# change).
 #
 # The declaration is frozen in each change's `config-lock.yaml` as
 # `user-interfaces`; a lock without the key follows the current project
@@ -48,16 +56,20 @@ givn_config_version: "{{GIVN_VERSION}}"
 # The top-level `visual-approval` key controls whether a declared `web` or
 # `tui` visual change, or an adopted ISE rebuild, requires a human approval
 # receipt before review and archive pass. Accepted scalar values are `required`
-# and `optional`; an absent key resolves `optional`, and an invalid value is
-# refused by name without rewriting this file. The policy and the generic
-# approval flow are core visual contract and work without the `ise` addon; the
-# key never belongs in `givn/ise.yaml`, which refuses it. The resolved policy
-# is frozen in each change's `config-lock.yaml` when the change starts, so a
-# mid-change edit applies only to later changes. `givn status` reports the
-# effective policy for the project and the frozen policy for a named change.
-# The flow is harness-neutral and agent-mediated through `givn visual request`,
-# `givn visual approve`, and `givn visual reject` with the default
-# `agent-mediated` channel or an interactive-terminal `tty` channel.
+# and `optional`; an absent key resolves `optional`. The default `optional`
+# policy keeps visual evidence capture and visual-diff review active but
+# requires no human approval receipt; set `required` to opt into the
+# `givn visual request`, `givn visual approve`, and `givn visual reject` flow.
+# An invalid value is refused by name without rewriting this file. The policy
+# and the generic approval flow are core visual contract and work without the
+# `ise` addon; the key never belongs in `givn/ise.yaml`, which refuses it. The
+# resolved policy is frozen in each change's `config-lock.yaml` when the change
+# starts, so a mid-change edit applies only to later changes. `givn status`
+# reports the effective policy for the project and the frozen policy for a
+# named change. The flow is harness-neutral and agent-mediated through
+# `givn visual request`, `givn visual approve`, and `givn visual reject` with
+# the default `agent-mediated` channel or an interactive-terminal `tty`
+# channel.
 #
 # visual-approval: required
 

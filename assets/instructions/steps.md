@@ -88,6 +88,9 @@ driver; it does not define another policy.
 
 ## Visual reference mechanics
 
+`user-interfaces: [none]` disables visual references and visual evidence;
+`web` and `tui` enable them.
+
 For a declared `web` or `tui` interface, record each affected Screen state
 with the explicit step
 `Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.png"`.
