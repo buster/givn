@@ -1,4 +1,4 @@
-<!-- givn:base-sha256:adb93baec6ced4aad6fca80132d17eb157ac2a5d84e004a4a786849d178f3ce8 -->
+<!-- givn:base-sha256:251edb6d5c635fbb255b9589b86c7001600039120ad592456e0dd52a5638e161 -->
 # Use case: archive-change
 
 ## Level
@@ -98,7 +98,7 @@ The developer archives a reviewed change.
 - The retained-path guard runs on the fresh move only, against the active change directory; a pending candidate is resumed without it because the guarded transition already completed.
 - The guard reads `givn/ise.yaml` through the one strict Ise-configuration loader and only while `ise` is effective; an Ise configuration the loader refuses blocks the archive by name, and a project with `ise` off reads no Ise configuration.
 
-- For a declared `web` or `tui` project, archive requires the passing visual gate and, when the frozen `visual-approval` policy is `required`, an approved `Visual approval receipt` matching the current visual approval digest; it promotes evidence references to `docs/design/screens/<screen>/<screen-capture-size>--<state>.png`, keeps its archived copy, removes canonical references listed as removed by the change, and refuses an orphan or dead link before mutation.
+- For a declared `web` or `tui` project, archive requires the passing visual gate and, when the frozen `visual-approval` policy is `required`, an approved `Visual approval receipt` matching the current visual approval digest; it promotes evidence references to `docs/design/screens/<screen>/<screen-capture-size>--<state>.png` using the canonical path key (viewport pixels for `web`, terminal cell grid for `tui`), keeps its archived copy, removes canonical references listed as removed by the change, and refuses an orphan or dead link before mutation.
 - Archive resume enforces the same visual gate and required approval receipt as fresh archive before applying promotion or rerunning verification; a stale or missing receipt leaves the unproven candidate in place.
 - An ISE rebuild keeps canonical Screen references frozen during comparison, so a visual difference is a `Rebuild finding` before any fix. After a successful archive of an adopted rebuild, the approved rebuild evidence is promoted to the new canonical Screen references like a normal change; a discarded rebuild leaves canonical references unchanged and may proceed with the visual diff report.
 - The approval receipt decision must be `approved`; a `rejected`, missing, malformed, unsupported-version, or stale receipt refuses. Optional or absent policy, a backend-only `Visual change: none` change, and declared `none` and `cli` require no approval receipt. An undeclared legacy project is refused by the visual gate before archive mutation and on resume; historical archived changes stay readable and untouched.

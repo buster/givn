@@ -1,0 +1,33 @@
+{
+  "schema": 4,
+  "change": "tui-cell-pixel-sizes",
+  "status": "pending",
+  "candidate_revision": null,
+  "tested_revision": null,
+  "test_levels": {},
+  "coverage": null,
+  "test_level_evidence": {},
+  "coverage_inputs": null,
+  "merge_completed": true,
+  "merged_deltas": [
+    "create-change/visual-design-contract.feature",
+    "describe-screens/visual-tokens.feature",
+    "rebuild-in-working-tree/verify-rebuild-visuals.feature",
+    "verify-change/visual-review-gate.feature"
+  ],
+  "merge_in_progress": null,
+  "merge_plan": [
+    "create-change/visual-design-contract.feature",
+    "describe-screens/visual-tokens.feature",
+    "rebuild-in-working-tree/verify-rebuild-visuals.feature",
+    "verify-change/visual-review-gate.feature"
+  ],
+  "merge_targets": {
+    "create-change/visual-design-contract.feature": "givn/specs/create-change/visual-design-contract.feature",
+    "describe-screens/visual-tokens.feature": "givn/specs/describe-screens/visual-tokens.feature",
+    "rebuild-in-working-tree/verify-rebuild-visuals.feature": "givn/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature",
+    "verify-change/visual-review-gate.feature": "givn/specs/verify-change/visual-review-gate.feature"
+  },
+  "started_at_unix": 1797649324,
+  "finished_at_unix": null
+}
