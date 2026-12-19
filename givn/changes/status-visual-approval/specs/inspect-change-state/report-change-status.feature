@@ -64,9 +64,13 @@ Feature: report-change-status
       | `givn status --json` | "visual_approval": "required" |
 
   @givn.added
-  Scenario: Status reports the effective visual approval policy for an archived change
+  Scenario Outline: Status reports the effective visual approval policy for an archived change
     Given a givn project declaring `user-interfaces: [none]` in `givn/config.yaml`
     And a change "old" has a proven archive with a matching archive receipt
-    When the user runs `givn status --change old`
+    When the user runs <command>
     Then the command exits 0
-    And stdout contains "Visual approval: optional"
+    And stdout contains "<expected>"
+    Examples:
+      | command | expected |
+      | `givn status --change old` | Visual approval: optional |
+      | `givn status --change old --json` | "visual_approval": "optional" |

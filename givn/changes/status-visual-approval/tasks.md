@@ -139,7 +139,7 @@ Scenario file: `givn/changes/status-visual-approval/specs/inspect-change-state/r
 
   - [x] COMMIT: 27c152c0337c6294f67bc7f05e5609b954145f59 -- Batch: status-visual-approval-output
 
-- [x] **Scenario: Status reports the effective visual approval policy for an archived change**
+- [x] **Scenario Outline: Status reports the effective visual approval policy for an archived change**
 
   Owning use case: `givn/specs/inspect-change-state/usecase.md`.
 
