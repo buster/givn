@@ -1,33 +1,67 @@
 {
   "schema": 4,
   "change": "tui-cell-pixel-sizes",
-  "status": "pending",
-  "candidate_revision": null,
-  "tested_revision": null,
-  "test_levels": {},
-  "coverage": null,
-  "test_level_evidence": {},
-  "coverage_inputs": null,
-  "merge_completed": true,
-  "merged_deltas": [
-    "create-change/visual-design-contract.feature",
-    "describe-screens/visual-tokens.feature",
-    "rebuild-in-working-tree/verify-rebuild-visuals.feature",
-    "verify-change/visual-review-gate.feature"
-  ],
-  "merge_in_progress": null,
-  "merge_plan": [
-    "create-change/visual-design-contract.feature",
-    "describe-screens/visual-tokens.feature",
-    "rebuild-in-working-tree/verify-rebuild-visuals.feature",
-    "verify-change/visual-review-gate.feature"
-  ],
-  "merge_targets": {
-    "create-change/visual-design-contract.feature": "givn/specs/create-change/visual-design-contract.feature",
-    "describe-screens/visual-tokens.feature": "givn/specs/describe-screens/visual-tokens.feature",
-    "rebuild-in-working-tree/verify-rebuild-visuals.feature": "givn/specs/rebuild-in-working-tree/verify-rebuild-visuals.feature",
-    "verify-change/visual-review-gate.feature": "givn/specs/verify-change/visual-review-gate.feature"
+  "status": "proven",
+  "candidate_revision": "be942b91e91c9cb69943ff162d9be83ef29d6449",
+  "tested_revision": "be942b91e91c9cb69943ff162d9be83ef29d6449",
+  "test_levels": {
+    "e2e": {
+      "status": "passed",
+      "total": 136,
+      "passed": 136,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 70.578000813
+    },
+    "non_e2e": {
+      "status": "passed",
+      "total": 1749,
+      "passed": 1749,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 357.08091776
+    }
   },
+  "coverage": {
+    "status": "passed",
+    "line_covered": 25591,
+    "line_valid": 29533,
+    "line_percent": 86
+  },
+  "test_level_evidence": {
+    "e2e": {
+      "inputs": {
+        "revision": "be942b91e91c9cb69943ff162d9be83ef29d6449",
+        "features_digest": "b2b158b6cec4b2a964247a737895cea276e0c3d6d9c9ea774b5bfc8e99c3a623",
+        "command_digest": "d81a6a674480a9b649087ff98e5e170dd9d92d8506b870fbb17fc5eff5999398",
+        "content_digest": "d94142b787f3be084ceb3044d97547e1e739cff4a6d13fc1d18853bb2a59638e",
+        "test_level": "e2e"
+      },
+      "result_digest": "e8a6c4a531133790b30d0bd592edab74f233e0f140da9e4348c7b308bd57c61a"
+    },
+    "non_e2e": {
+      "inputs": {
+        "revision": "be942b91e91c9cb69943ff162d9be83ef29d6449",
+        "features_digest": "b2b158b6cec4b2a964247a737895cea276e0c3d6d9c9ea774b5bfc8e99c3a623",
+        "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
+        "content_digest": "d94142b787f3be084ceb3044d97547e1e739cff4a6d13fc1d18853bb2a59638e",
+        "test_level": "non_e2e"
+      },
+      "result_digest": "a96e7f6758793b2a5d10a02347aa7336d4e10aa2e32cde26c194b60deaff7ae6"
+    }
+  },
+  "coverage_inputs": {
+    "revision": "be942b91e91c9cb69943ff162d9be83ef29d6449",
+    "features_digest": "b2b158b6cec4b2a964247a737895cea276e0c3d6d9c9ea774b5bfc8e99c3a623",
+    "command_digest": "16b6296c6b3d3f329e8b035453b00bf9212254940aef50d3404ae7f509a74424",
+    "content_digest": "d94142b787f3be084ceb3044d97547e1e739cff4a6d13fc1d18853bb2a59638e",
+    "test_level": "coverage"
+  },
+  "merge_completed": true,
+  "merged_deltas": [],
+  "merge_in_progress": null,
+  "merge_plan": [],
+  "merge_targets": {},
   "started_at_unix": 1797649324,
-  "finished_at_unix": null
+  "finished_at_unix": 1797650216
 }
