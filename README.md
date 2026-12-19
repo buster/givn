@@ -104,7 +104,7 @@ You don't need to write tests for every legacy feature up front. Run an initial 
 
 | File / Command | Purpose |
 |---|---|
-| `givn/config.yaml` | Toggle addons (`false` to opt out), configure agent targets, extend agent instructions, declare `user-interfaces` (`web`, `tui`, `cli`, `none`, or a hybrid list; required in Givn 1.1.0, while an undeclared project is refused by the visual gates), and set `visual-approval` (`required` or `optional`; absent is `optional`, frozen per change in `config-lock.yaml`). |
+| `givn/config.yaml` | Toggle addons (`false` to opt out), configure agent targets, extend agent instructions, declare `user-interfaces` (`web`, `tui`, `cli`, `none`, or a hybrid list; required in Givn 1.1.0, while an undeclared project is refused by the visual gates), and set `visual-approval` (`required` or `optional`; absent is `optional`, frozen per change in `config-lock.yaml`; `givn status` reports the effective project policy or the frozen policy for a named change). |
 | `givn upgrade` | On a project below Givn 1.1.0, prepares `migrate-visual-contract-1-1-0` with `visual-migration.yaml`, an honest proposal, and a config lock in a separate commit, and prints the action-required hint; existing changes and release migrations are preserved. |
 | `givn/commands.yaml` | Define project-specific test runner, coverage, and startup commands. |
 | `givn visual request\|approve\|reject --change <id>` | Refresh `visual-diff.md`, write the pending visual approval request, and record the human approval or rejection receipt under the change `verification/` directory. |

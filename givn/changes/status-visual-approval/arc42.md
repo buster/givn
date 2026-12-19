@@ -32,7 +32,7 @@ ADR action: CANONICAL_ARTIFACT
 ADR target: docs/reference.md `givn status` row, with the rationale in design.md
 ```
 
-`docs/arc42/06-runtime-view.md`, `docs/reference.md`, and
+`docs/arc42/06-runtime-view.md`, `docs/reference.md`, `README.md`, and
 `assets/config.yaml.tmpl` are updated in place. The policy schema, lock schema,
 and approval gate behavior stay unchanged.
 
