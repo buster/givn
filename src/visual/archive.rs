@@ -205,10 +205,10 @@ impl ScreenReferencePromotion {
             targets.insert(step.canonical.clone(), step.reference.clone());
         }
         if let Ok(tokens) = VisualTokens::load(project_root) {
-            let mut sizes: Vec<crate::visual::paths::ScreenCaptureSize> = Vec::new();
-            for (_, size) in tokens.declared_sizes(interfaces) {
-                if !sizes.contains(&size) {
-                    sizes.push(size);
+            let mut sizes: Vec<String> = Vec::new();
+            for declared in tokens.declared_sizes(interfaces) {
+                if !sizes.contains(&declared.size) {
+                    sizes.push(declared.size);
                 }
             }
             for screen in &section.screens {

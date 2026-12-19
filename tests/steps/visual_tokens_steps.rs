@@ -212,6 +212,58 @@ fn declared_web_with_only_size(world: &mut GivnWorld, size: String) {
     support::write_canonical_for_size(&env.root(), &reference);
 }
 
+fn tui_tokens_for_cells(cells: &str) -> serde_json::Value {
+    let pixels = match cells {
+        "80x24" => "800x480",
+        "120x40" => "1200x800",
+        _ => "800x480",
+    };
+    serde_json::json!({"tui": [{"cells": cells, "pixels": pixels}]})
+}
+
+fn mutated_tui_tokens(defect: &str) -> String {
+    let mut document: serde_json::Value =
+        serde_json::from_str(&support::tokens_document(false, true))
+            .expect("parse valid tokens document");
+    match defect {
+        "a tui screen capture size that is a string" => {
+            document["screen_capture_sizes"] = serde_json::json!({"tui": ["80x24"]});
+        }
+        "a tui screen capture size missing pixels" => {
+            document["screen_capture_sizes"] = serde_json::json!({"tui": [{"cells": "80x24"}]});
+        }
+        "a tui screen capture size missing cells" => {
+            document["screen_capture_sizes"] = serde_json::json!({"tui": [{"pixels": "800x480"}]});
+        }
+        "a tui screen capture size with invalid cells \"80wide\"" => {
+            document["screen_capture_sizes"] =
+                serde_json::json!({"tui": [{"cells": "80wide", "pixels": "800x480"}]});
+        }
+        "a tui screen capture size with zero pixels" => {
+            document["screen_capture_sizes"] =
+                serde_json::json!({"tui": [{"cells": "80x24", "pixels": "0x480"}]});
+        }
+        "a tui screen capture size with an unknown field" => {
+            document["screen_capture_sizes"] =
+                serde_json::json!({"tui": [{"cells": "80x24", "pixels": "800x480", "zoom": 2}]});
+        }
+        other => panic!("unknown TUI token defect example: {other}"),
+    }
+    serde_json::to_string_pretty(&document).expect("serialize defective tokens")
+}
+
+#[given(
+    regex = r#"^a declared tui project whose tokens file contains "(.*)" and whose tokens bytes are recorded$"#
+)]
+fn declared_tui_with_token_defect(world: &mut GivnWorld, defect: String) {
+    let env = common::make_init_root();
+    support::write_complete_visual_contract(&env, false, true);
+    support::write_tokens(&env.root(), &mutated_tui_tokens(&defect));
+    world.visual_contract.recorded_tokens_bytes =
+        Some(std::fs::read(env.path("docs/design/tokens.json")).expect("read tokens bytes"));
+    world.env = Some(env);
+}
+
 #[given(
     regex = r#"^a declared tui project whose tokens declare only the screen capture size "([^"]+)" for tui$"#
 )]
@@ -221,7 +273,7 @@ fn declared_tui_with_only_size(world: &mut GivnWorld, size: String) {
     let mut document: serde_json::Value =
         serde_json::from_str(&support::tokens_document(false, true))
             .expect("parse valid tokens document");
-    document["screen_capture_sizes"] = serde_json::json!({"tui": [size]});
+    document["screen_capture_sizes"] = tui_tokens_for_cells(&size);
     support::write_tokens(
         &env.root(),
         &serde_json::to_string_pretty(&document).expect("serialize tokens"),

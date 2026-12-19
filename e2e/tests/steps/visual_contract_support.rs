@@ -159,7 +159,13 @@ pub(crate) fn tokens_document(web: bool, tui: bool) -> String {
         );
     }
     if tui {
-        sizes.insert("tui".to_string(), serde_json::json!(["80x24", "120x40"]));
+        sizes.insert(
+            "tui".to_string(),
+            serde_json::json!([
+                {"cells": "80x24", "pixels": "800x480"},
+                {"cells": "120x40", "pixels": "1200x800"}
+            ]),
+        );
     }
     let document = serde_json::json!({
         "color": {"surface": "#ffffff", "text": "#14171c"},
@@ -244,6 +250,16 @@ pub(crate) fn size_dimensions(size: &str) -> (u32, u32) {
     )
 }
 
+/// Map the default TUI cell-grid keys to their declared PNG pixel sizes;
+/// web viewport strings already carry their pixel dimensions.
+pub(crate) fn capture_pixel_dimensions(size: &str) -> (u32, u32) {
+    match size {
+        "80x24" => (800, 480),
+        "120x40" => (1200, 800),
+        _ => size_dimensions(size),
+    }
+}
+
 /// Write a canonical reference file with image bytes matching its size.
 pub(crate) fn write_canonical_for_size(root: &Path, relative: &str) {
     let filename = relative.rsplit('/').next().expect("canonical filename");
@@ -251,7 +267,7 @@ pub(crate) fn write_canonical_for_size(root: &Path, relative: &str) {
         .split_once("--")
         .map(|(size, _)| size)
         .expect("canonical `<size>--<state>` filename");
-    let (width, height) = size_dimensions(size);
+    let (width, height) = capture_pixel_dimensions(size);
     write_canonical_reference(root, relative, &png_bytes(width, height));
 }
 
@@ -262,7 +278,7 @@ pub(crate) fn write_evidence_for_size(change_dir: &Path, relative: &str) {
         .split_once("--")
         .map(|(size, _)| size)
         .expect("`<size>--<state>` evidence filename");
-    let (width, height) = size_dimensions(size);
+    let (width, height) = capture_pixel_dimensions(size);
     write_evidence(change_dir, relative, &png_bytes(width, height));
 }
 

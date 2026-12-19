@@ -11,15 +11,33 @@ use serde_json::Value;
 
 use crate::config::user_interfaces::{UserInterface, UserInterfaces};
 use crate::visual::VisualFinding;
-use crate::visual::paths::ScreenCaptureSize;
+use crate::visual::paths::{CellSize, PixelSize};
 
 /// The project-relative path of the durable token document.
 pub const TOKENS_PATH: &str = "docs/design/tokens.json";
 
+/// One TUI screen capture size pairing its terminal cell grid with its PNG
+/// image pixel dimensions.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TerminalCaptureSize {
+    pub cells: CellSize,
+    pub pixels: PixelSize,
+}
+
+/// One declared screen capture key with the pixel size expected in its PNG.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeclaredScreenSize {
+    pub interface: UserInterface,
+    /// Canonical path key: viewport pixels for web, terminal cells for tui.
+    pub size: String,
+    pub pixels: PixelSize,
+}
+
 /// Parsed and validated design tokens.
 #[derive(Debug, Clone, Default)]
 pub struct VisualTokens {
-    screen_capture_sizes: BTreeMap<String, Vec<ScreenCaptureSize>>,
+    web: Vec<PixelSize>,
+    tui: Vec<TerminalCaptureSize>,
 }
 
 impl VisualTokens {
@@ -80,19 +98,23 @@ impl VisualTokens {
             if !interfaces.contains(interface) {
                 continue;
             }
-            let required: &[&str] = if interface == UserInterface::Web {
-                &["360x780", "1920x1080"]
+            let missing: Vec<&str> = if interface == UserInterface::Web {
+                ["360x780", "1920x1080"]
+                    .into_iter()
+                    .filter(|required| {
+                        PixelSize::parse(required).is_none_or(|size| !tokens.web.contains(&size))
+                    })
+                    .collect()
             } else {
-                &["80x24", "120x40"]
+                ["80x24", "120x40"]
+                    .into_iter()
+                    .filter(|required| {
+                        CellSize::parse(required).is_none_or(|cells| {
+                            !tokens.tui.iter().any(|entry| entry.cells == cells)
+                        })
+                    })
+                    .collect()
             };
-            let declared = tokens.sizes_for(interface);
-            let missing: Vec<&str> = required
-                .iter()
-                .copied()
-                .filter(|required| {
-                    ScreenCaptureSize::parse(required).is_none_or(|size| !declared.contains(&size))
-                })
-                .collect();
             if !missing.is_empty() {
                 findings.push(finding(format!(
                     "token key 'screen_capture_sizes' for {} is missing required screen capture size(s): {}",
@@ -104,30 +126,48 @@ impl VisualTokens {
         findings
     }
 
-    /// The declared screen capture sizes for one interface, in document order.
-    pub fn sizes_for(&self, interface: UserInterface) -> Vec<ScreenCaptureSize> {
-        self.screen_capture_sizes
-            .get(interface.as_str())
-            .cloned()
-            .unwrap_or_default()
-    }
-
-    /// The declared sizes for every `web` and `tui` interface in the effective
-    /// declaration, paired with that interface.
-    pub fn declared_sizes(
-        &self,
-        interfaces: &UserInterfaces,
-    ) -> Vec<(UserInterface, ScreenCaptureSize)> {
+    /// The declared capture sizes for every effective `web` and `tui`
+    /// interface, with the canonical path key and expected PNG pixels.
+    pub fn declared_sizes(&self, interfaces: &UserInterfaces) -> Vec<DeclaredScreenSize> {
         let mut sizes = Vec::new();
         for interface in [UserInterface::Web, UserInterface::Tui] {
             if !interfaces.contains(interface) {
                 continue;
             }
-            for size in self.sizes_for(interface) {
-                sizes.push((interface, size));
+            if interface == UserInterface::Web {
+                sizes.extend(self.web.iter().map(|pixels| DeclaredScreenSize {
+                    interface,
+                    size: pixels.to_string(),
+                    pixels: *pixels,
+                }));
+            } else {
+                sizes.extend(self.tui.iter().map(|entry| DeclaredScreenSize {
+                    interface,
+                    size: entry.cells.to_string(),
+                    pixels: entry.pixels,
+                }));
             }
         }
         sizes
+    }
+
+    /// Resolve one canonical path key for the effective interfaces.
+    pub fn resolve_declared(
+        &self,
+        interfaces: &UserInterfaces,
+        size: &str,
+    ) -> Option<DeclaredScreenSize> {
+        self.declared_sizes(interfaces)
+            .into_iter()
+            .find(|declared| declared.size == size)
+    }
+
+    /// Resolve a TUI cell grid key to its declared PNG pixel size.
+    pub fn pixel_size_for_tui_cells(&self, cells: &str) -> Option<PixelSize> {
+        self.tui
+            .iter()
+            .find(|entry| entry.cells.to_string() == cells)
+            .map(|entry| entry.pixels)
     }
 }
 
@@ -292,17 +332,71 @@ fn validate_screen_capture_sizes(value: Option<&Value>, errors: &mut Vec<String>
             ));
             continue;
         };
-        for entry in entries {
-            let Some(text) = entry.as_str() else {
-                errors.push(format!(
-                    "token key 'screen_capture_sizes' entry for {interface} must be a '<width>x<height>' string"
-                ));
-                continue;
-            };
-            if ScreenCaptureSize::parse(text).is_none() {
-                errors.push(format!(
-                    "token key 'screen_capture_sizes' entry '{text}' for {interface} must match '<width>x<height>' with positive integers"
-                ));
+        if interface == "web" {
+            for entry in entries {
+                let Some(text) = entry.as_str() else {
+                    errors.push(
+                        "token key 'screen_capture_sizes' entry for web must be a '<width>x<height>' string"
+                            .to_string(),
+                    );
+                    continue;
+                };
+                if PixelSize::parse(text).is_none() {
+                    errors.push(format!(
+                        "token key 'screen_capture_sizes' entry '{text}' for web must match '<width>x<height>' with positive integers"
+                    ));
+                }
+            }
+        } else {
+            for entry in entries {
+                let Some(object) = entry.as_object() else {
+                    errors.push(
+                        "token key 'screen_capture_sizes' entry for tui must be an object with 'cells' and 'pixels' strings"
+                            .to_string(),
+                    );
+                    continue;
+                };
+                for key in object.keys() {
+                    if key != "cells" && key != "pixels" {
+                        errors.push(format!(
+                            "token key 'screen_capture_sizes' entry for tui has unknown key '{key}'; use 'cells' and 'pixels'"
+                        ));
+                    }
+                }
+                match object.get("cells") {
+                    None => errors.push(
+                        "token key 'screen_capture_sizes' entry for tui is missing 'cells'"
+                            .to_string(),
+                    ),
+                    Some(Value::String(text)) => {
+                        if CellSize::parse(text).is_none() {
+                            errors.push(format!(
+                                "token key 'screen_capture_sizes' entry cells '{text}' for tui must match '<cols>x<rows>' with positive integers"
+                            ));
+                        }
+                    }
+                    Some(_) => errors.push(
+                        "token key 'screen_capture_sizes' entry cells for tui must be a '<cols>x<rows>' string"
+                            .to_string(),
+                    ),
+                }
+                match object.get("pixels") {
+                    None => errors.push(
+                        "token key 'screen_capture_sizes' entry for tui is missing 'pixels'"
+                            .to_string(),
+                    ),
+                    Some(Value::String(text)) => {
+                        if PixelSize::parse(text).is_none() {
+                            errors.push(format!(
+                                "token key 'screen_capture_sizes' entry pixels '{text}' for tui must match '<width>x<height>' with positive integers"
+                            ));
+                        }
+                    }
+                    Some(_) => errors.push(
+                        "token key 'screen_capture_sizes' entry pixels for tui must be a '<width>x<height>' string"
+                            .to_string(),
+                    ),
+                }
             }
         }
     }
@@ -310,18 +404,28 @@ fn validate_screen_capture_sizes(value: Option<&Value>, errors: &mut Vec<String>
 
 fn parse_valid_document(document: &Value) -> Option<VisualTokens> {
     let root = document.as_object()?;
-    let mut screen_capture_sizes = BTreeMap::new();
+    let mut web = Vec::new();
+    let mut tui = Vec::new();
     for (interface, entries) in root.get("screen_capture_sizes")?.as_object()? {
-        let sizes: Vec<ScreenCaptureSize> = entries
-            .as_array()?
-            .iter()
-            .map(|entry| ScreenCaptureSize::parse(entry.as_str()?))
-            .collect::<Option<Vec<_>>>()?;
-        screen_capture_sizes.insert(interface.clone(), sizes);
+        let entries = entries.as_array()?;
+        match interface.as_str() {
+            "web" => {
+                for entry in entries {
+                    web.push(PixelSize::parse(entry.as_str()?)?);
+                }
+            }
+            "tui" => {
+                for entry in entries {
+                    let object = entry.as_object()?;
+                    let cells = CellSize::parse(object.get("cells")?.as_str()?)?;
+                    let pixels = PixelSize::parse(object.get("pixels")?.as_str()?)?;
+                    tui.push(TerminalCaptureSize { cells, pixels });
+                }
+            }
+            _ => return None,
+        }
     }
-    Some(VisualTokens {
-        screen_capture_sizes,
-    })
+    Some(VisualTokens { web, tui })
 }
 
 fn parse_hex_color(text: &str) -> Option<(u8, u8, u8)> {

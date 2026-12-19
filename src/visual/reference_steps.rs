@@ -130,12 +130,12 @@ impl VisualReferenceSteps {
         scan: &VisualReferenceScan,
     ) -> Vec<VisualFinding> {
         let mut findings = Vec::new();
-        let mut required_sizes: Vec<crate::visual::paths::ScreenCaptureSize> = Vec::new();
-        for (interface, size) in tokens.declared_sizes(interfaces) {
-            if matches!(interface, UserInterface::Web | UserInterface::Tui)
-                && !required_sizes.contains(&size)
+        let mut required_sizes: Vec<String> = Vec::new();
+        for declared in tokens.declared_sizes(interfaces) {
+            if matches!(declared.interface, UserInterface::Web | UserInterface::Tui)
+                && !required_sizes.contains(&declared.size)
             {
-                required_sizes.push(size);
+                required_sizes.push(declared.size);
             }
         }
         let step_targets: BTreeSet<&str> = scan

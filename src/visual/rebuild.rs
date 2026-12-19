@@ -11,11 +11,13 @@ use std::path::Path;
 
 use anyhow::Result;
 
+use crate::config::user_interfaces::{UserInterface, UserInterfaceDeclaration};
 use crate::state::actual_markdown;
 use crate::visual::VisualFinding;
 use crate::visual::image::ImageHeader;
 use crate::visual::paths::{CanonicalReference, canonical_references, evidence_relative_files};
 use crate::visual::reference_steps::VisualReferenceSteps;
+use crate::visual::tokens::{TOKENS_PATH, VisualTokens};
 
 const REBUILD_FINDING_OUTCOMES: [&str; 4] = [
     "spec gap",
@@ -67,6 +69,8 @@ impl RebuildVisuals {
     /// byte comparison, and `Rebuild finding` classification.
     pub fn verify(project_root: &Path, change_dir: &Path) -> Result<Vec<VisualFinding>> {
         let mut findings = Vec::new();
+        let interfaces = UserInterfaceDeclaration::effective_for_change(project_root, change_dir)?;
+        let tokens = VisualTokens::load(project_root).ok();
         let canonicals = canonical_references(project_root);
         let canonical_relative: BTreeSet<String> = canonicals
             .iter()
@@ -110,20 +114,40 @@ impl RebuildVisuals {
                     continue;
                 }
             };
+            let declared = tokens
+                .as_ref()
+                .and_then(|tokens| tokens.resolve_declared(&interfaces, &reference.size));
             match ImageHeader::parse_png(&evidence_bytes) {
-                Ok(header) => {
-                    if header.width != reference.size.width
-                        || header.height != reference.size.height
-                    {
-                        findings.push(VisualFinding {
-                            path: canonical.clone(),
-                            message: format!(
-                                "rebuild evidence for '{canonical}' has dimensions {}x{} but declared screen capture size is {}",
-                                header.width, header.height, reference.size
-                            ),
-                        });
+                Ok(header) => match declared {
+                    Some(declared) => {
+                        if header.width != declared.pixels.width
+                            || header.height != declared.pixels.height
+                        {
+                            let message = if declared.interface == UserInterface::Tui {
+                                format!(
+                                    "rebuild evidence for '{canonical}' expected {} px for cells {}, got {}x{} px",
+                                    declared.pixels, reference.size, header.width, header.height
+                                )
+                            } else {
+                                format!(
+                                    "rebuild evidence for '{canonical}' expected {} px, got {}x{} px",
+                                    declared.pixels, header.width, header.height
+                                )
+                            };
+                            findings.push(VisualFinding {
+                                path: canonical.clone(),
+                                message,
+                            });
+                        }
                     }
-                }
+                    None => findings.push(VisualFinding {
+                        path: canonical.clone(),
+                        message: format!(
+                            "canonical screen reference '{canonical}' has no declared pixel size for screen capture size '{}' in {TOKENS_PATH}",
+                            reference.size
+                        ),
+                    }),
+                },
                 Err(error) => findings.push(VisualFinding {
                     path: canonical.clone(),
                     message: format!(

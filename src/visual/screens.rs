@@ -154,12 +154,12 @@ impl ScreenDescriptions {
             });
         }
 
-        let allowed_sizes: BTreeSet<_> = tokens
+        let allowed_sizes: BTreeSet<String> = tokens
             .map(|tokens| {
                 tokens
                     .declared_sizes(interfaces)
                     .into_iter()
-                    .map(|(_, size)| size)
+                    .map(|declared| declared.size)
                     .collect()
             })
             .unwrap_or_default();

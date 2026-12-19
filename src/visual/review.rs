@@ -15,11 +15,11 @@ use crate::visual::approval::VisualApproval;
 use crate::visual::contract::{VisualContractSection, VisualDesignContract};
 use crate::visual::diff::{VisualDiffEntry, VisualDiffStatus};
 use crate::visual::image::ImageHeader;
-use crate::visual::paths::{CanonicalReference, canonical_references};
+use crate::visual::paths::{CanonicalReference, PixelSize, canonical_references};
 use crate::visual::rebuild::{RebuildVisuals, design_records_rebuild};
 use crate::visual::reference_steps::VisualReferenceSteps;
 use crate::visual::screens::ScreenDescriptions;
-use crate::visual::tokens::VisualTokens;
+use crate::visual::tokens::{TOKENS_PATH, VisualTokens};
 
 /// The validated review outcome: diff report entries plus refusal findings.
 #[derive(Debug, Clone, Default)]
@@ -241,25 +241,32 @@ fn check_visual_declared(
 
     let scan = VisualReferenceSteps::scan(change_dir)?;
     outcome.findings.extend(scan.findings.iter().cloned());
+    let tokens = VisualTokens::load(project_root).ok();
     if design_records_rebuild(&design) {
         outcome
             .findings
             .extend(RebuildVisuals::verify(project_root, change_dir)?);
     } else {
         for step in &scan.steps {
-            validate_step_evidence(change_dir, step, &mut outcome.findings);
+            validate_step_evidence(
+                change_dir,
+                step,
+                interface.as_deref(),
+                tokens.as_ref(),
+                &mut outcome.findings,
+            );
         }
         let no_behavior_change =
             crate::proof::change_verification_not_applicable(change_dir).unwrap_or(false);
         if scan.steps.is_empty()
             && !no_behavior_change
-            && let Ok(tokens) = VisualTokens::load(project_root)
+            && let Some(tokens) = tokens.as_ref()
         {
             let screens = ScreenDescriptions::load(project_root).unwrap_or_default();
             outcome
                 .findings
                 .extend(VisualReferenceSteps::validate_targets(
-                    &section, interfaces, &tokens, &screens, &scan,
+                    &section, interfaces, tokens, &screens, &scan,
                 ));
         }
     }
@@ -300,6 +307,8 @@ fn approval_applies(
 fn validate_step_evidence(
     change_dir: &Path,
     step: &crate::visual::reference_steps::VisualReferenceStep,
+    interface: Option<&str>,
+    tokens: Option<&VisualTokens>,
     findings: &mut Vec<VisualFinding>,
 ) {
     let reference = &step.reference;
@@ -339,15 +348,45 @@ fn validate_step_evidence(
             return;
         }
     };
+    let normalized_interface = interface.map(|value| value.trim().to_ascii_lowercase());
+    let expected = match normalized_interface.as_deref() {
+        Some("tui") | Some("terminal") => {
+            match tokens.and_then(|tokens| tokens.pixel_size_for_tui_cells(&reference.size)) {
+                Some(pixels) => Some((pixels, true)),
+                None => {
+                    findings.push(VisualFinding {
+                        path: canonical.clone(),
+                        message: format!(
+                            "visual reference '{canonical}' names tui cells '{}' but {TOKENS_PATH} declares no matching pixel size",
+                            reference.size
+                        ),
+                    });
+                    None
+                }
+            }
+        }
+        Some("web") => PixelSize::parse(&reference.size).map(|pixels| (pixels, false)),
+        _ => PixelSize::parse(&reference.size).map(|pixels| (pixels, false)),
+    };
     match ImageHeader::parse_png(&bytes) {
         Ok(header) => {
-            if header.width != reference.size.width || header.height != reference.size.height {
+            if let Some((expected, cells)) = expected
+                && (header.width != expected.width || header.height != expected.height)
+            {
+                let message = if cells {
+                    format!(
+                        "visual evidence for '{canonical}' expected {expected} px for cells {}, got {}x{} px",
+                        reference.size, header.width, header.height
+                    )
+                } else {
+                    format!(
+                        "visual evidence for '{canonical}' expected {expected} px, got {}x{} px",
+                        header.width, header.height
+                    )
+                };
                 findings.push(VisualFinding {
                     path: canonical.clone(),
-                    message: format!(
-                        "visual evidence for '{canonical}' has dimensions {}x{} but declared screen capture size is {}",
-                        header.width, header.height, reference.size
-                    ),
+                    message,
                 });
             }
         }

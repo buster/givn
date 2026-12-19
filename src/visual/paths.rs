@@ -12,28 +12,54 @@ pub const CANONICAL_SCREEN_PREFIX: &str = "docs/design/screens/";
 pub const CANONICAL_PATTERN_HINT: &str =
     "docs/design/screens/<screen>/<screen-capture-size>--<state>.png";
 
-/// A parsed `<width>x<height>` screen capture size.
+/// A terminal grid size in columns x rows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct ScreenCaptureSize {
+pub struct CellSize {
+    pub cols: u32,
+    pub rows: u32,
+}
+
+impl CellSize {
+    /// Parse a positive `<cols>x<rows>` cell size.
+    pub fn parse(text: &str) -> Option<Self> {
+        let (cols, rows) = parse_size_pair(text)?;
+        Some(Self { cols, rows })
+    }
+}
+
+impl fmt::Display for CellSize {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "{}x{}", self.cols, self.rows)
+    }
+}
+
+/// A PNG or viewport image size in width x height pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct PixelSize {
     pub width: u32,
     pub height: u32,
 }
 
-impl ScreenCaptureSize {
-    /// Parse a positive `<width>x<height>` size.
+impl PixelSize {
+    /// Parse a positive `<width>x<height>` pixel size.
     pub fn parse(text: &str) -> Option<Self> {
-        let (width, height) = text.split_once('x')?;
-        Some(Self {
-            width: parse_positive_component(width)?,
-            height: parse_positive_component(height)?,
-        })
+        let (width, height) = parse_size_pair(text)?;
+        Some(Self { width, height })
     }
 }
 
-impl fmt::Display for ScreenCaptureSize {
+impl fmt::Display for PixelSize {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(formatter, "{}x{}", self.width, self.height)
     }
+}
+
+fn parse_size_pair(text: &str) -> Option<(u32, u32)> {
+    let (first, second) = text.split_once('x')?;
+    Some((
+        parse_positive_component(first)?,
+        parse_positive_component(second)?,
+    ))
 }
 
 fn parse_positive_component(text: &str) -> Option<u32> {
@@ -62,7 +88,9 @@ pub fn is_kebab_case(value: &str) -> bool {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CanonicalReference {
     pub screen: String,
-    pub size: ScreenCaptureSize,
+    /// The validated `<width>x<height>` path key: viewport pixels for web or
+    /// terminal cells for tui, resolved through the token declaration.
+    pub size: String,
     pub state: String,
 }
 
@@ -94,20 +122,20 @@ impl CanonicalReference {
         let Some((size_text, state)) = stem.split_once("--") else {
             bail!("screen reference '{relative}' does not match {CANONICAL_PATTERN_HINT}");
         };
-        let Some(size) = ScreenCaptureSize::parse(size_text) else {
+        if parse_size_pair(size_text).is_none() {
             bail!("screen reference '{relative}' does not match {CANONICAL_PATTERN_HINT}");
-        };
+        }
         if !is_kebab_case(state) {
             bail!("screen reference '{relative}' does not match {CANONICAL_PATTERN_HINT}");
         }
         Ok(Self {
             screen: screen.to_string(),
-            size,
+            size: size_text.to_string(),
             state: state.to_string(),
         })
     }
 
-    /// The `<width>x<height>--<state>.png` filename.
+    /// The `<size>--<state>.png` filename.
     pub fn filename(&self) -> String {
         format!("{}--{}.png", self.size, self.state)
     }

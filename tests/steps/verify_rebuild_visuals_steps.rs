@@ -2,6 +2,7 @@
 
 use cucumber::{given, then};
 
+use crate::common;
 use crate::steps::GivnWorld;
 use crate::steps::visual_contract_support as support;
 
@@ -22,7 +23,12 @@ fn change_dir(world: &GivnWorld) -> std::path::PathBuf {
     support::change_dir(support::env(world), &current_change_id(world))
 }
 
-fn create_rebuild_change(world: &mut GivnWorld, id: &str, outcome: &str) {
+fn create_rebuild_change_with_interface(
+    world: &mut GivnWorld,
+    id: &str,
+    outcome: &str,
+    interface: &str,
+) {
     let env = support::env(world);
     let change = support::start_change(env, id);
     let proposal_path = change.join("proposal.md");
@@ -39,11 +45,52 @@ fn create_rebuild_change(world: &mut GivnWorld, id: &str, outcome: &str) {
         std::fs::write(&skip_path, "specs\n").expect("write .givn-skip");
     }
     let design = format!(
-        "# Design: fixture\n\n## Decisions\n\n- Rebuild scope: component\n- Rebuild access: working-tree\n- Rebuild outcome: {outcome}\n\n## Visual Design Contract\n\n- Interface: web\n- Screens: reader (default)\n"
+        "# Design: fixture\n\n## Decisions\n\n- Rebuild scope: component\n- Rebuild access: working-tree\n- Rebuild outcome: {outcome}\n\n## Visual Design Contract\n\n- Interface: {interface}\n- Screens: reader (default)\n"
     );
     support::write_design(&change, &design);
     world.last_change_id = Some(id.to_string());
     world.visual_contract.last_change_id = Some(id.to_string());
+}
+
+fn create_rebuild_change(world: &mut GivnWorld, id: &str, outcome: &str) {
+    create_rebuild_change_with_interface(world, id, outcome, "web");
+}
+
+#[given("a declared tui project with a complete valid visual contract and `ise` effective")]
+fn declared_tui_project_with_complete_contract_and_ise(world: &mut GivnWorld) {
+    let env = common::make_init_root();
+    support::write_complete_visual_contract(&env, false, true);
+    let output = common::run_givn(&env, &["addons", "enable", "ise"]);
+    assert!(
+        output.status.success(),
+        "givn addons enable ise failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    world.env = Some(env);
+}
+
+#[given(regex = r#"^a TUI rebuild change "([^"]+)" with canonical screen references$"#)]
+fn tui_rebuild_change_with_canonical_references(world: &mut GivnWorld, id: String) {
+    create_rebuild_change_with_interface(world, &id, "discard", "tui");
+}
+
+#[given(
+    regex = r#"^the rebuild change has a fresh terminal reference for `([^`]+)` state `([^`]+)` at the "([^"]+)" size with dimensions ([0-9]+)x([0-9]+)$"#
+)]
+fn rebuild_has_terminal_reference_dimensions(
+    world: &mut GivnWorld,
+    screen: String,
+    state: String,
+    size: String,
+    width: u32,
+    height: u32,
+) {
+    let relative = format!("{screen}/{size}--{state}.png");
+    support::write_evidence(
+        &change_dir(world),
+        &relative,
+        &support::png_bytes(width, height),
+    );
 }
 
 fn write_matching_evidence(world: &GivnWorld) -> Vec<String> {
