@@ -1,0 +1,50 @@
+{
+  "schema": 4,
+  "change": "screen-reference-descriptions",
+  "status": "passed",
+  "head": "a1f3054289360d61d88c526f8819c58111de02e8",
+  "features_path": "givn/changes/screen-reference-descriptions/specs",
+  "features_digest": "f1bc2e8254234403a5414568e66073c7037b3dee15d249e0b8132b040b947529",
+  "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
+  "command": "./run-tests.sh --non-e2e",
+  "tested_content_digest": "aff7f01a53c98e1171b3394dded00bf68c2062853c05664aff2b357195340df0",
+  "content_scope": "change-proof/v1",
+  "runner_exit": 0,
+  "result": {
+    "total": 2,
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0
+  },
+  "test_levels": {
+    "e2e": {
+      "status": "not_applicable",
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0
+    },
+    "non_e2e": {
+      "status": "passed",
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 3.113511109
+    }
+  },
+  "test_level_evidence": {
+    "non_e2e": {
+      "inputs": {
+        "revision": "a1f3054289360d61d88c526f8819c58111de02e8",
+        "features_digest": "f1bc2e8254234403a5414568e66073c7037b3dee15d249e0b8132b040b947529",
+        "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
+        "content_digest": "aff7f01a53c98e1171b3394dded00bf68c2062853c05664aff2b357195340df0",
+        "test_level": "non_e2e"
+      },
+      "result_digest": "115413147e20eceee0c6482d9234e8fb7a275e35dbd0c71474355ef342a2f551"
+    }
+  },
+  "finished_at_unix": 1797709842
+}

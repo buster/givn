@@ -90,6 +90,7 @@ const WORKFLOW_CREATED: &[(&[&str], &[&[&str]])] = &[
         ],
     ),
     (&["givn", "personas"], &[&[], &["<id>.md"]]),
+    (&["givn", "ise.yaml"], &[&[]]),
     (&["docs", "ideation"], &[&["<topic-id>.md"]]),
 ];
 

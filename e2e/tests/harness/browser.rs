@@ -23,13 +23,65 @@ use serde_json::{Value, json};
 /// all, which is the failure that must never become a skip.
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(60);
 
-/// The viewports the change's Visual Design Contract declares (`design.md`
-/// §Visual Design Contract): `mobile (360x780)` and `desktop (1920x1080)`.
-/// Every `@e2e` scenario commits its final state at both.
-pub const VIEWPORTS: [(&str, u32, u32); 2] = [("mobile", 360, 780), ("desktop", 1920, 1080)];
+/// One canonical screen reference named by a `record visual reference` step.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScreenReference {
+    pub screen: String,
+    pub width: u32,
+    pub height: u32,
+    pub state: String,
+    pub extension: String,
+}
 
-/// The change whose visual evidence the browser tier captures.
-const CHANGE_DIR: &str = "givn/changes/development-timeline";
+impl ScreenReference {
+    /// Parse `docs/design/screens/<screen>/<size>--<state>.<ext>`.
+    pub fn parse(canonical: &str) -> Self {
+        let relative = canonical
+            .strip_prefix("docs/design/screens/")
+            .unwrap_or_else(|| panic!("canonical screen reference path: {canonical}"));
+        let mut parts = relative.split('/');
+        let screen = parts.next().unwrap_or_default();
+        let filename = parts.next().unwrap_or_default();
+        assert!(
+            !screen.is_empty() && !filename.is_empty() && parts.next().is_none(),
+            "canonical screen reference {canonical} must name <screen>/<size>--<state>.<ext>"
+        );
+        let (size, tail) = filename
+            .split_once("--")
+            .unwrap_or_else(|| panic!("canonical screen reference {canonical} has no size--state"));
+        let (state, extension) = tail
+            .rsplit_once('.')
+            .unwrap_or_else(|| panic!("canonical screen reference {canonical} has no extension"));
+        let (width, height) = size.split_once('x').unwrap_or_else(|| {
+            panic!("canonical screen reference {canonical} has no <width>x<height> size")
+        });
+        let width: u32 = width.parse().unwrap_or_else(|_| {
+            panic!("canonical screen reference {canonical} has an invalid width")
+        });
+        let height: u32 = height.parse().unwrap_or_else(|_| {
+            panic!("canonical screen reference {canonical} has an invalid height")
+        });
+        assert!(
+            !state.is_empty() && !extension.is_empty(),
+            "canonical screen reference {canonical} has no state or extension"
+        );
+        Self {
+            screen: screen.to_string(),
+            width,
+            height,
+            state: state.to_string(),
+            extension: extension.to_string(),
+        }
+    }
+
+    /// The `<screen>/<size>--<state>.<ext>` path relative to a screen root.
+    pub fn relative(&self) -> String {
+        format!(
+            "{}/{}x{}--{}.{}",
+            self.screen, self.width, self.height, self.state, self.extension
+        )
+    }
+}
 
 /// The `@e2e` tier's browser driver: one `node` process, one browser, one
 /// context, one page per scenario.
@@ -233,38 +285,19 @@ impl BrowserDriver {
         std::env::var("GIVN_EVIDENCE_CAPTURE").ok().as_deref() != Some("0")
     }
 
-    /// Capture one scenario's evidence pair at both contract viewports, under
-    /// `evidence/visual/<scenario-slug>/` — the layout the change's visual gate
-    /// reads.
-    pub fn capture_evidence(&mut self, scenario: &str) {
-        self.capture_evidence_from(scenario, "#report-title");
-    }
-
-    /// Capture one scenario's evidence pair with the page scrolled to `anchor`
-    /// at each viewport first: the state the capture must show is the state the
-    /// scenario asserted, even where it sits below the fold at the mobile
-    /// viewport.
-    pub fn capture_evidence_from(&mut self, scenario: &str, anchor: &str) {
+    /// Record one canonical screen reference: set its declared viewport, scroll
+    /// to the state's anchor when the screen declares one, and capture the
+    /// change evidence under `evidence/visual/screens/`.
+    pub fn record_visual_reference(&mut self, canonical: &str) {
         if !Self::capture_enabled() {
             return;
         }
-        for (viewport, width, height) in VIEWPORTS {
-            self.viewport(width, height);
+        let reference = ScreenReference::parse(canonical);
+        self.viewport(reference.width, reference.height);
+        if let Some(anchor) = state_anchor(&reference.screen, &reference.state) {
             self.scroll_into_view(anchor);
-            self.screenshot(&evidence_file(scenario, viewport));
         }
-    }
-
-    /// Capture the declared state's pair (`<viewport>--<state>.png`) beside the
-    /// final-state pair, from the same open report.
-    pub fn capture_state_evidence(&mut self, scenario: &str, state: &str) {
-        if !Self::capture_enabled() {
-            return;
-        }
-        for (viewport, width, height) in VIEWPORTS {
-            self.viewport(width, height);
-            self.screenshot(&state_evidence_file(scenario, viewport, state));
-        }
+        self.screenshot(&screen_evidence_path(canonical));
     }
 
     /// Ask the driver to close its browser and exit.
@@ -307,41 +340,48 @@ pub fn file_url(path: &Path) -> String {
     format!("file://{}", absolute.display())
 }
 
-/// The evidence file of one `@e2e` scenario's capture:
-/// `<change>/evidence/visual/<scenario-slug>/<viewport>.png`, exactly the path
-/// `src/integrity_hook.rs::check_visual_evidence` reads. The slug is the hook's
-/// own rule (`src/integrity_hook.rs::scenario_slug`), never a second convention.
-pub fn evidence_file(scenario: &str, viewport: &str) -> PathBuf {
-    evidence_root(scenario).join(format!("{viewport}.png"))
-}
-
-/// The declared state's evidence file of one `@e2e` scenario:
-/// `<viewport>--<state>.png` beside the final-state pair — the naming the
-/// visual gate enforces for the contract's `empty` state.
-pub fn state_evidence_file(scenario: &str, viewport: &str, state: &str) -> PathBuf {
-    evidence_root(scenario).join(format!("{viewport}--{state}.png"))
-}
-
-/// The change's directory: the active change while it exists, otherwise the
-/// archived copy. The archive gate runs the e2e test levels after it has moved the
-/// change, so captures must follow the change instead of recreating the old
-/// `givn/changes/<id>` path (which would dirty the tested tree outside the
-/// declared evidence and block the archive).
-fn change_dir(root: &Path) -> PathBuf {
-    let active = root.join(CHANGE_DIR);
-    if active.is_dir() {
-        return active;
+/// The declared visual state's anchor in the development-report screen.
+fn state_anchor(screen: &str, state: &str) -> Option<&'static str> {
+    if screen != "development-report" {
+        return None;
     }
-    let id = active
-        .file_name()
-        .expect("CHANGE_DIR always names a change directory");
-    root.join("givn").join("archive").join(id)
+    Some(match state {
+        "generated" => "#report-title",
+        "opened" => "#report-title",
+        "linked-group" => "#hybrid-ideation",
+        "expanded" => ".phase-card[data-phase=\"implement\"] .phase-region",
+        "selected" => "#lane-log-implement",
+        "zoomed" => ".phase-card[data-phase=\"implement\"] .phase-region",
+        "empty" => "#report-empty-state",
+        "lifecycle-actions" => "#report-title",
+        "machine-readable" => "#report-title",
+        "reported-activity" => "#report-title",
+        other => panic!("no state anchor is declared for development-report state `{other}`"),
+    })
 }
 
-/// The scenario's evidence directory under the change's visual evidence root.
-fn evidence_root(scenario: &str) -> PathBuf {
-    change_dir(&super::binary::product_root())
-        .join("evidence")
-        .join("visual")
-        .join(super::timing::scenario_slug(scenario))
+/// Resolve a canonical screen reference to its change evidence path.
+///
+/// A delta run (`GIVN_FEATURES=.../givn/changes/<id>/specs`) writes under the
+/// active change's `evidence/visual/screens/`; the permanent corpus run falls
+/// back to the gitignored `target/visual-evidence/` tree.
+pub fn screen_evidence_path(canonical: &str) -> PathBuf {
+    let reference = ScreenReference::parse(canonical);
+    let features = std::env::var("GIVN_FEATURES").unwrap_or_default();
+    let change = features
+        .rfind("givn/changes/")
+        .map(|at| &features[at + "givn/changes/".len()..])
+        .and_then(|rest| rest.split('/').next())
+        .filter(|id| !id.is_empty());
+    let root = super::binary::product_root();
+    match change {
+        Some(change) => root
+            .join("givn/changes")
+            .join(change)
+            .join("evidence/visual/screens")
+            .join(reference.relative()),
+        None => root
+            .join("target/visual-evidence")
+            .join(reference.relative()),
+    }
 }

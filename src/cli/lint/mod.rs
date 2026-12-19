@@ -1,9 +1,12 @@
 mod hygiene;
 mod ise_config;
 
+use crate::config::user_interfaces::UserInterfaceDeclaration;
 use crate::gherkin::delta::is_removed_placeholder;
 use crate::gherkin::parse::{LintKind, collect_feature_files, parse_file};
 use crate::overlap::analysis::Finding;
+use crate::visual::VisualFinding;
+use crate::visual::screens::ScreenValidationContext;
 use anyhow::Result;
 use hygiene::{check_persona_references, check_seed_status};
 use ise_config::{IseConfigHealth, ise_config_health};
@@ -81,6 +84,93 @@ fn run_with_root(
         }
     }
     let advisory_count = findings.len();
+    let mut visual_error_count = 0usize;
+    if default_scope {
+        let interfaces = UserInterfaceDeclaration::load(project_root)?;
+        if interfaces.is_legacy() {
+            visual_error_count += 1;
+            findings.push(legacy_visual_path_finding());
+        } else {
+            let visual_findings = crate::visual::validate_durable_contract(
+                project_root,
+                &interfaces,
+                &ScreenValidationContext::default(),
+            );
+            visual_error_count += visual_findings.len();
+            findings.extend(visual_findings.into_iter().map(visual_finding_to_lint));
+        }
+    } else if change_scope {
+        let id = change.expect("change scope names a change id");
+        let change_dir = crate::state::resolve_change_dir(project_root, id)?;
+        if !change_dir.exists() {
+            anyhow::bail!("change '{id}' not found");
+        }
+        UserInterfaceDeclaration::load(project_root)?;
+        let interfaces = UserInterfaceDeclaration::effective_for_change(project_root, &change_dir)?;
+        let design = std::fs::read_to_string(change_dir.join("design.md")).unwrap_or_default();
+        if interfaces.is_legacy() {
+            visual_error_count += 1;
+            findings.push(legacy_visual_path_finding());
+        } else if let Err(error) =
+            crate::visual::contract::VisualDesignContract::validate_declared_form(&design)
+        {
+            visual_error_count += 1;
+            findings.push(visual_finding_to_lint(VisualFinding {
+                path: "design.md".to_string(),
+                message: error.to_string(),
+            }));
+        }
+        if interfaces.has_visual_interface() {
+            let scan = crate::visual::reference_steps::VisualReferenceSteps::scan(&change_dir)?;
+            let contract = crate::visual::contract::VisualDesignContract::parse(&design);
+            let removed_references: Vec<String> = contract
+                .as_ref()
+                .map(|contract| contract.removed_references.clone())
+                .unwrap_or_default();
+            let mut visual_findings = scan.findings.clone();
+            let embedded = crate::visual::screens::ScreenDescriptions::load(project_root)
+                .map(|descriptions| descriptions.embedded_project_paths())
+                .unwrap_or_default();
+            for entry in &removed_references {
+                match crate::visual::paths::CanonicalReference::parse_project_relative(entry) {
+                    Ok(reference) => {
+                        let canonical = reference.project_relative();
+                        if !project_root.join(&canonical).is_file() {
+                            visual_findings.push(VisualFinding {
+                                path: canonical.clone(),
+                                message: format!("removed reference '{canonical}' does not exist"),
+                            });
+                        }
+                        if embedded.contains(&canonical) {
+                            visual_findings.push(VisualFinding {
+                                path: canonical.clone(),
+                                message: format!(
+                                    "removed reference '{canonical}' is still embedded by a current screen description"
+                                ),
+                            });
+                        }
+                    }
+                    Err(_) => visual_findings.push(VisualFinding {
+                        path: entry.clone(),
+                        message: format!(
+                            "removed reference '{entry}' is not a canonical screen reference; expected docs/design/screens/<screen>/<screen-capture-size>--<state>.<ext>"
+                        ),
+                    }),
+                }
+            }
+            let context = ScreenValidationContext {
+                pending_targets: scan.pending_targets(),
+                removed_references: removed_references.into_iter().collect(),
+            };
+            visual_findings.extend(crate::visual::validate_durable_contract(
+                project_root,
+                &interfaces,
+                &context,
+            ));
+            visual_error_count += visual_findings.len();
+            findings.extend(visual_findings.into_iter().map(visual_finding_to_lint));
+        }
+    }
 
     let feature_files = if !paths.is_empty() {
         paths.iter().map(std::path::PathBuf::from).collect()
@@ -115,7 +205,7 @@ fn run_with_root(
                 }
                 println!("givn lint: no .feature files found under {scope}");
             }
-            return Ok(0);
+            return Ok(if visual_error_count > 0 { 1 } else { 0 });
         }
         // A change with a narrative-only delta still projects. Keep going so
         // the interaction inventory is checked before the empty-feature shortcut.
@@ -130,7 +220,7 @@ fn run_with_root(
     let mut has_empty_feature = false;
     let mut has_use_case_error = false;
     let mut total_files = 0;
-    let mut total_errors = advisory_count;
+    let mut total_errors = advisory_count + visual_error_count;
 
     for path in &feature_files {
         total_files += 1;
@@ -307,7 +397,7 @@ fn run_with_root(
 
     // Exit code: parse errors (1) outrank duplicate titles and empty
     // features (3), which outrank @wip/PENDING (2).
-    let exit_code = if has_parse_error || has_use_case_error {
+    let exit_code = if has_parse_error || has_use_case_error || visual_error_count > 0 {
         1
     } else if has_duplicate || has_empty_feature {
         3
@@ -355,12 +445,37 @@ fn severity_for(kind: &str) -> Severity {
         | "extend_fragment"
         | "interaction_mismatch"
         | "usecase_interaction_invalid"
-        | "undeclared_capability" => Severity::Blocking,
-        "ise_config_path_missing" | "ise_config_feature_unretained" | "ise_config_e2e_boundary" => {
-            Severity::Advisory
-        }
+        | "undeclared_capability"
+        | "visual_contract"
+        | "legacy_visual_path" => Severity::Blocking,
+        "ise_config_path_missing"
+        | "ise_config_feature_unretained"
+        | "ise_config_e2e_boundary"
+        | "ise_config_docs_design_unretained" => Severity::Advisory,
         "wip" | "e2e_intent" => Severity::Finding,
         _ => Severity::Advisory,
+    }
+}
+
+/// The blocking finding for an undeclared project on the rejected legacy path.
+fn legacy_visual_path_finding() -> Finding {
+    Finding {
+        kind: "legacy_visual_path".to_string(),
+        level: "error".to_string(),
+        files: vec!["givn/config.yaml".to_string()],
+        titles: vec![crate::config::user_interfaces::LEGACY_VISUAL_PATH_REFUSAL.to_string()],
+        contradiction: false,
+    }
+}
+
+/// One visual-contract refusal as a blocking lint finding.
+fn visual_finding_to_lint(finding: VisualFinding) -> Finding {
+    Finding {
+        kind: "visual_contract".to_string(),
+        level: "error".to_string(),
+        files: vec![finding.path],
+        titles: vec![finding.message],
+        contradiction: false,
     }
 }
 
@@ -379,13 +494,17 @@ fn findings_json(findings: &[Finding]) -> Result<String> {
 
 /// Render one finding in the human-readable format on stderr.
 fn render_prose(finding: &Finding) {
-    let severity = severity_for(&finding.kind).as_str();
+    let severity = match finding.kind.as_str() {
+        "ise_config_docs_design_unretained" => "ADVISORY",
+        _ => severity_for(&finding.kind).as_str(),
+    };
     let level = match finding.kind.as_str() {
         "duplicate_title" => "DUPL ",
         "ise_config"
         | "ise_config_path_missing"
         | "ise_config_feature_unretained"
-        | "ise_config_e2e_boundary" => "ISE  ",
+        | "ise_config_e2e_boundary"
+        | "ise_config_docs_design_unretained" => "ISE  ",
         "shape_match" => "SHAPE",
         "subset" => "SUBST",
         "long_scenario" => "LONG ",
@@ -393,6 +512,7 @@ fn render_prose(finding: &Finding) {
         "seed_status" => "SEED ",
         "persona_ref" => "PERS ",
         "usecase_invalid" | "fragment_invalid" => "UCDOC",
+        "visual_contract" => "VISU ",
         "dangling_use_case_ref" => "UCREF",
         "use_case_cycle" => "UCCYC",
         "parse_error" => "ERROR",
@@ -458,6 +578,9 @@ mod tests {
     fn temp_project(files: &[(&str, &str)]) -> (tempfile::TempDir, std::path::PathBuf) {
         let root = tempfile::TempDir::new().unwrap();
         let project = root.path().to_path_buf();
+        let config = project.join("givn/config.yaml");
+        std::fs::create_dir_all(config.parent().unwrap()).unwrap();
+        std::fs::write(&config, "user-interfaces: [none]\n").unwrap();
         for (rel, text) in files {
             let path = project.join(rel);
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();

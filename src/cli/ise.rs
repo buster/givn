@@ -34,6 +34,10 @@ pub fn check(project_root: &Path, since: &str, paths: &[String]) -> i32 {
                 record_check_evidence(project_root, since, &report);
                 0
             } else {
+                eprintln!("ise check: the frozen Specification drifted since {since}");
+                for drift in report.specification.iter().chain(report.end_to_end.iter()) {
+                    eprintln!("  {} {}", marker(drift), drift.path);
+                }
                 1
             }
         }

@@ -1,4 +1,4 @@
-<!-- givn:base-sha256:458e56aca216339c71e6e5b92a3366a0551e27dad70a644d510b951fcab8dae1 -->
+<!-- givn:base-sha256:dfa73bcaef23bef4e2ec427675eae458dd060783b2da199f0896e6568f2eb14f -->
 # Use case: initialize-project
 
 ## Level
@@ -17,6 +17,9 @@ Set up a Givn project and its agent integrations.
 The delta: `ise` is an `Opt-in addon`; a fresh initialization never makes it
 effective, it depends on no other addon, and the first effective enable leaves
 the project holding the declared Specification.
+
+The delta: an unset initialization declaration warns that the legacy visual path
+is rejected in Givn 1.1.0; initialization never presents the legacy path as accepted.
 
 ## Trigger
 
@@ -91,9 +94,13 @@ enables or disables an optional addon.
 - Init and synchronization create no implicit revisions. Later `givn commit` requires explicit file selections on Git and Fossil; raw Git hooks stamp attribution when available, while raw Fossil commits are not stamped.
 - Generated guidance remains technology-agnostic; project-specific guidance comes through extensions. Reports name what was installed, skipped, or failed and why.
 
+- `givn init` records the `User interface` declaration through `declare-user-interfaces` when given `--user-interfaces` or answered in the prompt; an unset declaration leaves the key absent and initialization warns that the legacy visual path is rejected in Givn 1.1.0 and visual gates refuse until `user-interfaces` is declared; an invalid declaration is refused before `givn/config.yaml` is written, and initialization never scaffolds tokens or screen descriptions.
+- A declared `web` or `tui` project receives guidance naming `docs/design/tokens.json`, `docs/design/design-system.md`, and the first screen description; `none` stays exempt and `cli` keeps the transcript contract.
 ## Examples
 
 - Fresh project: `givn init --agents opencode` writes the six explicit `true` keys, omits `ise:`, writes no `givn/ise.yaml`, and `givn addons list` prints `[disabled]  ise`.
+- Unset declaration: `givn init --agents opencode` leaves `user-interfaces` absent, warns that the legacy visual path is rejected in Givn 1.1.0, and `givn status` reports `User interfaces: legacy` with the rejection; `givn lint` then refuses until `user-interfaces` is declared.
+- Non-UI project: `givn init --agents opencode --user-interfaces none` records `user-interfaces: [none]` and keeps the project exempt without visual artifacts.
 - First enable: `givn addons enable ise` on that project writes `addons.ise: true` and creates `givn/ise.yaml` with the documented keys, a `keep:` seed naming the durable Specification paths that exist, and empty `e2e:` and `source:` lists.
 - Repeated enable: a second `givn addons enable ise` reports the existing file and leaves an edited `source:` list byte-for-byte unchanged.
 - Disable: on a project holding `ise: true` and an edited Ise configuration, `givn addons disable ise` exits 0, reports `givn/ise.yaml` as project-owned, and leaves its bytes unchanged.

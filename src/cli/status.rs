@@ -1,4 +1,6 @@
 use crate::config::overlay::load_effective;
+use crate::config::user_interfaces::{UserInterfaceDeclaration, UserInterfaces};
+use crate::config::visual_approval::VisualApprovalPolicy;
 use crate::state::{ArtifactStatus, ChangeState, list_archived, list_changes};
 use anyhow::Result;
 
@@ -27,6 +29,10 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
         if !change_dir.exists() {
             let archived_dir = project_root.join("givn/archive").join(id);
             if archived_dir.exists() {
+                let interfaces =
+                    UserInterfaceDeclaration::effective_for_change(&project_root, &archived_dir)?;
+                let visual_approval = VisualApprovalPolicy::effective_for_change(&archived_dir)?;
+                report_effective_policies(&project_root, &interfaces, visual_approval, !json);
                 let proof = archive_state(&project_root, id);
                 if json {
                     println!(
@@ -36,6 +42,7 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
                             "archived": true,
                             "archive_status": proof.as_str(),
                             "scm": scm,
+                            "visual_approval": visual_approval.as_str(),
                         }))?
                     );
                 } else {
@@ -52,13 +59,19 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
             }
             anyhow::bail!("change '{}' not found", id);
         }
+        let interfaces =
+            UserInterfaceDeclaration::effective_for_change(&project_root, &change_dir)?;
+        let visual_approval = VisualApprovalPolicy::effective_for_change(&change_dir)?;
+        report_effective_policies(&project_root, &interfaces, visual_approval, !json);
         let state = ChangeState::from_manifest(&change_dir, &manifest);
         if json {
-            print_json(&state, scm)?;
+            print_json(&state, scm, visual_approval)?;
         } else {
             print_detail(&state);
         }
     } else {
+        let interfaces = UserInterfaceDeclaration::load(&project_root)?;
+        let visual_approval = VisualApprovalPolicy::load(&project_root)?;
         let changes = list_changes(&project_root, &manifest);
         let archived = list_archived(&project_root);
         let unproven = crate::state::list_unproven_archives(&project_root);
@@ -72,11 +85,14 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
                     "archived": archived,
                     "unproven_archives": unproven,
                     "scm": scm,
+                    "visual_approval": visual_approval.as_str(),
                 });
                 println!("{}", serde_json::to_string_pretty(&out)?);
+                report_effective_policies(&project_root, &interfaces, visual_approval, false);
             } else {
                 print_detail(&changes[0]);
                 print_unproven_archives(&unproven);
+                report_effective_policies(&project_root, &interfaces, visual_approval, true);
             }
             return Ok(());
         }
@@ -90,10 +106,13 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
                         "archived": [],
                         "unproven_archives": [],
                         "scm": scm,
+                        "visual_approval": visual_approval.as_str(),
                     }))?
                 );
+                report_effective_policies(&project_root, &interfaces, visual_approval, false);
             } else {
                 println!("No changes found. Run `givn new <id>` to create one.");
+                report_effective_policies(&project_root, &interfaces, visual_approval, true);
             }
             return Ok(());
         }
@@ -105,8 +124,10 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
                 "archived": archived,
                 "unproven_archives": unproven,
                 "scm": scm,
+                "visual_approval": visual_approval.as_str(),
             });
             println!("{}", serde_json::to_string_pretty(&out)?);
+            report_effective_policies(&project_root, &interfaces, visual_approval, false);
         } else {
             if !changes.is_empty() {
                 println!("Active changes:\n");
@@ -118,6 +139,7 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
                 println!("\nArchived: {}", archived.join(", "));
             }
             print_unproven_archives(&unproven);
+            report_effective_policies(&project_root, &interfaces, visual_approval, true);
         }
     }
 
@@ -169,6 +191,34 @@ fn scm_name(project_root: &std::path::Path) -> &'static str {
         Ok(crate::scm::Backend::Git(_)) => "git",
         Ok(crate::scm::Backend::Fossil(_)) => "fossil",
         Err(_) => "none",
+    }
+}
+
+/// Report the effective user interfaces and visual approval policy. The legacy
+/// path reports the shared rejection on stderr and leaves the command exit
+/// code at 0.
+fn report_effective_policies(
+    project_root: &std::path::Path,
+    interfaces: &UserInterfaces,
+    visual_approval: VisualApprovalPolicy,
+    print_lines: bool,
+) {
+    if print_lines {
+        println!("User interfaces: {}", interfaces.display());
+        println!("Visual approval: {}", visual_approval.as_str());
+    }
+    if interfaces.is_legacy() {
+        let pending = crate::visual::migration::pending_visual_migration_change(project_root);
+        match pending {
+            Some(id) => eprintln!(
+                "{} (pending visual migration change: {id})",
+                crate::config::user_interfaces::LEGACY_VISUAL_PATH_REFUSAL
+            ),
+            None => eprintln!(
+                "{}",
+                crate::config::user_interfaces::LEGACY_VISUAL_PATH_REFUSAL
+            ),
+        }
     }
 }
 
@@ -307,7 +357,7 @@ fn summary_json(state: &ChangeState) -> serde_json::Value {
     })
 }
 
-fn print_json(state: &ChangeState, scm: &str) -> Result<()> {
+fn print_json(state: &ChangeState, scm: &str, visual_approval: VisualApprovalPolicy) -> Result<()> {
     let artifacts: Vec<serde_json::Value> = state
         .artifacts
         .iter()
@@ -348,6 +398,7 @@ fn print_json(state: &ChangeState, scm: &str) -> Result<()> {
     let mut out = serde_json::json!({
         "id": state.id,
         "scm": scm,
+        "visual_approval": visual_approval.as_str(),
         "stage": state.stage_label(),
         "all_required_done": state.all_required_done(),
         "verification": state.verification,

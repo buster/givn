@@ -35,3 +35,14 @@ Feature: Rebuild finding
     Then  the command exits 0
     And  the served review guidance stops a rebuild on "e2e test bug" and restarts it after the test is corrected
     And  the served review guidance states that the corrected test is a Specification correction, not an exception to the freeze
+
+  @rebuild-finding
+  Scenario: Review guidance classifies a rebuild visual difference as a Rebuild finding
+    Given  a declared web project with a complete valid visual contract and `ise` effective
+    When  the user runs `givn instructions review --change visual-ui-review`
+    Then  stdout contains "visual difference"
+    And  stdout contains "Rebuild finding"
+    And  stdout contains "spec gap"
+    And  stdout contains "implementation bug"
+    And  stdout contains "e2e test bug"
+    And  stdout contains "irrelevant deviation"

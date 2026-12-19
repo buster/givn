@@ -93,7 +93,7 @@ cleanly:
 | Migration ledger and coverage evidence complete, if applicable | | |
 
 Record the Persona review as a real `PERSONAS:` line outside any code fence.
-A web or terminal visual design contract needs at least one confirmed Persona;
+A visual design contract for a rendered interface needs at least one confirmed Persona;
 `Interface: none` is exempt from the `PERSONAS:` gate:
 
 ```
@@ -147,9 +147,31 @@ N/A when the change's design declares no visual interface. Otherwise record
 the contract, the evidence completeness, the baseline, and the persona lens
 findings here.
 
-| @e2e Scenario | Viewport | Evidence file | Present and non-empty? |
-|---|---|---|---|
-| | | | |
+For a declared `web` or `tui` project, evidence lives under
+`evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png` and
+the generated `visual-diff.md` lists every new, changed, and removed
+reference. Screen references are PNG images only; SVG is refused. For `tui`,
+tokens pair `cells` (for example `80x24`) with `pixels` (for example
+`800x480`); review validates each PNG against the declared `pixels`, not the
+cell count. The visual feature is controlled by `user-interfaces`: `web` and
+`tui` enable it, `none` disables it with no screenshots, visual evidence, or
+visual gates, and `cli` keeps terminal transcript evidence. With `web` or
+`tui`, visual evidence is reviewed by default. The frozen `visual-approval`
+policy decides whether the human decision is required: it defaults to
+`optional`, so no receipt is required; when `required`, run
+`givn visual request --change <id>`, show `visual-diff.md` with its embedded
+before and after screenshots, ask the human, and record the answer with
+`givn visual approve --change <id>` or `givn visual reject --change <id>`.
+The `Visual approval receipt` records the decision, digest, request id,
+timestamp, `approval_channel` (`agent-mediated` by default; `tty` only from an
+interactive terminal command), and optional note. When the policy is
+`optional` or absent, no Visual approval receipt is required. Review records
+`VISUAL-REVIEW: PASS` after checking evidence, image headers and dimensions,
+the diff report, a confirmed Persona, and the required receipt.
+
+| @e2e Scenario | Screen | Screen capture size | Evidence file | Present and non-empty? |
+|---|---|---|---|---|
+| | | | | |
 
 | confirmed persona | Goal | Finding | Persona review |
 |---|---|---|---|

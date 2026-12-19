@@ -34,6 +34,9 @@ Promoted 2026-09-23 from the `local-only-integrations` topic.
 - 2026-09-23 — Tolerated: the publisher may commit `AGENTS.md` including its
   Givn fence; the contribution path must not depend on it.
   (local-only-integrations Q3)
+- 2026-12-17 — Need: durable `docs/design/` screen descriptions and embedded
+  references are readable as plain Markdown and images without Givn or a
+  proprietary viewer. (visual-interface-contract Q2)
 
 ## Topic stances
 

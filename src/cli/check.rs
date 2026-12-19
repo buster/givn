@@ -1,5 +1,6 @@
 use crate::config::overlay::load_effective;
-use anyhow::{Result, bail};
+use crate::config::user_interfaces::UserInterfaceDeclaration;
+use anyhow::{Context, Result, bail};
 use std::collections::HashMap;
 
 /// Run an artifact's post hooks (e.g. verify.command, lint).
@@ -101,6 +102,81 @@ fn run_mandatory_checks(
                 if active {
                     println!("  ✓ ise rebuild decision passed");
                 }
+                // Declared web/tui changes are fail-closed. `none` and `cli`
+                // validate only the contract form when a contract is present;
+                // the undeclared legacy path is refused.
+                let interfaces =
+                    UserInterfaceDeclaration::effective_for_change(project_root, &change_dir)?;
+                interfaces.require_declared()?;
+                let design_path = change_dir.join("design.md");
+                let design = if design_path.exists() {
+                    std::fs::read_to_string(&design_path)
+                        .with_context(|| format!("read '{}'", design_path.display()))?
+                } else {
+                    String::new()
+                };
+                if interfaces.has_visual_interface() {
+                    crate::visual::retention::VisualRetention::check(
+                        project_root,
+                        &change_dir,
+                        manifest,
+                    )?;
+                    let contract = crate::visual::contract::VisualDesignContract::validate(
+                        project_root,
+                        &change_dir,
+                        &design,
+                        &interfaces,
+                    )?;
+                    let cli_contract = contract
+                        .interface
+                        .as_deref()
+                        .is_some_and(|value| value.trim().eq_ignore_ascii_case("cli"));
+                    if cli_contract {
+                        println!("  ✓ Visual Design Contract passed (cli transcript contract)");
+                    } else {
+                        let scan = crate::visual::reference_steps::VisualReferenceSteps::scan(
+                            &change_dir,
+                        )?;
+                        let context = crate::visual::screens::ScreenValidationContext {
+                            pending_targets: scan.pending_targets(),
+                            removed_references: contract
+                                .removed_references
+                                .iter()
+                                .cloned()
+                                .collect(),
+                        };
+                        let mut findings = crate::visual::validate_durable_contract(
+                            project_root,
+                            &interfaces,
+                            &context,
+                        );
+                        findings.extend(scan.findings.iter().cloned());
+                        if !contract.visual_change_none
+                            && let Ok(tokens) =
+                                crate::visual::tokens::VisualTokens::load(project_root)
+                        {
+                            let screens =
+                                crate::visual::screens::ScreenDescriptions::load(project_root)
+                                    .unwrap_or_default();
+                            findings.extend(
+                                crate::visual::reference_steps::VisualReferenceSteps::validate_targets(
+                                    &contract, &interfaces, &tokens, &screens, &scan,
+                                ),
+                            );
+                        }
+                        if !findings.is_empty() {
+                            let messages = findings
+                                .iter()
+                                .map(|finding| format!("{}: {}", finding.path, finding.message))
+                                .collect::<Vec<_>>()
+                                .join("\n  ");
+                            bail!("visual design contract failed:\n  {messages}");
+                        }
+                        println!("  ✓ Visual Design Contract passed");
+                    }
+                } else if crate::visual::contract::VisualDesignContract::parse(&design).is_some() {
+                    crate::visual::contract::VisualDesignContract::validate_declared_form(&design)?;
+                }
             }
         }
         "tasks" => {
@@ -160,6 +236,18 @@ fn run_mandatory_checks(
         "review" => {
             println!("Mandatory checks for 'review':");
             let mut failures = Vec::new();
+            if let Some(id) = change
+                && let Ok(change_dir) = crate::state::resolve_change_dir(project_root, id)
+                && let Ok(interfaces) =
+                    UserInterfaceDeclaration::effective_for_change(project_root, &change_dir)
+                && let Err(error) = crate::visual::diff::VisualDiffReport::write_for_change(
+                    project_root,
+                    &change_dir,
+                    &interfaces,
+                )
+            {
+                failures.push(error.to_string());
+            }
             match crate::integrity_hook::run_integrity_hook(
                 features_path,
                 manifest.addons.arc42,

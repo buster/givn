@@ -177,6 +177,15 @@ fn validate_bundle_assets(bundle: &MigrationBundle) -> Result<()> {
     Ok(())
 }
 
+/// Whether the recorded configuration marker parses as a release version.
+///
+/// Upgrade resolves a release route only for a parseable marker; a missing or
+/// unparseable marker is treated as below the visual migration target instead
+/// of failing route resolution.
+pub(crate) fn is_parseable_version(value: &str) -> bool {
+    ReleaseVersion::parse(value).is_ok()
+}
+
 /// Resolve the declared migration bundles covering a version gap.
 ///
 /// An empty result means that no migration route is declared for the

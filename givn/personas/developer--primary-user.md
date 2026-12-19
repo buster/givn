@@ -37,6 +37,16 @@
   contracts outlive the code")
 - 2026-11-13 — Need: `@e2e` suites strong enough to rebuild a module or the
   whole product without reading the old source. (Frame, gaps G4/G7)
+- 2026-12-17 — Decision: Frame confirmed for the `visual-interface-contract`
+  topic; four reused personas, no new segments. (User)
+- 2026-12-17 — Need: the UI is a first-class interface contract with durable
+  screen descriptions and screen references; visual references live at screen
+  and screen-state level. (visual-interface-contract Q1/Q2)
+- 2026-12-17 — Need: permanent documents stay conflict-free and redundant-free;
+  one home per fact under `docs/design/`. (visual-interface-contract Q2)
+- 2026-12-17 — Need: existing projects stay compatible on upgrade; migration
+  is a deliberate reviewable change and never a forced rewrite.
+  (visual-interface-contract Q11)
 
 ## Topic stances
 

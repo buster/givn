@@ -1,4 +1,4 @@
-<!-- givn:base-sha256:8f4841dd352cfa5ef02709bb7d2e2aacf5c29c994e99ff311c51f7cfaa49202d -->
+<!-- givn:base-sha256:5c96211c255af34a039271f8681e30201bc2eb3886ff9af7fce96c1a4edd2aa9 -->
 # Use case: inspect-change-state
 
 ## Level
@@ -40,10 +40,12 @@ The developer requests the current change state.
 - A green receipt matching current relevant inputs is current; changed tested executable inputs make it stale; absent verification evidence is not checked.
 - An archive directory with missing or stale archive proof is a pending candidate, not a proven archive. Proven status requires matching archive evidence.
 - Text, JSON, list, and detail modes preserve these distinctions using cheap information only; status runs no verification or readiness command and mutates neither artifacts nor receipts.
+- Status reports the effective `visual-approval` policy in text and JSON output: a project-wide view reads the current project policy (an absent key or missing configuration reports `optional`), and a named active or archived change reads the policy frozen in its change lock.
 
 ## Examples
 
 - A path traversal change identity is rejected before filesystem access.
+- A project sets `visual-approval: required`, starts a change, and later edits the project policy to `optional`; status reports `optional` for the project and `required` for that change.
 
 ## Minimal guarantee
 

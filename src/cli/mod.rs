@@ -29,3 +29,5 @@ pub mod status;
 pub mod test_result;
 pub mod timeline;
 pub mod upgrade;
+pub mod visual;
+pub mod visual_migration;

@@ -58,16 +58,29 @@ fn config_advisory(kind: &str, subject: &str, message: String) -> Finding {
     }
 }
 
-/// The three advisory findings. Findings iterate declared non-empty lists only,
-/// so the empty scaffold is silent. A missing declared path is reported for
-/// both `keep:` and `e2e:` entries; `e2e` and `source:` overlaps are reported
-/// by their path relationship alone.
+/// The advisory findings. Findings iterate declared non-empty lists only, so
+/// the empty scaffold is silent; the durable visual contract reports an
+/// uncovered `docs/design/` file even when the keep list is empty. A missing
+/// declared path is reported for both `keep:` and `e2e:` entries; `e2e` and
+/// `source:` overlaps are reported by their path relationship alone.
 fn ise_config_findings(project_root: &std::path::Path, config: &IseConfig) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    if let Some(uncovered) =
+        crate::visual::retention::VisualRetention::advisory(project_root, config)
+    {
+        findings.push(config_advisory(
+            "ise_config_docs_design_unretained",
+            "docs/design/",
+            format!(
+                "durable visual contract files under docs/design/ are not covered by any 'keep' entry; add docs/design/** to givn/ise.yaml (uncovered: {})",
+                uncovered.join(", ")
+            ),
+        ));
+    }
     if config.keep_entries().is_empty() && config.e2e_entries().is_empty() {
-        return Vec::new();
+        return findings;
     }
     let tree = walk_project(project_root);
-    let mut findings = Vec::new();
 
     for (key, declared) in [
         ("keep", config.keep_entries()),

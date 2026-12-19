@@ -35,11 +35,14 @@ givn/
 
 | Path | Owner | Writer | Tracked/Ignored | Target |
 |---|---|---|---|---|
-| `givn/config.yaml`, `givn/commands.yaml` | Project | `init`, `upgrade` | Tracked | none |
+| `givn/config.yaml`, `givn/commands.yaml` | Project | `init`, `upgrade`; `user-interfaces` is written by `init` or edited by the project; `visual-approval` is edited by the project and frozen by `givn new`; `upgrade` writes the current version `1.1.0` | Tracked | none |
 | `givn/ise.yaml` | Project | `init`, addon enable, `upgrade` backfill | Tracked | none |
 | `givn/specs/`, `givn/changes/`, `givn/archive/` | Project | Lifecycle commands | Tracked | none |
 | `givn/history/` | Givn | Recorder, `history`, `timeline` | Ignored | none |
 | `docs/arc42/`, `docs/glossary.md`, `docs/domain-model.md` | Project | `init` scaffold | Tracked | none |
+| `docs/design/tokens.json`, `docs/design/design-system.md`, `docs/design/screens/` | Project | Change authoring and `givn archive` promotion/removal; `init` never scaffolds them | Tracked | none |
+| `givn/changes/<id>/verification/visual-approval-request.json`, `visual-approval-receipt.json` | Change | `givn visual request\|approve\|reject`; move with the change archive as evidence | Tracked when committed | none |
+| `givn/changes/<id>/visual-migration.yaml`, `proposal.md`, `config-lock.yaml` | Change | `givn upgrade` writes the prepared visual migration change; the normal change lifecycle completes it | Tracked | none |
 | `.githooks/commit-msg` | Givn, shared | `init`, `skills sync` | Tracked | Git |
 | `.git/info/exclude` record block / `.gitignore` managed block | Local / Givn block | Recorder, `init`, `skills sync`, `upgrade` | Untracked / Tracked | Git |
 | `.fossil-settings/ignore-glob` entry | Givn managed | `init`, `skills sync`, `upgrade` | Tracked | Fossil |
@@ -80,11 +83,15 @@ and an exact target matrix remain unwired.
 ## 7.5 Upgrade
 
 After a binary upgrade, `givn upgrade` refreshes the managed scaffold and
-guidance. The 1.0 baseline ships an empty catalog, so a current-format project
-gets one allowlist-only revision when files changed and no migration plan;
-retired configuration is refused with a manual-transition message
+guidance. The 1.1.0 baseline ships an empty catalog, so a current-format project
+gets one allowlist-only revision when files changed and no release migration
+plan; retired configuration is refused with a manual-transition message
 ([migrations](../migrations/README.md)). A future route adds a second revision
-with the aggregate plan. Project overrides, durable Arc42 chapters, and
+with the aggregate plan. On the migration-free path, a configuration version
+below `1.1.0` also prepares the normal visual migration change
+`migrate-visual-contract-1-1-0` with `visual-migration.yaml`, an honest
+proposal, and the strong action-required hint; repeated upgrades preserve it.
+Project overrides, durable Arc42 chapters, project-authored visual files, and
 user-owned `AGENTS.md` content outside givn blocks stay project-owned.
 
 The command requires a version-controlled project and a clean checkout. It

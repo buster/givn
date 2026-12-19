@@ -9,14 +9,16 @@ step obligations are owned by the served instructions (`givn instructions <id>`)
 
 | Command | Purpose |
 | --- | --- |
-| `givn init [--force] [--no-addons] [--agents <list>]` | Scaffold `givn/{specs,changes,archive}`, write `config.yaml` and `commands.yaml`, install enabled addons, and generate skills. `--agents` accepts comma-separated `opencode\|agents\|claude\|omp\|maki\|all` (`all` selects every target). `ise` is opt-in; `--no-addons` writes explicit `false` for all seven. |
-| `givn new <id> [--skip a,b]` | Create a change directory and record the effective addon values in `config-lock.yaml`; `--skip` writes `.givn-skip`. |
+| `givn init [--force] [--no-addons] [--agents <list>] [--user-interfaces <list>]` | Scaffold `givn/{specs,changes,archive}`, write `config.yaml` and `commands.yaml`, install enabled addons, and generate skills. `--agents` accepts comma-separated `opencode\|agents\|claude\|omp\|maki\|all` (`all` selects every target). `--user-interfaces` accepts comma-separated `web\|tui\|cli\|none`, is validated before the first write, and skips the interface prompt; `web` and `tui` enable visual references and evidence, `none` disables them, and `cli` keeps transcripts; an unset flag with a blank answer leaves the declaration absent. `ise` is opt-in; `--no-addons` writes explicit `false` for all seven. |
+| `givn new <id> [--skip a,b]` | Create a change directory and record the effective addon values and frozen `user-interfaces` and `visual-approval` policies in `config-lock.yaml`; `--skip` writes `.givn-skip`. A refused `visual-approval` value aborts before the change directory is created. |
 | `givn instructions [<id>] [--change <id>] [--json]` | No id: project state and routing, with `next_command` and `next_skill` in JSON. With an artifact, policy, or step id: its rendered instruction. `implement` is served only while the project has `ise` enabled, the change lock does not record `ise: false`, and `default_rebuild: true`; otherwise it keeps the pre-change unknown-artifact output. A project-wide off keeps this id and every Ise function off even when the lock records true, treats `ise` as an unknown instruction id, and omits it from the known-id list; a project-on lock-false change keeps both off. A report still naming a built-in-core addon key carries a text-only 1.0 advisory. |
-| `givn lint [--change <id>] [paths...] [--json]` | Static feature and use-case analysis; runs no project tests. Exit `0` clean, `1` parse, use-case, interaction, capability, or Ise-config error, `2` `@wip`/`PENDING`, `3` duplicate title or empty feature; precedence `1 > 3 > 2 > 0`. |
+| `givn lint [--change <id>] [paths...] [--json]` | Static feature, use-case, and declared visual contract analysis; runs no project tests. Exit `0` clean, `1` parse, use-case, interaction, capability, Ise-config, or visual contract error, `2` `@wip`/`PENDING`, `3` duplicate title or empty feature; precedence `1 > 3 > 2 > 0`. |
 | `givn check` | Prints guidance and executes nothing. |
-| `givn check <artifact> [--change <id>]` | Runs the artifact's mandatory checks and configured `post` hooks. `tasks` runs WIP protection and change verification; `review` runs integrity, run declaration, change-scoped lint, overlap, retirement, routing, receipt, and scenario-commit checks. |
+| `givn check <artifact> [--change <id>]` | Runs the artifact's mandatory checks and configured `post` hooks. `design` validates the declared Visual Design Contract and affected-state reference steps; `tasks` runs WIP protection and change verification; `review` runs integrity including the declared visual review gate and required `Visual approval receipt` check, writes `visual-diff.md` with before/after embeds, and checks the run declaration, change-scoped lint, overlap, retirement, routing, receipt, and scenario commits. |
+| `givn visual request --change <id>` | Refreshes the deterministic `visual-diff.md`, computes the version 1 visual approval digest, and writes the pending `verification/visual-approval-request.json`; refuses legacy, `none`, `cli`, and `Visual change: none` changes. |
+| `givn visual approve\|reject --change <id> [--channel agent-mediated\|tty] [--note <text>]` | Validates the pending request and current digest, enforces an interactive terminal for `tty`, and writes `verification/visual-approval-receipt.json` with decision, digest, request id, timestamp, `approval_channel`, and optional note. |
 | `givn check rules` | Reports generated agent-file cleanliness; exits non-zero while tracked or reachable-history files violate `rules:`. |
-| `givn status [--change <id>] [--json]` | Filesystem-derived SCM, stage, checklist, task progress, next steps, and unproven archive candidates; computes no tests. |
+| `givn status [--change <id>] [--json]` | Filesystem-derived SCM, stage, checklist, task progress, next steps, effective user interfaces and `visual-approval` policy, the legacy-path rejection and any pending visual migration change, and unproven archive candidates; a named change reports its frozen policy and JSON carries `visual_approval`; computes no tests. |
 | `givn readme check` | Reports placeholders, scaffold remnants, and damaged managed markers; exits non-zero while findings remain and never rewrites the README. |
 | `givn spec duplicates\|tree [--format text\|json]` | Advisory permanent-spec analysis: duplicate audit, or Group/Actor/Goal and per-capability scenario/E2E inventory. |
 | `givn spec find <query>` / `route [--change <id> \| --file <proposal>]` | Lexical search over permanent scenarios, or advisory capability-routing candidates; the recorded routing decision stays authoritative. |
@@ -25,7 +27,7 @@ step obligations are owned by the served instructions (`givn instructions <id>`)
 | `givn history harness-hook --harness claude` | Map one process-per-hook Claude payload into record entries. |
 | `givn history settings [--json]` | Report `record.mode` and its source without recording. |
 | `givn timeline [--change <id> \| --topic <id>] [--out <path>]` | Render one self-contained HTML file; default `givn/history/reports/<id>.html`. Opens and records nothing. |
-| `givn archive --change <id> [--verbose]` | Publish and verify a completed change forward-only on Git or Fossil; add-on drift from the change lock blocks it. |
+| `givn archive --change <id> [--verbose]` | Publish and verify a completed change forward-only on Git or Fossil; add-on drift from the change lock blocks it. A declared visual change passes the visual review gate and any required `Visual approval receipt` on fresh archive and resume, promotes evidence to canonical screen references (including an adopted ISE rebuild while leaving a discarded rebuild unchanged), and removes listed canonical references. |
 | `givn ise clean [<path>...] [--dry-run]` | Remove replaceable source not covered by `keep:` or `e2e:`; named paths remove one Component. Exit `0` success, `1` refusal, `2` usage. Unrecognized while the project disables `ise`. |
 | `givn ise check --since <revision> [<path>...]` | Read-only frozen-Specification comparison; exits `0` only when both frozen sets match. Unrecognized while the project disables `ise`. |
 | `givn eject <target> [--force]` | Materialize an embedded facet for editing, for example `design:template` or `manifest`. |
@@ -134,8 +136,9 @@ built-in core. No alias is accepted.
 
 `givn/config.yaml` owns policy and structure: `givn_config_version`, graph
 patches, artifact `post:` hooks, `addons:`, `skills: targets:`, `rules:`,
-`record.mode`, `extensions:`, and the managed documentation scaffold.
-Commented lines are refreshed by `givn upgrade`; uncommented keys are
+`record.mode`, `extensions:`, `user-interfaces:`, `visual-approval:`, and the
+managed documentation scaffold. Commented lines are refreshed by `givn upgrade`;
+uncommented keys are
 user-owned.
 
 `givn/commands.yaml` owns executable settings only: `verify`, `coverage`, and
@@ -177,8 +180,152 @@ refused with manual-edit instructions.
 - `skills.targets:`: persisted generated-skill destinations.
 - `rules:`: `local-only` (default) or `versioned`.
 - `record.mode:`: `on` (default), `off`, or `full`.
+- `user-interfaces:`: top-level scalar or list of `web`, `tui`, `cli`, `none`.
+  `web` and `tui` enable the visual reference and evidence feature: the durable
+  `docs/design/` contract, explicit `record visual reference` steps, change
+  evidence, `visual-diff.md`, and the visual gates. `none` disables the
+  feature completely, with no tokens, screen descriptions, screenshots, visual
+  evidence, or visual gates (for libraries, APIs, and machine-only tools);
+  `cli` keeps the transcript contract without screenshots. `none` cannot be
+  combined with another value; empty, duplicate, and unknown declarations and
+  the bare `interfaces` key are refused by name without rewriting the file. In
+  Givn 1.1.0 an absent key is the rejected legacy visual path: visual gates
+  and checks refuse with the shared missing-declaration message, `givn status`
+  reports the rejection, and `givn upgrade` prepares the normal visual
+  migration change for a project below `1.1.0`. The declaration is frozen in
+  `config-lock.yaml` as `user-interfaces`; a lock without the key follows the
+  current project declaration.
+- `visual-approval:`: top-level scalar `required` or `optional`; an absent key
+  resolves `optional`. The default `optional` policy keeps visual evidence
+  capture and review active, including the generated `visual-diff.md`,
+  `VISUAL-REVIEW: PASS`, and a confirmed Persona, but requires no human
+  approval receipt. `required` opts into the `givn visual request`,
+  `givn visual approve`, and `givn visual reject` receipt gate for declared
+  visual changes and adopted ISE rebuilds. An invalid scalar, empty value,
+  null, list, or object is refused by name without rewriting the file. The key
+  belongs only to `givn/config.yaml`: `givn/commands.yaml` refuses it as a
+  misplaced policy key and the strict `givn/ise.yaml` loader refuses it as
+  unknown. The resolved value is frozen in `config-lock.yaml` as
+  `visual-approval` when a change starts, so a mid-change edit applies to later
+  changes only; a lock without the field resolves `optional`. `givn status`
+  reports the effective policy for the project and the frozen policy for a
+  named change. The policy and generic approval mechanism are core visual
+  contract and work without the `ise` addon.
 - `givn_config_version`: the managed scaffold version, not proof that project
   migration work is complete.
+
+`config-lock.yaml` records effective add-on values, the frozen `user-interfaces`
+declaration, the frozen `visual-approval` policy, and operator overrides.
+Review and archive fail on add-on drift; a `user-interfaces` or `visual-approval`
+change is not add-on drift and applies to later changes only.
+
+## Visual interface contract
+
+Visual references and visual evidence are a project-level feature enabled or
+disabled by `user-interfaces` in `givn/config.yaml`. `web` and `tui` enable the
+feature; `none` disables it completely, with no tokens, screen descriptions,
+screenshots, visual evidence, or visual gates; `cli` keeps the terminal
+transcript contract; hybrids enable each selected interface. The declaration
+is required in Givn 1.1.0 and frozen in each change's `config-lock.yaml`.
+
+With `web` or `tui` enabled, visual evidence is produced and checked in review
+by default. Human approval is opt-in: `visual-approval` defaults to `optional`,
+so review checks evidence, `visual-diff.md`, the verdict, and Personas without
+a human approval receipt. Set `visual-approval: required` to add the
+request/approve/reject receipt gate described below.
+
+A declared `web` or `tui` project carries exactly three durable artifacts under
+`docs/design/`:
+
+| Artifact | Shape |
+|---|---|
+| `docs/design/tokens.json` | Colors, spacing, typography, motion with `reduced_motion`, contrast pairs, and declared `screen_capture_sizes`: web viewport pixel strings and TUI `{ "cells": "<cols>x<rows>", "pixels": "<width>x<height>" }` entries |
+| `docs/design/design-system.md` | Non-empty global design rules |
+| `docs/design/screens/<screen>.md` | Required sections `Hierarchy`, `Layout`, `Overlays`, `Focus and keymap`, `Motion`, `References`, embedding its canonical screen references with a short visible description on each reference line |
+
+Canonical screen references are PNG images at
+`docs/design/screens/<screen>/<screen-capture-size>--<state>.png` for every
+declared interface; SVG references are refused, and served visual guidance and
+ejected templates prescribe `.png` only. The path key is the declared viewport
+pixel size for web and the declared terminal cell grid for tui (`80x24`,
+`120x40`). A TUI token entry pairs `cells` with `pixels`, for example
+`{ "cells": "80x24", "pixels": "800x480" }`; the PNG image dimensions must
+equal the declared `pixels` (`800x480`), not the cell count (`80x24`). Web
+references and tokens use viewport pixel dimensions such as `360x780` and
+`1920x1080`. References are embedded by their owning screen description, and
+each reference line carries a short visible description of the depicted screen
+state outside the image syntax, for example
+`- Setup screen: ![inbox setup 80x24](inbox/80x24--setup.png)`; a line with
+only the image and optional list or heading markers is refused. An
+`@e2e` scenario records a visible state with the explicit step
+`Then record visual reference "<canonical path>"`; change evidence lives at
+`evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png` and the
+canonical path is never written by the step.
+
+| Surface | Declared visual behavior |
+|---|---|
+| `givn lint` | Validates tokens, screen descriptions, embedded and canonical references, reference descriptions, orphans, extra files, and removed references; refuses an undeclared legacy project with the shared missing-declaration message; change-scoped lint also validates reference-step syntax, duplicates, and `@e2e` membership. |
+| `givn check design --change <id>` | Refuses a missing Visual Design Contract, `Interface: none`, an undeclared interface, a missing `Screens:` line, an incomplete first-change structure, missing affected-state or screen-capture-size reference steps, `Visual change: none` without a reason, and `Visual change: none` on an ISE rebuild; refuses an undeclared legacy project; validates the durable contract and Ise `keep:` retention. |
+| `givn check review --change <id>` | Validates evidence completeness for every affected state and size, PNG headers and pixel dimensions against the declared pixel size (viewport pixels for web, mapped `pixels` for TUI `cells`), `VISUAL-REVIEW: PASS`, the confirmed Persona disposition, removed references, rebuild completeness, and, when the frozen `visual-approval` policy is `required` for a declared `web`/`tui` change or adopted ISE rebuild, an approved `Visual approval receipt` matching the version 1 digest; writes `givn/changes/<id>/visual-diff.md` fresh on every run with before/after screenshot embeds. |
+| `givn archive --change <id>` | Runs the visual review gate and required approval gate before mutation on fresh archive and resume, refuses an undeclared legacy project before mutation, promotes evidence to canonical references, replaces changed canonical files, removes listed canonical references, and refuses orphans. An adopted ISE rebuild promotes its fresh rebuild evidence; a discarded ISE rebuild leaves canonical references unchanged and may proceed with the visual diff report. Declared `none` projects archive without promotion; historical legacy archives stay readable. |
+| `givn visual request --change <id>` | Refreshes `visual-diff.md`, writes a pending `Visual approval request` under `verification/` with request id and version 1 digest, and refuses a legacy, `none`, `cli`, or `Visual change: none` change. |
+| `givn visual approve\|reject --change <id>` | Records an approved or rejected `Visual approval receipt` bound to the pending request id and digest; `approval_channel` defaults to `agent-mediated` and `tty` requires an interactive terminal. A missing or stale request refuses and writes no receipt. |
+| `givn upgrade` | On the migration-free managed upgrade path, a configuration version below `1.1.0` prepares `migrate-visual-contract-1-1-0` with `visual-migration.yaml`, an honest proposal, and `config-lock.yaml` in a separate commit and prints the strong action-required hint; release pending `migration.yaml` detection and catalog routes keep precedence; existing changes are preserved byte-for-byte; declared `web`/`tui` visual files stay byte-identical and missing `docs/design/**` retention or artifacts are advisory only. |
+| Rebuild | A rebuild on a declared `web` or `tui` project re-records every canonical screen reference from the retained `@e2e` suite even with `Behavior change: none`; canonical references stay frozen during comparison; missing, extra, or dimension-invalid evidence refuses; a byte difference requires a `Rebuild finding:` outcome in `review.md` before any fix. On archive of an adopted rebuild, the approved fresh evidence is promoted to the new canonical references; a discarded rebuild leaves them unchanged. |
+
+The undeclared legacy visual path is rejected in Givn 1.1.0. The declared
+`cli` contract keeps the `evidence/visual/<scenario-slug>/transcript.txt`
+terminal transcript layout; an undeclared project's old browser evidence
+layout is historical only and is never accepted or imported.
+
+### Visual approval
+
+Approval is harness-neutral and agent-mediated. It is opt-in through
+`visual-approval: required`; the default `optional` policy keeps visual
+evidence and `visual-diff.md` review active without a human receipt. Request
+and receipt files live under the change verification directory so writing them
+never invalidates change verification:
+
+```json
+{
+  "schema": 1,
+  "change": "reader-change",
+  "request_id": "va-0123456789abcdef",
+  "status": "pending",
+  "digest_version": 1,
+  "digest_algorithm": "sha256",
+  "digest": "<64 lowercase hex>",
+  "requested_at": 1767225600
+}
+```
+
+```json
+{
+  "schema": 1,
+  "change": "reader-change",
+  "decision": "approved",
+  "digest_version": 1,
+  "digest_algorithm": "sha256",
+  "digest": "<64 lowercase hex>",
+  "request_id": "va-0123456789abcdef",
+  "timestamp": 1767225660,
+  "approval_channel": "agent-mediated",
+  "note": "optional"
+}
+```
+
+Version 1 is SHA-256 over a canonical length-delimited stream with a version
+prefix covering deterministic `visual-diff.md`, `docs/design/design-system.md`,
+and sorted `docs/design/screens/**/*.md` path-and-content records. It excludes
+screenshot binaries, `docs/design/tokens.json`, production source, tests,
+`review.md`, `design.md`, verification files, and commit hashes, so an in-place
+screenshot pixel change with unchanged visual Markdown does not invalidate a
+version 1 receipt.
+
+| Subject | Valid when | Refused when |
+|---|---|---|
+| `Visual approval request` | Parses, schema `1`, change matches, digest version `1`, algorithm `sha256`, and recomputed digest equals `digest` | Missing, malformed, change or version mismatch, unsupported algorithm, or recomputed digest differs (`stale`) |
+| `Visual approval receipt` | Parses, schema `1`, change matches, decision `approved`, digest version `1`, algorithm `sha256`, accepted channel, request id and timestamp present, and recomputed digest equals `digest` | Missing, malformed, decision `rejected`, change or version mismatch, unsupported algorithm or channel, missing request id or timestamp, or recomputed digest differs (`stale`) |
 
 ## Verification and recovery
 
@@ -419,9 +566,13 @@ givn/
 ├── specs/fragments/*.feature
 ├── changes/<id>/               # active change
 │   ├── proposal.md
-│   ├── config-lock.yaml        # effective add-on values
+│   ├── config-lock.yaml        # effective add-on values, user-interfaces, visual-approval
+│   ├── visual-migration.yaml   # prepared visual migration metadata (upgrade below 1.1.0)
 │   ├── specs/<usecase>/<cap>.feature
 │   ├── design.md  design-review.md  tasks.md  review.md
+│   ├── visual-diff.md          # generated by `givn check review` or `givn visual request`
+│   ├── verification/visual-approval-request.json  # pending request and digest
+│   ├── verification/visual-approval-receipt.json  # approved or rejected decision
 │   ├── arc42.md                # when arc42 is enabled
 │   ├── evidence/  verification/  results/
 │   └── .givn-skip
@@ -431,6 +582,10 @@ givn/
 └── ideation/<topic>/           # optional ideation state
 
 docs/arc42/                     # durable architecture path (arc42 addon)
+docs/design/                    # declared visual contract (web/tui)
+├── tokens.json
+├── design-system.md
+└── screens/<screen>.md         # embeds canonical references under screens/<screen>/
 AGENTS.md                       # user-owned except managed fenced blocks
 ```
 

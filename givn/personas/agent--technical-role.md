@@ -36,6 +36,12 @@
   production code or the verifier is candidate-editable. (Frame, gaps G4/G5)
 - 2026-11-13 — Need: a stated boundary between normal feature co-evolution and
   frozen clean-room reconstruction. (Frame, gap G6)
+- 2026-12-17 — Need: deterministic visual reference steps with canonical paths,
+  fail-closed visual checks, and explicit requirements that cannot be omitted
+  as optional. (visual-interface-contract Q3/Q4/Q5)
+- 2026-12-17 — Need: `docs/design/**` readable as part of the Specification
+  during a rebuild, while recorded visual differences are classified before any
+  fix. (visual-interface-contract Q7)
 
 ## Topic stances
 

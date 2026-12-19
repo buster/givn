@@ -60,7 +60,7 @@ pub(crate) fn adopted_component_test_level(
 }
 
 /// The decision recorded in the change's `design.md`.
-fn recorded_decision(change_dir: &Path) -> Result<Option<RebuildOutcome>> {
+pub(crate) fn recorded_decision(change_dir: &Path) -> Result<Option<RebuildOutcome>> {
     let path = change_dir.join("design.md");
     let design = match std::fs::read_to_string(&path) {
         Ok(content) => content,

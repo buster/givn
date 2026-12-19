@@ -58,7 +58,7 @@ Questions that could not be resolved and were flagged explicitly.
 ### Persona review
 
 One row per confirmed persona, recording the relevance and the evidence. A
-web or terminal visual design contract requires at least one confirmed
+visual design contract for a rendered interface requires at least one confirmed
 Persona; `Interface: none` is exempt from the `PERSONAS:` gate. When no persona
 is confirmed, record the reason. A change with visible user or CLI text output
 names relevant Personas when they inform the design, without an artificial

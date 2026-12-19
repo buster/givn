@@ -1,6 +1,7 @@
+use crate::config::user_interfaces::{UserInterfaceDeclaration, UserInterfaces};
 use crate::skills::targets::AgentTarget;
 use anyhow::{Result, bail};
-use std::io::IsTerminal;
+use std::io::{BufRead, IsTerminal, Write};
 use std::path::Path;
 
 const BANNER: &str = r#"
@@ -28,12 +29,23 @@ const DEFAULT_PROMPT_TARGET: AgentTarget = AgentTarget::Opencode;
 /// fenced `<!-- givn:begin:* -->` blocks (for example the
 /// `communication_policy` addon), and only when the corresponding addon is
 /// enabled.
-pub fn run(force: bool, no_addons: bool, agents: &[String]) -> Result<()> {
+pub fn run(
+    force: bool,
+    no_addons: bool,
+    agents: &[String],
+    user_interfaces: Option<&[String]>,
+) -> Result<()> {
     let project_root = std::env::current_dir()?;
 
     print!("{BANNER}");
     println!("  version {}\n", env!("CARGO_PKG_VERSION"));
     println!("{}", "─".repeat(52));
+
+    // Validate an explicit --user-interfaces flag before any prompt or write.
+    let flag_declaration = match user_interfaces {
+        Some(values) => Some(UserInterfaceDeclaration::parse_values(values)?),
+        None => None,
+    };
 
     // A fresh config is written unless one already exists and `--force` is
     // absent. Resolve the agent-target selection before the first write, so a
@@ -52,6 +64,18 @@ pub fn run(force: bool, no_addons: bool, agents: &[String]) -> Result<()> {
         (targets, target_print)
     } else {
         (Vec::new(), Vec::new())
+    };
+
+    // After the agent-target prompt, read one interface answer line when the
+    // flag did not supply the declaration. EOF or an empty answer leaves the
+    // declaration unset unless a forced re-init preserves the existing one.
+    let declaration = if config_created {
+        match flag_declaration {
+            Some(declaration) => declaration,
+            None => read_interface_answer(&project_root)?,
+        }
+    } else {
+        UserInterfaceDeclaration::load(&project_root)?
     };
 
     // Re-rendering an existing managed scaffold must not discard the
@@ -158,6 +182,11 @@ pub fn run(force: bool, no_addons: bool, agents: &[String]) -> Result<()> {
         }
     }
 
+    // Append the canonical declaration block only when one is declared.
+    if config_created {
+        append_user_interfaces(&project_root, &declaration)?;
+    }
+
     // Generate skills and agent integrations. A failure here leaves a partial
     // initialization: the scaffold remains for retry, and the command exits
     // non-zero without declaring the project Ready.
@@ -245,10 +274,79 @@ pub fn run(force: bool, no_addons: bool, agents: &[String]) -> Result<()> {
     );
     println!("  3. The first product change establishes executable verification before archive.");
     println!();
+    print_user_interface_guidance(&declaration);
     println!("{}", next_step_line(&project_root));
     println!();
 
     Ok(())
+}
+
+/// Read one interface answer line after the agent-target prompt. EOF on a
+/// forced re-init preserves the existing declaration; an empty answer leaves
+/// the declaration unset.
+fn read_interface_answer(project_root: &Path) -> Result<UserInterfaces> {
+    print!("User interfaces (web, tui, cli, none; comma-separated): ");
+    std::io::stdout().flush()?;
+    let mut line = String::new();
+    let bytes = std::io::stdin().lock().read_line(&mut line)?;
+    if bytes == 0 {
+        let config_path = project_root.join("givn/config.yaml");
+        if config_path.exists() {
+            return UserInterfaceDeclaration::load(project_root);
+        }
+        return Ok(UserInterfaces::Legacy);
+    }
+    let answer = line.trim();
+    if answer.is_empty() {
+        return Ok(UserInterfaces::Legacy);
+    }
+    let values: Vec<String> = answer
+        .split(',')
+        .map(|value| value.trim().to_string())
+        .collect();
+    UserInterfaceDeclaration::parse_values(&values)
+}
+
+/// Append the canonical `user-interfaces: [...]` block to `givn/config.yaml`.
+fn append_user_interfaces(project_root: &Path, declaration: &UserInterfaces) -> Result<()> {
+    let Some(values) = declaration.canonical_names() else {
+        return Ok(());
+    };
+    let config_path = project_root.join("givn/config.yaml");
+    let mut content = std::fs::read_to_string(&config_path)?;
+    if !content.ends_with('\n') {
+        content.push('\n');
+    }
+    if !content.ends_with("\n\n") {
+        content.push('\n');
+    }
+    content.push_str(&format!("user-interfaces: [{}]\n", values.join(", ")));
+    std::fs::write(&config_path, content)?;
+    Ok(())
+}
+
+/// Print the durable visual artifact paths for declared `web` or `tui`.
+///
+/// An unset declaration is accepted but warns that the legacy visual path is
+/// rejected in Givn 1.1.0. Initialization never scaffolds tokens or screen
+/// descriptions.
+fn print_user_interface_guidance(declaration: &UserInterfaces) {
+    if declaration.is_legacy() {
+        println!(
+            "warning: {}",
+            crate::config::user_interfaces::LEGACY_VISUAL_PATH_REFUSAL
+        );
+        println!();
+        return;
+    }
+    if !declaration.has_visual_interface() {
+        return;
+    }
+    println!("Visual contract guidance:");
+    println!("  docs/design/tokens.json");
+    println!("  docs/design/design-system.md");
+    println!("  docs/design/screens/");
+    println!();
 }
 
 /// Print the effective addon selection. The compact default line appears only
@@ -524,8 +622,13 @@ mod tests {
         let _restore = RestoreCwd(std::env::current_dir().unwrap());
         std::env::set_current_dir(directory.path()).unwrap();
 
-        let error = run(false, true, &["opencode".to_string()])
-            .expect_err("a required skill synchronization failure must fail init");
+        let error = run(
+            false,
+            true,
+            &["opencode".to_string()],
+            Some(&["none".to_string()]),
+        )
+        .expect_err("a required skill synchronization failure must fail init");
         let message = error.to_string();
         assert!(message.contains("partial"), "{message}");
         assert!(message.contains("givn skills sync"), "{message}");
@@ -545,7 +648,13 @@ mod tests {
         let _restore = RestoreCwd(std::env::current_dir().unwrap());
         std::env::set_current_dir(directory.path()).unwrap();
 
-        run(false, true, &["opencode".to_string()]).expect("init succeeds");
+        run(
+            false,
+            true,
+            &["opencode".to_string()],
+            Some(&["none".to_string()]),
+        )
+        .expect("init succeeds");
         assert!(
             !directory.path().join("run-tests.sh").exists(),
             "init must not invent a project runner script"
@@ -607,16 +716,28 @@ mod tests {
         let _restore = RestoreCwd(std::env::current_dir().unwrap());
         std::env::set_current_dir(directory.path()).unwrap();
 
-        run(false, true, &["opencode".to_string()]).unwrap();
+        run(
+            false,
+            true,
+            &["opencode".to_string()],
+            Some(&["none".to_string()]),
+        )
+        .unwrap();
         append_addons(directory.path(), &[("outline", false), ("readme", false)]);
 
-        run(false, false, &[]).unwrap();
+        run(false, false, &[], None).unwrap();
         let after_plain =
             std::fs::read_to_string(directory.path().join("givn/config.yaml")).unwrap();
         assert!(after_plain.contains("  outline: false"), "{after_plain}");
         assert!(after_plain.contains("  readme: false"), "{after_plain}");
 
-        run(true, false, &["opencode".to_string()]).unwrap();
+        run(
+            true,
+            false,
+            &["opencode".to_string()],
+            Some(&["none".to_string()]),
+        )
+        .unwrap();
         let after_force =
             std::fs::read_to_string(directory.path().join("givn/config.yaml")).unwrap();
         assert!(after_force.contains("  outline: false"), "{after_force}");
@@ -637,7 +758,13 @@ mod tests {
         let _restore = RestoreCwd(std::env::current_dir().unwrap());
         std::env::set_current_dir(directory.path()).unwrap();
 
-        run(false, true, &["opencode".to_string()]).unwrap();
+        run(
+            false,
+            true,
+            &["opencode".to_string()],
+            Some(&["none".to_string()]),
+        )
+        .unwrap();
         let config = std::fs::read_to_string(directory.path().join("givn/config.yaml")).unwrap();
         assert!(config.contains("  communication_policy: false"), "{config}");
         assert!(config.contains("  outline: false"), "{config}");

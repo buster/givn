@@ -124,7 +124,12 @@ Technical reference for Givn's CLI, configuration, harness, file-format, and rep
 | Term | Definition |
 |---|---|
 | **Visual Design Contract** | The style contract a design records, including `Interface: none`: tokens, states, viewports, and the design system. Anti-terms: mockup, pixel spec. |
+| **`visual-migration.yaml`** | The prepared visual migration change metadata written by `givn upgrade` below Givn 1.1.0: schema version 1, `kind: visual-contract`, source/target/tool versions, and the actual managed upgrade revision. Distinct from release `migration.yaml`. |
 | **Design system** | The durable style source under `docs/design/` that visual contracts reference and improve. Anti-term: style guide. |
+| **Visual approval digest** | Version 1 SHA-256 over a canonical length-delimited stream covering `visual-diff.md`, `docs/design/design-system.md`, and `docs/design/screens/**/*.md`; excludes screenshot binaries, `tokens.json`, source, tests, `review.md`, `design.md`, verification files, and commit hashes. Anti-term: approval hash. |
+| **Visual approval request** | `verification/visual-approval-request.json`: schema, change, request id, `pending` status, digest version and algorithm, digest, and request timestamp. |
+| **Visual approval receipt** | `verification/visual-approval-receipt.json`: schema, change, decision, digest version and algorithm, digest, request id, timestamp, `approval_channel` (`agent-mediated` or `tty`), and optional note. |
+| **Approval channel** | `agent-mediated` by default for the harness-neutral human question; `tty` only when a human terminal command has an interactive terminal. |
 
 ## Ise rebuild internals
 

@@ -17,10 +17,6 @@ use cucumber::{given, then, when};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 
-const GENERATE_SCENARIO: &str = "Consumer generates the development report for a change";
-
-const OPEN_SCENARIO: &str = "Consumer opens the generated development report in a browser";
-
 const REPORT_FILE: &str = "report.html";
 
 #[derive(Debug, Default)]
@@ -28,6 +24,8 @@ pub(crate) struct DevelopmentReportE2eState {
     /// The report the scenario's own command wrote, read back as the written
     /// file rather than as the store it was built from.
     pub(crate) report_path: Option<PathBuf>,
+    /// Whether the scenario's browser session has navigated to the report.
+    pub(crate) report_opened: bool,
     /// The record the scenario's Given seeded: the steps and artifact
     /// transitions the written report's assertions read their expectations
     /// from.
@@ -40,9 +38,6 @@ pub(crate) struct DevelopmentReportE2eState {
     /// compares two observations of the page's own script rather than a
     /// re-derived value.
     pub(crate) zoomed_range: Option<(Value, Value)>,
-    /// The scenario's browser, started on the first browser step: one driver,
-    /// one browser, one context, so a page state survives across the steps.
-    pub(crate) browser: Option<BrowserDriver>,
 }
 
 fn project_root(world: &GivnWorld) -> &common::TestEnv {
@@ -67,9 +62,32 @@ fn seeded(world: &GivnWorld) -> &support::SeededReportHistory {
 }
 
 fn browser(world: &mut GivnWorld) -> &mut BrowserDriver {
-    state(world)
-        .browser
+    world
+        .visual_browser
         .get_or_insert_with(BrowserDriver::start)
+}
+
+/// The open browser a `record visual reference` step captures from. A CLI
+/// scenario that generated a report opens it here; a browser scenario reuses
+/// the already-open report.
+pub(crate) fn ensure_visual_reference_browser(world: &mut GivnWorld) -> &mut BrowserDriver {
+    if let Some(report_path) = world
+        .development_report_e2e
+        .as_ref()
+        .and_then(|state| state.report_path.clone())
+    {
+        let opened = world
+            .development_report_e2e
+            .as_ref()
+            .is_some_and(|state| state.report_opened);
+        if !opened {
+            let url = browser::file_url(&report_path);
+            let driver = browser(world);
+            driver.goto(&url);
+            state(world).report_opened = true;
+        }
+    }
+    browser(world)
 }
 
 fn report_document(world: &GivnWorld) -> String {
@@ -138,11 +156,7 @@ fn report_model_payload(document: &str) -> Value {
 fn open_report(world: &mut GivnWorld) {
     let url = browser::file_url(&report_path(world));
     browser(world).goto(&url);
-}
-
-fn commit_evidence(world: &mut GivnWorld, scenario: &str) {
-    open_report(world);
-    browser(world).capture_evidence(scenario);
+    state(world).report_opened = true;
 }
 
 #[given(
@@ -244,7 +258,6 @@ fn report_places_the_post_transition_step(world: &mut GivnWorld, phase: String) 
         rendered_phases(&document).contains(&phase),
         "the report places the step in a phase its text view does not name: {phase}"
     );
-    commit_evidence(world, GENERATE_SCENARIO);
 }
 
 fn report_scope(world: &GivnWorld) -> Scope {
@@ -618,10 +631,7 @@ fn browser_lays_the_page_out_in_one_column_at_the_mobile_viewport(world: &mut Gi
         lefts.windows(2).all(|pair| pair[0] == pair[1]),
         "the phase cards are not in one column at the mobile viewport: {lefts:?}"
     );
-    commit_evidence(world, OPEN_SCENARIO);
 }
-
-const LINKED_GROUP_SCENARIO: &str = "Consumer reads a change's linked ideation group";
 
 const LINKED_GROUP_MARKERS: [&str; 2] = ["personas", "event-storming"];
 
@@ -1011,12 +1021,7 @@ fn browser_shows_the_group_phase_vertical_lanes(world: &mut GivnWorld) {
         json!(1),
         "the group's expanded phase draws no lane log: {rendered:#}"
     );
-    // The scenario's pair: the linked group and its expanded `personas` phase,
-    // at both contract viewports, animations disabled by the driver.
-    browser(world).capture_evidence_from(LINKED_GROUP_SCENARIO, "#hybrid-ideation");
 }
-
-const EXPAND_SCENARIO: &str = "Consumer expands a workflow phase and sees its lanes";
 
 fn phase_expander(phase: &str) -> String {
     format!(".phase-card[data-phase=\"{phase}\"] .phase-expander")
@@ -1257,10 +1262,7 @@ fn browser_shows_the_per_phase_zoom_controls(world: &mut GivnWorld) {
             > mobile["laneClientWidth"].as_u64().unwrap_or_default(),
         "the lanes do not need to scroll inside their card at the mobile viewport: {mobile:#}"
     );
-    browser(world).capture_evidence_from(EXPAND_SCENARIO, &phase_region("implement"));
 }
-
-const SELECT_SCENARIO: &str = "Consumer selects a timeline element and reads its details";
 
 #[given("an open development report with a recorded history")]
 fn open_report_with_a_recorded_history(world: &mut GivnWorld) {
@@ -1473,7 +1475,6 @@ fn log_renders_the_bounded_content_region(world: &mut GivnWorld) {
         json!("auto"),
         "the content region does not scroll inside its bound: {rendered:#}"
     );
-    browser(world).capture_evidence_from(SELECT_SCENARIO, "#lane-log-implement");
 }
 
 fn time_of_day(at_ms: i64) -> String {
@@ -1485,8 +1486,6 @@ fn time_of_day(at_ms: i64) -> String {
         seconds % 60
     )
 }
-
-const ZOOM_SCENARIO: &str = "Consumer zooms the timeline to a shorter time range";
 
 fn rendered_phase_range(driver: &mut BrowserDriver, phase: &str) -> Value {
     driver.evaluate(&format!(
@@ -1631,13 +1630,207 @@ fn browser_shows_a_narrower_time_range_than_before(world: &mut GivnWorld) {
         mobile, after,
         "the zoom state did not survive the mobile layout change"
     );
-    browser(world).capture_evidence_from(
-        ZOOM_SCENARIO,
-        ".phase-card[data-phase=\"implement\"] .phase-region",
+}
+
+/// Mark every visible focusable control with its document-order index so a real
+/// `Tab` walk can compare the browser's focus order with the DOM order.
+fn mark_focus_order(driver: &mut BrowserDriver) -> u64 {
+    driver
+        .evaluate(
+            r##"(() => {
+  for (const node of document.querySelectorAll("[data-givn-focus-probe]")) {
+    node.removeAttribute("data-givn-focus-probe");
+  }
+  const controls = [...document.querySelectorAll("button, a[href], input, select, textarea, [tabindex]")]
+    .filter((node) => !node.disabled && node.tabIndex >= 0 && node.getClientRects().length > 0);
+  controls.forEach((node, index) => node.setAttribute("data-givn-focus-probe", String(index)));
+  return controls.length;
+})()"##,
+        )
+        .as_u64()
+        .unwrap_or_default()
+}
+
+fn focused_control(driver: &mut BrowserDriver) -> Value {
+    driver.evaluate(
+        r##"(() => {
+  const node = document.activeElement;
+  if (!node) return null;
+  const style = getComputedStyle(node);
+  return {
+    index: node.getAttribute("data-givn-focus-probe"),
+    focusVisible: node.matches(":focus-visible"),
+    outlineWidth: style.outlineWidth,
+    outlineStyle: style.outlineStyle,
+    outlineColor: style.outlineColor,
+  };
+})()"##,
+    )
+}
+
+#[then(
+    "the visible interactive controls follow the keyboard focus order with a visible focus ring"
+)]
+fn visible_controls_follow_keyboard_focus_order(world: &mut GivnWorld) {
+    let driver = browser(world);
+    let count = mark_focus_order(driver);
+    assert!(
+        count > 0,
+        "the report renders no visible focusable interactive control"
+    );
+    driver.evaluate(
+        r##"(() => {
+  document.body.setAttribute("tabindex", "-1");
+  document.body.focus();
+  return true;
+})()"##,
+    );
+    for index in 0..count {
+        driver.press(None, "Tab");
+        let focused = focused_control(driver);
+        let expected = index.to_string();
+        assert_eq!(
+            focused["index"].as_str(),
+            Some(expected.as_str()),
+            "Tab did not reach interactive control {index} in document order: {focused:#}"
+        );
+        assert_eq!(
+            focused["focusVisible"],
+            json!(true),
+            "keyboard focus on control {index} is not focus-visible: {focused:#}"
+        );
+        assert_eq!(
+            focused["outlineWidth"],
+            json!("2px"),
+            "control {index} has no 2px focus ring: {focused:#}"
+        );
+        assert_eq!(
+            focused["outlineStyle"],
+            json!("solid"),
+            "control {index} has no solid focus ring: {focused:#}"
+        );
+        assert_eq!(
+            focused["outlineColor"],
+            json!("rgb(47, 111, 208)"),
+            "control {index} does not carry the accent focus ring: {focused:#}"
+        );
+    }
+    driver.evaluate(
+        r##"(() => {
+  for (const node of document.querySelectorAll("[data-givn-focus-probe]")) {
+    node.removeAttribute("data-givn-focus-probe");
+  }
+  document.body.removeAttribute("tabindex");
+  return true;
+})()"##,
     );
 }
 
-const EMPTY_SCENARIO: &str = "Consumer opens the report of a scope with no recorded activity";
+fn rendered_phase_expansion(driver: &mut BrowserDriver, phase: &str) -> Value {
+    let expander = phase_expander(phase);
+    let region = phase_region(phase);
+    driver.evaluate(&format!(
+        r##"(() => {{
+  const expander = document.querySelector({expander});
+  const region = document.querySelector({region});
+  return {{
+    expanded: expander ? expander.getAttribute("aria-expanded") : null,
+    hidden: region ? region.hidden : null,
+  }};
+}})()"##,
+        expander = json!(expander),
+        region = json!(region),
+    ))
+}
+
+#[then("the phase expander toggles from the keyboard and Escape collapses the expanded phase")]
+fn phase_expander_toggles_from_keyboard_and_escape_collapses(world: &mut GivnWorld) {
+    let expander = phase_expander("implement");
+    let driver = browser(world);
+    let zoom = ".phase-card[data-phase=\"implement\"] .zoom-control";
+    driver.press(Some(zoom), "Escape");
+    let escaped = rendered_phase_expansion(driver, "implement");
+    assert_eq!(
+        escaped["expanded"],
+        json!("false"),
+        "Escape did not collapse the expanded phase: {escaped:#}"
+    );
+    assert_eq!(
+        escaped["hidden"],
+        json!(true),
+        "Escape did not hide the expanded phase region: {escaped:#}"
+    );
+    for (key, expanded) in [
+        ("Enter", true),
+        ("Enter", false),
+        ("Space", true),
+        ("Space", false),
+        ("Space", true),
+    ] {
+        driver.press(Some(&expander), key);
+        let rendered = rendered_phase_expansion(driver, "implement");
+        let expected_expanded = if expanded { "true" } else { "false" };
+        assert_eq!(
+            rendered["expanded"],
+            json!(expected_expanded),
+            "{key} did not leave the phase expanded={expanded}: {rendered:#}"
+        );
+        assert_eq!(
+            rendered["hidden"],
+            json!(!expanded),
+            "{key} did not leave the phase region hidden={}: {rendered:#}",
+            !expanded
+        );
+    }
+}
+
+fn selected_lane(driver: &mut BrowserDriver) -> Value {
+    driver.evaluate(
+        r##"(() => {
+  const lane = document.querySelector('.phase-card[data-phase="implement"] .lane.is-selected');
+  return lane ? lane.dataset.lane : null;
+})()"##,
+    )
+}
+
+#[then("the lane selects from the keyboard")]
+fn lane_selects_from_keyboard(world: &mut GivnWorld) {
+    let driver = browser(world);
+    let target = support::PARALLEL_SCOUT_LANE;
+    let other = support::PARALLEL_SPAWN_LANE;
+    let selector_for = |lane: &str| {
+        format!(
+            ".phase-card[data-phase=\"implement\"] .lane-header[data-lane={}]",
+            json!(lane)
+        )
+    };
+    let other_selector = selector_for(other);
+    let target_selector = selector_for(target);
+    driver.press(Some(&other_selector), "Enter");
+    assert_eq!(
+        selected_lane(driver).as_str(),
+        Some(other),
+        "Enter on the {other} lane header did not select that lane"
+    );
+    assert_eq!(
+        driver.attribute(&other_selector, "aria-pressed").as_deref(),
+        Some("true"),
+        "the keyboard-selected {other} lane header does not report aria-pressed"
+    );
+    driver.press(Some(&target_selector), "Space");
+    assert_eq!(
+        selected_lane(driver).as_str(),
+        Some(target),
+        "Space on the {target} lane header did not select that lane"
+    );
+    assert_eq!(
+        driver
+            .attribute(&target_selector, "aria-pressed")
+            .as_deref(),
+        Some("true"),
+        "the keyboard-selected {target} lane header does not report aria-pressed"
+    );
+}
 
 fn rendered_empty_state(driver: &mut BrowserDriver) -> Value {
     driver.evaluate(
@@ -1728,9 +1921,4 @@ fn browser_draws_no_workflow_phase(world: &mut GivnWorld) {
         json!(true),
         "the empty report's model does not declare the empty state"
     );
-    // The declared state's captures, beside the final-state pair the visual
-    // gate reads for every @e2e scenario.
-    let driver = browser(world);
-    driver.capture_evidence(EMPTY_SCENARIO);
-    driver.capture_state_evidence(EMPTY_SCENARIO, "empty");
 }

@@ -286,14 +286,30 @@ different infrastructure (browser driver, HTTP client, test harness).
 ## Visual evidence and baseline (Web UI and terminal)
 
 A visual interface is one whose evidence is what the consumer sees or reads.
-For a Web UI, every `@e2e` scenario commits one final-state screenshot per
-viewport named by the design's `## Visual Design Contract`. The default
-viewports are mobile in the Samsung S24 class (360x780 CSS pixels) and
-desktop in Full HD (1920x1080 CSS pixels). Screenshots are captured after the
-final assertion with animations frozen and fonts and network settled;
-intermediate captures are debug artifacts, not review evidence.
+The visual reference and evidence feature is controlled by `user-interfaces`:
+`web` and `tui` enable it, `none` disables it with no screenshots, visual
+evidence, or visual gates, and `cli` keeps terminal transcript evidence. With
+`web` or `tui`, visual evidence is captured and reviewed by default; human
+approval is opt-in through `visual-approval: required` (the default is
+`optional`).
 
-When the design's `## Visual Design Contract` declares UI states, every `@e2e` scenario commits one screenshot per viewport for the state it traverses: the final state as `<viewport>.png`, and each additional declared state as `<viewport>--<state>.png` (for example the empty, loading, or error state).
+For a declared `web` or `tui` interface, each `@e2e` scenario records each
+affected Screen state through the explicit step
+`Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.png"`.
+The canonical path names the Screen reference under `docs/design/screens/`,
+and the change-scoped visual evidence lives under
+`evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png`
+relative to the active change. Screen references are PNG images only; SVG is
+not accepted. For a declared `tui` interface, tokens pair `cells` with
+`pixels` (for example `80x24` cells with `800x480` pixels); the reference
+path uses the cell grid and the PNG dimensions must equal the declared
+`pixels`, not the cell count. For `web`, the path and PNG dimensions use
+viewport pixels such as `360x780`. Screenshots are taken after the final
+assertion with animations frozen and fonts and network settled; intermediate
+screenshots live under `reports/` and are debug artifacts, not review evidence.
+A declared `cli` interface keeps the transcript contract; API-only
+capabilities are exempt from visual evidence: the HTTP response is their
+interface, and its assertions already cover it.
 
 For a Web UI, every `@e2e` scenario asserts the visual baseline at every
 interaction, in addition to its primary assertion:
@@ -310,14 +326,10 @@ These are ordinary scenario assertions, not a separate tool. They run at every
 assertion of a visual capability, so a mid-flow defect cannot hide behind a
 clean final state.
 
-For a terminal interface, each `@e2e` scenario commits a captured transcript
-instead of screenshots, and the same baseline applies to the text the consumer
-reads. API-only capabilities are exempt from visual evidence: the HTTP
-response is their interface, and its assertions already cover it.
-
-The design's `## Visual Design Contract` names the viewports and the evidence
+The design's `## Visual Design Contract` names the affected screens and
+states; `docs/design/tokens.json` names the screen capture sizes and evidence
 kind. This policy owns the evidence rule, not the design's format: see
-`givn instructions design` for the contract and capture mechanics.
+`givn instructions design` for the contract and visual reference mechanics.
 
 **Merge semantics:**
 - `@givn.added`: appended to the permanent spec (error if title already exists).

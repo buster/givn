@@ -107,8 +107,8 @@ mapping use-case guarantees, rules, events, capability ownership, and confirmed
 Persona impact to technical decisions and E2E evidence. Keep Actors in Gherkin
 distinct from Personas, which are stakeholder review lenses.
 
-Record the persona impact for every user-visible capability: a browser interface, a terminal interface, or CLI text output.
-A web or terminal visual design contract requires at least one confirmed Persona in the review. `Interface: none` is exempt from the `PERSONAS:` review gate: a change with visible user or CLI text output names relevant Personas when they inform design decisions, but it records no artificial `PERSONAS:` entry.
+Record the persona impact for every user-visible capability: a rendered interface or CLI text output.
+A visual design contract for a rendered interface requires at least one confirmed Persona in the review. `Interface: none` is exempt from the `PERSONAS:` review gate: a change with visible user or CLI text output names relevant Personas when they inform design decisions, but it records no artificial `PERSONAS:` entry.
 
 ## Version freshness (mandatory)
 
@@ -164,7 +164,8 @@ details belong here; the policy itself is not restated here.
 
 A Web UI must be usable at two default viewports: mobile in the Samsung S24
 class (360x780 CSS pixels) and desktop in Full HD (1920x1080 CSS pixels). The
-`## Visual Design Contract` may add viewports; it may not drop these two.
+contract or the declared design tokens may add sizes; neither may drop these
+two.
 
 ## Visual Design Contract (mandatory for new or changed screens)
 
@@ -172,10 +173,26 @@ A change that introduces or visibly changes a screen records this section in
 its design. The contract is style-level, not pixel-level: it names the rules,
 not the pixels.
 
+The visual reference and evidence feature is controlled by `user-interfaces`:
+`web` and `tui` enable it, `none` disables it with no screenshots, visual
+evidence, or visual gates, and `cli` keeps terminal transcript evidence. With
+`web` or `tui`, visual evidence is recorded and checked in review by default.
+
+A project that declares `user-interfaces` uses the declared form, which names
+the change's interface and affected screens:
+
 ```
-- Interface: web | terminal | none
-- Viewports: mobile (360x780), desktop (1920x1080)
-- Design system: docs/design/design-system.md
+- Interface: web | tui | cli | none
+- Screens: reader (default, toc-open), vault (default)
+- Removed references: docs/design/screens/reader/1920x1080--toc-open.png
+```
+
+A backend-only declared change records `Visual change: none` with a reason
+once the durable visual structure exists:
+
+```
+- Visual change: none
+- Visual change reason: no rendered screen changes
 ```
 
 **Interface classification (fail-closed):** a screen that renders HTML, CSS, or JavaScript in a browser is a Web UI.
@@ -196,15 +213,83 @@ Selenium or WebDriverIO are acceptable only when the design justifies the choice
   changes.
 - **rendered reference**: at least one rendered reference view for the
   screens covered.
-- **Capture mechanism and evidence path**: every `@e2e` scenario commits a
-  final-state screenshot per viewport under
-  `givn/changes/<id>/evidence/visual/<scenario-slug>/<viewport>.png`, or a
-  transcript under `.../transcript.txt` for a terminal interface.
-  Intermediate captures live under `reports/visual/` and are not review
+- **Visual reference step and evidence path**: every `@e2e` scenario records
+  each affected Screen state with the explicit step
+  `Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.png"`.
+  The step renders the current state into change evidence under
+  `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png`;
+  never write canonical references under `docs/design/` during a change.
+  Screen references are PNG images only; SVG is refused.
+  Intermediate screenshots live under `reports/visual/` and are not review
   evidence.
 - **Motion**: record the motion rules; screenshots do not show motion, so
   `prefers-reduced-motion` is asserted and motion-heavy changes may add a
   human-reviewed video.
+
+For a declared `web` or `tui` project the durable visual contract is exactly
+three artifacts: `docs/design/tokens.json` for machine-lintable values,
+`docs/design/design-system.md` for global rules, and
+`docs/design/screens/<screen>.md` for each screen description with canonical
+Screen references under `docs/design/screens/<screen>/`. There is no manifest
+and no handbook; any other file under `docs/design/` is refused. A screen
+description carries the six required sections `Hierarchy`, `Layout`,
+`Overlays`, `Focus and keymap`, `Motion`, and `References`, and embeds every
+canonical reference of its screen. Each canonical reference in `References`
+carries a short visible description of the depicted screen state on the
+same line as the image, for example
+`- Setup screen: ![inbox setup 80x24](inbox/80x24--setup.png)`. A line
+containing only the image and optional list or heading markers is refused;
+the image path and alt text alone are not a description. Interaction rules
+live there and in `@e2e` assertions on keymap, focus, overlay open or close,
+and reduced motion; no video evidence is required, and an optional
+human-reviewed motion video is never required.
+
+For a declared `tui` interface, `tokens.json` declares each screen capture
+size as an object pairing `cells` (for example `80x24`) with `pixels` (for
+example `800x480`). The canonical path uses the cell grid
+(`80x24--state.png`) and the PNG dimensions must equal the declared `pixels`
+(`800x480`), not the cell count. For a declared `web` interface, screen capture
+sizes and canonical paths use viewport pixel dimensions such as `360x780` and
+`1920x1080`.
+
+An `@e2e` scenario records each affected Screen state with the explicit step
+`Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.png"`.
+The step renders the current state into change evidence under
+`evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png`; never
+write canonical references under `docs/design/` during a change. Screen
+references are PNG images only; SVG is refused.
+
+The top-level `visual-approval` policy in `givn/config.yaml` accepts `required`
+or `optional`; an absent key resolves `optional` (the default), and the
+resolved value is frozen in the change `config-lock.yaml` when the change
+starts. The default `optional` policy keeps visual evidence capture and the
+generated `visual-diff.md` review active without a human approval receipt;
+`required` opts into the flow below. The policy and
+the generic approval flow are core visual contract and work without `ise`;
+`givn/ise.yaml` never carries the key. For a declared `web` or `tui` change
+whose frozen policy is `required`, run `givn visual request --change <id>` to
+refresh `visual-diff.md` and write the pending `Visual approval request`, show
+`visual-diff.md` (with its embedded before and after screenshots) to the
+human in the harness or ACP client in use, and record the answer with
+`givn visual approve --change <id>` or `givn visual reject --change <id>`. The
+receipt records the decision, digest, request id, timestamp,
+`approval_channel` (`agent-mediated` by default; `tty` only from an interactive
+terminal command), and an optional note under the change verification
+directory.
+
+{{#if addons.ise}}
+**Rebuild visual verification obligation:** on a declared `web` or `tui`
+rebuild, the retained `@e2e` suite re-records every canonical Screen
+reference under `docs/design/screens/` even when the proposal records
+`Behavior change: none`. A visual difference between fresh evidence and a
+frozen canonical reference requires a recorded `Rebuild finding` outcome
+before any fix; canonical references stay frozen during comparison. When the
+frozen `visual-approval` policy is `required`, an adopted rebuild requires an
+approved `Visual approval receipt`, while a discarded rebuild may proceed with
+the visual diff report and no receipt. After a successful archive of an
+adopted rebuild, the approved rebuild evidence is promoted to the new
+canonical Screen references; a discarded rebuild leaves them unchanged.
+{{/if}}
 
 The durable design system lives in `docs/design/` and is updated when the
 contract changes. A style improvement that stays within the contract is not

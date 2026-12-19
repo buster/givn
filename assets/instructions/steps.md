@@ -86,17 +86,29 @@ assertion, driver-fidelity, and normalized action rules. This instruction
 supplies step-writing mechanics and applies the resolved design's concrete
 driver; it does not define another policy.
 
-## Visual capture mechanics
+## Visual reference mechanics
 
-For a visual interface, each `@e2e` scenario captures a final-state
-screenshot per contract viewport after the final assertion. When the contract
-declares UI states, each state the scenario traverses is captured as
-`<viewport>--<state>.png` (for example `mobile--empty.png`). Before every
-capture, animations are frozen (or `prefers-reduced-motion` is emulated) and
-fonts and network are settled, so the evidence is deterministic. Committed
-evidence lives under `evidence/visual/<scenario-slug>/<viewport>.png` — or
-`transcript.txt` for a terminal interface; per-assertion captures live under
-`reports/` and are debug artifacts, not review evidence.
+`user-interfaces: [none]` disables visual references and visual evidence;
+`web` and `tui` enable them.
+
+For a declared `web` or `tui` interface, record each affected Screen state
+with the explicit step
+`Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.png"`.
+The step renders the current state into the change's visual evidence under
+`evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png`,
+never under `docs/design/`. Screen references are PNG images only; SVG is
+refused. For a declared `tui` interface, tokens pair `cells` with `pixels`
+(for example `80x24` cells with `800x480` pixels); the canonical path uses the
+cell grid and the PNG dimensions match the declared `pixels`, not the cell
+count. For `web`, the canonical path and PNG dimensions use viewport pixels.
+The canonical path under `docs/design/screens/`
+names the screen, screen capture size, and state; the change-scoped evidence
+is compared against it in `visual-diff.md` and promoted on archive. The step
+appears only in an `@e2e` scenario and uses the project's single generic step
+implementation. Before every reference image animations are frozen (or
+`prefers-reduced-motion` is emulated) and fonts and network are settled, so
+the final-state evidence stays deterministic. Per-assertion screenshots live
+under `reports/` and are debug artifacts, not review evidence.
 
 ## Prefer the real interface
 

@@ -33,6 +33,9 @@ flowchart TB
         PROOFS[proof, hooks, integrity_hook, review_context]
         ISE[ise, scaffold, enforcement, rebuild decision, spec_paths]
     end
+    subgraph CONTRACT[Visual contract]
+        VISUAL[config::user_interfaces, config::visual_approval and visual: tokens, screens, contract, reference_steps, approval, review, diff, rebuild, archive, retention]
+    end
     subgraph OUT[Reporting and Addons]
         RECORD[history, timeline, outline, analyzer adapters]
         SKILLS[render, targets, rules]
@@ -43,6 +46,7 @@ flowchart TB
     CLI --> LIFE
     CLI --> SPEC
     CLI --> PROOF
+    CLI --> CONTRACT
     CLI --> OUT
     LIFE --> SPEC
     PROOF --> SPEC
@@ -56,19 +60,21 @@ flowchart TB
 |---|---|---|
 | `main.rs`, `lib.rs` | Parse commands, dispatch, install the recorder, map results to exit. | [6](06-runtime-view.md) |
 | `cli::init`, `cli::new`, `cli::eject` | Scaffold the project, create changes, materialize embedded facets. | [6.1](06-runtime-view.md#61-givn-init) |
-| `cli::upgrade`, `cli::migration` | Refresh the managed scaffold; resolve release-owned migration routes. | [7.5](07-deployment-view.md#75-upgrade) |
+| `cli::upgrade`, `cli::migration`, `cli::visual_migration` | Refresh the managed scaffold; resolve release-owned migration routes; prepare the normal visual migration change below 1.1.0. | [7.5](07-deployment-view.md#75-upgrade) |
 | `cli::addons`, `config::addons`, `config::lock` | Registry, declared defaults, materialization report, per-change lock. | [8.11](08-crosscutting-concepts.md#811-addons-and-the-arc42-documentation-artifact) |
 | `cli::instructions` | Resolve artifact, policy, and stack instructions through the cascade; serve the enforced rebuild section and the `implement` alias. | [8.3b](08-crosscutting-concepts.md#83b-machine-readable-instruction-contract) |
 | `cli::skills`, `skills::render`, `skills::targets`, `skills::rules` | Render skills and integrations, merge `AGENTS.md` fences, write ignore state. | [8.7](08-crosscutting-concepts.md#87-skill-and-agent-file-generation) |
 | `cli::agents_block`, `cli::project_hint`, `cli::attribution` | Maintain one fenced block, insert the project block below the leading heading on first insertion, refresh it in place, and write optional attribution. | [8.7](08-crosscutting-concepts.md#87-skill-and-agent-file-generation) |
-| `cli::lint` | Static Gherkin, overlap, seed, persona, and Ise findings; runs no tests. | [6.4](06-runtime-view.md#64-givn-lint) |
-| `cli::check` | Mandatory design, task, and review checks, including the rebuild-decision gate; writes the change receipt. | [6.6](06-runtime-view.md#66-givn-check) |
-| `cli::archive`, `cli::status`, `cli::test_result` | Archive stages, state rendering, four-count runner result. | [6.7](06-runtime-view.md#67-givn-archive---change-id) |
+| `cli::lint` | Static Gherkin, overlap, seed, persona, Ise, and declared visual contract findings; runs no tests. | [6.4](06-runtime-view.md#64-givn-lint) |
+| `cli::check` | Mandatory design, task, and review checks, including the rebuild-decision and declared visual gates; writes the change receipt. | [6.6](06-runtime-view.md#66-givn-check) |
+| `cli::archive`, `cli::status`, `cli::test_result` | Archive stages, visual promotion and removal, state rendering, four-count runner result. | [6.7](06-runtime-view.md#67-givn-archive---change-id) |
 | `cli::run`, `cli::run_block`, `cli::readme` | Run declaration validation and execution; README scaffold and check. | [8.16](08-crosscutting-concepts.md#816-the-run-declaration-and-givn-run) |
 | `cli::ise`, `ise`, `ise::scaffold`, `ise::enforcement`, `ise::adopt` | Working-tree clean and check; Ise configuration scaffold seed; rebuild decision resolution and the enforced decision/evidence gate; one targeted evidence entry per successful command. | [8.29](08-crosscutting-concepts.md#829-the-working-tree-rebuild-and-the-frozen-specification) |
 | `cli::history`, `cli::timeline`, `history` | Record schema, intake, local store, one self-contained report. | [8.25](08-crosscutting-concepts.md#825-the-development-record-and-the-development-report) |
 | `cli::outline`, `outline`, `outline::resolve`, `outline::analyzer` | Discovery, neutral analysis, call trees, metric hints, output. | [8.26](08-crosscutting-concepts.md#826-the-outline-report-and-the-source-analysis-boundary) |
-| `config::manifest`, `config::overlay`, `config::cascade`, `config::extensions`, `config::render`, `config::ise` | Schemas, overlay, cascade, extensions, scaffold, strict Ise loader. | [8.1](08-crosscutting-concepts.md#81-the-cascade-engine-override-files), [8.2](08-crosscutting-concepts.md#82-manifest-and-overlaypatch) |
+| `config::manifest`, `config::overlay`, `config::cascade`, `config::extensions`, `config::render`, `config::ise`, `config::user_interfaces`, `config::visual_approval` | Schemas, overlay, cascade, extensions, scaffold, strict Ise loader, the strict `user-interfaces` declaration and lock lookup, and the strict `visual-approval` policy and lock lookup. | [8.1](08-crosscutting-concepts.md#81-the-cascade-engine-override-files), [8.2](08-crosscutting-concepts.md#82-manifest-and-overlaypatch), [8.17](08-crosscutting-concepts.md#817-visual-review-discipline) |
+| `cli::visual` | CLI adapter for `givn visual request\|approve\|reject`; enforces the `tty` interactive-terminal channel check. | [6.23](06-runtime-view.md#623-declared-visual-interface-contract), [8.17](08-crosscutting-concepts.md#817-visual-review-discipline) |
+| `visual` (`tokens`, `screens`, `contract`, `reference_steps`, `approval`, `review`, `diff`, `rebuild`, `archive`, `retention`, `migration`, `paths`, `image`) | Durable visual contract validation, change contract, reference-step scan, TUI cell-to-pixel capture resolution, approval request/receipt/digest, evidence gate, embed-aware diff report, rebuild comparison, archive promotion, retention check, visual migration metadata/change detection, and internal path and image helpers. | [8.17](08-crosscutting-concepts.md#817-visual-review-discipline) |
 | `gherkin::parse`, `gherkin::content`, `gherkin::delta`, `gherkin::merge` | Parse features, encode executable content, interpret deltas, merge. | [8.3](08-crosscutting-concepts.md#83-the-gherkin-delta-model) |
 | `gherkin::usecase_md`, `gherkin::interaction` | Parse use cases and fragments; check interaction inventories. | [8.21](08-crosscutting-concepts.md#821-use-case-model-discipline) |
 | `spec::merge_plan`, `spec::corpus`, `spec::projection` | One merge-text path, in-memory corpus, pre-acceptance projection. | [8.3c](08-crosscutting-concepts.md#83c-projected-interaction-integrity) |
@@ -105,5 +111,7 @@ of them.
 | `sha2` | Tested-content and verification digests |
 | `libc` (unix) | Signal forwarding and process-group control in `givn run` |
 | `tempfile` | Declared under `[dependencies]` because unit tests in `src/` use it; test fixtures and temporary directories |
+
+No dependency is added for the visual contract. PNG headers are parsed by internal code in `src/visual/image.rs` and compared with the declared pixel size resolved from `CellSize` and `PixelSize`; SVG screen reference paths are refused, and unrelated SVG content stays outside the screen-reference contract. JSON and YAML keep using `serde_json` and `serde_yaml_ng`.
 
 *[Architecture documentation index](README.md)*

@@ -1,0 +1,50 @@
+{
+  "schema": 4,
+  "change": "tui-cell-pixel-sizes",
+  "status": "passed",
+  "head": "33b35edf62378d0b1b9d8ead183dcbc724169bc5",
+  "features_path": "givn/changes/tui-cell-pixel-sizes/specs",
+  "features_digest": "3903786f2e49f29706d28fecdd07d25ae476779c60b5135eca3828488f9aef46",
+  "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
+  "command": "./run-tests.sh --non-e2e",
+  "tested_content_digest": "5d89e6db6a1d0a0b60f75a375b730e2ac51be0b18b0af9c26f1d5cf8aeb009d0",
+  "content_scope": "change-proof/v1",
+  "runner_exit": 0,
+  "result": {
+    "total": 13,
+    "passed": 13,
+    "failed": 0,
+    "skipped": 0
+  },
+  "test_levels": {
+    "e2e": {
+      "status": "not_applicable",
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0
+    },
+    "non_e2e": {
+      "status": "passed",
+      "total": 13,
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 28.395797414
+    }
+  },
+  "test_level_evidence": {
+    "non_e2e": {
+      "inputs": {
+        "revision": "33b35edf62378d0b1b9d8ead183dcbc724169bc5",
+        "features_digest": "3903786f2e49f29706d28fecdd07d25ae476779c60b5135eca3828488f9aef46",
+        "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
+        "content_digest": "5d89e6db6a1d0a0b60f75a375b730e2ac51be0b18b0af9c26f1d5cf8aeb009d0",
+        "test_level": "non_e2e"
+      },
+      "result_digest": "6512c5a796c95319493246066be25adefda5a8a6db996eb3a8140aa8940a0a8a"
+    }
+  },
+  "finished_at_unix": 1797649250
+}

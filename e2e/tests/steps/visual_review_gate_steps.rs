@@ -143,12 +143,59 @@ fn has_captured_transcript(world: &mut GivnWorld, title: String) {
     std::fs::write(&path, b"$ givn export\nok\n").expect("write transcript");
 }
 
+fn review_line_key(line: &str) -> Option<&str> {
+    let line = line
+        .trim()
+        .trim_start_matches(['-', '*', ' '])
+        .trim_matches(['*', '`', '_']);
+    let (key, _) = line.split_once(':')?;
+    Some(key.trim())
+}
+
+fn verdict_index(lines: &[String]) -> Option<usize> {
+    lines.iter().position(|line| {
+        let trimmed = line.trim().trim_matches(['*', '`', '_']);
+        trimmed.starts_with("REVIEW:") || trimmed.starts_with("VERDICT:")
+    })
+}
+
 #[given(regex = r##"^the change's review\.md contains "([^"]+)"$"##)]
 fn review_md_contains(world: &mut GivnWorld, text: String) {
-    let review = format!(
-        "# Review: fixture\n\nREADME-IMPACT: none\n\nPERSONAS: fixture-persona\n\n{text}\n\nREVIEW: PASS\n"
-    );
-    std::fs::write(change_dir(world).join("review.md"), review).expect("write review.md");
+    let env = world.env.as_ref().expect("a fixture project is required");
+    crate::steps::visual_contract_support::ensure_fixture_persona(&env.root());
+    let path = change_dir(world).join("review.md");
+    let base =
+        "# Review: fixture\n\nREADME-IMPACT: none\n\nPERSONAS: fixture-persona\n\nREVIEW: PASS\n";
+    let existing = std::fs::read_to_string(&path).unwrap_or_else(|_| base.to_string());
+    let mut lines: Vec<String> = existing.lines().map(str::to_string).collect();
+    let target_key = review_line_key(&text).map(str::to_string);
+    if target_key.as_deref() != Some("PERSONAS")
+        && !lines
+            .iter()
+            .any(|line| review_line_key(line) == Some("PERSONAS"))
+    {
+        let insert_at = verdict_index(&lines).unwrap_or(lines.len());
+        lines.insert(insert_at, "PERSONAS: fixture-persona".to_string());
+    }
+    let mut replaced = false;
+    if let Some(key) = &target_key {
+        for line in &mut lines {
+            if review_line_key(line) == Some(key.as_str()) {
+                *line = text.clone();
+                replaced = true;
+                break;
+            }
+        }
+    }
+    if !replaced {
+        match verdict_index(&lines) {
+            Some(index) => lines.insert(index, text),
+            None => lines.push(text),
+        }
+    }
+    let mut review = lines.join("\n");
+    review.push('\n');
+    std::fs::write(&path, review).expect("write review.md");
 }
 
 #[given("the change's review.md contains no visual verdict")]

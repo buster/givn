@@ -1204,3 +1204,104 @@ fn startup_block_states_rule(world: &mut GivnWorld, rule: String) {
         "the startup block lacks the rule {rule:?}: {body:?}"
     );
 }
+
+#[when(
+    regex = r#"^the user runs `givn init` and answers the agent prompt with "([^"]*)" and the interface prompt with "([^"]*)"$"#
+)]
+fn init_answers_agent_and_interface_prompts(
+    world: &mut GivnWorld,
+    agent: String,
+    interfaces: String,
+) {
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    let input = format!("{agent}\n{interfaces}\n");
+    let out = common::run_givn_with_stdin(env, &["init"], &input);
+    world.last_output = Some(out);
+}
+
+#[then(regex = r#"^givn config declares the user interfaces `([^`]+)`$"#)]
+fn config_declares_user_interfaces(world: &mut GivnWorld, expected: String) {
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    let yaml =
+        std::fs::read_to_string(env.path("givn/config.yaml")).expect("read givn/config.yaml");
+    let document: serde_yaml_ng::Value =
+        serde_yaml_ng::from_str(&yaml).expect("parse givn/config.yaml");
+    let value = document
+        .as_mapping()
+        .and_then(|root| root.get("user-interfaces"))
+        .unwrap_or_else(|| {
+            panic!("givn/config.yaml does not declare user-interfaces:\n{yaml}");
+        });
+    let actual: Vec<String> = match value {
+        serde_yaml_ng::Value::String(text) => vec![text.clone()],
+        serde_yaml_ng::Value::Sequence(items) => items
+            .iter()
+            .map(|item| {
+                item.as_str()
+                    .unwrap_or_else(|| panic!("user-interfaces entry is not a scalar: {item:?}"))
+                    .to_string()
+            })
+            .collect(),
+        other => panic!("unexpected user-interfaces value: {other:?}"),
+    };
+    let expected: Vec<String> = expected
+        .split(',')
+        .map(|value| value.trim().to_string())
+        .collect();
+    assert_eq!(
+        actual, expected,
+        "givn/config.yaml user-interfaces mismatch:\n{yaml}"
+    );
+}
+
+#[then(regex = r#"^the file "([^"]+)" has no `user-interfaces` key$"#)]
+fn file_has_no_user_interfaces_key(world: &mut GivnWorld, rel: String) {
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    let content = std::fs::read_to_string(env.path(&rel)).unwrap_or_else(|error| {
+        panic!("read {rel}: {error}");
+    });
+    let document: serde_yaml_ng::Value =
+        serde_yaml_ng::from_str(&content).unwrap_or_else(|error| {
+            panic!("parse {rel}: {error}");
+        });
+    let has_key = document
+        .as_mapping()
+        .is_some_and(|root| root.contains_key("user-interfaces"));
+    assert!(
+        !has_key,
+        "{rel} unexpectedly carries a user-interfaces key:\n{content}"
+    );
+}
+
+#[then(regex = r#"^no file "([^"]+)" exists$"#)]
+fn no_file_exists(world: &mut GivnWorld, rel: String) {
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    assert!(
+        !env.path(&rel).exists(),
+        "expected file {rel:?} not to exist"
+    );
+}
+
+#[then(regex = r#"^no directory "([^"]+)" exists$"#)]
+fn no_directory_exists(world: &mut GivnWorld, rel: String) {
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
+    assert!(
+        !env.path(&rel).exists(),
+        "expected directory {rel:?} not to exist"
+    );
+}

@@ -81,13 +81,34 @@ best-effort restoration, remaining partial state, and pending work; it performs
 no reset or history rewrite. `givn commit` separately requires explicit paths on
 both backends.
 
+**Current amendment (migrate-visual-contract).** Givn advances to version
+`1.1.0`. Pending release `migration.yaml` detection and release catalog routes
+remain authoritative. On the migration-free managed upgrade path, a
+configuration version below `1.1.0` prepares one normal visual migration change
+`migrate-visual-contract-1-1-0` with `visual-migration.yaml` (schema version 1,
+kind `visual-contract`, source/target/tool versions, actual `upgrade_commit`),
+an honest proposal, and `config-lock.yaml` in a separate commit after the managed
+revision. The visual marker is distinct from `migration.yaml` so release pending
+detection and idempotence stay intact. Repeated upgrade or an existing prepared
+change preserves it byte-for-byte, reports the existing change, and creates no
+second commit; a preparation failure reports the published managed revision,
+partial change state, and checkpoint recovery. Preparation creates or rewrites
+no `docs/design/` file, token, screen description, reference step, or project
+specification. Upgrade prints a strong action-required hint, preserves
+project-authored visual files byte-for-byte, and reports missing
+`docs/design/**` `keep:` coverage or missing visual artifacts as advisories
+without rewriting `givn/ise.yaml`. Alternatives were reusing `migration.yaml`
+(rejected: collides with release pending detection), scaffolding design content
+(rejected: invents project design values), and advisory-only upgrade (rejected:
+no concrete change or idempotence signal).
+
 ### Consequences
 
 - Users review the resulting files and managed/migration revisions with their backend diff (`git show` or `fossil diff`).
 - Ejected facets are not automatically upgraded; they remain project-owned.
 - Line-based preservation is intentionally conservative and can leave legacy keys for manual review.
 - The config marker records the managed scaffold version; it does not mean that the aggregate project migration was reviewed or archived.
-- A transition with no catalog route creates no migration change, while its managed files still receive one allowlist-only commit when changed. At the 1.0 baseline there is no pre-1.0 route.
+- A transition with no catalog route creates no release migration change, while its managed files still receive one allowlist-only commit when changed. At the 1.0 baseline there is no pre-1.0 route. Below Givn 1.1.0 the migration-free path also prepares one normal visual migration change with a strong hint; the visual marker `visual-migration.yaml` is separate from the release `migration.yaml`.
 
 ### Confirmation
 

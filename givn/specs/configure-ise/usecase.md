@@ -1,3 +1,4 @@
+<!-- givn:base-sha256:433eeb88a26b0063e5648678a77c8c3b9cd83b418bb01ece3624d600ff49da95 -->
 # Use case: configure-ise
 
 ## Level
@@ -59,6 +60,8 @@ or a durable contract moves to another path.
 - One Ise configuration feeds every reader: no second entry list or component list exists elsewhere.
 - A written Ise configuration is project-owned: setup and upgrade scaffold it only when absent and never rewrite its content.
 
+- While `ise` is effective and the project has a durable visual contract under `docs/design/`, `keep:` covers the durable visual files; `givn lint` reports an uncovered durable file as an advisory and `givn check design` refuses a declared `web` or `tui` change whose durable files are not retained.
+- The scaffold seeds `docs/design/**` when the directory holds a file, and `givn ise check --since` guards retained screen descriptions and canonical references like every other `keep:` entry.
 ## Examples
 
 - A Givn self-rebuild Ise configuration reads `keep: ["givn/specs/**", "docs/reference.md", "Cargo.toml", "rust-toolchain.toml"]`, `e2e: ["e2e"]`, and `source: ["src/**", "tests/**"]`; the Ise configuration is accepted, and a later Component rebuild naming `src/cli/archive.rs` accepts that path because it falls inside `src/**`.

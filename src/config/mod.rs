@@ -7,3 +7,5 @@ pub mod lock;
 pub mod manifest;
 pub mod overlay;
 pub mod render;
+pub mod user_interfaces;
+pub mod visual_approval;

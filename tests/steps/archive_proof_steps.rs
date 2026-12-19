@@ -10,6 +10,7 @@ use cucumber::{given, then, when};
 use super::archive_proof_support as support;
 use crate::common;
 use crate::steps::GivnWorld;
+use crate::steps::visual_contract_support as visual;
 
 fn project_base(world: &GivnWorld) -> PathBuf {
     support::project_base(world)
@@ -27,6 +28,45 @@ fn backend_ready_change(world: &mut GivnWorld, backend: String, id: String) {
     support::ready_change_on(world, support::backend_kind(&backend), &id, false, "pass");
     world.snapshot_on_run = true;
     world.skip_auto_commit = true;
+}
+
+#[given("the change has no visual approval receipt")]
+fn change_has_no_visual_approval_receipt(world: &mut GivnWorld) {
+    let id = world
+        .last_change_id
+        .clone()
+        .expect("a change id is required");
+    let change = support::env(world).path(&format!("givn/changes/{id}"));
+    let mut offenders = Vec::new();
+    collect_approval_receipts(&change, &change, &mut offenders);
+    assert!(
+        offenders.is_empty(),
+        "the fixture unexpectedly carries a visual approval receipt: {}",
+        offenders.join(", ")
+    );
+}
+
+fn collect_approval_receipts(
+    root: &std::path::Path,
+    directory: &std::path::Path,
+    out: &mut Vec<String>,
+) {
+    let Ok(entries) = std::fs::read_dir(directory) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            collect_approval_receipts(root, &path, out);
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+        if (name.contains("approval") || name.contains("receipt"))
+            && let Ok(relative) = path.strip_prefix(root)
+        {
+            out.push(relative.to_string_lossy().into_owned());
+        }
+    }
 }
 
 #[then("the candidate revision is published")]
@@ -450,6 +490,118 @@ fn unproven_candidate_failed_suite(world: &mut GivnWorld, id: String) {
         String::from_utf8_lossy(&out.stdout)
     );
     world.last_change_id = Some(id);
+}
+
+#[given(
+    regex = r#"^an unproven declared visual archive candidate "([^"]+)" whose required approval receipt is "([^"]+)"$"#
+)]
+fn unproven_declared_visual_candidate(world: &mut GivnWorld, id: String, state: String) {
+    let env = visual::env(world);
+    support::disable_coverage(env);
+    support::write_result_runner(env, "fail");
+    support::configure_commands(env);
+    let change = visual::start_change(env, &id);
+    visual::write_design(
+        &change,
+        &visual::design_with_contract("web", "reader (default)"),
+    );
+    let steps = "    Then record visual reference \"docs/design/screens/reader/360x780--default.png\"\n    Then record visual reference \"docs/design/screens/reader/1920x1080--default.png\"\n";
+    let feature = format!(
+        "@givn.delta @visual-fixture\nFeature: Visual fixture\n\n  @givn.added @e2e\n  Scenario: Consumer records the reader default visual reference\n    Given a fixture screen state\n{steps}"
+    );
+    visual::write_delta_feature(&change, "visual-fixture", &feature);
+    for relative in [
+        "reader/360x780--default.png",
+        "reader/1920x1080--default.png",
+    ] {
+        visual::write_evidence_for_size(&change, relative);
+    }
+    visual::ensure_fixture_persona(&env.root());
+    fs::write(change.join("design-review.md"), "DESIGN-REVIEW: PASS\n")
+        .expect("write design-review.md");
+    fs::write(
+        change.join("tasks.md"),
+        "- [x] COMMIT: a1b2c3d4 -- fixture\n",
+    )
+    .expect("write tasks.md");
+    fs::write(change.join("arc42.md"), "## Status\n\nSTATUS: DONE\n").expect("write arc42.md");
+    fs::write(
+        change.join("review.md"),
+        "# Review: fixture\n\nREADME-IMPACT: none\n\nPERSONAS: fixture-persona\n\nVISUAL-REVIEW: PASS\n\nREVIEW: PASS\n",
+    )
+    .expect("write review.md");
+    common::clear_no_behavior_fixture(env, &id);
+    common::declare_fixture_routing(env, &id);
+
+    for args in [
+        vec!["visual", "request", "--change", id.as_str()],
+        vec!["visual", "approve", "--change", id.as_str()],
+    ] {
+        let out = common::run_givn(env, &args);
+        assert!(
+            out.status.success(),
+            "fixture givn {} failed: stdout={} stderr={}",
+            args.join(" "),
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+
+    common::commit_fixture(env);
+    support::refresh_change_receipt(world, &id);
+
+    let out = support::run_archive(world, &id);
+    assert!(
+        !out.status.success(),
+        "fixture archive unexpectedly succeeded: stdout={} stderr={}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(
+        support::archive_dir(world, &id)
+            .join("verification.json")
+            .is_file(),
+        "fixture archive failed before publishing a candidate: stdout={} stderr={}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(
+        support::receipt_status(world, &id),
+        "pending",
+        "fixture archive did not leave a pending candidate"
+    );
+
+    support::write_result_runner(env, "pass");
+    let archived_change = support::archive_dir(world, &id);
+    let receipt_path = visual::approval_receipt_path(&archived_change);
+    match state.as_str() {
+        "approved" => {}
+        "missing" => {
+            fs::remove_file(&receipt_path).expect("remove archived visual approval receipt");
+        }
+        "rejected" => {
+            let mut receipt: serde_json::Value =
+                serde_json::from_str(&fs::read_to_string(&receipt_path).expect("read receipt"))
+                    .expect("parse receipt");
+            receipt["decision"] = serde_json::json!("rejected");
+            let mut text = serde_json::to_string_pretty(&receipt).expect("serialize receipt");
+            text.push('\n');
+            fs::write(&receipt_path, text).expect("rewrite archived receipt decision");
+        }
+        "stale" => {
+            let diff = archived_change.join("visual-diff.md");
+            let content = fs::read_to_string(&diff).expect("read archived visual-diff.md");
+            fs::write(
+                &diff,
+                format!("{content}\n<!-- visual diff changed after approval -->\n"),
+            )
+            .expect("change archived visual-diff.md");
+        }
+        other => panic!("unknown approval receipt state '{other}'"),
+    }
+    common::commit_fixture(env);
+    world.last_change_id = Some(id.clone());
+    world.visual_contract.last_change_id = Some(id);
 }
 
 #[given(

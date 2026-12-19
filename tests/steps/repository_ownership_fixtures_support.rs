@@ -14,6 +14,13 @@ pub(crate) fn setup_fixture(world: &mut GivnWorld, failing: bool) {
         "givn init failed: {}",
         String::from_utf8_lossy(&init.stderr)
     );
+    let config_path = env.path("givn/config.yaml");
+    let mut config = fs::read_to_string(&config_path).expect("read fixture config");
+    if !config.ends_with('\n') {
+        config.push('\n');
+    }
+    config.push_str("user-interfaces: [none]\n");
+    fs::write(&config_path, config).expect("declare fixture user interfaces");
     crate::steps::archive_proof_support::write_result_runner(&env, "pass");
 
     let root = env.root();

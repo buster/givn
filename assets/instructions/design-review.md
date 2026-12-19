@@ -165,13 +165,14 @@ Required branches — cover every one (or explicitly record "no issue found"):
 {{/if}}
 - **Visual design contract** — for a change that introduces or visibly changes
   a screen, `design.md` must contain the `## Visual Design Contract` section
-  with its `Interface:` line and viewports. When no approved design exists,
+  with its `Interface:` line and `Screens:` line, or `Visual change: none` with
+  a reason. When no approved design exists,
   the agent must propose two or three rendered options (style tiles or an
   equivalent rendered reference) and the user approves one; the approved
   direction is recorded in `design.md`. Without an approved contract,
   design-review does not sign off.
 - **Deferrals** — a mandatory check may be deferred only after an operator question; record the operator's decision, otherwise do not sign off.
-- **Persona review** — record, per persona, the relevance and evidence. A web or terminal visual design contract requires at least one confirmed Persona; `Interface: none` is exempt from the `PERSONAS:` gate. When no persona is confirmed, record the reason. A change with visible user or CLI text output names relevant Personas when they inform the design, without an artificial `PERSONAS:` entry for `Interface: none`.
+- **Persona review** — record, per persona, the relevance and evidence. A visual design contract for a rendered interface requires at least one confirmed Persona; `Interface: none` is exempt from the `PERSONAS:` gate. When no persona is confirmed, record the reason. A change with visible user or CLI text output names relevant Personas when they inform the design, without an artificial `PERSONAS:` entry for `Interface: none`.
 - **Interface classification** — test the opposite classification before accepting a non-browser interface: a screen rendered in a browser is a Web UI, so a design that declares no browser driver must say why the opposite does not hold.
 - **ADR qualification** — use the concise qualification recorded once in the
   change assessment (`arc42.md`) and delegate the full policy to the canonical

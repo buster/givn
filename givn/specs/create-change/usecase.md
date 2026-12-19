@@ -1,4 +1,4 @@
-<!-- givn:base-sha256:8d4f981c7ab6b05709359bbdcc0efa721a0d85ee4f5127c807f55525c7c0be68 -->
+<!-- givn:base-sha256:dd5e476fbb706a3828ff6867046ff66680a999466626643723081b25dac59b96 -->
 # Use case: create-change
 
 ## Level
@@ -13,6 +13,9 @@
 ## Goal
 
 Create a change ready to carry from intent to executable specification.
+
+The delta: an undeclared project is refused by the design gate and receives
+only the declared visual contract guidance with a missing-declaration notice.
 
 ## Trigger
 
@@ -80,6 +83,15 @@ The developer starts a new change.
 - The `ise` instruction states the same two-layer test boundary: `@e2e` scenarios run from the declared package and survive a rebuild, while component scenarios stay in the Specification and only their step definitions and fakes are replaceable.
 - The `ise`-effective policy content, the `ise`-off allowance, and the `ise` instruction's two-layer wording are variants of the canonical-guidance action; they add no interaction-inventory entry and are regular scenarios.
 
+- A declared `web` or `tui` project change carries a fail-closed `Visual Design Contract`; a backend-only change records `Visual change: none` with a reason once the durable visual structure exists, a fresh UI change establishes that structure, and an ISE rebuild never records `Visual change: none`.
+- A project that starts as a library may declare `user-interfaces: [none]` and later change the declaration to `web` or `tui`; from that point its first UI change triggers the same structure requirement.
+- A `Visual reference step` is the explicit `@e2e` step `record visual reference "<canonical path>"` naming `docs/design/screens/<screen>/<screen-capture-size>--<state>.png`; the path key is the viewport pixel size for `web` and the terminal cell grid for `tui`, and the PNG dimensions equal the declared pixel size (viewport pixels for `web`, mapped `pixels` for `tui` cells); every affected screen state named in the design has one, duplicate targets refuse, and removed canonical references are listed by the change.
+- Served design, steps, specs, and review guidance prescribes PNG screen references only at `docs/design/screens/<screen>/<screen-capture-size>--<state>.png` and `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png`; it never presents SVG or a format placeholder as an option, and it distinguishes terminal cells from PNG pixels with a TUI token example such as `cells` `80x24` and `pixels` `800x480`.
+- Served visual contract guidance serves only the declared form: a declared project (using the effective declaration for `--change`) receives `Interface: web | tui | cli | none`, `Screens:`, `Removed references:`, `Visual change: none`, and `Visual change reason:`; an undeclared project receives the same declared form plus a notice that the legacy visual path is rejected in Givn 1.1.0 and names `user-interfaces`. The legacy form never appears in rendered guidance.
+- An undeclared project running `givn check design` is refused with the named missing `user-interfaces` declaration and the Givn 1.1.0 legacy-path rejection; no legacy `Interface: web | terminal | none` contract is accepted.
+- An undeclared project's served design, steps, specs, and review guidance shows the declared form with a missing-declaration notice and never the legacy `Viewports:`, `States:`, or `Design system:` form.
+- A declared project still refuses `Viewports:`, `States:`, `Design system:`, and `Interface: terminal` with the named declared replacement.
+- An undeclared project is refused by `givn check design` with the shared legacy-path refusal naming `user-interfaces` and Givn 1.1.0; its design is never accepted through a legacy contract.
 ## Examples
 
 - A formatting fix records no Ise rebuild decision; tasks 2 and 3 realize it, and no rebuild runs.
@@ -116,6 +128,7 @@ declared package boundary.
 
 ## Capabilities
 
+- visual-reference-step
 - change-release-note
 - ise-rebuild-decision
 - create-a-change
@@ -137,6 +150,7 @@ declared package boundary.
 | ise-rebuild-decision | read the design guidance for a rebuilding change (design-review guidance and the three axes are variants) | The design guidance requires one Ise rebuild decision for a rebuilding change |
 | rebuild-finding | read the review guidance after a rebuild (the proposal guidance and the four outcomes are variants) | The review guidance requires one rebuild finding outcome before any fix |
 
+| visual-reference-step | add a visual reference step mid-scenario | Consumer records a visual reference step and validates its canonical path |
 ## Includes
 
 - fragment: support

@@ -360,7 +360,7 @@ Record migration-ledger evidence where applicable. Do not sign off invented or
 silently promoted Personas.
 
 Record the Persona review for every confirmed Persona; when none is confirmed,
-record the reason. A web or terminal visual design contract requires at least one confirmed Persona; `Interface: none` is exempt from the `PERSONAS:` gate. A
+record the reason. A visual design contract for a rendered interface requires at least one confirmed Persona; `Interface: none` is exempt from the `PERSONAS:` gate. A
 change with visible user or CLI text output names relevant Personas when they
 inform the design, but records no artificial `PERSONAS:` entry for
 `Interface: none`.
@@ -396,9 +396,60 @@ document section that proves it.
 Run this when the design declares a visual interface (a
 `## Visual Design Contract` whose `Interface:` is not `none`).
 
-- Evidence is complete: every delta `@e2e` scenario has one committed
-  final-state screenshot per contract viewport, or a transcript for a terminal
-  interface. Missing evidence blocks the review.
+The feature is enabled by declared `web` or `tui`; `user-interfaces: [none]`
+disables visual evidence and visual gates, and `cli` keeps the transcript
+contract. With `web` or `tui`, visual evidence and the generated diff are
+reviewed by default even when human approval is optional.
+
+- For a declared `web` or `tui` project, visual evidence lives under
+  `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png` for
+  every `record visual reference` step. Screen references are PNG images
+  only; SVG is refused. Validate every file is non-empty, has a valid PNG
+  header, and matches the declared pixel size: viewport pixels for `web`, and
+  the declared `pixels` mapped from `cells` for `tui` (for example `800x480`
+  pixels for `80x24` cells, not `80x24` pixels). A mismatch names expected
+  pixels, the `tui` cells when applicable, and actual pixels; read the
+  generated `visual-diff.md` for every new, changed, and removed reference.
+  The frozen `visual-approval` policy decides whether a human decision is
+  required. It defaults to `optional`, so visual evidence and the generated
+  `visual-diff.md` remain required without a human approval receipt. When it
+  is `required`, run `givn visual request --change <id>`,
+  show `visual-diff.md` (with its embedded before and after screenshots) to
+  the human in the harness or ACP client in use, ask the human, and record the
+  answer with `givn visual approve --change <id>` or
+  `givn visual reject --change <id>`. The receipt records the decision,
+  digest, request id, timestamp, `approval_channel` (`agent-mediated` by
+  default; `tty` only from an interactive terminal command), and an optional
+  note under the change verification directory. The approval flow is
+  harness-neutral and agent-mediated; it records the channel and makes no
+  cryptographic claim. The version 1 digest covers the deterministic
+  `visual-diff.md`, `docs/design/design-system.md`, and
+  `docs/design/screens/**/*.md`; it excludes binary screenshots, `tokens.json`,
+  production source, tests, `review.md`, `design.md`, verification request and
+  receipt files, and commit hashes, so an in-place screenshot change with
+  unchanged Markdown does not invalidate it. Any change to `visual-diff.md` or
+  the visual contract Markdown makes a request or receipt stale. When the
+  policy is `optional` or absent, no Visual approval receipt is required;
+  review still verifies completeness, the generated `visual-diff.md`, the
+  `VISUAL-REVIEW: PASS` verdict, a confirmed Persona, and the listed removed
+  references. A declared `cli` interface keeps the transcript contract and the
+  same verdict and Persona requirements.
+- Interaction review covers keymap, focus, overlay open or close, and reduced motion; those rules
+  live in each Screen description and in `@e2e` assertions. No video evidence
+  is required: an optional human-reviewed motion video is not required.
+{{#if addons.ise}}
+- When a rebuild produces a visual difference between fresh evidence and a
+  canonical Screen reference, record exactly one `Rebuild finding` outcome
+  before any fix: `spec gap`, `implementation bug`, `e2e test bug`, or
+  `irrelevant deviation`. A visual difference with no recorded `Rebuild
+  finding:` line blocks review naming `Rebuild finding`; canonical references
+  stay frozen during a rebuild and are never overwritten. When the frozen
+  `visual-approval` policy is `required`, an adopted rebuild requires the
+  `Visual approval receipt`; a discarded rebuild may proceed with the visual
+  diff report and no receipt. Archive promotes an adopted rebuild's fresh
+  evidence to the new canonical Screen references and leaves a discarded
+  rebuild unchanged.
+{{/if}}
 - The vision review runs in the recorded context: the reviewer sees the
   committed screenshots and judges, for each confirmed Persona, whether that
   Persona can reach its goal with what is shown. Record every finding with its
