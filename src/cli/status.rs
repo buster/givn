@@ -349,15 +349,15 @@ fn print_detail(state: &ChangeState) {
 fn print_changed_scenario_verification(state: &ChangeState) {
     let verification = &state.verification;
     println!("Changed-scenario verification:");
-    println!("  State:  {}", verification.state_detail());
-    let gates = verification.gates();
-    if gates.is_empty() {
-        println!("  Gates:  none");
+    println!("  Receipt:     {}", verification.state_detail());
+    let required_by = verification.required_by();
+    if required_by.is_empty() {
+        println!("  Required by: none");
     } else {
-        println!("  Gates:  {}", gates.join(", "));
+        println!("  Required by: {}", required_by.join(", "));
     }
     if let Some(detail) = verification.error_detail() {
-        println!("  Detail: {detail}");
+        println!("  Detail:      {detail}");
     }
     let reasons = verification.stale_reasons();
     if !reasons.is_empty() {
@@ -370,14 +370,14 @@ fn print_changed_scenario_verification(state: &ChangeState) {
         verification,
         ChangedScenarioVerification::Missing | ChangedScenarioVerification::Stale { .. }
     ) {
-        println!("  Run:    givn check tasks --change {}", state.id);
+        println!("  Run:         givn check tasks --change {}", state.id);
     }
 }
 
 fn verification_json(verification: &ChangedScenarioVerification) -> serde_json::Value {
     let mut out = serde_json::json!({
         "state": verification.state_name(),
-        "gates": verification.gates(),
+        "required_by": verification.required_by(),
         "detail": verification.state_detail(),
         "stale_reasons": verification.stale_reasons(),
     });

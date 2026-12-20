@@ -136,29 +136,29 @@ unconfigured).
 
 Status reports change-receipt freshness under `Changed-scenario verification`
 as a labeled text block and as a structured `changed_scenario_verification`
-JSON object. The block names the state, the gates that consume the receipt,
-and any detail required to act on it:
+JSON object. The block names the receipt condition, the commands that require
+the receipt, and any detail required to act on it:
 
 ```text
 Changed-scenario verification:
-  State:  current (127 scenarios at 40fdc0d8)
-  Gates:  review, archive
+  Receipt:     valid for the current inputs (127 scenarios at 40fdc0d8)
+  Required by: givn check review, givn archive
 ```
 
-| State | Meaning |
+| Receipt | Meaning |
 |---|---|
-| `pending (first required in tasks)` | No receipt exists and the `tasks` artifact is not complete yet |
+| `not created yet (first required in tasks)` | No receipt exists and the `tasks` artifact is not complete yet |
 | `missing` | A required receipt is absent after `tasks`; the block names `givn check tasks --change <id>` |
-| `unreadable` | The receipt file cannot be parsed; the block carries the error detail |
-| `unavailable` | The receipt cannot be evaluated because the project root or SCM backend is unavailable |
-| `current` | A green receipt matches the current features, command, tested content, and revision |
-| `documentation-only reuse` | A green receipt is reusable across documentation-only revisions; tested and current revisions are reported |
+| `cannot be read` | The receipt file cannot be parsed; the block carries the error detail; JSON state `unreadable` |
+| `cannot be checked` | The receipt cannot be evaluated because the project root or SCM backend is unavailable; JSON state `unavailable` |
+| `valid for the current inputs` | A green receipt matches the current features, command, tested content, and revision; JSON state `valid` |
+| `valid, only documentation changed since the test` | A green receipt is reusable across documentation-only revisions; tested and current revisions are reported; JSON state `documentation_only` |
 | `stale` | A receipt exists but tested inputs or revision differ; reasons and the rerun command are reported |
-| `not applicable` | The proposal declares `Behavior change: none` and specs are skipped; `Gates: none` |
+| `not required (Behavior change: none)` | The proposal declares `Behavior change: none` and specs are skipped; `Required by: none`; JSON state `not_required` |
 
-`Gates: review, archive` names the lifecycle commands that consume the
-change-scoped receipt. `status` itself runs no verification and changes no
-gate outcome.
+`Required by: givn check review, givn archive` names the lifecycle commands
+that reject a missing or stale change-scoped receipt. `status` itself runs no
+verification and changes no gate outcome.
 
 ## 6.6 `givn check`
 
@@ -274,8 +274,8 @@ A failed check reports every stale reason and routes to `givn check tasks
 
 `givn status` projects this freshness rule into the `Changed-scenario
 verification` block and the `changed_scenario_verification` JSON object. Its
-states map to the table in [§6.5](#65-givn-status), and each stale reason is
-rendered in the block after `Reasons:`.
+`Receipt` values map to the table in [§6.5](#65-givn-status), and each stale
+reason is rendered in the block after `Reasons:`.
 
 ### 6.7.2 Scenario commit evidence
 

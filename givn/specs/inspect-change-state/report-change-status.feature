@@ -102,7 +102,7 @@ Feature: report-change-status
     And  stdout reports that required artifacts are complete
     And  the status reports changed-scenario verification state "missing"
     And  stdout contains a line "Changed-scenario verification:"
-    And  stdout contains a line "Gates:  review, archive"
+    And  stdout contains a line "Required by: givn check review, givn archive"
     And  stdout does not claim "ready-to-archive" or "Ready to archive"
     And  the terminal transcript is captured for this scenario
 
@@ -184,10 +184,10 @@ Feature: report-change-status
     And  the status does not claim that artifact completion establishes archive readiness
     Examples:
       | receipt condition | command | verification state |
-      | a green receipt matches the current relevant inputs | `givn status --change done` | current |
+      | a green receipt matches the current relevant inputs | `givn status --change done` | valid |
       | tested executable inputs changed after a green receipt | `givn status --change done` | stale |
       | no verification receipt exists | `givn status --change done` | missing |
-      | a green receipt matches the current relevant inputs | `givn status --change done --json` | current |
+      | a green receipt matches the current relevant inputs | `givn status --change done --json` | valid |
       | tested executable inputs changed after a green receipt | `givn status --change done --json` | stale |
       | no verification receipt exists | `givn status --change done --json` | missing |
 
@@ -307,17 +307,17 @@ Feature: report-change-status
     And  stdout contains a line "Changed-scenario verification:"
     And  the status reports changed-scenario verification state "pending"
     And  stdout contains "first required in tasks"
-    And  stdout contains a line "Gates:  review, archive"
+    And  stdout contains a line "Required by: givn check review, givn archive"
 
   @report-change-status
-  Scenario: Status reports changed-scenario verification block details for a current receipt
+  Scenario: Status reports changed-scenario verification block details for a valid receipt
     Given  a change "done" exists with all required artifacts complete
     And  a green receipt matches the current relevant inputs
     When  the user runs `givn status --change done`
     Then  the command exits 0
-    And  the status reports changed-scenario verification state "current"
-    And  stdout contains "current (2 scenarios at "
-    And  stdout contains a line "Gates:  review, archive"
+    And  the status reports changed-scenario verification state "valid"
+    And  stdout contains "valid for the current inputs (2 scenarios at "
+    And  stdout contains a line "Required by: givn check review, givn archive"
 
   @report-change-status
   Scenario: Status reports documentation-only reuse with both revisions
@@ -327,6 +327,7 @@ Feature: report-change-status
     When  the user runs `givn status --change done`
     Then  the command exits 0
     And  the status reports changed-scenario verification state "documentation-only reuse"
+    And  stdout contains "only documentation changed since the test"
     And  stdout contains "tested "
     And  stdout contains ", HEAD "
     And  stdout contains "2 scenarios"
@@ -349,17 +350,18 @@ Feature: report-change-status
     When  the user runs `givn status --change done`
     Then  the command exits 0
     And  the status reports changed-scenario verification state "unreadable"
+    And  stdout contains "cannot be read"
     And  stdout contains "Detail:"
 
   @report-change-status
-  Scenario: Status reports changed-scenario verification as not applicable for a no-behavior change
+  Scenario: Status reports changed-scenario verification as not required for a no-behavior change
     Given  a change "maintenance" exists with all required artifacts complete
     And  the change declares no behavior change
     When  the user runs `givn status --change maintenance`
     Then  the command exits 0
-    And  the status reports changed-scenario verification state "not applicable"
+    And  the status reports changed-scenario verification state "not required"
     And  stdout contains "Behavior change: none"
-    And  stdout contains a line "Gates:  none"
+    And  stdout contains a line "Required by: none"
 
   @report-change-status
   Scenario: Status reports changed-scenario verification as JSON details
@@ -368,6 +370,7 @@ Feature: report-change-status
     When  the user runs `givn status --change done --json`
     Then  the command exits 0
     And  stdout mentions "\"changed_scenario_verification\":"
-    And  stdout mentions "\"state\": \"current\""
+    And  stdout mentions "\"state\": \"valid\""
     And  stdout mentions "\"scenarios\": 2"
-    And  stdout mentions "\"gates\": ["
+    And  stdout mentions "\"required_by\": ["
+    And  stdout mentions "\"givn check review\""

@@ -25,7 +25,7 @@ The developer requests the current change state.
 
 1. The developer requests the state; the system discovers active changes and archive locations.
 2. The system reads artifact completion and task progress separately from receipt freshness, using cheap revision and relevant-input information.
-3. The system reports changed-scenario verification as its own block or structured JSON object with the receipt state, its gates, and any tested and current revisions, and distinguishes it from pending archive candidates and proven archives.
+3. The system reports changed-scenario verification as its own block or structured JSON object with the receipt condition, the commands that require it, and any tested and current revisions, and distinguishes it from pending archive candidates and proven archives.
 4. The system reports the next required workflow action without executing tests or establishing a readiness gate.
 
 ## Extensions
@@ -37,8 +37,8 @@ The developer requests the current change state.
 - Skipped artifacts remain visible in status output.
 - Uppercase and lowercase completed task markers are equivalent.
 - Artifact completion alone never establishes or claims archive readiness.
-- Changed-scenario verification is pending before the `tasks` artifact is reached; once required, a missing receipt reports `missing`, an unreadable receipt reports `unreadable`, a receipt that cannot be evaluated reports `unavailable`, a green receipt matching current relevant inputs reports `current`, a reusable receipt across documentation-only revisions reports `documentation-only reuse` with its tested and current revisions, changed tested executable inputs report `stale` with the stale reasons, and an explicit no-behavior-change declaration reports `not applicable`.
-- Changed-scenario verification applies to `review` and `archive` gates, which consume the change receipt; an explicit no-behavior-change declaration has no gate.
+- Changed-scenario verification reports `not created yet` before the `tasks` artifact is reached; once required, a missing receipt reports `missing`, an unreadable receipt reports `cannot be read`, a receipt that cannot be evaluated reports `cannot be checked`, a green receipt matching current relevant inputs reports `valid for the current inputs`, a reusable receipt across documentation-only revisions reports `valid, only documentation changed since the test` with its tested and current revisions, changed tested executable inputs report `stale` with the stale reasons, and an explicit no-behavior-change declaration reports `not required`.
+- Changed-scenario verification is required by `givn check review` and `givn archive`, which consume the change receipt; an explicit no-behavior-change declaration has no required-by command.
 - An archive directory with missing or stale archive proof is a pending candidate, not a proven archive. Proven status requires matching archive evidence.
 - Text, JSON, list, and detail modes preserve these distinctions using cheap information only; status runs no verification or readiness command and mutates neither artifacts nor receipts.
 - Status reports the effective `visual-approval` policy in text and JSON output: a project-wide view reads the current project policy (an absent key or missing configuration reports `optional`), and a named active or archived change reads the policy frozen in its change lock.
@@ -55,7 +55,7 @@ Status inspection does not mutate change artifacts or receipts and never execute
 
 ## Success guarantee
 
-The developer can distinguish artifact progress, changed-scenario verification freshness and gates, pending publication, and proven archive state and identify the next action without mistaking completion for readiness.
+The developer can distinguish artifact progress, changed-scenario verification freshness and the commands that require it, pending publication, and proven archive state and identify the next action without mistaking completion for readiness.
 
 ## Personas
 

@@ -394,25 +394,26 @@ in JSON output:
 
 ```text
 Changed-scenario verification:
-  State:  current (127 scenarios at 40fdc0d8)
-  Gates:  review, archive
+  Receipt:     valid for the current inputs (127 scenarios at 40fdc0d8)
+  Required by: givn check review, givn archive
 ```
 
-| State | Meaning |
+| Receipt | Meaning |
 |---|---|
-| `pending (first required in tasks)` | No receipt exists and the `tasks` artifact is not complete yet |
+| `not created yet (first required in tasks)` | No receipt exists and the `tasks` artifact is not complete yet |
 | `missing` | A required receipt is absent after `tasks`; the block names the rerun command |
-| `unreadable` | The receipt file cannot be parsed; `Detail:` carries the error |
-| `unavailable` | The receipt cannot be evaluated because the project root or SCM backend is unavailable |
-| `current` | A green receipt matches current features, command, tested content, and revision |
-| `documentation-only reuse` | A green receipt is reusable across documentation-only revisions; tested and current revisions are reported |
+| `cannot be read` | The receipt file cannot be parsed; `Detail:` carries the error; JSON state `unreadable` |
+| `cannot be checked` | The receipt cannot be evaluated because the project root or SCM backend is unavailable; JSON state `unavailable` |
+| `valid for the current inputs` | A green receipt matches current features, command, tested content, and revision; JSON state `valid` |
+| `valid, only documentation changed since the test` | A green receipt is reusable across documentation-only revisions; tested and current revisions are reported; JSON state `documentation_only` |
 | `stale` | Tested inputs or revision differ; `Reasons:` lists each reason and the block names the rerun command |
-| `not applicable` | The proposal declares `Behavior change: none`; `Gates: none` |
+| `not required (Behavior change: none)` | The proposal declares `Behavior change: none`; `Required by: none`; JSON state `not_required` |
 
-`Gates: review, archive` names the commands that consume the receipt;
-`givn check tasks --change <id>` writes or refreshes it. Status itself runs no
-verification. JSON fields: `state`, `gates`, `detail`, optional `scenarios`,
-`tested_revision`, `current_revision`, and `stale_reasons`.
+`Required by: givn check review, givn archive` names the commands that reject a
+missing or stale receipt; `givn check tasks --change <id>` writes or refreshes
+it. Status itself runs no verification. JSON fields: `state`, `required_by`,
+`detail`, optional `scenarios`, `tested_revision`, `current_revision`, `error`,
+and `stale_reasons`.
 
 ### Bootstrap the project runner
 

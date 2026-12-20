@@ -81,24 +81,24 @@ impl ChangedScenarioVerification {
             Self::Missing => "missing",
             Self::Unreadable(_) => "unreadable",
             Self::Unavailable(_) => "unavailable",
-            Self::Current { .. } => "current",
+            Self::Current { .. } => "valid",
             Self::DocumentationOnly { .. } => "documentation_only",
             Self::Stale { .. } => "stale",
-            Self::NotApplicable => "not_applicable",
+            Self::NotApplicable => "not_required",
         }
     }
 
     pub fn state_detail(&self) -> String {
         match self {
-            Self::Pending => "pending (first required in tasks)".to_string(),
+            Self::Pending => "not created yet (first required in tasks)".to_string(),
             Self::Missing => "missing".to_string(),
-            Self::Unreadable(_) => "unreadable".to_string(),
-            Self::Unavailable(_) => "unavailable".to_string(),
+            Self::Unreadable(_) => "cannot be read".to_string(),
+            Self::Unavailable(_) => "cannot be checked".to_string(),
             Self::Current {
                 scenarios,
                 tested_revision,
             } => format!(
-                "current ({} at {})",
+                "valid for the current inputs ({} at {})",
                 scenario_count(*scenarios),
                 short_revision(tested_revision)
             ),
@@ -107,21 +107,21 @@ impl ChangedScenarioVerification {
                 tested_revision,
                 current_revision,
             } => format!(
-                "documentation-only reuse (tested {}, HEAD {}, {})",
+                "valid, only documentation changed since the test (tested {}, HEAD {}, {})",
                 short_revision(tested_revision),
                 short_revision(current_revision),
                 scenario_count(*scenarios)
             ),
             Self::Stale { .. } => "stale".to_string(),
-            Self::NotApplicable => "not applicable (Behavior change: none)".to_string(),
+            Self::NotApplicable => "not required (Behavior change: none)".to_string(),
         }
     }
 
-    pub fn gates(&self) -> Vec<&'static str> {
+    pub fn required_by(&self) -> Vec<&'static str> {
         if matches!(self, Self::NotApplicable) {
             Vec::new()
         } else {
-            vec!["review", "archive"]
+            vec!["givn check review", "givn archive"]
         }
     }
 

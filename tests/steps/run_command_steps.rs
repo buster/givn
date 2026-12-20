@@ -305,7 +305,7 @@ fn verification_state_from_status(world: &GivnWorld) -> String {
     let text = status_text(world);
     if let Ok(value) = serde_json::from_str::<serde_json::Value>(&text) {
         return match value["changed_scenario_verification"]["state"].as_str() {
-            Some("not_applicable") => "not applicable".to_string(),
+            Some("not_required") => "not required".to_string(),
             Some("documentation_only") => "documentation-only reuse".to_string(),
             Some(state) => state.to_string(),
             None => "missing".to_string(),
@@ -314,12 +314,20 @@ fn verification_state_from_status(world: &GivnWorld) -> String {
     text.lines()
         .skip_while(|line| line.trim() != "Changed-scenario verification:")
         .skip(1)
-        .find_map(|line| line.trim().strip_prefix("State:").map(str::trim))
+        .find_map(|line| line.trim().strip_prefix("Receipt:").map(str::trim))
         .map(|detail| {
-            if detail.starts_with("documentation-only reuse") {
+            if detail.starts_with("valid, only documentation changed") {
                 "documentation-only reuse".to_string()
-            } else if detail.starts_with("not applicable") {
-                "not applicable".to_string()
+            } else if detail.starts_with("valid for the current inputs") {
+                "valid".to_string()
+            } else if detail.starts_with("not created yet") {
+                "pending".to_string()
+            } else if detail.starts_with("cannot be read") {
+                "unreadable".to_string()
+            } else if detail.starts_with("cannot be checked") {
+                "unavailable".to_string()
+            } else if detail.starts_with("not required") {
+                "not required".to_string()
             } else {
                 detail
                     .split_whitespace()
