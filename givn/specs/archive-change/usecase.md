@@ -1,4 +1,4 @@
-<!-- givn:base-sha256:251edb6d5c635fbb255b9589b86c7001600039120ad592456e0dd52a5638e161 -->
+<!-- givn:base-sha256:63a03056ce16a36f38449df540251616a6ecc4c1405ba507df5d833ca004c4d6 -->
 # Use case: archive-change
 
 ## Level
@@ -16,6 +16,10 @@ Archive a completed change with proven publication.
 The delta: archive and archive resume refuse an undeclared legacy project before
 any mutation while historical archives stay readable and untouched.
 
+The delta: with the `clean-trunk` addon enabled, archive runs only on the change
+branch `givn/<slug>` and refuses the default branch or another branch before
+mutation.
+
 ## Trigger
 
 The developer archives a reviewed change.
@@ -31,7 +35,7 @@ The developer archives a reviewed change.
 
 ## Main flow
 
-1. Run the archive gates (including the visual gate and, when required, the `Visual approval receipt` on fresh archive and archive resume), confirm the project state is clean in the active version-control system (only resolved evidence paths may be dirty), validate the current green change-scoped verification receipt when applicable or the explicit no-behavior-change exemption, and compare the step phrases bound by the change's delta step-definition files with the phrases bound by the permanent test tree (the project root minus the change, archive, history, version-control, build, and cache trees), and, while `ise` is effective, refuse an Ise configuration whose retained path the move would orphan, all before any mutation; validate every delta for supported executable content and compatible inherited setup before moving the change or writing a receipt. A revision that changed only documentation or evidence keeps the receipt current.
+1. Run the archive gates (including, while `clean-trunk` is effective, the current-branch requirement for the change's `givn/<id>` branch, the visual gate and, when required, the `Visual approval receipt` on fresh archive and archive resume), confirm the project state is clean in the active version-control system (only resolved evidence paths may be dirty), validate the current green change-scoped verification receipt when applicable or the explicit no-behavior-change exemption, and compare the step phrases bound by the change's delta step-definition files with the phrases bound by the permanent test tree (the project root minus the change, archive, history, version-control, build, and cache trees), and, while `ise` is effective, refuse an Ise configuration whose retained path the move would orphan, all before any mutation; validate every delta for supported executable content and compatible inherited setup before moving the change or writing a receipt. A revision that changed only documentation or evidence keeps the receipt current.
 2. Write the pending receipt and move the active change into the archive location as one state transition; the receipt marks the archive unproven.
 3. Merge the accepted behavior and use-case documents (delta merge with base-revision match, retirement and grouping rules).
 4. Resolve the evidence set: the archive directory, the README when the readme addon is on, and the configured coverage outputs.
@@ -44,6 +48,7 @@ The developer archives a reviewed change.
 ## Extensions
 
 - 1: uncommitted work outside the resolved evidence → the archive is blocked and names the offending files; protects the minimal guarantee.
+- 1: with `clean-trunk` enabled, the current branch is the default branch or another branch than `givn/<id>` → the archive refuses before mutation, names the clean-trunk addon, the current or default branch, the change branch, and the fast-forward merge step; protects the minimal guarantee.
 - 1: an applicable change-scoped verification receipt is missing or stale → the archive is refused before mutation; protects the success guarantee.
 - 1: the frozen `visual-approval` policy is `required` and the `Visual approval receipt` is missing, rejected, or stale → fresh archive and archive resume refuse before promotion, and an agent-written `VISUAL-REVIEW: PASS` is insufficient; protects the success guarantee.
 - 1: the approval policy is `optional`, absent, the change records `Visual change: none`, or the project declares `none` or `cli` → no approval receipt is required; an undeclared legacy project is refused by the visual and archive gate instead; protects the minimal guarantee.
@@ -101,10 +106,13 @@ The developer archives a reviewed change.
 - For a declared `web` or `tui` project, archive requires the passing visual gate and, when the frozen `visual-approval` policy is `required`, an approved `Visual approval receipt` matching the current visual approval digest; it promotes evidence references to `docs/design/screens/<screen>/<screen-capture-size>--<state>.png` using the canonical path key (viewport pixels for `web`, terminal cell grid for `tui`), keeps its archived copy, removes canonical references listed as removed by the change, and refuses an orphan or dead link before mutation.
 - Archive resume enforces the same visual gate and required approval receipt as fresh archive before applying promotion or rerunning verification; a stale or missing receipt leaves the unproven candidate in place.
 - An ISE rebuild keeps canonical Screen references frozen during comparison, so a visual difference is a `Rebuild finding` before any fix. After a successful archive of an adopted rebuild, the approved rebuild evidence is promoted to the new canonical Screen references like a normal change; a discarded rebuild leaves canonical references unchanged and may proceed with the visual diff report.
+- With the `clean-trunk` addon enabled, archive runs only on the change branch `givn/<id>`; the default branch and any other branch are refused before mutation with guidance to archive on the change branch and fast-forward merge it into the default branch. With `clean-trunk` disabled, archive branch behavior is unchanged.
+- Givn does not rebase or merge the change branch; the developer or agent rebases on the default branch, archives on the change branch, and fast-forward merges into the default branch.
 - The approval receipt decision must be `approved`; a `rejected`, missing, malformed, unsupported-version, or stale receipt refuses. Optional or absent policy, a backend-only `Visual change: none` change, and declared `none` and `cli` require no approval receipt. An undeclared legacy project is refused by the visual gate before archive mutation and on resume; historical archived changes stay readable and untouched.
 ## Examples
 
 - Git candidate: a change with merged specs and a clean worktree publishes candidate `a1b2c3d4e5f6...`; both test levels pass; the finalization revision contains the archive directory and the README; the proven receipt records `tested_revision: a1b2c3d4e5f6...`.
+- Clean-trunk branch: on `givn/add-user-auth`, `givn archive --change add-user-auth` proceeds to a proven archive; the agent then fast-forward merges `givn/add-user-auth` into the default branch. Running it on `main` refuses before mutation and names `givn/add-user-auth`.
 - Fossil candidate: the same change in a Fossil checkout whose `EXTRA` files are clean publishes a candidate check-in; both test levels pass; the finalization check-in contains the archive directory; the proven receipt binds the candidate check-in.
 - Failed test level: the candidate stays published; `givn status` reports the unproven candidate; a repair changes only end-to-end inputs, so the retry reuses the persisted non_e2e result and reruns only the e2e test level without repeating the merge.
 - Failed finalization: both test levels and coverage succeeded before publication failed; unchanged relevant inputs allow retry to publish proof without another suite or measurement.

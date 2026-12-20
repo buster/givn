@@ -311,21 +311,11 @@ Feature: enable-optional-addons
     And  the managed communication block is at most 300 words
 
   @enable-optional-addons
-  Scenario: givn init writes the six default-on addons and omits ise
-    Given  a project root without a givn/ directory
-    When  the user runs `givn init --agents opencode`
-    Then  the command exits 0
-    And  givn/config.yaml contains the line "  arc42: true"
-    And  givn/config.yaml contains the line "  outline: true"
-    And  givn/config.yaml does not contain the line "  ise:"
-    And  the file "givn/ise.yaml" does not exist
-
-  @enable-optional-addons
   Scenario: givn init --no-addons writes an explicit false for every addon including ise
     Given  a project root without a givn/ directory
     When  the user runs `givn init --no-addons --agents opencode`
     Then  the command exits 0
-    And  the active addon settings disable exactly "arc42, communication_policy, readme, coverage, domain_modeling, outline, ise"
+    And  the active addon settings disable exactly "arc42, communication_policy, readme, coverage, domain_modeling, outline, ise, clean-trunk"
     And  the file "givn/ise.yaml" does not exist
 
   @e2e @enable-optional-addons
@@ -336,6 +326,7 @@ Feature: enable-optional-addons
     Then  the command exits 0
     And  stdout contains "[disabled]  ise"
     And  stdout contains "[enabled ]  outline"
+    And  stdout contains "[enabled ]  clean-trunk"
     And  stdout contains "each omitted key resolves that addon's declared default"
     And  the terminal transcript is captured for this scenario
 
@@ -345,7 +336,7 @@ Feature: enable-optional-addons
     When  the user synchronizes skills and lists addons
     Then  outline is disabled in listing, guidance, artifacts, and addon execution
     And  the listing reports ise as disabled
-    And  omitted default-on addons including arc42 and communication_policy use the same enabled defaults everywhere
+    And  omitted default-on addons including arc42, communication_policy, and clean-trunk use the same enabled defaults everywhere
 
   @enable-optional-addons
   Scenario: Enabling ise writes the setting and scaffolds the Ise configuration
@@ -569,3 +560,22 @@ Feature: enable-optional-addons
     And  the Ise configuration does not keep "docs/screenshots/**"
     And  the Ise configuration declares no e2e entry
     And  the Ise configuration declares no source entry
+
+  @enable-optional-addons
+  Scenario: givn init writes the seven default-on addons and omits ise
+    Given  a project root without a givn/ directory
+    When  the user runs `givn init --agents opencode`
+    Then  the command exits 0
+    And  givn/config.yaml contains the line "  arc42: true"
+    And  givn/config.yaml contains the line "  outline: true"
+    And  givn/config.yaml contains the line "  clean-trunk: true"
+    And  givn/config.yaml does not contain the line "  ise:"
+    And  the file "givn/ise.yaml" does not exist
+
+  @enable-optional-addons
+  Scenario: clean-trunk can be disabled without changing another addon
+    Given  an initialized project
+    When  the user runs `givn addons disable clean-trunk`
+    Then  the command exits 0
+    And  the active addon settings keep "clean-trunk" disabled
+    And  the active addon settings keep "outline" enabled
