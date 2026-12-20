@@ -14,7 +14,7 @@ evidence.
 
 ## Setup
 
-- [ ] **Task: prove runner strict mode**
+- [x] **Task: prove runner strict mode**
 
   **Design constraints**
   - Runner `./run-tests.sh --non-e2e`; strict mode is `.fail_on_skipped()` in
@@ -45,7 +45,7 @@ Scenario file: `givn/changes/status-changed-scenario-verification/specs/inspect-
 - `docs/reference.md`, `docs/workflow.md`, `docs/arc42/06-runtime-view.md`, and
   `docs/glossary.md` document the block, states, phases, and JSON object.
 
-- [ ] **Scenario: Detail mode — active change with all required done (text)**
+- [x] **Scenario: Detail mode — active change with all required done (text)**
 
   Owning use case: `givn/specs/inspect-change-state/usecase.md`.
 
@@ -56,7 +56,9 @@ Scenario file: `givn/changes/status-changed-scenario-verification/specs/inspect-
   - Scenario file:
     `givn/changes/status-changed-scenario-verification/specs/inspect-change-state/report-change-status.feature`.
 
-- [ ] **Scenario Outline: Status reports receipt freshness separately from artifact completion**
+  - [x] COMMIT: 6e2ebc38fc43c2118cc42cb9c22675f207c13f30 -- Batch: status-changed-scenario-verification-output
+
+- [x] **Scenario Outline: Status reports receipt freshness separately from artifact completion**
 
   Owning use case: `givn/specs/inspect-change-state/usecase.md`.
 
@@ -66,7 +68,9 @@ Scenario file: `givn/changes/status-changed-scenario-verification/specs/inspect-
   - Scenario file:
     `givn/changes/status-changed-scenario-verification/specs/inspect-change-state/report-change-status.feature`.
 
-- [ ] **Scenario: Status reports changed-scenario verification as pending before tasks**
+  - [x] COMMIT: 6e2ebc38fc43c2118cc42cb9c22675f207c13f30 -- Batch: status-changed-scenario-verification-output
+
+- [x] **Scenario: Status reports changed-scenario verification as pending before tasks**
 
   Owning use case: `givn/specs/inspect-change-state/usecase.md`.
 
@@ -76,7 +80,9 @@ Scenario file: `givn/changes/status-changed-scenario-verification/specs/inspect-
   - Scenario file:
     `givn/changes/status-changed-scenario-verification/specs/inspect-change-state/report-change-status.feature`.
 
-- [ ] **Scenario: Status reports changed-scenario verification block details for a current receipt**
+  - [x] COMMIT: 6e2ebc38fc43c2118cc42cb9c22675f207c13f30 -- Batch: status-changed-scenario-verification-output
+
+- [x] **Scenario: Status reports changed-scenario verification block details for a current receipt**
 
   Owning use case: `givn/specs/inspect-change-state/usecase.md`.
 
@@ -86,7 +92,9 @@ Scenario file: `givn/changes/status-changed-scenario-verification/specs/inspect-
   - Scenario file:
     `givn/changes/status-changed-scenario-verification/specs/inspect-change-state/report-change-status.feature`.
 
-- [ ] **Scenario: Status reports documentation-only reuse with both revisions**
+  - [x] COMMIT: 6e2ebc38fc43c2118cc42cb9c22675f207c13f30 -- Batch: status-changed-scenario-verification-output
+
+- [x] **Scenario: Status reports documentation-only reuse with both revisions**
 
   Owning use case: `givn/specs/inspect-change-state/usecase.md`.
 
@@ -97,7 +105,9 @@ Scenario file: `givn/changes/status-changed-scenario-verification/specs/inspect-
   - Scenario file:
     `givn/changes/status-changed-scenario-verification/specs/inspect-change-state/report-change-status.feature`.
 
-- [ ] **Scenario: Status reports stale changed-scenario verification with reasons and rerun command**
+  - [x] COMMIT: 6e2ebc38fc43c2118cc42cb9c22675f207c13f30 -- Batch: status-changed-scenario-verification-output
+
+- [x] **Scenario: Status reports stale changed-scenario verification with reasons and rerun command**
 
   Owning use case: `givn/specs/inspect-change-state/usecase.md`.
 
@@ -107,7 +117,9 @@ Scenario file: `givn/changes/status-changed-scenario-verification/specs/inspect-
   - Scenario file:
     `givn/changes/status-changed-scenario-verification/specs/inspect-change-state/report-change-status.feature`.
 
-- [ ] **Scenario: Status reports an unreadable changed-scenario verification receipt**
+  - [x] COMMIT: 6e2ebc38fc43c2118cc42cb9c22675f207c13f30 -- Batch: status-changed-scenario-verification-output
+
+- [x] **Scenario: Status reports an unreadable changed-scenario verification receipt**
 
   Owning use case: `givn/specs/inspect-change-state/usecase.md`.
 
@@ -117,7 +129,9 @@ Scenario file: `givn/changes/status-changed-scenario-verification/specs/inspect-
   - Scenario file:
     `givn/changes/status-changed-scenario-verification/specs/inspect-change-state/report-change-status.feature`.
 
-- [ ] **Scenario: Status reports changed-scenario verification as not applicable for a no-behavior change**
+  - [x] COMMIT: 6e2ebc38fc43c2118cc42cb9c22675f207c13f30 -- Batch: status-changed-scenario-verification-output
+
+- [x] **Scenario: Status reports changed-scenario verification as not applicable for a no-behavior change**
 
   Owning use case: `givn/specs/inspect-change-state/usecase.md`.
 
@@ -127,7 +141,9 @@ Scenario file: `givn/changes/status-changed-scenario-verification/specs/inspect-
   - Scenario file:
     `givn/changes/status-changed-scenario-verification/specs/inspect-change-state/report-change-status.feature`.
 
-- [ ] **Scenario: Status reports changed-scenario verification as JSON details**
+  - [x] COMMIT: 6e2ebc38fc43c2118cc42cb9c22675f207c13f30 -- Batch: status-changed-scenario-verification-output
+
+- [x] **Scenario: Status reports changed-scenario verification as JSON details**
 
   Owning use case: `givn/specs/inspect-change-state/usecase.md`.
 
@@ -136,3 +152,5 @@ Scenario file: `givn/changes/status-changed-scenario-verification/specs/inspect-
     and `gates`, replacing the bare `verification` string.
   - Scenario file:
     `givn/changes/status-changed-scenario-verification/specs/inspect-change-state/report-change-status.feature`.
+
+  - [x] COMMIT: 6e2ebc38fc43c2118cc42cb9c22675f207c13f30 -- Batch: status-changed-scenario-verification-output
