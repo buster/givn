@@ -2794,6 +2794,11 @@ fn given_visual_migration_publication_failure(world: &mut GivnWorld) {
     });
 }
 
+#[then("the project config identifies the current Givn version")]
+fn then_config_identifies_current_version(world: &mut GivnWorld) {
+    then_config_identifies_version(world, env!("CARGO_PKG_VERSION").to_string());
+}
+
 #[then(regex = r#"^the project config identifies Givn version "([^"]+)"$"#)]
 fn then_config_identifies_version(world: &mut GivnWorld, version: String) {
     let env = world.env.as_ref().expect("upgrade fixture");

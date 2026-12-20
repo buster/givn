@@ -330,7 +330,7 @@ Feature: Managed upgrade and legacy project migration
     Given  a clean checkpointed legacy project with configuration version "1.0.0"
     When  the consumer runs `givn upgrade`
     Then  the command exits successfully and reports the managed upgrade revision
-    And  the project config identifies Givn version "1.2.0"
+    And  the project config identifies the current Givn version
     And  a separate prepared visual migration commit exists after the managed upgrade revision
     And  the visual migration change "migrate-visual-contract-1-1-0" exists
     And  the visual migration metadata records source version "1.0.0", target version "1.1.0", tool version "1.1.0", and the managed upgrade revision
@@ -461,7 +461,7 @@ Feature: Managed upgrade and legacy project migration
     Given  a clean checkpointed legacy project with configuration version marker "<marker>"
     When  the consumer runs `givn upgrade`
     Then  the command exits successfully and reports the managed upgrade revision
-    And  the project config identifies Givn version "1.2.0"
+    And  the project config identifies the current Givn version
     And  a separate prepared visual migration commit exists after the managed upgrade revision
     And  the visual migration change "migrate-visual-contract-1-1-0" exists
     And  the visual migration metadata records source version "<source>", target version "1.1.0", tool version "1.1.0", and the managed upgrade revision
