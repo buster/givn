@@ -15,3 +15,10 @@ Feature: initialize-a-project
     And    the active addon settings do not name "ise"
     And    the file "givn/ise.yaml" does not exist
     And    the terminal transcript is captured for this scenario
+
+  @givn.modified @initialize-a-project
+  Scenario: A default init reports the compact addon summary
+    Given  a project root without a givn/ directory
+    When   the user runs `givn init --agents opencode`
+    Then   the command exits 0
+    And    stdout contains "addons:  7 default enabled, 1 opt-in disabled (run 'givn addons list' for details)"

@@ -67,7 +67,7 @@ The maintainer upgrades Givn.
 
 - 1.0 is the supported migration baseline. Embedded pre-1.0 bundles and catalog routes are removed; 0.x configurations may break and need manual repair, not automatic conversion or compatibility aliases.
 - Version detection and the future migration mechanism remain available for applicable supported routes; historical migration rationale remains reviewable.
-- The Givn package version and upgrade target are `1.1.0`. On the migration-free managed upgrade path, a configuration version below `1.1.0` is sufficient to prepare the visual migration change; a missing or unparseable marker is treated as below `1.1.0`.
+- The Givn package version and upgrade target are `1.2.0`. On the migration-free managed upgrade path, a configuration version below `1.1.0` is sufficient to prepare the visual migration change; a missing or unparseable marker is treated as below `1.1.0`.
 - The release migration catalog and pending `migration.yaml` detection keep precedence and their existing idempotence. The visual migration uses `visual-migration.yaml` and change id `migrate-visual-contract-1-1-0` so the two pending signals never collide.
 - The prepared visual migration change is a normal change scaffold: `visual-migration.yaml` records schema version 1, source and target versions, tool version, and the actual managed upgrade commit; `proposal.md` asks for project-specific task derivation and contains no fabricated design-review, review, or implementation evidence; `config-lock.yaml` records the change start. Preparation creates or rewrites no `docs/design/` file, token, screen description, reference step, or project specification.
 - Repeating an upgrade or finding an existing prepared visual migration change or deterministic change directory preserves its proposal, design, and metadata byte-for-byte and creates no second migration commit. Only the developer decides whether to complete the change; the archive and review gates remain required.
@@ -92,7 +92,7 @@ The maintainer upgrades Givn.
 
 ## Examples
 
-- A `1.0.0` project runs `givn upgrade`: the managed revision advances the configuration to `1.1.0`, a second commit prepares `migrate-visual-contract-1-1-0` with `visual-migration.yaml`, and the output prints the strong action-required hint; no `docs/design/` file is created.
+- A `1.0.0` project runs `givn upgrade`: the managed revision advances the configuration to `1.2.0`, a second commit prepares `migrate-visual-contract-1-1-0` with `visual-migration.yaml`, and the output prints the strong action-required hint; no `docs/design/` file is created.
 - Repeating `givn upgrade` on that project reports the prepared change already exists and creates no second migration commit.
 - A newly declared web project with edited `docs/design/tokens.json` and `docs/design/design-system.md` runs upgrade; both files and its screen descriptions stay byte-identical, and a missing `docs/design/**` keep entry is reported as an advisory while `givn/ise.yaml` stays untouched.
 - A declared web project with no `docs/design/tokens.json` receives an advisory naming the missing artifact; upgrade creates no tokens or screen descriptions.

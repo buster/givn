@@ -27,7 +27,20 @@ README-IMPACT: updated - Quick start
 
 ## Findings
 
-None. No production or test change was needed to reach PASS.
+None during the initial review. A post-review archive attempt found nine
+version-bump fixture expectations and one addon-count expectation:
+
+- The default init summary moved from six to seven default-enabled addons; the
+  permanent initialize-project scenario now expects seven, and the archived
+  delta records the modified scenario.
+- Managed upgrade target expectations moved to 1.2.0 (configuration version)
+  while the prepared visual migration change keeps its 1.1.0 cutover identity,
+  metadata, id, and action message as designed.
+- The bare-project visual-approval fixture now uses a committed Git checkout so
+  `givn new` can create the clean-trunk change branch.
+
+These mechanical repairs changed no production behavior beyond the recorded
+version bump and are recorded in the candidate repair commit.
 
 ## Implementation Evidence Check
 

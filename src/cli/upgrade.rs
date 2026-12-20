@@ -55,8 +55,9 @@ pub fn run() -> Result<()> {
         }
     }
 
-    let visual_change_id =
-        crate::visual::migration::VisualMigrationChange::change_id(&target_version);
+    let visual_change_id = crate::visual::migration::VisualMigrationChange::change_id(
+        crate::visual::migration::VISUAL_MIGRATION_VERSION,
+    );
     let existing_visual_change =
         crate::cli::visual_migration::VisualMigrationPreparation::existing_change(
             &project_root,
@@ -140,18 +141,19 @@ fn prepare_visual_migration_change(
         );
     };
     print_managed_result(target_version, Some(managed_revision), false);
+    let migration_version = crate::visual::migration::VISUAL_MIGRATION_VERSION;
     let commit = crate::cli::visual_migration::VisualMigrationPreparation::prepare(
         project_root,
         source_version.unwrap_or("unknown"),
-        target_version,
-        env!("CARGO_PKG_VERSION"),
+        migration_version,
+        migration_version,
         managed_revision,
         checkpoint.unwrap_or("unknown"),
         visual_change_id,
     )?;
     crate::cli::visual_migration::VisualMigrationPreparation::print_action_required(
         visual_change_id,
-        target_version,
+        migration_version,
         &commit,
     );
     Ok(())

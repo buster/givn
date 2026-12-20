@@ -408,7 +408,7 @@ Feature: initialize-a-project
     Given  a project root without a givn/ directory
     When  the user runs `givn init --agents opencode`
     Then  the command exits 0
-    And  stdout contains "addons:  6 default enabled, 1 opt-in disabled (run 'givn addons list' for details)"
+    And  stdout contains "addons:  7 default enabled, 1 opt-in disabled (run 'givn addons list' for details)"
 
   @initialize-a-project
   Scenario: A non-default addon selection keeps the per-addon report
