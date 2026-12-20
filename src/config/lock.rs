@@ -293,7 +293,7 @@ mod tests {
         .unwrap();
         let lock = read(&change).unwrap().expect("lock");
         assert_eq!(lock.version, 1);
-        assert_eq!(lock.addons.len(), 6);
+        assert_eq!(lock.addons.len(), 7);
         assert_eq!(lock.addons.get("ise"), None);
         assert!(lock.addons.values().all(|enabled| *enabled));
         assert!(lock.overrides.is_empty());
@@ -312,7 +312,7 @@ mod tests {
         .unwrap();
         let lock = read(&change).unwrap().expect("lock");
         assert_eq!(lock.addons.get("ise"), Some(&true));
-        assert_eq!(lock.addons.len(), 7);
+        assert_eq!(lock.addons.len(), 8);
     }
 
     #[test]
@@ -381,7 +381,7 @@ mod tests {
         assert_eq!(proposed.get("ise"), Some(&false));
         assert_eq!(proposed.get("outline"), Some(&true));
         let none = proposed_addons(true, None);
-        assert_eq!(none.len(), 7);
+        assert_eq!(none.len(), 8);
         assert!(none.values().all(|enabled| !enabled));
     }
 
