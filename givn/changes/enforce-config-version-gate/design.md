@@ -216,6 +216,7 @@ snapshot JSON into the world's existing changed-boundary slot.
   the allowed paths.
 - **Single-scenario command:**
   `GIVN_FEATURES="$PWD/givn/changes/enforce-config-version-gate/specs" GIVN_TEST_RUNNER=cargo cargo test --locked --test features_runner -- --exact "upgrade-a-project/apply-a-managed-upgrade.feature::A project command refuses an older configuration and directs to upgrade"`.
+- **Release workflow alignment.** Keep `Cargo.toml`, `Cargo.lock`, and `givn/config.yaml` at `1.1.0` so the GitHub release workflow can accept dispatch version `1.2.0` and perform its own version bump and config update. `CHANGELOG.md` keeps `## [Unreleased]` (the workflow creates the dated 1.2.0 section), `release-notes/v1.2.0.md` carries the curated 1.2.0 body, and the permanent upgrade package-version assertions use the installed package version rather than a literal.
 - **Existing-behavior regression.** Fixtures created by `givn init` record the
   installed version, so matching-version commands continue; scenarios that
   deliberately rewrite the marker to an older version before an upgrade keep
