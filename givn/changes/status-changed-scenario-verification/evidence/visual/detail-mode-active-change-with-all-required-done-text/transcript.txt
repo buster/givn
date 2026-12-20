@@ -1,6 +1,6 @@
 Scenario: Detail mode — active change with all required done (text)
 argv: givn status
-cwd (fixture project root): /tmp/.tmphaxlzr
+cwd (fixture project root): /tmp/.tmpVaX1hw
 exit code: 0
 --- stdout ---
 SCM: git
