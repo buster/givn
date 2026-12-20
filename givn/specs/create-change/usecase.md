@@ -1,4 +1,4 @@
-<!-- givn:base-sha256:dd5e476fbb706a3828ff6867046ff66680a999466626643723081b25dac59b96 -->
+<!-- givn:base-sha256:1a599fae16610b2e281bad3952aab93623c5fb97301aada81e6ae30f08b88682 -->
 # Use case: create-change
 
 ## Level
@@ -17,6 +17,10 @@ Create a change ready to carry from intent to executable specification.
 The delta: an undeclared project is refused by the design gate and receives
 only the declared visual contract guidance with a missing-declaration notice.
 
+The delta: with the `clean-trunk` addon enabled, a new change starts on the default
+branch, creates `givn/<slug>`, and a refused start names the blocking condition
+and next action.
+
 ## Trigger
 
 The developer starts a new change.
@@ -24,12 +28,12 @@ The developer starts a new change.
 ## Preconditions
 
 - The project is initialized as a Givn project.
+- With `clean-trunk` enabled, the project is a Git or Fossil checkout on the default branch with no uncommitted changes and no unarchived change on the default branch.
 - For a corrective change, an observed difference between the frozen `End-to-end (E2E) test` result and the declared `Specification` exists and is available for classification.
 
 ## Main flow
 
-1. The developer starts a change; the system writes the scaffold with a
-   stable identity and records the effective add-on set with the change.
+1. The developer starts a change; when `clean-trunk` is enabled the system requires the default branch with no unarchived change, creates and switches to branch `givn/<slug>`, and then the system writes the scaffold with a stable identity and records the effective add-on set with the change.
 2. The developer records the change's authoring decisions: the Ise rebuild
    decision when the change rebuilds, and, when the change responds to an
    observed difference, exactly one `Rebuild finding` outcome before any fix;
@@ -42,6 +46,7 @@ The developer starts a new change.
 ## Extensions
 
 - 1: the requested identity is invalid → the system rejects it and leaves the project unchanged; protects the minimal guarantee.
+- 1: with `clean-trunk` enabled, the checkout is on another branch, has uncommitted changes, has an existing `givn/<slug>` branch, has no version control, or the default branch carries an active change or an unproven archive candidate → the system refuses before creating a branch or change directory, names the blocking condition and offending change or branch, and gives guidance for humans and the agent; protects the minimal guarantee.
 - 2: the `Rebuild finding` outcome is `implementation bug` → the change's proposal carries no corpus or E2E suite edit and the difference returns to the agent inside the working-tree rebuild; recovers the classification without a corpus edit.
 
 ## Rules
@@ -92,9 +97,16 @@ The developer starts a new change.
 - An undeclared project's served design, steps, specs, and review guidance shows the declared form with a missing-declaration notice and never the legacy `Viewports:`, `States:`, or `Design system:` form.
 - A declared project still refuses `Viewports:`, `States:`, `Design system:`, and `Interface: terminal` with the named declared replacement.
 - An undeclared project is refused by `givn check design` with the shared legacy-path refusal naming `user-interfaces` and Givn 1.1.0; its design is never accepted through a legacy contract.
+- With the `clean-trunk` addon disabled, new-change behavior is unchanged and no branch is created.
+- With `clean-trunk` enabled, a new change runs from the default branch on a clean checkout; Git resolves the default branch from the repository (`main` or `master` when no remote default is recorded) and Fossil uses `trunk`.
+- With `clean-trunk` enabled, the change branch is `givn/<slug>` from the change identity; an existing branch of that name refuses the start.
+- With `clean-trunk` enabled, an active change under `givn/changes/` and an archive candidate under `givn/archive/` without a proven archive on the default branch are unarchived and block a new change; proven and legacy archives do not block.
+- A clean-trunk refusal names the blocking condition, the offending change identity or branch, and the next action: switch to the default branch, commit or stash, finish or resume the archive on its branch, or remove the existing branch.
+
 ## Examples
 
 - A formatting fix records no Ise rebuild decision; tasks 2 and 3 realize it, and no rebuild runs.
+- A clean-trunk project on `main` runs `givn new add-user-auth`: Givn creates and switches to `givn/add-user-auth` and writes the change scaffold there; running the same command on another branch or with an active change on `main` exits non-zero with guidance and creates nothing.
 - A key-parser swap records `Decides D4` with `Rebuild scope: component; Rebuild access: working-tree; Rebuild outcome: discard`; tasks 3 to 5 realize it, and neighboring Component interfaces keep their wording.
 - A whole-system rewrite records `Decides D1` with `Rebuild scope: system; Rebuild access: working-tree; Rebuild outcome: adopt`; tasks 2 to 9 realize it.
 - A parser swap recorded as `Rebuild scope: component; Rebuild access: working-tree; Rebuild outcome: adopt` updates the parser's scenarios in the active delta, removes `src/parse.rs` and its unit tests from the working tree, rebuilds the file there, passes the delta and E2E scenarios, commits the replacement, and archives once; the review states that the passing checks prove behaviour, not that the Specification alone was sufficient.
@@ -151,6 +163,8 @@ declared package boundary.
 | rebuild-finding | read the review guidance after a rebuild (the proposal guidance and the four outcomes are variants) | The review guidance requires one rebuild finding outcome before any fix |
 
 | visual-reference-step | add a visual reference step mid-scenario | Consumer records a visual reference step and validates its canonical path |
+| create-a-change | start a change on the default branch (clean-trunk enabled; blocked preconditions are variants) | Consumer starts a change on the default branch and Givn creates the change branch |
+
 ## Includes
 
 - fragment: support

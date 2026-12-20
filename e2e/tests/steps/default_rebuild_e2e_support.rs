@@ -60,7 +60,7 @@ fn write_project_config(world: &GivnWorld) {
         skipping = false;
         out.push(line.to_string());
     }
-    let block = "addons:\n  arc42: true\n  communication_policy: true\n  coverage: true\n  domain_modeling: true\n  ise: true\n  outline: false\n  readme: true\n";
+    let block = "addons:\n  arc42: true\n  communication_policy: true\n  coverage: true\n  domain_modeling: true\n  ise: true\n  outline: false\n  readme: true\n  clean-trunk: false\n";
     out.insert(0, block.to_string());
     fs::write(path, format!("{}\n", out.join("\n"))).unwrap();
 }

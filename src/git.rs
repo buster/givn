@@ -157,6 +157,108 @@ impl Worktree {
         Ok(output.status.success())
     }
 
+    /// The current branch name, or `None` when HEAD is detached.
+    pub fn current_branch(&self) -> Result<Option<String>> {
+        let output = run_git(&self.root, &["symbolic-ref", "--quiet", "--short", "HEAD"])?;
+        match output.status.code() {
+            Some(0) => {
+                let branch = String::from_utf8_lossy(&output.stdout).trim().to_string();
+                if branch.is_empty() {
+                    bail!(
+                        "`git symbolic-ref --short HEAD` returned an empty branch in '{}'",
+                        self.root.display()
+                    );
+                }
+                Ok(Some(branch))
+            }
+            Some(1) => Ok(None),
+            _ => bail!(
+                "cannot resolve the current branch in '{}': {}",
+                self.root.display(),
+                String::from_utf8_lossy(&output.stderr).trim()
+            ),
+        }
+    }
+
+    /// Resolve the repository default branch: remote `origin/HEAD`, an
+    /// existing `init.defaultBranch`, `main`, `master`, then the current local
+    /// branch.
+    pub fn default_branch(&self) -> Result<String> {
+        let remote = run_git(
+            &self.root,
+            &[
+                "symbolic-ref",
+                "--quiet",
+                "--short",
+                "refs/remotes/origin/HEAD",
+            ],
+        )?;
+        if remote.status.success() {
+            let name = String::from_utf8_lossy(&remote.stdout).trim().to_string();
+            if let Some(default) = name.strip_prefix("origin/")
+                && !default.is_empty()
+            {
+                return Ok(default.to_string());
+            }
+        }
+        let configured = run_git(&self.root, &["config", "--get", "init.defaultBranch"])?;
+        if configured.status.success() {
+            let name = String::from_utf8_lossy(&configured.stdout)
+                .trim()
+                .to_string();
+            if !name.is_empty() && self.branch_exists(&name)? {
+                return Ok(name);
+            }
+        }
+        for candidate in ["main", "master"] {
+            if self.branch_exists(candidate)? {
+                return Ok(candidate.to_string());
+            }
+        }
+        if let Some(current) = self.current_branch()? {
+            return Ok(current);
+        }
+        bail!(
+            "could not determine the default branch in '{}'; create a local 'main' or 'master' branch",
+            self.root.display()
+        )
+    }
+
+    /// Whether a local branch named `name` exists.
+    pub fn branch_exists(&self, name: &str) -> Result<bool> {
+        let output = run_git(
+            &self.root,
+            &[
+                "show-ref",
+                "--verify",
+                "--quiet",
+                &format!("refs/heads/{name}"),
+            ],
+        )?;
+        match output.status.code() {
+            Some(0) => Ok(true),
+            Some(1) => Ok(false),
+            _ => bail!(
+                "cannot inspect branch '{name}' in '{}': {}",
+                self.root.display(),
+                String::from_utf8_lossy(&output.stderr).trim()
+            ),
+        }
+    }
+
+    /// Create and switch to branch `name` starting at `start`.
+    pub fn create_branch(&self, name: &str, start: &str) -> Result<()> {
+        let output = run_git(&self.root, &["switch", "-c", name, start])?;
+        if !output.status.success() {
+            bail!(
+                "failed to create branch '{name}' from '{start}' in '{}': {}",
+                self.root.display(),
+                String::from_utf8_lossy(&output.stderr).trim()
+            );
+        }
+        Ok(())
+    }
+
     /// Remove exactly `paths` from the index while keeping the working-tree
     /// files. Paths that are not tracked are ignored.
     pub fn remove_from_index(&self, paths: &[PathBuf]) -> Result<()> {

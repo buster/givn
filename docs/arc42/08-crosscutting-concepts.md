@@ -224,6 +224,7 @@ no-product-delta signal.
 | `coverage` | on | archive coverage gate |
 | `domain_modeling` | on | glossary, domain model, skill |
 | `outline` | on | advisory outline report; no gate |
+| `clean-trunk` | on | `givn new` requires a clean default branch with no unarchived change and creates `givn/<slug>`; `givn archive` requires that change branch; disabled behavior is unchanged |
 | `ise` | opt-in | `givn/ise.yaml`, `givn instructions ise`, `givn ise clean|check`; absent from the command and instruction surface while the project disables the addon |
 
 A missing key in an explicit `addons:` block resolves to the declared default;
@@ -239,8 +240,8 @@ effective between `design` and archive. Chapter 12 links the glossary.
 ### 8.11a The Add-on Configuration Lock
 
 `givn new` records the effective addon values in
-`givn/changes/<id>/config-lock.yaml` (format version 1); an off project omits
-`ise`. It also records the canonical `user-interfaces` list when the project
+`givn/changes/<id>/config-lock.yaml` (format version 1), including
+`clean-trunk`; an off project omits `ise`. It also records the canonical `user-interfaces` list when the project
 declares one and omits the key for an undeclared project; a lock without the key
 follows the current project declaration. It records `visual-approval: required|optional`
 for every new change; a lock without the field resolves `optional`, and a
@@ -474,8 +475,11 @@ flowchart TD
 
 One interface (`src/scm.rs::select`) probes, decides, and returns before any write;
 no config key declares the backend (ADR-071). Order is Git, then Fossil, and an
-ancestor Fossil marker is ignored. Both publish only a witness-bounded dirty set
-(ADR-072). The Git clean-state witness is read-only: Givn runs status with
+ancestor Fossil marker is ignored. The same seam answers `current_branch`,
+`default_branch` (`origin/HEAD`, existing `init.defaultBranch`, `main`,
+`master`, then the current local branch for Git; `trunk` for Fossil),
+`branch_exists`, and `create_branch` for the clean-trunk policy (ADR-082). Both
+publish only a witness-bounded dirty set (ADR-072). The Git clean-state witness is read-only: Givn runs status with
 `GIT_OPTIONAL_LOCKS=0` and compares revisions through a temporary index copy, so
 the real `.git/index` is not refreshed or rewritten. Required locks for staging
 and committing remain.

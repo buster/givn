@@ -144,6 +144,9 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
     }
 
     if fresh {
+        if manifest.addons.clean_trunk {
+            crate::clean_trunk::ArchiveGuard::check(&backend, change)?;
+        }
         ensure_clean(&backend, &project_root, change, &manifest, Witness::Project)?;
         ensure_change_receipt(&backend, &manifest, &project_root, &change_dir, change)?;
         // A declared retained path must survive the move. The Ise
@@ -280,6 +283,9 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
                 archive_target.join(crate::proof::RECEIPT_FILE).display()
             )
         })?;
+        if manifest.addons.clean_trunk {
+            crate::clean_trunk::ArchiveGuard::check(&backend, change)?;
+        }
 
         let resume_interfaces =
             UserInterfaceDeclaration::effective_for_change(&project_root, &archive_target)?;

@@ -29,9 +29,10 @@ flowchart TB
         OVERLAP[fingerprint, analysis, disposition]
     end
     subgraph PROOF[SCM, Proof, Ise]
-        SCM[backend interface, git, fossil]
+        SCM[backend interface, branch operations, git, fossil]
         PROOFS[proof, hooks, integrity_hook, review_context]
         ISE[ise, scaffold, enforcement, rebuild decision, spec_paths]
+        CLEAN[clean_trunk branch policy]
     end
     subgraph CONTRACT[Visual contract]
         VISUAL[config::user_interfaces, config::visual_approval and visual: tokens, screens, contract, reference_steps, approval, review, diff, rebuild, archive, retention]
@@ -59,7 +60,7 @@ flowchart TB
 | Module | Responsibility | Chapter |
 |---|---|---|
 | `main.rs`, `lib.rs` | Parse commands, dispatch, install the recorder, map results to exit. | [6](06-runtime-view.md) |
-| `cli::init`, `cli::new`, `cli::eject` | Scaffold the project, create changes, materialize embedded facets. | [6.1](06-runtime-view.md#61-givn-init) |
+| `cli::init`, `cli::new`, `cli::eject` | Scaffold the project, create changes (including the clean-trunk branch guard), materialize embedded facets. | [6.1](06-runtime-view.md#61-givn-init) |
 | `cli::upgrade`, `cli::migration`, `cli::visual_migration` | Refresh the managed scaffold; resolve release-owned migration routes; prepare the normal visual migration change below 1.1.0. | [7.5](07-deployment-view.md#75-upgrade) |
 | `cli::addons`, `config::addons`, `config::lock` | Registry, declared defaults, materialization report, per-change lock. | [8.11](08-crosscutting-concepts.md#811-addons-and-the-arc42-documentation-artifact) |
 | `cli::instructions` | Resolve artifact, policy, and stack instructions through the cascade; serve the enforced rebuild section and the `implement` alias. | [8.3b](08-crosscutting-concepts.md#83b-machine-readable-instruction-contract) |
@@ -67,7 +68,7 @@ flowchart TB
 | `cli::agents_block`, `cli::project_hint`, `cli::attribution` | Maintain one fenced block, insert the project block below the leading heading on first insertion, refresh it in place, and write optional attribution. | [8.7](08-crosscutting-concepts.md#87-skill-and-agent-file-generation) |
 | `cli::lint` | Static Gherkin, overlap, seed, persona, Ise, and declared visual contract findings; runs no tests. | [6.4](06-runtime-view.md#64-givn-lint) |
 | `cli::check` | Mandatory design, task, and review checks, including the rebuild-decision and declared visual gates; writes the change receipt. | [6.6](06-runtime-view.md#66-givn-check) |
-| `cli::archive`, `cli::status`, `cli::test_result` | Archive stages, visual promotion and removal, state rendering, four-count runner result. | [6.7](06-runtime-view.md#67-givn-archive---change-id) |
+| `cli::archive`, `cli::status`, `cli::test_result` | Archive stages (including the clean-trunk branch guard), visual promotion and removal, state rendering, four-count runner result. | [6.7](06-runtime-view.md#67-givn-archive---change-id) |
 | `cli::run`, `cli::run_block`, `cli::readme` | Run declaration validation and execution; README scaffold and check. | [8.16](08-crosscutting-concepts.md#816-the-run-declaration-and-givn-run) |
 | `cli::ise`, `ise`, `ise::scaffold`, `ise::enforcement`, `ise::adopt` | Working-tree clean and check; Ise configuration scaffold seed; rebuild decision resolution and the enforced decision/evidence gate; one targeted evidence entry per successful command. | [8.29](08-crosscutting-concepts.md#829-the-working-tree-rebuild-and-the-frozen-specification) |
 | `cli::history`, `cli::timeline`, `history` | Record schema, intake, local store, one self-contained report. | [8.25](08-crosscutting-concepts.md#825-the-development-record-and-the-development-report) |
@@ -81,7 +82,8 @@ flowchart TB
 | `spec::owner`, `spec::route`, `spec::tree`, `spec::routing_table` | Ownership, advisory routing, permanent tree, grouped diagnostics. | [6.17](06-runtime-view.md#617-givn-spec-route) |
 | `spec_paths` | Bounded project walk, glob and parent matcher, `e2e`/`source:` overlap. | [8.29](08-crosscutting-concepts.md#829-the-working-tree-rebuild-and-the-frozen-specification) |
 | `overlap::fingerprint`, `overlap::analysis`, `overlap::disposition` | Masked assertion sequences and deterministic overlap findings. | [ADR-037](adr/ADR-037-deterministic-overlap-fingerprint.md) |
-| `scm::Backend`, `git`, `fossil` | Backend selection, revision reads, clean witness, publication. | [8.18](08-crosscutting-concepts.md#818-scm-backend-selection) |
+| `scm::Backend`, `git`, `fossil` | Backend selection, default/current branch resolution, branch lookup and creation, revision reads, clean witness, publication. | [8.18](08-crosscutting-concepts.md#818-scm-backend-selection) |
+| `clean_trunk` | Clean-trunk policy: start guard, unarchived-change collection, branch creation, archive branch guard, and guidance text. | [6.2](06-runtime-view.md#62-givn-new-change-id), [6.7](06-runtime-view.md#67-givn-archive---change-id) |
 | `proof`, `hooks`, `integrity_hook`, `review_context` | Receipts, freshness, configured hooks, mandatory evidence checks. | [8.12](08-crosscutting-concepts.md#812-hooks-command-execution-and-mandatory-checks) |
 | `state` | Derive status from paths, markers, skip files, and the manifest graph. | [8.6](08-crosscutting-concepts.md#86-filesystem-derived-state) |
 

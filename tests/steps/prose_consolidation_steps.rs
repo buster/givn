@@ -270,6 +270,7 @@ fn project_with_all_targets(world: &mut GivnWorld) {
         .join(", ");
     let output = common::run_givn_with_stdin(&env, &["init"], &format!("{selection}\n"));
     assert!(output.status.success(), "givn init failed: {:?}", output);
+    common::set_addon(&env, "clean-trunk", false);
     world.env = Some(env);
 }
 

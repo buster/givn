@@ -11,8 +11,11 @@ use cucumber::{given, then, when};
 fn outline_disabled_project(world: &mut GivnWorld) {
     let env = common::make_bare_root();
     std::fs::create_dir_all(env.path("givn")).expect("create givn dir");
-    std::fs::write(env.path("givn/config.yaml"), "addons:\n  outline: false\n")
-        .expect("write config");
+    std::fs::write(
+        env.path("givn/config.yaml"),
+        "addons:\n  outline: false\n  clean-trunk: false\n",
+    )
+    .expect("write config");
     world.env = Some(env);
 }
 
@@ -1459,8 +1462,11 @@ fn json_signature_contains(world: &mut GivnWorld, expected: String) {
 fn outline_project() -> common::TestEnv {
     let env = common::make_bare_root();
     std::fs::create_dir_all(env.path("givn")).expect("create givn dir");
-    std::fs::write(env.path("givn/config.yaml"), "addons:\n  outline: true\n")
-        .expect("write config");
+    std::fs::write(
+        env.path("givn/config.yaml"),
+        "addons:\n  outline: true\n  clean-trunk: false\n",
+    )
+    .expect("write config");
     env
 }
 

@@ -35,7 +35,7 @@ givn/
 
 | Path | Owner | Writer | Tracked/Ignored | Target |
 |---|---|---|---|---|
-| `givn/config.yaml`, `givn/commands.yaml` | Project | `init`, `upgrade`; `user-interfaces` is written by `init` or edited by the project; `visual-approval` is edited by the project and frozen by `givn new`; `upgrade` writes the current version `1.1.0` | Tracked | none |
+| `givn/config.yaml`, `givn/commands.yaml` | Project | `init`, `upgrade`; `user-interfaces` is written by `init` or edited by the project; `visual-approval` is edited by the project and frozen by `givn new`; `clean-trunk` defaults on in 1.2.0 and is toggled with `givn addons`; `upgrade` writes the current version `1.2.0` | Tracked | none |
 | `givn/ise.yaml` | Project | `init`, addon enable, `upgrade` backfill | Tracked | none |
 | `givn/specs/`, `givn/changes/`, `givn/archive/` | Project | Lifecycle commands | Tracked | none |
 | `givn/history/` | Givn | Recorder, `history`, `timeline` | Ignored | none |

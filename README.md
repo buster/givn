@@ -43,6 +43,7 @@ Instead of letting agents jump straight from a prompt to unverified code, Givn s
   - `arc42`: Keeps architecture docs (`docs/arc42/`) and ADRs in sync with design changes.
   - `domain_modeling`: Maintains the standalone `docs/glossary.md` and `docs/domain-model.md`; independent of arc42.
   - `outline`: Generates advisory call-tree and coupling/cohesion reports for Rust, Python, Java, TypeScript, and JavaScript that make changed units readable from their declarations, names, and call order, so REFACTOR and review judge comprehension rather than only metrics.
+  - `clean-trunk`: Helps keep a Givn project clean and consistent by refusing to start a new change while an unarchived change is present. Start each change on its own branch (`givn new` creates `givn/<slug>`), develop and archive there, then rebase on the default branch and fast-forward merge the archived result. This keeps the permanent specification corpus tested and measured together: an unarchived change can conflict with permanent specs that rely on implemented-but-not-archived behavior.
 
 ## Install
 
@@ -70,7 +71,7 @@ Before `givn init`, install Rust with [rustup](https://rustup.rs) if `cargo` is 
 givn init
 ```
 
-`givn init` creates `givn/config.yaml` and `givn/commands.yaml`, generates skills for your chosen coding agent, sets up doc scaffolds, installs commit-attribution hooks, and enables the six default addons. `ise` is the one opt-in addon and stays off unless you enable it. To opt out of every addon, use `givn init --no-addons`; it writes an explicit `false` for all seven addons. (To disable local activity logging in `givn/history/`, set `record.mode: off` in `givn/config.yaml`.) Pass `--user-interfaces web` (or `tui`, `cli`, `none`, or a comma-separated hybrid) to record the project interface declaration. `web` and `tui` enable the visual reference and evidence feature (the durable `docs/design/` contract, explicit `record visual reference` captures, generated `visual-diff.md`, and visual review gates); `none` turns it off with no screenshots or visual gates; `cli` keeps terminal transcript evidence. With `web` or `tui`, visual evidence is reviewed by default and `visual-approval` defaults to `optional` (no human approval receipt required); set `visual-approval: required` to opt into human approval. Without a declaration, `givn init` warns that Givn 1.1.0 rejects the legacy visual path; `givn upgrade` prepares the normal visual migration change `migrate-visual-contract-1-1-0` for a project below 1.1.0.
+`givn init` creates `givn/config.yaml` and `givn/commands.yaml`, generates skills for your chosen coding agent, sets up doc scaffolds, installs commit-attribution hooks, and enables the seven default addons. `ise` is the one opt-in addon and stays off unless you enable it. To opt out of every addon, use `givn init --no-addons`; it writes an explicit `false` for all eight addons. The default-enabled `clean-trunk` addon helps keep the default branch clean by refusing `givn new` while an unarchived change is present, creating `givn/<slug>` from a clean default branch, and requiring `givn archive` to run on that change branch before the agent or developer rebases and fast-forward merges it. This keeps the permanent specification corpus tested and measured together, because unarchived changes can conflict with permanent specs that rely on implemented-but-not-archived behavior. Disable it with `givn addons disable clean-trunk`. (To disable local activity logging in `givn/history/`, set `record.mode: off` in `givn/config.yaml`.) Pass `--user-interfaces web` (or `tui`, `cli`, `none`, or a comma-separated hybrid) to record the project interface declaration. `web` and `tui` enable the visual reference and evidence feature (the durable `docs/design/` contract, explicit `record visual reference` captures, generated `visual-diff.md`, and visual review gates); `none` turns it off with no screenshots or visual gates; `cli` keeps terminal transcript evidence. With `web` or `tui`, visual evidence is reviewed by default and `visual-approval` defaults to `optional` (no human approval receipt required); set `visual-approval: required` to opt into human approval. Without a declaration, `givn init` warns that Givn 1.1.0 rejects the legacy visual path; `givn upgrade` prepares the normal visual migration change `migrate-visual-contract-1-1-0` for a project below 1.1.0.
 
 ### 2. Start a change from your agent
 
@@ -159,7 +160,7 @@ As a special exception under section 7 of the GNU General Public License, versio
 
 Merged report: [coverage/cobertura-coverage.xml](coverage/cobertura-coverage.xml)
 
-Line coverage: 87% (25644/29592)
+Line coverage: 87% (25977/29976)
 Branch coverage: n/a (0/0)
 
 Reproduce the result:

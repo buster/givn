@@ -23,6 +23,26 @@ configurable in `givn/config.yaml`. Skills are target-specific (see
 cases and change seeds under `givn/ideation/<topic>/` and has no gate.
 `givn-challenge` examines any artifact with evidence and is not a gate.
 
+## Clean trunk and change branches
+
+The default-enabled `clean-trunk` addon keeps the default branch free of
+unarchived changes. This helps prevent a common failure mode: starting a new
+change while an earlier change is still unarchived, or working directly on the
+default branch. Unarchived changes can conflict with permanent specs that rely
+on implemented-but-not-archived behavior and break the tested, measured
+specification corpus.
+
+1. Start on a clean default branch (`main`/`master` for Git, `trunk` for
+   Fossil) with no active change or unproven archive candidate.
+2. Run `givn new <slug>`; Givn creates and switches to `givn/<slug>`.
+3. Develop and archive the change on `givn/<slug>`.
+4. Rebase on the default branch and fast-forward merge the archived result.
+
+`givn new` and `givn archive` refuse with the blocking condition, offending
+change or branch, and next action when this sequence cannot run. Disable the
+addon with `givn addons disable clean-trunk`; disabled, new-change and archive
+behavior are unchanged.
+
 ## Initial adoption and artifact ownership
 
 For a fresh project, start with `givn-start`. The first product change wires the
@@ -87,6 +107,17 @@ result; the receipt binds revision, features, commands, and content. Review
 validates the receipt without tests. Archive runs the levels once against the
 merged candidate and is forward-only: a failure leaves an unproven candidate,
 repair and rerun, completed levels may be reused. See [Verification and recovery](reference.md#verification-and-recovery) and `givn instructions testrunner`.
+
+`givn status` reports that change receipt as a `Changed-scenario verification`
+block with `Receipt:` and `Required by:`. Before the `tasks` artifact is
+complete the receipt is `not created yet (first required in tasks)`; `Required
+by:` names `givn check review` and `givn archive`, the commands that reject a
+missing or stale receipt later. Valid receipts say they are valid for the current
+inputs, or only documentation changed since the test; invalid receipts say
+missing, stale, cannot be read, or cannot be checked, and stale or missing
+states include the `givn check tasks --change <id>` rerun command. A
+no-behavior-change change says not required. Status runs no verification and
+mutates nothing.
 
 ## Reverse engineering
 

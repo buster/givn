@@ -128,8 +128,9 @@ fn config_bytes_equal_recorded(world: &mut GivnWorld) {
 
 #[given("a givn project with a givn directory but no configuration file")]
 fn project_without_configuration_file(world: &mut GivnWorld) {
-    let env = common::make_bare_root();
-    std::fs::create_dir_all(env.path("givn")).expect("create givn directory");
+    let env = common::make_init_root();
+    std::fs::remove_file(env.path("givn/config.yaml")).expect("remove configuration file");
+    common::git_commit_all(&env, "fixture: remove configuration file");
     world.env = Some(env);
 }
 

@@ -45,6 +45,143 @@ impl TasksProgress {
     }
 }
 
+/// Freshness and phase projection for the change verification receipt.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ChangedScenarioVerification {
+    Pending,
+    Missing,
+    Unreadable(String),
+    Unavailable(String),
+    Current {
+        scenarios: u64,
+        tested_revision: String,
+    },
+    DocumentationOnly {
+        scenarios: u64,
+        tested_revision: String,
+        current_revision: String,
+    },
+    Stale {
+        reasons: Vec<String>,
+    },
+    NotApplicable,
+}
+
+impl ChangedScenarioVerification {
+    pub fn is_current(&self) -> bool {
+        matches!(
+            self,
+            Self::Current { .. } | Self::DocumentationOnly { .. } | Self::NotApplicable
+        )
+    }
+
+    pub fn state_name(&self) -> &'static str {
+        match self {
+            Self::Pending => "pending",
+            Self::Missing => "missing",
+            Self::Unreadable(_) => "unreadable",
+            Self::Unavailable(_) => "unavailable",
+            Self::Current { .. } => "valid",
+            Self::DocumentationOnly { .. } => "documentation_only",
+            Self::Stale { .. } => "stale",
+            Self::NotApplicable => "not_required",
+        }
+    }
+
+    pub fn state_detail(&self) -> String {
+        match self {
+            Self::Pending => "not created yet (first required in tasks)".to_string(),
+            Self::Missing => "missing".to_string(),
+            Self::Unreadable(_) => "cannot be read".to_string(),
+            Self::Unavailable(_) => "cannot be checked".to_string(),
+            Self::Current {
+                scenarios,
+                tested_revision,
+            } => format!(
+                "valid for the current inputs ({} at {})",
+                scenario_count(*scenarios),
+                short_revision(tested_revision)
+            ),
+            Self::DocumentationOnly {
+                scenarios,
+                tested_revision,
+                current_revision,
+            } => format!(
+                "valid, only documentation changed since the test (tested {}, HEAD {}, {})",
+                short_revision(tested_revision),
+                short_revision(current_revision),
+                scenario_count(*scenarios)
+            ),
+            Self::Stale { .. } => "stale".to_string(),
+            Self::NotApplicable => "not required (Behavior change: none)".to_string(),
+        }
+    }
+
+    pub fn required_by(&self) -> Vec<&'static str> {
+        if matches!(self, Self::NotApplicable) {
+            Vec::new()
+        } else {
+            vec!["givn check review", "givn archive"]
+        }
+    }
+
+    pub fn error_detail(&self) -> Option<&str> {
+        match self {
+            Self::Unreadable(message) | Self::Unavailable(message) => Some(message),
+            _ => None,
+        }
+    }
+
+    pub fn scenarios(&self) -> Option<u64> {
+        match self {
+            Self::Current { scenarios, .. } | Self::DocumentationOnly { scenarios, .. } => {
+                Some(*scenarios)
+            }
+            _ => None,
+        }
+    }
+
+    pub fn tested_revision(&self) -> Option<&str> {
+        match self {
+            Self::Current {
+                tested_revision, ..
+            }
+            | Self::DocumentationOnly {
+                tested_revision, ..
+            } => Some(tested_revision),
+            _ => None,
+        }
+    }
+
+    pub fn current_revision(&self) -> Option<&str> {
+        match self {
+            Self::DocumentationOnly {
+                current_revision, ..
+            } => Some(current_revision),
+            _ => None,
+        }
+    }
+
+    pub fn stale_reasons(&self) -> &[String] {
+        match self {
+            Self::Stale { reasons } => reasons,
+            _ => &[],
+        }
+    }
+}
+
+fn scenario_count(scenarios: u64) -> String {
+    if scenarios == 1 {
+        "1 scenario".to_string()
+    } else {
+        format!("{scenarios} scenarios")
+    }
+}
+
+fn short_revision(revision: &str) -> String {
+    revision.chars().take(8).collect()
+}
+
 /// The full lifecycle state of a single change, manifest-aware.
 #[derive(Debug, Clone)]
 pub struct ChangeState {
@@ -53,10 +190,14 @@ pub struct ChangeState {
     pub artifacts: Vec<ArtifactState>,
     pub verify_command: String,
     pub e2e_command: String,
-    pub verification: String,
+    pub verification: ChangedScenarioVerification,
 }
 
-pub(crate) fn inspect_verification(change_dir: &Path, manifest: &Manifest) -> String {
+pub(crate) fn inspect_verification(
+    change_dir: &Path,
+    manifest: &Manifest,
+    artifacts: &[ArtifactState],
+) -> ChangedScenarioVerification {
     let project_root = change_dir
         .parent()
         .and_then(Path::parent)
@@ -68,33 +209,53 @@ pub(crate) fn inspect_verification(change_dir: &Path, manifest: &Manifest) -> St
         _ => true,
     };
     if !applicable {
-        return "not applicable".to_owned();
+        return ChangedScenarioVerification::NotApplicable;
     }
     let path = change_dir.join(crate::proof::CHANGE_RECEIPT_FILE);
+    let tasks_in_progress = artifacts.iter().any(|artifact| {
+        artifact.id == "tasks"
+            && matches!(
+                artifact.status,
+                ArtifactStatus::Pending | ArtifactStatus::Partial
+            )
+    });
     if !path.exists() {
-        return "not checked".to_owned();
+        return if tasks_in_progress {
+            ChangedScenarioVerification::Pending
+        } else {
+            ChangedScenarioVerification::Missing
+        };
     }
-    let inspected = (|| -> anyhow::Result<crate::proof::ProofStatus> {
-        let project_root = change_dir
-            .parent()
-            .and_then(Path::parent)
-            .and_then(Path::parent)
-            .ok_or_else(|| anyhow::anyhow!("project root unavailable"))?;
-        let backend = crate::scm::select(project_root)?;
-        crate::proof::ChangeReceipt::read(change_dir)?.freshness(
-            manifest,
-            change_dir,
-            &backend,
-            project_root,
-        )
-    })();
-    match inspected {
-        Ok(crate::proof::ProofStatus::Current) => "current",
-        Ok(crate::proof::ProofStatus::DocumentationOnly { .. }) => "documentation-only reuse",
-        Ok(crate::proof::ProofStatus::Stale(_)) => "stale",
-        Err(_) => "not checked",
+    let Some(project_root) = project_root else {
+        return ChangedScenarioVerification::Unavailable("project root unavailable".to_string());
+    };
+    let receipt = match crate::proof::ChangeReceipt::read(change_dir) {
+        Ok(receipt) => receipt,
+        Err(error) => return ChangedScenarioVerification::Unreadable(error.to_string()),
+    };
+    let backend = match crate::scm::select(project_root) {
+        Ok(backend) => backend,
+        Err(error) => return ChangedScenarioVerification::Unavailable(error.to_string()),
+    };
+    let scenarios = receipt.executed_total();
+    match receipt.freshness(manifest, change_dir, &backend, project_root) {
+        Ok(crate::proof::ProofStatus::Current) => ChangedScenarioVerification::Current {
+            scenarios,
+            tested_revision: receipt.head.clone(),
+        },
+        Ok(crate::proof::ProofStatus::DocumentationOnly {
+            tested_revision,
+            current_revision,
+        }) => ChangedScenarioVerification::DocumentationOnly {
+            scenarios,
+            tested_revision,
+            current_revision,
+        },
+        Ok(crate::proof::ProofStatus::Stale(reasons)) => ChangedScenarioVerification::Stale {
+            reasons: reasons.iter().map(|reason| reason.render()).collect(),
+        },
+        Err(error) => ChangedScenarioVerification::Unavailable(error.to_string()),
     }
-    .to_owned()
 }
 
 impl ChangeState {
@@ -111,7 +272,7 @@ impl ChangeState {
 
         let ordered = topological_sort(&manifest.artifacts);
 
-        let artifacts = ordered
+        let artifacts: Vec<ArtifactState> = ordered
             .iter()
             .map(|a| {
                 let status = artifact_status(a, change_dir);
@@ -137,12 +298,14 @@ impl ChangeState {
             })
             .collect();
 
+        let verification = inspect_verification(change_dir, manifest, &artifacts);
+
         ChangeState {
             id,
             artifacts,
             verify_command: manifest.verify.command.clone(),
             e2e_command: manifest.verify.e2e_command.clone(),
-            verification: inspect_verification(change_dir, manifest),
+            verification,
         }
     }
 
@@ -172,10 +335,7 @@ impl ChangeState {
     /// Whether the change carries a current pass, an explicit not-applicable
     /// declaration, or documentation-only reuse of a current pass.
     pub fn verification_is_current(&self) -> bool {
-        matches!(
-            self.verification.as_str(),
-            "current" | "documentation-only reuse" | "not applicable"
-        )
+        self.verification.is_current()
     }
 
     /// Human-readable stage label derived from manifest-aware state.
@@ -593,14 +753,25 @@ mod tests {
         let root = tempfile::TempDir::new().unwrap();
         let manifest = crate::config::manifest::Manifest::load_embedded().unwrap();
         assert_eq!(
-            super::inspect_verification(root.path(), &manifest),
-            "not checked"
+            super::inspect_verification(root.path(), &manifest, &[]),
+            ChangedScenarioVerification::Missing
+        );
+        let pending = vec![ArtifactState {
+            id: "tasks".to_string(),
+            status: ArtifactStatus::Pending,
+            optional: false,
+            gates_archive: true,
+            tasks_progress: None,
+        }];
+        assert_eq!(
+            super::inspect_verification(root.path(), &manifest, &pending),
+            ChangedScenarioVerification::Pending
         );
         std::fs::write(root.path().join("proposal.md"), "Behavior change: none").unwrap();
         std::fs::write(root.path().join(".givn-skip"), "specs").unwrap();
         assert_eq!(
-            super::inspect_verification(root.path(), &manifest),
-            "not applicable"
+            super::inspect_verification(root.path(), &manifest, &pending),
+            ChangedScenarioVerification::NotApplicable
         );
     }
 

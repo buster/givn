@@ -100,7 +100,9 @@ Feature: report-change-status
     When  the user invokes `givn status --change done`
     Then  the command exits 0
     And  stdout reports that required artifacts are complete
-    And  stdout reports verification as not checked
+    And  the status reports changed-scenario verification state "missing"
+    And  stdout contains a line "Changed-scenario verification:"
+    And  stdout contains a line "Required by: givn check review, givn archive"
     And  stdout does not claim "ready-to-archive" or "Ready to archive"
     And  the terminal transcript is captured for this scenario
 
@@ -178,16 +180,16 @@ Feature: report-change-status
     When  the user runs <command>
     Then  the command exits 0
     And  the status reports required artifacts as complete
-    And  the status reports verification as <verification state>
+    And  the status reports changed-scenario verification state "<verification state>"
     And  the status does not claim that artifact completion establishes archive readiness
     Examples:
       | receipt condition | command | verification state |
-      | a green receipt matches the current relevant inputs | `givn status --change done` | current |
+      | a green receipt matches the current relevant inputs | `givn status --change done` | valid |
       | tested executable inputs changed after a green receipt | `givn status --change done` | stale |
-      | no verification receipt exists | `givn status --change done` | not checked |
-      | a green receipt matches the current relevant inputs | `givn status --change done --json` | current |
+      | no verification receipt exists | `givn status --change done` | missing |
+      | a green receipt matches the current relevant inputs | `givn status --change done --json` | valid |
       | tested executable inputs changed after a green receipt | `givn status --change done --json` | stale |
-      | no verification receipt exists | `givn status --change done --json` | not checked |
+      | no verification receipt exists | `givn status --change done --json` | missing |
 
   @report-change-status
   Scenario Outline: An archive candidate without current proof is not a proven archive
@@ -295,3 +297,80 @@ Feature: report-change-status
       | command | expected |
       | `givn status --change old` | Visual approval: optional |
       | `givn status --change old --json` | "visual_approval": "optional" |
+
+  @report-change-status
+  Scenario: Status reports changed-scenario verification as pending before tasks
+    Given  a project root with givn/ initialised
+    And  a change "pending-demo" exists with artifact "proposal.md"
+    When  the user runs `givn status --change pending-demo`
+    Then  the command exits 0
+    And  stdout contains a line "Changed-scenario verification:"
+    And  the status reports changed-scenario verification state "pending"
+    And  stdout contains "first required in tasks"
+    And  stdout contains a line "Required by: givn check review, givn archive"
+
+  @report-change-status
+  Scenario: Status reports changed-scenario verification block details for a valid receipt
+    Given  a change "done" exists with all required artifacts complete
+    And  a green receipt matches the current relevant inputs
+    When  the user runs `givn status --change done`
+    Then  the command exits 0
+    And  the status reports changed-scenario verification state "valid"
+    And  stdout contains "valid for the current inputs (2 scenarios at "
+    And  stdout contains a line "Required by: givn check review, givn archive"
+
+  @report-change-status
+  Scenario: Status reports documentation-only reuse with both revisions
+    Given  a change "done" exists with all required artifacts complete
+    And  a green receipt matches the current relevant inputs
+    And  the developer commits only documentation after the green receipt
+    When  the user runs `givn status --change done`
+    Then  the command exits 0
+    And  the status reports changed-scenario verification state "documentation-only reuse"
+    And  stdout contains "only documentation changed since the test"
+    And  stdout contains "tested "
+    And  stdout contains ", HEAD "
+    And  stdout contains "2 scenarios"
+
+  @report-change-status
+  Scenario: Status reports stale changed-scenario verification with reasons and rerun command
+    Given  a change "done" exists with all required artifacts complete
+    And  tested executable inputs changed after a green receipt
+    When  the user runs `givn status --change done`
+    Then  the command exits 0
+    And  the status reports changed-scenario verification state "stale"
+    And  stdout contains "Reasons:"
+    And  stdout contains "delta features changed"
+    And  stdout contains "givn check tasks --change done"
+
+  @report-change-status
+  Scenario: Status reports an unreadable changed-scenario verification receipt
+    Given  a change "done" exists with all required artifacts complete
+    And  the change has a malformed verification receipt
+    When  the user runs `givn status --change done`
+    Then  the command exits 0
+    And  the status reports changed-scenario verification state "unreadable"
+    And  stdout contains "cannot be read"
+    And  stdout contains "Detail:"
+
+  @report-change-status
+  Scenario: Status reports changed-scenario verification as not required for a no-behavior change
+    Given  a change "maintenance" exists with all required artifacts complete
+    And  the change declares no behavior change
+    When  the user runs `givn status --change maintenance`
+    Then  the command exits 0
+    And  the status reports changed-scenario verification state "not required"
+    And  stdout contains "Behavior change: none"
+    And  stdout contains a line "Required by: none"
+
+  @report-change-status
+  Scenario: Status reports changed-scenario verification as JSON details
+    Given  a change "done" exists with all required artifacts complete
+    And  a green receipt matches the current relevant inputs
+    When  the user runs `givn status --change done --json`
+    Then  the command exits 0
+    And  stdout mentions "\"changed_scenario_verification\":"
+    And  stdout mentions "\"state\": \"valid\""
+    And  stdout mentions "\"scenarios\": 2"
+    And  stdout mentions "\"required_by\": ["
+    And  stdout mentions "\"givn check review\""

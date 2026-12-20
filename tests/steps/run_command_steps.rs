@@ -301,21 +301,48 @@ fn status_json(world: &GivnWorld) -> serde_json::Value {
     serde_json::from_str(&status_text(world)).expect("status stdout is JSON")
 }
 
-#[then(regex = r#"^stdout reports verification as (current|stale|not checked)$"#)]
-fn stdout_reports_verification(world: &mut GivnWorld, state: String) {
+fn verification_state_from_status(world: &GivnWorld) -> String {
     let text = status_text(world);
-    let observed = if let Ok(value) = serde_json::from_str::<serde_json::Value>(&text) {
-        value["verification"]
-            .as_str()
-            .unwrap_or("missing")
-            .to_string()
-    } else {
-        text.lines()
-            .find_map(|line| line.strip_prefix("Verification: "))
-            .map(|value| value.trim().to_string())
-            .unwrap_or_else(|| "missing".to_string())
-    };
-    assert_eq!(observed, state, "{text}");
+    if let Ok(value) = serde_json::from_str::<serde_json::Value>(&text) {
+        return match value["changed_scenario_verification"]["state"].as_str() {
+            Some("not_required") => "not required".to_string(),
+            Some("documentation_only") => "documentation-only reuse".to_string(),
+            Some(state) => state.to_string(),
+            None => "missing".to_string(),
+        };
+    }
+    text.lines()
+        .skip_while(|line| line.trim() != "Changed-scenario verification:")
+        .skip(1)
+        .find_map(|line| line.trim().strip_prefix("Receipt:").map(str::trim))
+        .map(|detail| {
+            if detail.starts_with("valid, only documentation changed") {
+                "documentation-only reuse".to_string()
+            } else if detail.starts_with("valid for the current inputs") {
+                "valid".to_string()
+            } else if detail.starts_with("not created yet") {
+                "pending".to_string()
+            } else if detail.starts_with("cannot be read") {
+                "unreadable".to_string()
+            } else if detail.starts_with("cannot be checked") {
+                "unavailable".to_string()
+            } else if detail.starts_with("not required") {
+                "not required".to_string()
+            } else {
+                detail
+                    .split_whitespace()
+                    .next()
+                    .unwrap_or("missing")
+                    .to_string()
+            }
+        })
+        .unwrap_or_else(|| "missing".to_string())
+}
+
+#[then(regex = r#"^the status reports changed-scenario verification state "([^"]+)"$"#)]
+fn status_reports_changed_scenario_verification(world: &mut GivnWorld, state: String) {
+    let observed = verification_state_from_status(world);
+    assert_eq!(observed, state, "{}", status_text(world));
 }
 
 #[then("the status reports required artifacts as complete")]
@@ -387,7 +414,18 @@ fn status_change_id(world: &GivnWorld) -> String {
 #[given("a green receipt matches the current relevant inputs")]
 fn green_receipt_matches_inputs(world: &mut GivnWorld) {
     let id = status_change_id(world);
-    crate::common::commit_fixture(status_env(world));
+    let env = status_env(world);
+    let feature = env.path(&format!("givn/changes/{id}/specs/example/example.feature"));
+    if let Ok(content) = std::fs::read_to_string(&feature)
+        && !content.contains("Scenario:")
+    {
+        std::fs::write(
+            &feature,
+            format!("{content}\n  Scenario: fixture scenario\n    Given x\n    Then y\n"),
+        )
+        .expect("write feature scenario");
+    }
+    crate::common::commit_fixture(env);
     crate::steps::archive_proof_support::refresh_change_receipt(world, &id);
     world.last_change_id = Some(id);
 }
@@ -416,6 +454,43 @@ fn no_verification_receipt_exists(world: &mut GivnWorld) {
     }
 }
 
+#[given("the developer commits only documentation after the green receipt")]
+fn commit_documentation_after_green_receipt(world: &mut GivnWorld) {
+    let id = status_change_id(world);
+    let env = status_env(world);
+    let proposal = env.path(&format!("givn/changes/{id}/proposal.md"));
+    let mut content = std::fs::read_to_string(&proposal).expect("read proposal");
+    content.push_str("\n\nStatus documentation note.\n");
+    std::fs::write(&proposal, content).expect("write proposal");
+    crate::common::commit_fixture(env);
+}
+
+#[given("the change has a malformed verification receipt")]
+fn malformed_verification_receipt(world: &mut GivnWorld) {
+    let id = status_change_id(world);
+    let env = status_env(world);
+    let path = env.path(&format!(
+        "givn/changes/{id}/verification/tasks-verification.json"
+    ));
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).expect("create receipt directory");
+    }
+    std::fs::write(path, "{ malformed").expect("write malformed receipt");
+}
+
+#[given("the change declares no behavior change")]
+fn change_declares_no_behavior_change(world: &mut GivnWorld) {
+    let id = status_change_id(world);
+    let env = status_env(world);
+    let change = env.path(&format!("givn/changes/{id}"));
+    std::fs::write(
+        change.join("proposal.md"),
+        "# Proposal: maintenance\n\nBehavior change: none\n",
+    )
+    .expect("write no-behavior-change proposal");
+    std::fs::write(change.join(".givn-skip"), "specs\n").expect("write specs skip");
+}
+
 #[then("stdout reports that required artifacts are complete")]
 fn stdout_reports_required_complete(world: &mut GivnWorld) {
     status_reports_artifacts_complete(world);
@@ -426,9 +501,4 @@ fn stdout_does_not_claim_ready(world: &mut GivnWorld) {
     let text = status_text(world);
     assert!(!text.contains("ready-to-archive"), "{text}");
     assert!(!text.contains("Ready to archive"), "{text}");
-}
-
-#[then(regex = r#"^the status reports verification as (current|stale|not checked)$"#)]
-fn status_reports_verification(world: &mut GivnWorld, state: String) {
-    stdout_reports_verification(world, state);
 }

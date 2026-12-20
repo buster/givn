@@ -64,10 +64,16 @@ No model selection is written to project config; Maki gates on `run`,
 1. Validate a non-empty lowercase ASCII id with no edge hyphen; refuse an
    existing directory or an uninitialized `givn/`.
 2. Validate `--skip` ids against the effective manifest.
-3. Write `proposal.md` from the cascade unless skipped; the template is verbatim.
-4. Record addon values in `config-lock.yaml`; an active change needs
+3. When `clean-trunk` is enabled, select the SCM backend, resolve the default and current branches, and refuse another or detached branch, a dirty checkout, an active change or unproven archive candidate on the default branch, or an existing `givn/<id>` branch before any mutation; then create and switch to `givn/<id>` from the default branch. Disabled, no SCM branch operation runs.
+4. Write `proposal.md` from the cascade unless skipped; the template is verbatim.
+5. Record addon values in `config-lock.yaml`; an active change needs
    `--operator --reason` to change them, and review and archive refuse drift.
-5. Write `.givn-skip`, one id per line.
+6. Write `.givn-skip`, one id per line.
+
+The clean-trunk refusal names the blocking branch, paths, or change ids and the
+next action (switch branch, commit or stash, archive on `givn/<id>` and
+fast-forward merge, remove the existing branch, or initialize Git/Fossil). The
+happy path prints the created branch `givn/<id>`.
 
 `givn new -- -foo` reaches the validator; `clap` can reject a bare `-foo`.
 
@@ -133,6 +139,32 @@ declaration and `visual-approval` policy; a named active or archived change
 reports the policy frozen in its `config-lock.yaml`, while a project-wide view
 reports the current project configuration (`optional` when absent or
 unconfigured).
+
+Status reports change-receipt freshness under `Changed-scenario verification`
+as a labeled text block and as a structured `changed_scenario_verification`
+JSON object. The block names the receipt condition, the commands that require
+the receipt, and any detail required to act on it:
+
+```text
+Changed-scenario verification:
+  Receipt:     valid for the current inputs (127 scenarios at 40fdc0d8)
+  Required by: givn check review, givn archive
+```
+
+| Receipt | Meaning |
+|---|---|
+| `not created yet (first required in tasks)` | No receipt exists and the `tasks` artifact is not complete yet |
+| `missing` | A required receipt is absent after `tasks`; the block names `givn check tasks --change <id>` |
+| `cannot be read` | The receipt file cannot be parsed; the block carries the error detail; JSON state `unreadable` |
+| `cannot be checked` | The receipt cannot be evaluated because the project root or SCM backend is unavailable; JSON state `unavailable` |
+| `valid for the current inputs` | A green receipt matches the current features, command, tested content, and revision; JSON state `valid` |
+| `valid, only documentation changed since the test` | A green receipt is reusable across documentation-only revisions; tested and current revisions are reported; JSON state `documentation_only` |
+| `stale` | A receipt exists but tested inputs or revision differ; reasons and the rerun command are reported |
+| `not required (Behavior change: none)` | The proposal declares `Behavior change: none` and specs are skipped; `Required by: none`; JSON state `not_required` |
+
+`Required by: givn check review, givn archive` names the lifecycle commands
+that reject a missing or stale change-scoped receipt. `status` itself runs no
+verification and changes no gate outcome.
 
 ## 6.6 `givn check`
 
@@ -205,10 +237,12 @@ sequenceDiagram
     A-->>D: proven archive
 ```
 
-Declared evidence paths keep a failed attempt resumable. Gates cover
-`apply.requires`, step definitions, hooks, run declaration, README,
-prevalidation, e2e configuration, receipt freshness, and inventory; `ise` also
-checks that each `keep:` or `e2e:` match survives the move.
+Declared evidence paths keep a failed attempt resumable. With `clean-trunk`
+enabled, fresh archive and resume refuse before mutation unless the current
+branch is `givn/<id>`, and name the branch plus the post-archive fast-forward
+merge. Gates cover `apply.requires`, step definitions, hooks, run declaration,
+README, prevalidation, e2e configuration, receipt freshness, and inventory;
+`ise` also checks that each `keep:` or `e2e:` match survives the move.
 
 | Failure point | State left | Recovery |
 |---|---|---|
@@ -245,6 +279,11 @@ and evidence allowlist.
 
 A failed check reports every stale reason and routes to `givn check tasks
 --change <id>`; unchanged content under another available revision reuses proof.
+
+`givn status` projects this freshness rule into the `Changed-scenario
+verification` block and the `changed_scenario_verification` JSON object. Its
+`Receipt` values map to the table in [§6.5](#65-givn-status), and each stale
+reason is rendered in the block after `Reasons:`.
 
 ### 6.7.2 Scenario commit evidence
 
@@ -332,8 +371,10 @@ An ephemeral port binds `127.0.0.1:0`, reads the port, and drops the listener.
 ## 6.16 SCM backend selection
 
 Probes, ambiguity, and nested-root refusal:
-[08 §8.18](08-crosscutting-concepts.md#818-scm-backend-selection). Nothing is
-written before selection returns.
+[08 §8.18](08-crosscutting-concepts.md#818-scm-backend-selection). The seam
+also answers the current branch, the default branch, branch existence, and
+branch creation for the clean-trunk policy. Nothing is written before
+selection returns.
 
 ## 6.17 `givn spec route`
 

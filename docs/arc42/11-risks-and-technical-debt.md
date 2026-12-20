@@ -44,7 +44,7 @@ Archived reviews cite the identifiers, not the row order.
 | R-79, R-80 | A project extension can contradict built-in guidance, and a committed direction-only file carries no content without Givn. | Medium | Medium | The extension renders under `## Project extension`; `local-only` commits no guidance and `versioned` names the command. |
 | R-81 | Legacy coverage keys fail the parse. | Medium | Medium | The refusal names the unknown field and expected keys; the repair is manual. |
 | R-82 | A project cannot purge generated agent files from reachable history in-tool. | Medium | Medium | Givn is report-only; a purge uses the project's own SCM tooling. |
-| R-126, R-127, R-128 | Default addons can surprise a minimal init, a manual glossary move can leave two authorities, and a stale generated skill can survive or a custom file can be deleted. | Medium | High | The six default-on addons are explicit; `--no-addons` and `givn addons disable <name>` are the opt-outs; scaffolding never overwrites; sync removes only recognizable generated output. |
+| R-126, R-127, R-128 | Default addons can surprise a minimal init, a manual glossary move can leave two authorities, and a stale generated skill can survive or a custom file can be deleted. | Medium | High | The seven default-on addons are explicit; `--no-addons` and `givn addons disable <name>` are the opt-outs; scaffolding never overwrites; sync removes only recognizable generated output. |
 | R-132, R-133 | An agent can delete the add-on lock or use a TTY override to bypass a gate. | Medium | High | A missing `config-lock.yaml` is treated as an older change; the override requires a TTY, a reason, and records the change in the lock. |
 
 ### Archive and SCM
@@ -60,6 +60,7 @@ Archived reviews cite the identifiers, not the row order.
 | R-118 | Fossil's revision-content interface proves existence, not ancestry. | Low | Medium | The tested-content digest is the proof; Git uses `merge-base --is-ancestor`; the Fossil limit is stated. |
 | R-124, R-125 | The review-context record is procedural, and its identity check is string-only. | Medium | High | The gate reads the review kind, rejects a self-review when independence is recorded, and requires differing author and reviewer ids; a legacy record keeps the reviewer-differs rule; a fake or conflicting id fails. |
 | R-145 | Fossil entry kinds come from the check-in manifest. | Low | Medium | A failed read, malformed `F` line, or unknown hash length refuses before any write; fixtures assert executable and symlink entries. |
+| R-184 | Clean-trunk guards `givn new` and `givn archive`; an agent can still commit change artifacts on the default branch or merge a change branch before archive because no commit hook enforces the boundary. | Medium | Medium | The start guard blocks a new change while the default branch carries an unarchived change; the archive guard requires `givn/<slug>`; refusal guidance names the exact archive and fast-forward merge sequence; `givn addons disable clean-trunk` is the explicit opt-out. |
 
 ### Record and Report
 

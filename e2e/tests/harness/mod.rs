@@ -133,6 +133,73 @@ pub fn make_init_root_without_git() -> TestEnv {
     let content = std::fs::read_to_string(&commands).expect("read commands.yaml");
     let updated = replace_top_level_key(&content, "run", &complete_run_declaration("cli"));
     std::fs::write(&commands, updated).expect("write commands.yaml");
+    set_addon(&env, "clean-trunk", false);
+    env
+}
+
+/// Set one addon line in the fixture's `givn/config.yaml`.
+pub fn set_addon(env: &TestEnv, name: &str, enabled: bool) {
+    let path = env.path("givn/config.yaml");
+    let content = fs::read_to_string(&path).expect("read givn/config.yaml");
+    let current_true = format!("  {name}: true");
+    let current_false = format!("  {name}: false");
+    let replacement = format!("  {name}: {}", if enabled { "true" } else { "false" });
+    let updated = if content.contains(&current_true) {
+        content.replace(&current_true, &replacement)
+    } else if content.contains(&current_false) {
+        content.replace(&current_false, &replacement)
+    } else if let Some(index) = content.find("addons:\n") {
+        let insert = index + "addons:\n".len();
+        format!(
+            "{}{replacement}\n{}",
+            &content[..insert],
+            &content[insert..]
+        )
+    } else {
+        format!("{content}\naddons:\n{replacement}\n")
+    };
+    fs::write(&path, updated).expect("write givn/config.yaml");
+}
+
+/// Initialize a fixture as a Git repository whose default branch is `branch`.
+pub fn git_init_on(env: &TestEnv, branch: &str) {
+    let init = git(env, &["init", "-q", "-b", branch]);
+    assert!(
+        init.status.success(),
+        "git init -b {branch} failed: {}",
+        String::from_utf8_lossy(&init.stderr)
+    );
+    for args in [
+        ["config", "user.email", "fixture@example.com"],
+        ["config", "user.name", "Givn Fixture"],
+        ["config", "commit.gpgsign", "false"],
+    ] {
+        let out = git(env, &args);
+        assert!(
+            out.status.success(),
+            "git {} failed: {}",
+            args.join(" "),
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+    git_commit_all(env, "fixture: initial state");
+}
+
+/// An initialized fixture with `clean-trunk` enabled, ready for branch tests.
+pub fn make_clean_trunk_root(backend: BackendKind, default_branch: &str) -> TestEnv {
+    let mut env = make_init_root_without_git();
+    set_addon(&env, "clean-trunk", true);
+    declare_default_user_interfaces(&env);
+    match backend {
+        BackendKind::Git => {
+            git_init_on(&env, default_branch);
+        }
+        BackendKind::Fossil => {
+            env.backend = BackendKind::Fossil;
+            env.fossil_repo = Some(TempDir::new().expect("create fossil repo temp dir"));
+            fossil_init(&env);
+        }
+    }
     env
 }
 
@@ -511,7 +578,12 @@ pub fn replace_config_addons(env: &TestEnv, addons: &str) {
     remove_addon_locks(env);
     let path = env.path("givn/config.yaml");
     let content = fs::read_to_string(&path).expect("read givn/config.yaml");
-    let updated = replace_top_level_key(&content, "addons", addons);
+    let addons = if addons.contains("clean-trunk:") {
+        addons.to_string()
+    } else {
+        format!("{}\n  clean-trunk: false", addons.trim_end())
+    };
+    let updated = replace_top_level_key(&content, "addons", &addons);
     fs::write(path, updated).expect("write givn/config.yaml");
 }
 

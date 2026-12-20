@@ -1104,6 +1104,7 @@ pub fn initialize_with_claude_reporter(env: &common::TestEnv) {
         env.path(".claude/hooks/givn-timeline.sh").is_file(),
         "givn init did not install the Claude Code development reporter"
     );
+    common::set_addon(env, "clean-trunk", false);
 }
 
 /// The permission request the harness reports: no timestamp and no duration,
@@ -2067,6 +2068,7 @@ pub fn initialize_with_maki_reporter(env: &common::TestEnv) {
         env.path(".maki/lua/givn-timeline.lua").is_file(),
         "givn init did not install the Maki development reporter"
     );
+    common::set_addon(env, "clean-trunk", false);
 }
 
 /// One scripted Maki autocmd: the harness's own event name and the `data` the

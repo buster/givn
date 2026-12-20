@@ -23,6 +23,7 @@ pub mod archive_proof_support;
 pub mod change_strategy_e2e_steps;
 pub mod check_frozen_specification_e2e_steps;
 pub mod clean_replaceable_source_e2e_steps;
+pub mod clean_trunk_new_e2e_steps;
 pub mod coverage_readme_example_steps;
 pub mod coverage_script_workflow_e2e_steps;
 pub mod coverage_script_workflow_steps;

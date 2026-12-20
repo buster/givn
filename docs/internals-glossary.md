@@ -38,6 +38,7 @@ Technical reference for Givn's CLI, configuration, harness, file-format, and rep
 | **Materialization state** | The observed counterpart: `present`, `missing`, or `partial`, separate from the stored `enabled`/`disabled` setting. |
 | **Addon-aware generation** | Generation including only template sections whose addon condition matches the effective addon set. |
 | **Opt-in addon** | A registered addon defaulting to `false`, requiring explicit enablement until promoted. Anti-terms: Default-off addon, Experimental addon. |
+| **`clean-trunk` addon** | The default-enabled addon that keeps unarchived changes off the default branch so the permanent specification corpus stays tested and measured together: `givn new` creates `givn/<slug>` from a clean default branch with no unarchived change, and `givn archive` accepts only that change branch. Anti-terms: branch policy, git-flow. |
 | **arc42-docs** | The lifecycle artifact added by the Arc42 addon; marker `arc42.md`, chapters at `docs/arc42/`. |
 | **AGENTS.md ownership** | Givn owns only content between its named fences; all other `AGENTS.md` content is user-owned. |
 | **Agent target** | A generated skill destination: `opencode`, `agents`, `claude`, `omp`, or `maki`. No target receives commands. |

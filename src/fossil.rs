@@ -513,6 +513,54 @@ impl FossilCheckout {
         Ok(paths)
     }
 
+    /// The current branch name.
+    pub fn current_branch(&self) -> Result<Option<String>> {
+        let output = self.run(&["branch", "current"])?;
+        if !output.status.success() {
+            bail!(
+                "`fossil branch current` failed in '{}': {}",
+                self.root.display(),
+                stderr(&output)
+            );
+        }
+        let branch = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        if branch.is_empty() {
+            bail!(
+                "`fossil branch current` returned an empty branch in '{}'",
+                self.root.display()
+            );
+        }
+        Ok(Some(branch))
+    }
+
+    /// Fossil's default branch is `trunk`.
+    pub fn default_branch(&self) -> Result<String> {
+        Ok("trunk".to_string())
+    }
+
+    /// Whether a branch named `name` exists.
+    pub fn branch_exists(&self, name: &str) -> Result<bool> {
+        let output = self.run(&["branch", "list"])?;
+        if !output.status.success() {
+            bail!(
+                "`fossil branch list` failed in '{}': {}",
+                self.root.display(),
+                stderr(&output)
+            );
+        }
+        Ok(String::from_utf8_lossy(&output.stdout)
+            .lines()
+            .map(|line| line.trim_start_matches('*').trim())
+            .any(|branch| branch == name))
+    }
+
+    /// Create and switch to branch `name` starting at `start`.
+    pub fn create_branch(&self, name: &str, start: &str) -> Result<()> {
+        self.run_checked(&["branch", "new", name, start])?;
+        self.run_checked(&["update", name])?;
+        Ok(())
+    }
+
     /// Whether `path` is present in the current revision.
     pub fn revision_contains(&self, path: &str) -> Result<bool> {
         let output = self.run(&["cat", path])?;

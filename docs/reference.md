@@ -9,8 +9,8 @@ step obligations are owned by the served instructions (`givn instructions <id>`)
 
 | Command | Purpose |
 | --- | --- |
-| `givn init [--force] [--no-addons] [--agents <list>] [--user-interfaces <list>]` | Scaffold `givn/{specs,changes,archive}`, write `config.yaml` and `commands.yaml`, install enabled addons, and generate skills. `--agents` accepts comma-separated `opencode\|agents\|claude\|omp\|maki\|all` (`all` selects every target). `--user-interfaces` accepts comma-separated `web\|tui\|cli\|none`, is validated before the first write, and skips the interface prompt; `web` and `tui` enable visual references and evidence, `none` disables them, and `cli` keeps transcripts; an unset flag with a blank answer leaves the declaration absent. `ise` is opt-in; `--no-addons` writes explicit `false` for all seven. |
-| `givn new <id> [--skip a,b]` | Create a change directory and record the effective addon values and frozen `user-interfaces` and `visual-approval` policies in `config-lock.yaml`; `--skip` writes `.givn-skip`. A refused `visual-approval` value aborts before the change directory is created. |
+| `givn init [--force] [--no-addons] [--agents <list>] [--user-interfaces <list>]` | Scaffold `givn/{specs,changes,archive}`, write `config.yaml` and `commands.yaml`, install enabled addons, and generate skills. `--agents` accepts comma-separated `opencode\|agents\|claude\|omp\|maki\|all` (`all` selects every target). `--user-interfaces` accepts comma-separated `web\|tui\|cli\|none`, is validated before the first write, and skips the interface prompt; `web` and `tui` enable visual references and evidence, `none` disables them, and `cli` keeps transcripts; an unset flag with a blank answer leaves the declaration absent. `ise` is opt-in; `--no-addons` writes explicit `false` for all eight. |
+| `givn new <id> [--skip a,b]` | Create a change directory and record the effective addon values and frozen `user-interfaces` and `visual-approval` policies in `config-lock.yaml`; `--skip` writes `.givn-skip`. A refused `visual-approval` value aborts before the change directory is created. While `clean-trunk` is enabled, requires a Git or Fossil checkout on the default branch with a clean worktree and no unarchived change, creates and switches to `givn/<id>`, and refuses with names and next steps otherwise. |
 | `givn instructions [<id>] [--change <id>] [--json]` | No id: project state and routing, with `next_command` and `next_skill` in JSON. With an artifact, policy, or step id: its rendered instruction. `implement` is served only while the project has `ise` enabled, the change lock does not record `ise: false`, and `default_rebuild: true`; otherwise it keeps the pre-change unknown-artifact output. A project-wide off keeps this id and every Ise function off even when the lock records true, treats `ise` as an unknown instruction id, and omits it from the known-id list; a project-on lock-false change keeps both off. A report still naming a built-in-core addon key carries a text-only 1.0 advisory. |
 | `givn lint [--change <id>] [paths...] [--json]` | Static feature, use-case, and declared visual contract analysis; runs no project tests. Exit `0` clean, `1` parse, use-case, interaction, capability, Ise-config, or visual contract error, `2` `@wip`/`PENDING`, `3` duplicate title or empty feature; precedence `1 > 3 > 2 > 0`. |
 | `givn check` | Prints guidance and executes nothing. |
@@ -18,7 +18,7 @@ step obligations are owned by the served instructions (`givn instructions <id>`)
 | `givn visual request --change <id>` | Refreshes the deterministic `visual-diff.md`, computes the version 1 visual approval digest, and writes the pending `verification/visual-approval-request.json`; refuses legacy, `none`, `cli`, and `Visual change: none` changes. |
 | `givn visual approve\|reject --change <id> [--channel agent-mediated\|tty] [--note <text>]` | Validates the pending request and current digest, enforces an interactive terminal for `tty`, and writes `verification/visual-approval-receipt.json` with decision, digest, request id, timestamp, `approval_channel`, and optional note. |
 | `givn check rules` | Reports generated agent-file cleanliness; exits non-zero while tracked or reachable-history files violate `rules:`. |
-| `givn status [--change <id>] [--json]` | Filesystem-derived SCM, stage, checklist, task progress, next steps, effective user interfaces and `visual-approval` policy, the legacy-path rejection and any pending visual migration change, and unproven archive candidates; a named change reports its frozen policy and JSON carries `visual_approval`; computes no tests. |
+| `givn status [--change <id>] [--json]` | Filesystem-derived SCM, stage, checklist, task progress, next steps, effective user interfaces and `visual-approval` policy, the `Changed-scenario verification` block or `changed_scenario_verification` JSON object, the legacy-path rejection and any pending visual migration change, and unproven archive candidates; a named change reports its frozen policy and JSON carries `visual_approval`; computes no tests. |
 | `givn readme check` | Reports placeholders, scaffold remnants, and damaged managed markers; exits non-zero while findings remain and never rewrites the README. |
 | `givn spec duplicates\|tree [--format text\|json]` | Advisory permanent-spec analysis: duplicate audit, or Group/Actor/Goal and per-capability scenario/E2E inventory. |
 | `givn spec find <query>` / `route [--change <id> \| --file <proposal>]` | Lexical search over permanent scenarios, or advisory capability-routing candidates; the recorded routing decision stays authoritative. |
@@ -27,7 +27,7 @@ step obligations are owned by the served instructions (`givn instructions <id>`)
 | `givn history harness-hook --harness claude` | Map one process-per-hook Claude payload into record entries. |
 | `givn history settings [--json]` | Report `record.mode` and its source without recording. |
 | `givn timeline [--change <id> \| --topic <id>] [--out <path>]` | Render one self-contained HTML file; default `givn/history/reports/<id>.html`. Opens and records nothing. |
-| `givn archive --change <id> [--verbose]` | Publish and verify a completed change forward-only on Git or Fossil; add-on drift from the change lock blocks it. A declared visual change passes the visual review gate and any required `Visual approval receipt` on fresh archive and resume, promotes evidence to canonical screen references (including an adopted ISE rebuild while leaving a discarded rebuild unchanged), and removes listed canonical references. |
+| `givn archive --change <id> [--verbose]` | Publish and verify a completed change forward-only on Git or Fossil; add-on drift from the change lock blocks it. While `clean-trunk` is enabled, archive runs only on the change branch `givn/<id>` and refuses before mutation on the default branch or another branch. A declared visual change passes the visual review gate and any required `Visual approval receipt` on fresh archive and resume, promotes evidence to canonical screen references (including an adopted ISE rebuild while leaving a discarded rebuild unchanged), and removes listed canonical references. |
 | `givn ise clean [<path>...] [--dry-run]` | Remove replaceable source not covered by `keep:` or `e2e:`; named paths remove one Component. Exit `0` success, `1` refusal, `2` usage. Unrecognized while the project disables `ise`. |
 | `givn ise check --since <revision> [<path>...]` | Read-only frozen-Specification comparison; exits `0` only when both frozen sets match. Unrecognized while the project disables `ise`. |
 | `givn eject <target> [--force]` | Materialize an embedded facet for editing, for example `design:template` or `manifest`. |
@@ -88,10 +88,20 @@ inputs to `givn-propose`.
 
 Each addon declares its own default. Every addon except an Opt-in addon is
 enabled by default; a missing key resolves that declared default, and only an
-explicit `false` disables a default-on addon. `ise` is the one Opt-in addon.
+explicit `false` disables a default-on addon. `ise` is the one Opt-in addon; `clean-trunk` is default enabled in 1.2.0.
 `absolute_mode` is refused with a manual replacement (`communication_policy`);
 `grill_me` and `grill_with_docs` are refused because challenge behavior is
 built-in core. No alias is accepted.
+
+`clean-trunk` is the default branch-discipline addon. It keeps the default
+branch free of unarchived changes: `givn new` refuses on another branch, the
+default branch with an active change or unproven archive candidate, a dirty
+checkout, or an existing `givn/<slug>` branch, then creates `givn/<slug>`;
+`givn archive` runs only on `givn/<slug>`. Archive on the change branch, rebase
+on the default branch, and fast-forward merge the archived result. This keeps
+the permanent specification corpus tested and measured together, because an
+unarchived change can conflict with permanent specs that rely on
+implemented-but-not-archived behavior.
 
 | Addon | Effect |
 | --- | --- |
@@ -101,6 +111,7 @@ built-in core. No alias is accepted.
 | `coverage` | Archive gate: runs measurement and merge commands, validates Cobertura output, and updates managed README blocks. |
 | `domain_modeling` | Generates `givn-domain-modeling` and creates missing `docs/glossary.md` and `docs/domain-model.md`; independent of arc42. |
 | `outline` | Enables `givn outline report` and advisory evidence in steps and review; no gate, verdict, or stored baseline. |
+| `clean-trunk` | Default enabled in 1.2.0 and materializes nothing. Helps keep the default branch clean by refusing a new change while an unarchived change is present. Start each change on its own branch (`givn new` creates `givn/<slug>` from a clean default branch: `main`/`master` for Git, `trunk` for Fossil), archive on that branch, then rebase on the default branch and fast-forward merge. This keeps the permanent specification corpus tested and measured together: unarchived changes can conflict with permanent specs that rely on implemented-but-not-archived behavior. `givn archive` refuses the default branch or another branch before mutation. Disabled, new-change and archive behavior are unchanged. |
 | `ise` | Opt-in and independent. Serves `givn instructions ise`, scaffolds `givn/ise.yaml` when effective, and adds the enforced `Rebuild decision` only when the project is on, the change lock is not false, and `default_rebuild: true`. A rebuilding change records `Rebuild execution` (`fresh context`, or `same context` with a reason); design review and review report a missing or unsupported value. With the project off, every Ise function and the `ise` command and instruction are absent; with the lock false the new function and output stay unchanged while the project remains on. With `default_rebuild` false or absent the source-maintenance guidance is served without the enforced decision. A project-wide off keeps every Ise function off even when the change lock records true. |
 
 ### `givn/ise.yaml`
@@ -385,6 +396,35 @@ tag filter.
 A command that exits 0 without a valid result is not a passing level; an `@e2e`
 scenario in scope with `verify.e2e_command` still at `givn missing-e2e-runner`
 is a configuration gap, not an optional skip.
+
+### Changed-scenario verification in status
+
+`givn status` reports the change verification receipt as a labeled block in
+detail text output and as a structured `changed_scenario_verification` object
+in JSON output:
+
+```text
+Changed-scenario verification:
+  Receipt:     valid for the current inputs (127 scenarios at 40fdc0d8)
+  Required by: givn check review, givn archive
+```
+
+| Receipt | Meaning |
+|---|---|
+| `not created yet (first required in tasks)` | No receipt exists and the `tasks` artifact is not complete yet |
+| `missing` | A required receipt is absent after `tasks`; the block names the rerun command |
+| `cannot be read` | The receipt file cannot be parsed; `Detail:` carries the error; JSON state `unreadable` |
+| `cannot be checked` | The receipt cannot be evaluated because the project root or SCM backend is unavailable; JSON state `unavailable` |
+| `valid for the current inputs` | A green receipt matches current features, command, tested content, and revision; JSON state `valid` |
+| `valid, only documentation changed since the test` | A green receipt is reusable across documentation-only revisions; tested and current revisions are reported; JSON state `documentation_only` |
+| `stale` | Tested inputs or revision differ; `Reasons:` lists each reason and the block names the rerun command |
+| `not required (Behavior change: none)` | The proposal declares `Behavior change: none`; `Required by: none`; JSON state `not_required` |
+
+`Required by: givn check review, givn archive` names the commands that reject a
+missing or stale receipt; `givn check tasks --change <id>` writes or refreshes
+it. Status itself runs no verification. JSON fields: `state`, `required_by`,
+`detail`, optional `scenarios`, `tested_revision`, `current_revision`, `error`,
+and `stale_reasons`.
 
 ### Bootstrap the project runner
 

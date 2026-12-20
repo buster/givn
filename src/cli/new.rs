@@ -45,6 +45,16 @@ pub fn run(id: &str, skip: &[String]) -> Result<()> {
         }
     }
 
+    let created_branch = if manifest.addons.clean_trunk {
+        Some(crate::clean_trunk::StartGuard::prepare(
+            &project_root,
+            &manifest,
+            id,
+        )?)
+    } else {
+        None
+    };
+
     std::fs::create_dir_all(&change_dir)?;
 
     // Record the operator-owned add-on configuration, the frozen user
@@ -59,6 +69,9 @@ pub fn run(id: &str, skip: &[String]) -> Result<()> {
 
     // Write proposal stub from cascade, unless skipped.
     let skip_set: std::collections::HashSet<&str> = skip.iter().map(|s| s.as_str()).collect();
+    if let Some(branch) = &created_branch {
+        println!("Created branch '{branch}'");
+    }
 
     if !skip_set.contains("proposal") {
         let proposal = crate::config::cascade::resolve_template("proposal", "proposal.md")?;

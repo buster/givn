@@ -26,6 +26,7 @@ pub const KNOWN_ADDON_KEYS: &[&str] = &[
     "outline",
     "coverage",
     "ise",
+    "clean-trunk",
 ];
 
 /// Whether a named addon is enabled on the effective manifest.
@@ -38,6 +39,7 @@ pub fn manifest_addon_enabled(manifest: &crate::config::manifest::Manifest, name
         "outline" => manifest.addons.outline,
         "coverage" => manifest.addons.coverage,
         "ise" => manifest.addons.ise,
+        "clean-trunk" => manifest.addons.clean_trunk,
         _ => false,
     }
 }
