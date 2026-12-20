@@ -44,7 +44,7 @@ Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project
 - Remove `@wip` from the non-e2e scenarios after their step bodies and assertions are real; leave the `@e2e` scenario `@wip` for the e2e batch.
 
 - [x] **Scenario: A matching configuration version allows a project command**
-  - [x] COMMIT: `ac8e6b9cefc130691eae6839f3a495c0323c6d3b` -- Batch: version-gate-core
+  - [x] COMMIT: `23d4ab54d11f6e5e0a3ea19f6457d2839599bb56` -- Batch: version-gate-core
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
 
@@ -53,7 +53,7 @@ Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project
   - Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
 - [x] **Scenario: A mutating project command refuses an older configuration before creating a change**
-  - [x] COMMIT: `ac8e6b9cefc130691eae6839f3a495c0323c6d3b` -- Batch: version-gate-core
+  - [x] COMMIT: `23d4ab54d11f6e5e0a3ea19f6457d2839599bb56` -- Batch: version-gate-core
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
 
@@ -62,7 +62,7 @@ Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project
   - Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
 - [x] **Scenario: Initialization refuses an existing older configuration**
-  - [x] COMMIT: `ac8e6b9cefc130691eae6839f3a495c0323c6d3b` -- Batch: version-gate-core
+  - [x] COMMIT: `23d4ab54d11f6e5e0a3ea19f6457d2839599bb56` -- Batch: version-gate-core
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
 
@@ -71,7 +71,7 @@ Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project
   - Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
 - [x] **Scenario Outline: A newer configuration refuses every project command**
-  - [x] COMMIT: `ac8e6b9cefc130691eae6839f3a495c0323c6d3b` -- Batch: version-gate-core
+  - [x] COMMIT: `23d4ab54d11f6e5e0a3ea19f6457d2839599bb56` -- Batch: version-gate-core
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
 
@@ -80,7 +80,7 @@ Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project
   - Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
 - [x] **Scenario Outline: A configuration without a readable version marker requires upgrade**
-  - [x] COMMIT: `ac8e6b9cefc130691eae6839f3a495c0323c6d3b` -- Batch: version-gate-core
+  - [x] COMMIT: `23d4ab54d11f6e5e0a3ea19f6457d2839599bb56` -- Batch: version-gate-core
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
 
@@ -89,7 +89,7 @@ Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project
   - Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
 - [x] **Scenario: The upgrade command remains available for an older configuration**
-  - [x] COMMIT: `ac8e6b9cefc130691eae6839f3a495c0323c6d3b` -- Batch: version-gate-core
+  - [x] COMMIT: `23d4ab54d11f6e5e0a3ea19f6457d2839599bb56` -- Batch: version-gate-core
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
 
@@ -98,7 +98,7 @@ Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project
   - Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
 - [x] **Scenario Outline: Global commands remain available with an older configuration**
-  - [x] COMMIT: `ac8e6b9cefc130691eae6839f3a495c0323c6d3b` -- Batch: version-gate-core
+  - [x] COMMIT: `23d4ab54d11f6e5e0a3ea19f6457d2839599bb56` -- Batch: version-gate-core
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
 
@@ -118,8 +118,8 @@ Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project
 - The `@e2e` scenario drives the built `GIVN_BIN` binary in a committed Git fixture whose config records `1.0.0`; it asserts the CLI refusal, the unchanged tree/revision/record, and captures `transcript.txt`.
 - Remove `@wip` from the `@e2e` scenario in the same batch.
 
-- [ ] **Scenario: A project command refuses an older configuration and directs to upgrade**
-  - [x] COMMIT: `c3921ebdb8b7a2a4949659980c765874b92c55c8` -- Batch: version-gate-e2e
+- [x] **Scenario: A project command refuses an older configuration and directs to upgrade**
+  - [x] COMMIT: `02a72f2c6b0f34bf7505a0c1ee82a77287d0313a` -- Batch: version-gate-e2e
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
 

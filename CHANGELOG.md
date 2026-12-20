@@ -4,7 +4,7 @@ All notable changes to Givn are documented in this file.
 
 Release sections are generated with [git-cliff](https://git-cliff.org/), or taken from `release-notes/vX.Y.Z.md` when that file exists.
 Versions are selected manually and use annotated `vX.Y.Z` Git tags.
-## [Unreleased]
+## [1.2.0] - 2026-12-20
 
 ### Features
 
@@ -973,3 +973,5 @@ for the complete 0.2.0 feature set.
 [1.0.0]: https://github.com/buster/givn/compare/v0.9.20...v1.0.0
 
 [1.1.0]: https://github.com/buster/givn/compare/v1.0.0...v1.1.0
+
+[1.2.0]: https://github.com/buster/givn/compare/v1.1.0...v1.2.0

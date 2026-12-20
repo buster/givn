@@ -121,6 +121,7 @@ adapter, or composition root is introduced.
 | `e2e/tests/steps/mod.rs` | Register the new e2e step module. |
 | `tests/steps/visual_contract_migration_steps.rs`, `e2e/tests/steps/visual_contract_migration_e2e_steps.rs` | Update legacy visual-migration fixtures to record the installed configuration version while keeping source version `1.0.0` in the prepared migration metadata, so post-upgrade visual migration scenarios are not blocked by the new dispatch gate. |
 | `tests/steps/init_agent_target_selection_steps.rs`, `tests/steps/default_all_addons_steps.rs` | Update arbitrary config-shape fixtures from obsolete markers to the installed version so they continue exercising `skills sync` and `addons` behavior rather than the gate. |
+| `tests/steps/run_upgrade_steps.rs` | Align the synthetic migration fixture's configuration marker with the installed binary before its follow-up `givn status` assertion, because the test-only seam simulates a historical target below the installed release. |
 | `docs/reference.md`, `README.md` | Document the dispatch version gate and the after-install `givn upgrade` step. |
 | `CHANGELOG.md` | Add one user-visible feature entry under `## [Unreleased]`. |
 
@@ -228,6 +229,16 @@ snapshot JSON into the world's existing changed-boundary slot.
   that exercise `givn upgrade` keep their older markers; the synthetic migration
   fixture that subsequently runs `givn status` aligns its marker with the
   installed binary after the simulated-target upgrade.
+
+## Internal Primitives
+
+| Primitive | Type | Purpose |
+|---|---|---|
+| `GateScope` | `enum` | Classifies a parsed command as `Global`, `Upgrade`, or `Project` for the dispatch gate. |
+| `active_config_version` | `fn` | Reads the active uncommented `givn_config_version` line and ignores scaffold comments. |
+| `parse_release_version` | `fn` | Parses the numeric release triple shared by the gate and visual migration threshold. |
+| `enforce` | `fn` | Compares the recorded and installed versions and returns the read-only refusal for the command scope. |
+| `GateSnapshot` | `struct` (test-only) | Captures the fixture file bytes and Git revision count for the refusal no-change assertions. |
 
 ## Strict Mode (mandatory)
 
