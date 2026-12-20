@@ -62,7 +62,10 @@ fn outline_project() -> common::TestEnv {
     std::fs::create_dir_all(env.path("givn")).expect("create givn dir");
     std::fs::write(
         env.path("givn/config.yaml"),
-        "addons:\n  outline: true\n  clean-trunk: false\n",
+        format!(
+            "givn_config_version: \"{}\"\naddons:\n  outline: true\n  clean-trunk: false\n",
+            common::binary::product_version()
+        ),
     )
     .expect("write config");
     env

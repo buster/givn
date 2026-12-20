@@ -106,7 +106,10 @@ pub(crate) fn git_project_without_ise_config() -> common::TestEnv {
     std::fs::create_dir_all(env.path("givn")).expect("create givn/");
     std::fs::write(
         env.path("givn/config.yaml"),
-        "addons:\n  ise: true\n  clean-trunk: false\n",
+        format!(
+            "givn_config_version: \"{}\"\naddons:\n  ise: true\n  clean-trunk: false\n",
+            env!("CARGO_PKG_VERSION")
+        ),
     )
     .expect("write the fixture config");
     env
@@ -126,7 +129,10 @@ pub(crate) fn prepare(env: &common::TestEnv, config: &str, ise: bool) {
     std::fs::create_dir_all(env.path("givn")).expect("create givn/");
     std::fs::write(
         env.path("givn/config.yaml"),
-        format!("addons:\n  ise: {ise}\n  clean-trunk: false\n"),
+        format!(
+            "givn_config_version: \"{}\"\naddons:\n  ise: {ise}\n  clean-trunk: false\n",
+            env!("CARGO_PKG_VERSION")
+        ),
     )
     .expect("write the fixture config");
     std::fs::write(env.path(ISE_CONFIG_PATH), config).expect("write the Ise configuration fixture");
