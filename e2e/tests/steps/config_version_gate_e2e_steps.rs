@@ -34,7 +34,10 @@ fn write_config_version(env: &common::TestEnv, version: &str) {
         }
         lines.push(line.to_string());
     }
-    assert!(replaced, "fixture config must carry an active version marker");
+    assert!(
+        replaced,
+        "fixture config must carry an active version marker"
+    );
     std::fs::write(&path, format!("{}\n", lines.join("\n"))).expect("write givn/config.yaml");
 }
 
@@ -85,7 +88,9 @@ fn capture_snapshot(env: &common::TestEnv) -> GateSnapshot {
     }
 }
 
-#[given(regex = r#"^a checkpointed Givn project whose configuration records Givn version "([^"]+)"$"#)]
+#[given(
+    regex = r#"^a checkpointed Givn project whose configuration records Givn version "([^"]+)"$"#
+)]
 fn given_config_records_version(world: &mut GivnWorld, version: String) {
     let env = common::make_init_root();
     write_config_version(&env, &version);
@@ -95,7 +100,9 @@ fn given_config_records_version(world: &mut GivnWorld, version: String) {
     world.env = Some(env);
 }
 
-#[then(regex = r#"^stderr names configuration version "([^"]+)", the installed Givn version, and "givn upgrade"$"#)]
+#[then(
+    regex = r#"^stderr names configuration version "([^"]+)", the installed Givn version, and "givn upgrade"$"#
+)]
 fn then_stderr_names_older_config(world: &mut GivnWorld, version: String) {
     let stderr = crate::steps::stderr(world);
     assert!(
@@ -115,7 +122,10 @@ fn then_stderr_names_older_config(world: &mut GivnWorld, version: String) {
 
 #[then("no project files, revisions, or development record changed")]
 fn then_snapshot_unchanged(world: &mut GivnWorld) {
-    let env = world.env.as_ref().expect("a project root is required first");
+    let env = world
+        .env
+        .as_ref()
+        .expect("a project root is required first");
     let before: GateSnapshot = serde_json::from_str(
         world
             .changed_boundary
