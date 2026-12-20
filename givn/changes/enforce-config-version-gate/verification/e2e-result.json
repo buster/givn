@@ -1,0 +1,1 @@
+{"failed":0,"passed":1,"product":"/home/buster/projects/givn/target/debug/givn","product_sha256":"dafe0b57a1ce46478c61b59dbbbedcf3e6beba85c7cd33663255e25e1372902c","scenarios":["A project command refuses an older configuration and directs to upgrade"],"skipped":0,"total":1}
