@@ -89,6 +89,12 @@ pub const KNOWN_ADDONS: &[AddonSpec] = &[
         default_enabled: false,
         materialization: Materialization::Files(&[crate::config::ise::ISE_CONFIG_PATH]),
     },
+    AddonSpec {
+        id: "clean-trunk",
+        description: "Clean-trunk branch discipline — requires a clean default branch with no unarchived change for `givn new`, creates `givn/<slug>`, and requires `givn archive` on that change branch",
+        default_enabled: true,
+        materialization: Materialization::None,
+    },
 ];
 
 impl AddonSpec {

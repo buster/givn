@@ -16,7 +16,8 @@ Current implementation strategy. Decision rationale lives in the
 | Skills-only guidance for five targets | The harness owns invocation; `AGENTS.md` stays user-owned. | ADR-013 |
 | Binary-owned mandatory checks beside additive post hooks | Configuration cannot deactivate a gate. | ADR-028 |
 | Forward-only, witness-bounded archive publication | A failed run stays repairable and history never rolls back. | ADR-070, ADR-072 |
-| One SCM interface for Git and Fossil | One publication contract, two backends. | ADR-071 |
+| One SCM interface for Git and Fossil | One publication contract, two backends; branch resolution and creation use the same seam. | ADR-071, ADR-082 |
+| Clean default branch through a default-enabled addon | A new change starts on the default branch on `givn/<slug>` and archives there; the agent owns rebase and fast-forward merge. | ADR-082 |
 | Working-tree rebuild with a frozen Specification | Rebuild the source while the contract stays fixed. | ADR-081 |
 | Declared user interfaces, durable visual contract, and visual approval | Fail-closed visual evidence and configurable digest-bound human approval for declared `web`/`tui` projects, with Givn 1.1.0 rejecting the undeclared legacy path and preparing a normal visual migration change for projects below 1.1.0. | ADR-010, ADR-028, ADR-023 |
 | Standalone `e2e` workspace package | Black-box acceptance is a separate build and dependency authority. | ADR-079 |

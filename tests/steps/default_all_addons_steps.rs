@@ -286,12 +286,13 @@ fn outline_disabled_everywhere(world: &mut GivnWorld) {
 }
 
 #[then(
-    "omitted addons including arc42 and communication_policy use the same enabled defaults everywhere"
+    "omitted default-on addons including arc42, communication_policy, and clean-trunk use the same enabled defaults everywhere"
 )]
 fn omitted_addons_use_enabled_defaults(world: &mut GivnWorld) {
     let manifest = effective_manifest(world);
     assert_eq!(manifest.addons.get("arc42"), Some(true));
     assert_eq!(manifest.addons.get("communication_policy"), Some(true));
+    assert_eq!(manifest.addons.get("clean-trunk"), Some(true));
 }
 
 #[then("the command refuses the unknown addon before writing")]

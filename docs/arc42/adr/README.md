@@ -13,7 +13,7 @@ The complete qualification procedure, LLM verdict schema, routing values, and MA
 ## Active Register
 
 The active register contains only independent durable architecture decisions:
-31 accepted records and no proposed records. ADR-076 and ADR-078 have no record:
+32 accepted records and no proposed records. ADR-076 and ADR-078 have no record:
 both were discarded before acceptance and their numbers are not reused. The semantic-engine records were superseded by [ADR-069](ADR-069-single-feature-free-binary.md) and are not retained in this checkout.
 
 | ID | Status | Decision |
@@ -49,6 +49,7 @@ both were discarded before acceptance and their numbers are not reused. The sema
 | [ADR-079](ADR-079-standalone-acceptance-package.md) | accepted | Keep the black-box acceptance suite in a standalone workspace package |
 | [ADR-080](ADR-080-addon-materialization-declaration.md) | accepted | Declare each addon's materialization on its registry entry |
 | [ADR-081](ADR-081-worktree-first-ise-rebuild.md) | accepted | Rebuild replaceable source in the project working tree and confirm the frozen Specification |
+| [ADR-082](ADR-082-clean-trunk-branch-boundary.md) | accepted | Enforce the clean-trunk branch boundary through a default-enabled addon |
 
 ## Relationships
 
@@ -56,7 +57,7 @@ both were discarded before acceptance and their numbers are not reused. The sema
 |---|---|
 | supersedes | ADR-069 supersedes the semantic-engine records (ADR-039, 041, 044-047, 052, 054-061, 063, 064, 066, 068). ADR-072 generalizes ADR-070's publication consequence. |
 | amends | ADR-010, ADR-013, ADR-023, ADR-028, ADR-070, ADR-071; chapter 9 lists the current amendments. |
-| related | ADR-073 to ADR-013, ADR-014, ADR-028. ADR-075 to ADR-011, ADR-028, ADR-070, ADR-072. ADR-081 to ADR-010, ADR-070, ADR-071. |
+| related | ADR-073 to ADR-013, ADR-014, ADR-028. ADR-075 to ADR-011, ADR-028, ADR-070, ADR-072. ADR-081 to ADR-010, ADR-070, ADR-071. ADR-082 to ADR-010, ADR-071, ADR-080. |
 | retired | ADR-019 to retired ADR-027; the lint naming contract lives in `givn/specs/verify-change/`. |
 
 ## Evidence
@@ -64,7 +65,7 @@ both were discarded before acceptance and their numbers are not reused. The sema
 | Area | Current checkout evidence |
 |---|---|
 | Manifest, addons, hooks | [`src/config/overlay.rs`](../../../src/config/overlay.rs), [`src/config/manifest.rs`](../../../src/config/manifest.rs), [`src/cli/init.rs`](../../../src/cli/init.rs), [`src/hooks.rs`](../../../src/hooks.rs), [`src/cli/check.rs`](../../../src/cli/check.rs), [`givn/commands.yaml`](../../../givn/commands.yaml) |
-| Archive proof and SCM | [`src/scm.rs`](../../../src/scm.rs), [`src/fossil.rs`](../../../src/fossil.rs), [`src/proof.rs`](../../../src/proof.rs), [`src/cli/archive.rs`](../../../src/cli/archive.rs), [`src/cli/migration.rs`](../../../src/cli/migration.rs), [`givn/specs/fragments/detect-the-project-repository.feature`](../../../givn/specs/fragments/detect-the-project-repository.feature) |
+| Archive proof and SCM | [`src/scm.rs`](../../../src/scm.rs), [`src/fossil.rs`](../../../src/fossil.rs), [`src/clean_trunk.rs`](../../../src/clean_trunk.rs), [`src/proof.rs`](../../../src/proof.rs), [`src/cli/archive.rs`](../../../src/cli/archive.rs), [`src/cli/migration.rs`](../../../src/cli/migration.rs), [`givn/specs/fragments/detect-the-project-repository.feature`](../../../givn/specs/fragments/detect-the-project-repository.feature) |
 | Agent ownership and migration | [`src/skills/targets.rs`](../../../src/skills/targets.rs), [`src/cli/agents_block.rs`](../../../src/cli/agents_block.rs), [`src/cli/project_hint.rs`](../../../src/cli/project_hint.rs), [`assets/migrations/catalog.yaml`](../../../assets/migrations/catalog.yaml), [`docs/migrations/README.md`](../../migrations/README.md) |
 | Development record and report | [`src/history.rs`](../../../src/history.rs), [`src/cli/history.rs`](../../../src/cli/history.rs), [`src/cli/timeline.rs`](../../../src/cli/timeline.rs), [`assets/timeline/report.html`](../../../assets/timeline/report.html), [`assets/agent-integrations/omp/givn-timeline.js`](../../../assets/agent-integrations/omp/givn-timeline.js) |
 | Outline and projection | [`src/outline/`](../../../src/outline/), [`src/cli/outline.rs`](../../../src/cli/outline.rs), [`src/spec/projection.rs`](../../../src/spec/projection.rs), [`src/spec/merge_plan.rs`](../../../src/spec/merge_plan.rs), [`givn/specs/assess-code-structure/outline-report.feature`](../../../givn/specs/assess-code-structure/outline-report.feature) |

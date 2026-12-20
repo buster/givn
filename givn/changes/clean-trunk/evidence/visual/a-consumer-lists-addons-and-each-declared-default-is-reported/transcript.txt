@@ -1,0 +1,45 @@
+Scenario: A consumer lists addons and each declared default is reported
+argv: givn (scenario invocation)
+cwd (fixture project root): /tmp/.tmpb1pN2b
+exit code: 0
+--- stdout ---
+Available addons:
+
+  [enabled ]  arc42
+            Arc42 architecture documentation — creates and maintains durable docs/arc42/ chapters
+              artifacts: present
+
+  [enabled ]  communication_policy
+            Communication policy — manages a fenced presentation and documentation block in AGENTS.md; the dialog obligation is independent of this addon
+              artifacts: present
+
+  [enabled ]  readme
+            README scaffolding — writes an initial README.md to the project root
+              artifacts: present
+
+  [enabled ]  coverage
+            Archive-level coverage gate — runs project measurement and merge scripts, updates README from the merged Cobertura XML
+              artifacts: none
+
+  [enabled ]  domain_modeling
+            Skill — maintain the standalone glossary and structural domain model before design; does not require arc42
+              artifacts: present
+
+  [enabled ]  outline
+            Outline report — enabled by default; disable with `givn addons disable outline`
+              artifacts: none
+
+  [disabled]  ise
+            Ise rebuildability: serves `givn instructions ise`, adds the Ise rebuild decision to design guidance, the Rebuild finding to proposal guidance, and scaffolds givn/ise.yaml; opt-in and independent of other addons
+              artifacts: missing givn/ise.yaml
+
+  [enabled ]  clean-trunk
+            Clean-trunk branch discipline — requires a clean default branch with no unarchived change for `givn new`, creates `givn/<slug>`, and requires `givn archive` on that change branch
+              artifacts: none
+
+These are effective values: each omitted key resolves that addon's declared default.
+Use `givn addons enable <name>` or `givn addons disable <name>`
+to toggle an addon. Changes are written to givn/config.yaml.
+
+--- stderr ---
+
