@@ -1,0 +1,9 @@
+Scenario: A project command refuses an older configuration and directs to upgrade
+argv: givn status
+cwd (fixture project root): /tmp/.tmpA5eCj6
+exit code: 1
+--- stdout ---
+
+--- stderr ---
+error: givn/config.yaml records Givn 1.0.0, but this binary is 1.2.0. Run `givn upgrade` before other commands. No files were changed.
+

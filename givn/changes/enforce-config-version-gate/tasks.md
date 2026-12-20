@@ -119,6 +119,7 @@ Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project
 - Remove `@wip` from the `@e2e` scenario in the same batch.
 
 - [ ] **Scenario: A project command refuses an older configuration and directs to upgrade**
+  - [x] COMMIT: `c3921ebdb8b7a2a4949659980c765874b92c55c8` -- Batch: version-gate-e2e
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
 
