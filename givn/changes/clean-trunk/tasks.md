@@ -128,7 +128,7 @@ Scenario file: `givn/changes/clean-trunk/specs/create-change/create-a-change.fea
   agents.
 - Component interfaces: `CleanTrunkStart`; `ScmBranches`.
 
-- [ ] **Scenario Outline: A new change is refused outside the default branch**
+- [x] **Scenario Outline: A new change is refused outside the default branch**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
@@ -138,9 +138,9 @@ Scenario file: `givn/changes/clean-trunk/specs/create-change/create-a-change.fea
     branch or change directory.
   - Scenario file: `givn/changes/clean-trunk/specs/create-change/create-a-change.feature`.
 
-  - [ ] COMMIT: <pending> -- Batch: clean-trunk-start
+  - [x] COMMIT: b652f899f01cc97cf6e3e04b0ded283147476f2d -- Batch: clean-trunk-start
 
-- [ ] **Scenario: A new change is refused when the default branch carries an active change**
+- [x] **Scenario: A new change is refused when the default branch carries an active change**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
@@ -150,9 +150,9 @@ Scenario file: `givn/changes/clean-trunk/specs/create-change/create-a-change.fea
     stale-change`, and the default branch; no branch or new directory.
   - Scenario file: `givn/changes/clean-trunk/specs/create-change/create-a-change.feature`.
 
-  - [ ] COMMIT: <pending> -- Batch: clean-trunk-start
+  - [x] COMMIT: b652f899f01cc97cf6e3e04b0ded283147476f2d -- Batch: clean-trunk-start
 
-- [ ] **Scenario: A new change is refused when the default branch carries an unproven archive candidate**
+- [x] **Scenario: A new change is refused when the default branch carries an unproven archive candidate**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
@@ -162,9 +162,9 @@ Scenario file: `givn/changes/clean-trunk/specs/create-change/create-a-change.fea
     pending-change`; no branch or new directory.
   - Scenario file: `givn/changes/clean-trunk/specs/create-change/create-a-change.feature`.
 
-  - [ ] COMMIT: <pending> -- Batch: clean-trunk-start
+  - [x] COMMIT: b652f899f01cc97cf6e3e04b0ded283147476f2d -- Batch: clean-trunk-start
 
-- [ ] **Scenario: A new change is refused when the checkout has uncommitted changes**
+- [x] **Scenario: A new change is refused when the checkout has uncommitted changes**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
@@ -173,9 +173,9 @@ Scenario file: `givn/changes/clean-trunk/specs/create-change/create-a-change.fea
     path and tells the caller to commit or stash; no branch or directory.
   - Scenario file: `givn/changes/clean-trunk/specs/create-change/create-a-change.feature`.
 
-  - [ ] COMMIT: <pending> -- Batch: clean-trunk-start
+  - [x] COMMIT: b652f899f01cc97cf6e3e04b0ded283147476f2d -- Batch: clean-trunk-start
 
-- [ ] **Scenario Outline: A new change is refused when its branch already exists**
+- [x] **Scenario Outline: A new change is refused when its branch already exists**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
@@ -184,9 +184,9 @@ Scenario file: `givn/changes/clean-trunk/specs/create-change/create-a-change.fea
     creation; names the branch and addon; no change directory.
   - Scenario file: `givn/changes/clean-trunk/specs/create-change/create-a-change.feature`.
 
-  - [ ] COMMIT: <pending> -- Batch: clean-trunk-start
+  - [x] COMMIT: b652f899f01cc97cf6e3e04b0ded283147476f2d -- Batch: clean-trunk-start
 
-- [ ] **Scenario: A new change is refused on a detached HEAD**
+- [x] **Scenario: A new change is refused on a detached HEAD**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
@@ -195,9 +195,9 @@ Scenario file: `givn/changes/clean-trunk/specs/create-change/create-a-change.fea
     branch and guidance to switch; no branch or directory.
   - Scenario file: `givn/changes/clean-trunk/specs/create-change/create-a-change.feature`.
 
-  - [ ] COMMIT: <pending> -- Batch: clean-trunk-start
+  - [x] COMMIT: b652f899f01cc97cf6e3e04b0ded283147476f2d -- Batch: clean-trunk-start
 
-- [ ] **Scenario: A new change is refused without version control when clean-trunk is enabled**
+- [x] **Scenario: A new change is refused without version control when clean-trunk is enabled**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
@@ -206,9 +206,9 @@ Scenario file: `givn/changes/clean-trunk/specs/create-change/create-a-change.fea
     Git and Fossil; no change directory is created.
   - Scenario file: `givn/changes/clean-trunk/specs/create-change/create-a-change.feature`.
 
-  - [ ] COMMIT: <pending> -- Batch: clean-trunk-start
+  - [x] COMMIT: b652f899f01cc97cf6e3e04b0ded283147476f2d -- Batch: clean-trunk-start
 
-- [ ] **Scenario: Archived changes on the default branch do not block a new change**
+- [x] **Scenario: Archived changes on the default branch do not block a new change**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
@@ -217,9 +217,9 @@ Scenario file: `givn/changes/clean-trunk/specs/create-change/create-a-change.fea
     `givn new next-change` creates `givn/next-change` and the scaffold.
   - Scenario file: `givn/changes/clean-trunk/specs/create-change/create-a-change.feature`.
 
-  - [ ] COMMIT: <pending> -- Batch: clean-trunk-start
+  - [x] COMMIT: b652f899f01cc97cf6e3e04b0ded283147476f2d -- Batch: clean-trunk-start
 
-- [ ] **Scenario Outline: Disabled clean-trunk leaves new-change behavior unchanged**
+- [x] **Scenario Outline: Disabled clean-trunk leaves new-change behavior unchanged**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
@@ -229,7 +229,7 @@ Scenario file: `givn/changes/clean-trunk/specs/create-change/create-a-change.fea
     `givn/allowed-change` branch.
   - Scenario file: `givn/changes/clean-trunk/specs/create-change/create-a-change.feature`.
 
-  - [ ] COMMIT: <pending> -- Batch: clean-trunk-start
+  - [x] COMMIT: b652f899f01cc97cf6e3e04b0ded283147476f2d -- Batch: clean-trunk-start
 
 ## Batch: clean-trunk-archive
 
@@ -308,7 +308,7 @@ Scenario file: `givn/changes/clean-trunk/specs/archive-change/archive-proof.feat
 
 ## E2E scenarios
 
-- [ ] **Scenario: Consumer starts a change on the default branch and Givn creates the change branch**
+- [x] **Scenario: Consumer starts a change on the default branch and Givn creates the change branch**
 
   Owning use case: `givn/specs/create-change/usecase.md`.
 
@@ -319,7 +319,7 @@ Scenario file: `givn/changes/clean-trunk/specs/archive-change/archive-proof.feat
   - Step definition file: `e2e/tests/steps/clean_trunk_new_e2e_steps.rs`.
   - Scenario file: `givn/changes/clean-trunk/specs/create-change/create-a-change.feature`.
 
-  - [ ] COMMIT: <pending> -- Batch: clean-trunk-start
+  - [x] COMMIT: b652f899f01cc97cf6e3e04b0ded283147476f2d -- Batch: clean-trunk-start
 
 - [x] **Scenario: A consumer lists addons and each declared default is reported**
 

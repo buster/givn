@@ -4,8 +4,8 @@ Feature: Archive Proof
   @givn.added
   Scenario Outline: Archive with clean-trunk refuses to run on the default branch
     Given  a committed <backend> project with clean-trunk enabled on the default branch
-    And    a completed change "proof-demo" ready to archive on branch "givn/proof-demo"
-    When   the user runs `givn archive --change proof-demo` from the default branch
+    And    a completed clean-trunk change "proof-demo" ready to archive on branch "givn/proof-demo"
+    When   the user runs `givn archive --change proof-demo`
     Then   the command exits non-zero
     And    stderr names the clean-trunk addon
     And    stderr names the change branch "givn/proof-demo"
@@ -20,7 +20,7 @@ Feature: Archive Proof
   @givn.added
   Scenario: Archive with clean-trunk refuses on a detached HEAD
     Given  a committed Git project with clean-trunk enabled on a detached HEAD
-    And    a completed change "proof-demo" ready to archive on branch "givn/proof-demo"
+    And    a completed clean-trunk change "proof-demo" ready to archive on branch "givn/proof-demo"
     When   the user runs `givn archive --change proof-demo`
     Then   the command exits non-zero
     And    stderr names the clean-trunk addon
@@ -30,7 +30,7 @@ Feature: Archive Proof
   @givn.added
   Scenario: Archive with clean-trunk refuses to run on another branch
     Given  a committed Git project with clean-trunk enabled on branch "other-work"
-    And    a completed change "proof-demo" ready to archive on branch "givn/proof-demo"
+    And    a completed clean-trunk change "proof-demo" ready to archive on branch "givn/proof-demo"
     When   the user runs `givn archive --change proof-demo`
     Then   the command exits non-zero
     And    stderr names the clean-trunk addon
@@ -41,8 +41,8 @@ Feature: Archive Proof
   @givn.added
   Scenario Outline: Archive with clean-trunk accepts the change branch
     Given  a committed <backend> project with clean-trunk enabled on branch "givn/proof-demo"
-    And    a completed change "proof-demo" ready to archive
-    And    the project reports scenario counts for every test level
+    And    a completed clean-trunk change "proof-demo" ready to archive
+    And    the full suite passes against the merged permanent specs
     When   the user runs `givn archive --change proof-demo`
     Then   the command exits 0
     And    the archive at givn/archive/proof-demo/ carries a proven verification receipt
@@ -54,8 +54,8 @@ Feature: Archive Proof
   @givn.added
   Scenario Outline: Disabled clean-trunk leaves archive behavior unchanged
     Given  a committed <backend> project with clean-trunk disabled on the default branch
-    And    a completed change "proof-demo" ready to archive
-    And    the project reports scenario counts for every test level
+    And    a completed clean-trunk change "proof-demo" ready to archive
+    And    the full suite passes against the merged permanent specs
     When   the user runs `givn archive --change proof-demo`
     Then   the command exits 0
     And    the archive at givn/archive/proof-demo/ carries a proven verification receipt
