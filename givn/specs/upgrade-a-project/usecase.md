@@ -1,4 +1,4 @@
-<!-- givn:base-sha256:7da074e77a30c594bc04f324ac52c759be81d604eb9b4a1e1954822738575840 -->
+<!-- givn:base-sha256:74881ba8f2379946454c113d2ee0a987d2f83e7ad3436bcd2227adc5b6de8939 -->
 # Use case: upgrade-a-project
 
 ## Level
@@ -18,6 +18,11 @@ The delta: an upgrade below Givn 1.1.0 prepares a normal visual migration change
 reports it strongly, preserves project-authored visual files, and keeps the
 release migration path authoritative.
 
+The delta: every project command compares the project's configuration version
+with the installed Givn version; a mismatch or unreadable marker refuses work
+with both versions and the upgrade instruction, and `givn upgrade` remains the
+only path past an older configuration.
+
 ## Trigger
 
 The maintainer upgrades Givn.
@@ -29,6 +34,7 @@ The maintainer upgrades Givn.
 - The project's effective addon set is readable; it may or may not make `ise` effective.
 - The Ise configuration file is either absent or project-owned content.
 - 1.0 is the supported migration baseline; configuration format is a separate concern. During 0.9.10 preparation a manually current-format 0.x project can receive a migration-free managed refresh. Older configurations may require manual repair before managed writes.
+- A project command other than `givn upgrade` runs only when the configuration version matches the installed Givn version; an older configuration or unreadable marker allows only `givn upgrade`, and a newer configuration refuses every command.
 
 ## Main flow
 
@@ -62,6 +68,8 @@ The maintainer upgrades Givn.
 - 7: a declared `web` or `tui` project has `ise` effective and `givn/ise.yaml` lacks `docs/design/**` in `keep:` → report the missing retention entry as an advisory without rewriting the file; protects the minimal guarantee.
 - 7: a declared `web` or `tui` project lacks a durable visual artifact → report the missing artifact without creating or rewriting tokens or screen descriptions; protects the minimal guarantee.
 - 8: a consumer invokes a removed command → report it unavailable rather than silently substituting another action; protects the success guarantee.
+- 9: a project command runs with a configuration version below the installed version, or with a missing or unreadable marker → refuse before any work, name both versions and `givn upgrade`, write no project file or development record, and allow only `givn upgrade`; protects the minimal guarantee.
+- 9: a project command or `givn upgrade` runs with a configuration version above the installed version → refuse before any work, name both versions and instruct a matching or newer Givn, and never lower the marker; protects the minimal guarantee.
 
 ## Rules
 
@@ -89,6 +97,11 @@ The maintainer upgrades Givn.
 - Local-only upgrades can remove generated guidance from tracking while keeping refreshed local skills, without modifying committed human-authored AGENTS.md.
 - A failure can leave partial writes or published revisions. Report actual state and recovery from the checkpoint, distinguishing pending from completed work; never perform automatic reset/clean or promise complete rollback.
 - Operator-controlled restoration or fix-forward is the recovery contract; no expanded transaction or history-rewrite subsystem is implied.
+- Every project command compares the configuration version with the installed Givn version before performing its work; matching versions proceed, an older configuration or unreadable marker refuses every command except `givn upgrade`, and a newer configuration refuses every command including `givn upgrade`.
+- The refusal names the installed version, the recorded configuration version or unreadable marker, and `givn upgrade` for an older configuration; a newer configuration instructs the developer to install a matching or newer Givn binary.
+- The refusal is read-only: it writes no project file, creates no development record entry, and never runs an upgrade automatically.
+- Help, version, and shell completion output remain available without project configuration; a directory without a project configuration is not version-gated, so initial setup and existing non-project behavior are unchanged.
+- `givn upgrade` advances an older configuration marker to the installed version through the existing managed upgrade flow; it never lowers a newer configuration marker.
 
 ## Examples
 
@@ -108,6 +121,8 @@ The maintainer upgrades Givn.
 - A 0.7 project receives 1.0-baseline and manual key/skills transition guidance, not an aggregate embedded 0.x plan.
 - A future supported route adds a reviewable migration plan naming the actual upgrade revision; an existing proposal and design are never overwritten.
 - A custom legacy command and an extension saying "Keep proposals under 500 words" remain byte-for-byte unchanged.
+- A `1.2.0` binary runs `givn status` against a `1.0.0` configuration: the command exits non-zero, prints both versions and `Run \`givn upgrade\` before other commands`, and changes no file or development record; `givn upgrade` then advances the marker and `givn status` succeeds.
+- A `1.2.0` binary runs `givn upgrade` against a `1.3.0` configuration: the command refuses and the `1.3.0` marker remains byte-for-byte unchanged.
 
 ## Minimal guarantee
 
@@ -116,6 +131,7 @@ Later failures preserve user-owned specifications, extensions, and replacements
 and report actual partial state and checkpoint-based operator recovery without
 claiming rollback; an upgrade never writes an Ise configuration when `ise` is not
 effective and never rewrites one that exists.
+A version-gate refusal leaves project files and the development record unchanged.
 
 ## Success guarantee
 
@@ -125,6 +141,8 @@ rules while user-owned content remains unchanged; the project receives the
 seeded Ise configuration of the Specification when `ise` is effective and it was
 absent, with an existing Ise configuration unchanged; pre-1.0 transitions are explicitly manual,
 and remaining manual transition work is named at the next upgrade or instruction request.
+A developer never runs a mismatched project command against an un-upgraded
+configuration: the refusal names both versions and the upgrade path.
 
 ## Personas
 
@@ -140,6 +158,7 @@ and remaining manual transition work is named at the next upgrade or instruction
 | Capability | Consumer action | E2E scenario |
 |---|---|---|
 | apply-a-managed-upgrade | run a managed upgrade (a below-1.1.0 project preparing a visual migration change, a declared web project preserving its files, and an absent, edited, or `ise`-disabled Ise configuration are precondition variants) | A clean project without migration requirements receives one managed upgrade commit |
+| apply-a-managed-upgrade | run a project command while the configuration version differs from the installed Givn version (older, newer, and unreadable markers are variants) | A project command refuses an older configuration and directs to upgrade |
 | apply-a-managed-upgrade | request project-state instructions with an unfinished 1.0 transition | Instructions surface an unfinished 1.0 transition |
 | apply-a-managed-upgrade | invoke a retired engine command | A consumer invoking a retired engine command is told it does not exist |
 | apply-a-managed-upgrade | invoke the retired history rewrite command | A consumer invoking the retired history rewrite command is told it does not exist |
@@ -159,7 +178,8 @@ Changing product specifications during an upgrade; publishing releases
 (`publish-a-release`); the Ise configuration's content and validation
 (`configure-ise`); the first enable that scaffolds the Ise configuration
 (`initialize-project`); repairing addon configuration by hand (the addon
-commands).
+commands); running an upgrade automatically from another project command;
+downgrading a newer configuration to an older binary.
 
 ## Diagram
 

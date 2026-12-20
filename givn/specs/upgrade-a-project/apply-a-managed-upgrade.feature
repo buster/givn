@@ -512,3 +512,81 @@ Feature: Managed upgrade and legacy project migration
     And  stdout contains "could not be read to check docs/design/** retention"
     And  the Ise configuration bytes equal the recorded bytes
     And  the upgrade revision carries no diff for the path "givn/ise.yaml"
+
+  @e2e @apply-a-managed-upgrade
+  Scenario: A project command refuses an older configuration and directs to upgrade
+    Given  a checkpointed Givn project whose configuration records Givn version "1.0.0"
+    When  the user runs `givn status`
+    Then  the command exits non-zero
+    And  stderr names configuration version "1.0.0", the installed Givn version, and "givn upgrade"
+    And  no project files, revisions, or development record changed
+    And  the terminal transcript is captured for this scenario
+
+  @apply-a-managed-upgrade
+  Scenario: A matching configuration version allows a project command
+    Given  a checkpointed Givn project whose configuration records the installed Givn version
+    When  the user runs `givn new demo`
+    Then  the command exits 0
+    And  the configuration records the installed Givn version
+    And  the directory givn/changes/demo/ exists
+
+  @apply-a-managed-upgrade
+  Scenario: A mutating project command refuses an older configuration before creating a change
+    Given  a checkpointed Givn project whose configuration records Givn version "1.0.0"
+    When  the user runs `givn new demo`
+    Then  the command exits non-zero
+    And  stderr names configuration version "1.0.0", the installed Givn version, and "givn upgrade"
+    And  no change directory has been created
+
+  @apply-a-managed-upgrade
+  Scenario: Initialization refuses an existing older configuration
+    Given  a checkpointed Givn project whose configuration records Givn version "1.0.0"
+    When  the user runs `givn init --agents opencode`
+    Then  the command exits non-zero
+    And  stderr names configuration version "1.0.0", the installed Givn version, and "givn upgrade"
+    And  no project files, revisions, or development record changed
+
+  @apply-a-managed-upgrade
+  Scenario Outline: A newer configuration refuses every project command
+    Given  a checkpointed Givn project whose configuration records Givn version "99.0.0"
+    When  the user runs `<command>`
+    Then  the command exits non-zero
+    And  stderr names both Givn versions and says the configuration is newer than this binary
+    And  no project files, revisions, or development record changed
+    Examples:
+      | command |
+      | givn status |
+      | givn upgrade |
+
+  @apply-a-managed-upgrade
+  Scenario Outline: A configuration without a readable version marker requires upgrade
+    Given  a checkpointed Givn project whose configuration version marker is <marker>
+    When  the user runs `givn status`
+    Then  the command exits non-zero
+    And  stderr names the unreadable configuration version marker and "givn upgrade"
+    And  no project files, revisions, or development record changed
+    Examples:
+      | marker |
+      | absent |
+      | incompatible |
+
+  @apply-a-managed-upgrade
+  Scenario: The upgrade command remains available for an older configuration
+    Given  a checkpointed Givn project whose configuration records Givn version "1.0.0"
+    When  the user runs `givn upgrade`
+    Then  the command exits 0
+    And  the configuration records the installed Givn version
+    When  the user runs `givn status`
+    Then  the command exits 0
+
+  @apply-a-managed-upgrade
+  Scenario Outline: Global commands remain available with an older configuration
+    Given  a checkpointed Givn project whose configuration records Givn version "1.0.0"
+    When  the user runs `<command>`
+    Then  the command exits 0
+    And  stdout is not empty
+    Examples:
+      | command |
+      | givn --help |
+      | givn --version |
+      | givn completions bash |
