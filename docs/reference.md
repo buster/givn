@@ -46,6 +46,14 @@ print setup guidance and exit non-zero. `givn missing-e2e-runner` is the default
 `verify.e2e_command` comparison value: gates treat it as unconfigured and never
 execute it. These are commands or comparison values, not generated scripts.
 
+Before dispatch, `givn` compares the project's `givn_config_version` with the
+installed release. Matching versions run normally. An older configuration or
+missing/unreadable marker refuses every project command except `givn upgrade`,
+which is allowed to advance the marker. A newer configuration refuses every
+command including `givn upgrade`. Help, version, shell completions, and hidden
+attribution helpers remain available. A refusal exits non-zero, names both
+versions, and changes no project file or development record.
+
 ## Agent skills and targets
 
 Skills are the only generated invocation surface. `givn skills sync` writes
@@ -223,7 +231,9 @@ refused with manual-edit instructions.
   named change. The policy and generic approval mechanism are core visual
   contract and work without the `ise` addon.
 - `givn_config_version`: the managed scaffold version, not proof that project
-  migration work is complete.
+  migration work is complete. Project commands require it to match the
+  installed Givn release; an older or unreadable marker allows only
+  `givn upgrade`, and a newer configuration refuses every command.
 
 `config-lock.yaml` records effective add-on values, the frozen `user-interfaces`
 declaration, the frozen `visual-approval` policy, and operator overrides.

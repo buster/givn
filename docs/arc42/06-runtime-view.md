@@ -323,7 +323,9 @@ sequenceDiagram
 
 Malformed config, a retired key, a dirty tree, or a missing backend refuse
 before any write. Backfills are idempotent and leave a project-owned shape
-alone; a repeated upgrade produces no second revision.
+alone; a repeated upgrade produces no second revision. The dispatch version
+gate admits `givn upgrade` for an older or unreadable marker and refuses it
+for a newer configuration ([6.25](#625-command-version-gate)).
 
 Failure reports the remaining state; there is no rollback. Catalog `migrations: []` writes
 no aggregate plan at baseline; a routed plan archives with `.givn-skip` for
@@ -592,3 +594,34 @@ and the developer decides whether to complete it. For a declared `web` or
 `docs/design/**` retention in `givn/ise.yaml` or missing artifacts as
 advisories without rewriting. `none` and `cli` migrations need no screen
 references.
+
+## 6.25 Command version gate
+
+Before any project flow in this chapter runs, dispatch compares the active
+`givn_config_version` with the installed Givn release. The gate runs after
+argument parsing and before the history recorder or command dispatch, so a
+refusal writes no file, revision, or development-record entry.
+
+```mermaid
+flowchart TD
+    P[parsed command] --> S{scope}
+    S -->|global| G[run command]
+    S -->|upgrade| U{config version relative to binary}
+    S -->|project| C{config version relative to binary}
+    C -->|equal| G
+    C -->|older, missing, or unreadable| R[refuse: name versions and givn upgrade]
+    C -->|newer| N[refuse: name versions and matching or newer Givn]
+    U -->|equal or older| G
+    U -->|newer| N
+```
+
+| Scope | Commands | Outcome |
+|---|---|---|
+| Global | `completions`, hidden `attribution` helpers; clap-handled `--help` and `--version` | Gate skipped |
+| Upgrade | `upgrade` | Equal or older configuration and unreadable marker proceed; newer configuration refuses |
+| Project | Every other subcommand | Equal proceeds; older configuration or unreadable marker refuses with `givn upgrade`; newer configuration refuses |
+
+A missing `givn/config.yaml` is not gated, so initial setup is unchanged. An
+unreadable existing configuration returns the filesystem error with the path as
+context. Exact marker parsing and message shapes are in
+[chapter 8.10](08-crosscutting-concepts.md#810-configuration-versioning-and-command-files).

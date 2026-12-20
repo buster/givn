@@ -63,6 +63,8 @@ Technical reference for Givn's CLI, configuration, harness, file-format, and rep
 | **Consumer project** | A project using Givn for its lifecycle, as opposed to the repository that builds the tool. Anti-term: downstream project. |
 | **Givn configuration** | The effective artifact rules: embedded lifecycle graph and policy patched by `givn/config.yaml`. Not the Ise configuration. |
 | **Givn configuration file** | The tracked `givn/config.yaml`, the only generic overlay; `givn/commands.yaml` has a dedicated executable schema. |
+| **Configuration version marker** | The active, uncommented `givn_config_version` line in `givn/config.yaml` naming the Givn release that owns the managed scaffold; commented scaffold examples are ignored. Anti-term: config header. |
+| **Version gate** | The pre-dispatch check comparing the configuration version with the installed Givn release: global commands are exempt, `givn upgrade` may proceed for an older or unreadable marker, every other project command refuses a mismatch, and a newer configuration refuses every command including upgrade. |
 | **Configuration authority** | Each setting has one owner: `config.yaml` owns policy and graph, `commands.yaml` owns executable settings; cross-owned keys are refused. |
 | **Operator override** | The interactive `--operator --reason` path recording a deliberate add-on change in the active change lock; not an ordinary agent command. |
 | **Communication policy** | The optional `communication_policy` addon and its managed `AGENTS.md` block. Disabling it leaves the dialog obligation. Anti-term: dialog policy. |

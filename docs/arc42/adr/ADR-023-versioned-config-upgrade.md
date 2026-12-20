@@ -81,6 +81,16 @@ best-effort restoration, remaining partial state, and pending work; it performs
 no reset or history rewrite. `givn commit` separately requires explicit paths on
 both backends.
 
+**Current amendment (enforce-config-version-gate).** Every project command
+compares the active `givn_config_version` with the installed release before the
+history recorder or dispatch runs. Matching versions proceed; an older
+configuration or missing/unreadable marker refuses every project command except
+`givn upgrade`; a newer configuration refuses every command including
+`givn upgrade` and never lowers the marker. Help, version output, shell
+completions, and hidden attribution helpers are exempt. A refusal names both
+versions and writes no file, revision, or development-record entry; `givn
+upgrade` advances an older marker through the existing managed upgrade flow.
+
 **Current amendment (migrate-visual-contract).** Givn advances to version
 `1.1.0`. Pending release `migration.yaml` detection and release catalog routes
 remain authoritative. On the migration-free managed upgrade path, a
@@ -109,10 +119,11 @@ no concrete change or idempotence signal).
 - Line-based preservation is intentionally conservative and can leave legacy keys for manual review.
 - The config marker records the managed scaffold version; it does not mean that the aggregate project migration was reviewed or archived.
 - A transition with no catalog route creates no release migration change, while its managed files still receive one allowlist-only commit when changed. At the 1.0 baseline there is no pre-1.0 route. Below Givn 1.1.0 the migration-free path also prepares one normal visual migration change with a strong hint; the visual marker `visual-migration.yaml` is separate from the release `migration.yaml`.
+- The configuration marker is a dispatch compatibility boundary, not proof that the configuration format or migration state is valid: project commands refuse a mismatch, older binaries or manual marker edits can still bypass the check, and `givn upgrade` remains the only supported transition (R-185).
 
 ### Confirmation
 
-Upgrade tests assert version replacement, valid YAML, idempotent rendering for the same version, preservation of user overrides, refusal of retired/misplaced settings, catalog path ordering, skipped-patch resolution, managed-only refresh, aggregate plan creation for synthetic future routes, and the empty shipped 1.0 catalog.
+Upgrade tests assert version replacement, valid YAML, idempotent rendering for the same version, preservation of user overrides, refusal of retired/misplaced settings, catalog path ordering, skipped-patch resolution, managed-only refresh, aggregate plan creation for synthetic future routes, and the empty shipped 1.0 catalog. The `apply-a-managed-upgrade` delta scenarios assert older, newer, unreadable, and matching configuration versions, the upgrade-only exception, global commands, and that a refusal changes no file, revision, or development-record entry.
 
 ## Pros and Cons of the Options
 
@@ -133,4 +144,4 @@ Upgrade tests assert version replacement, valid YAML, idempotent rendering for t
 
 ## More Information
 
-See [chapter 8.10](../08-crosscutting-concepts.md#810-configuration-versioning-and-command-files), [chapter 6.13](../06-runtime-view.md#613-givn-upgrade-and-the-migration-baseline), the [migration catalog](../../../assets/migrations/catalog.yaml), and [ADR-005](ADR-005-facet-cascade.md).
+See [chapter 8.10](../08-crosscutting-concepts.md#810-configuration-versioning-and-command-files), [chapter 6.13](../06-runtime-view.md#613-givn-upgrade-and-the-migration-baseline), [chapter 6.25](../06-runtime-view.md#625-command-version-gate), the [migration catalog](../../../assets/migrations/catalog.yaml), and [ADR-005](ADR-005-facet-cascade.md).

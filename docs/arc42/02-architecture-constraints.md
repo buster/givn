@@ -57,6 +57,7 @@ relationships live in the [ADR register](adr/README.md).
 | TC-48 | The four core step instructions carry the universal rules and name each stack instruction id with its load condition; a stack instruction body reaches the caller only on a request for that id, and instruction length carries no numeric cap. | `assets/instructions/`, ADR-077 |
 | TC-51 | The black-box acceptance authority is the standalone `e2e` workspace package: own workspace root, no product crate link, runner and every `@e2e` step definition inside it, product reached only through `GIVN_BIN`. | `e2e/`, ADR-079 |
 | TC-52 | With the default-enabled `clean-trunk` addon, `givn new` requires a clean Git or Fossil checkout on the default branch with no active change or unproven archive candidate, then creates and switches to `givn/<slug>`; `givn archive` requires that change branch before mutation. Disabled, both commands are unchanged. Givn performs no rebase or merge. | `src/clean_trunk.rs`, `src/scm.rs`, `src/cli/new.rs`, `src/cli/archive.rs`, ADR-082 |
+| TC-59 | Before dispatch, a project command compares `givn_config_version` with the installed Givn release: matching versions proceed; an older configuration or unreadable marker refuses every project command except `givn upgrade`; a newer configuration refuses every command including `givn upgrade`; help, version, shell completions, and hidden attribution helpers are exempt; refusal is read-only, names both versions, and writes no file or development record. | `src/config/version.rs`, `src/main.rs`, ADR-023 |
 
 ## 2.3 Ise Constraints
 

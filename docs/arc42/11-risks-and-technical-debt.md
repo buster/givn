@@ -114,6 +114,7 @@ Archived reviews cite the identifiers, not the row order.
 | R-41, R-42 | The `port_env` port can be claimed between probe and bind, and signal forwarding is unix-only. | Medium | Medium | Accept the narrow race and report early exit or timeout; a Windows server product gets a preflight refusal. |
 | R-43, R-44, R-45 | A project can spoof `product_type: library`, signal forwarding reaches only the direct child, and the run contract is a durable public obligation. | Medium | High | The declaration is versioned and visible; start commands should use `exec`; ready line, exit codes, and signals are pinned by `run-execution` scenarios. |
 | R-75, R-76 | Changelog dedupe can merge identical release notes, and the release base guard requires a matching tag. | Low | Medium | Revisions share the release-note subject; the guard names the missing tag and stops before mutation. |
+| R-185 | The version gate blocks every project command on a stale configuration, including read-only inspection, and an older binary or manual marker edit can still bypass it; global help/version/completions and hidden attribution helpers are exempt. | Medium | Medium | The refusal names both versions and `givn upgrade`, global commands stay available, and the gate runs before history/dispatch with no writes; the marker is a compatibility boundary, not proof that configuration format is valid. |
 
 ## 11.2 Deliberate Technical Debt
 

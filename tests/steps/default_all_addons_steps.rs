@@ -152,7 +152,10 @@ fn initialized_project_without_legacy_addon_settings(world: &mut GivnWorld) {
 #[given(regex = r#"^a project using "([^"]+)" YAML with unrelated custom settings$"#)]
 fn project_with_addon_yaml_presentation(world: &mut GivnWorld, presentation: String) {
     world.env = Some(common::make_init_root());
-    let base = "givn_config_version: \"0.9.10\"\ncustom:\n  keep: value\n";
+    let base = format!(
+        "givn_config_version: \"{}\"\ncustom:\n  keep: value\n",
+        env!("CARGO_PKG_VERSION")
+    );
     let content = match presentation.as_str() {
         "block mapping with comments" => {
             format!("{base}addons:\n  outline: true # keep project choice\n  readme: true\n")

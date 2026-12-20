@@ -23,6 +23,7 @@ pub mod choose_project_license_steps;
 pub mod clean_replaceable_source_steps;
 pub mod clean_trunk_archive_steps;
 pub mod clean_trunk_new_steps;
+pub mod config_version_gate_steps;
 pub mod coverage_readme_example_steps;
 pub mod coverage_script_workflow_steps;
 pub mod deduplicate_change_dir_detection_steps;

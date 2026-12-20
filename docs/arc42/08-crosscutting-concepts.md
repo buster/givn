@@ -202,6 +202,13 @@ one ordered pair. Review records `README-IMPACT:`.
 
 `givn upgrade` re-renders the scaffold, preserves uncommented user blocks, bumps
 `givn_config_version`, syncs integrations, and reports values it cannot map.
+Before dispatch, every project command compares the active
+`givn_config_version` with the installed release: matching versions proceed;
+an older configuration or unreadable marker refuses every project command
+except `givn upgrade`; a newer configuration refuses every command including
+`givn upgrade`. Help, version, shell completions, and hidden attribution
+helpers are exempt. The refusal is read-only, names both versions, and runs
+before the history recorder and dispatch.
 
 - **Preconditions.** No usable backend or a dirty working tree refuses.
 - **Scope.** Checkpoint, calculated allowlist, one commit if files changed.

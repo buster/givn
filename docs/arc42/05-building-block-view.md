@@ -21,7 +21,7 @@ flowchart TB
     end
     subgraph LIFE[Lifecycle and State]
         STATE[state, change lock]
-        CONFIG[manifest, overlay, cascade, extensions, render, ise]
+        CONFIG[manifest, overlay, cascade, extensions, render, version, ise]
     end
     subgraph SPEC[Specification and Gherkin]
         GHERKIN[parse, content, delta, merge, usecase_md, interaction]
@@ -59,7 +59,7 @@ flowchart TB
 
 | Module | Responsibility | Chapter |
 |---|---|---|
-| `main.rs`, `lib.rs` | Parse commands, dispatch, install the recorder, map results to exit. | [6](06-runtime-view.md) |
+| `main.rs`, `lib.rs` | Parse commands, enforce the configuration version gate, dispatch, install the recorder, map results to exit. | [6](06-runtime-view.md), [6.25](06-runtime-view.md#625-command-version-gate) |
 | `cli::init`, `cli::new`, `cli::eject` | Scaffold the project, create changes (including the clean-trunk branch guard), materialize embedded facets. | [6.1](06-runtime-view.md#61-givn-init) |
 | `cli::upgrade`, `cli::migration`, `cli::visual_migration` | Refresh the managed scaffold; resolve release-owned migration routes; prepare the normal visual migration change below 1.1.0. | [7.5](07-deployment-view.md#75-upgrade) |
 | `cli::addons`, `config::addons`, `config::lock` | Registry, declared defaults, materialization report, per-change lock. | [8.11](08-crosscutting-concepts.md#811-addons-and-the-arc42-documentation-artifact) |
@@ -73,6 +73,7 @@ flowchart TB
 | `cli::ise`, `ise`, `ise::scaffold`, `ise::enforcement`, `ise::adopt` | Working-tree clean and check; Ise configuration scaffold seed; rebuild decision resolution and the enforced decision/evidence gate; one targeted evidence entry per successful command. | [8.29](08-crosscutting-concepts.md#829-the-working-tree-rebuild-and-the-frozen-specification) |
 | `cli::history`, `cli::timeline`, `history` | Record schema, intake, local store, one self-contained report. | [8.25](08-crosscutting-concepts.md#825-the-development-record-and-the-development-report) |
 | `cli::outline`, `outline`, `outline::resolve`, `outline::analyzer` | Discovery, neutral analysis, call trees, metric hints, output. | [8.26](08-crosscutting-concepts.md#826-the-outline-report-and-the-source-analysis-boundary) |
+| `config::version` | Read the active configuration version marker, compare release versions, and enforce the command-entry version gate. | [6.25](06-runtime-view.md#625-command-version-gate), [8.10](08-crosscutting-concepts.md#810-configuration-versioning-and-command-files) |
 | `config::manifest`, `config::overlay`, `config::cascade`, `config::extensions`, `config::render`, `config::ise`, `config::user_interfaces`, `config::visual_approval` | Schemas, overlay, cascade, extensions, scaffold, strict Ise loader, the strict `user-interfaces` declaration and lock lookup, and the strict `visual-approval` policy and lock lookup. | [8.1](08-crosscutting-concepts.md#81-the-cascade-engine-override-files), [8.2](08-crosscutting-concepts.md#82-manifest-and-overlaypatch), [8.17](08-crosscutting-concepts.md#817-visual-review-discipline) |
 | `cli::visual` | CLI adapter for `givn visual request\|approve\|reject`; enforces the `tty` interactive-terminal channel check. | [6.23](06-runtime-view.md#623-declared-visual-interface-contract), [8.17](08-crosscutting-concepts.md#817-visual-review-discipline) |
 | `visual` (`tokens`, `screens`, `contract`, `reference_steps`, `approval`, `review`, `diff`, `rebuild`, `archive`, `retention`, `migration`, `paths`, `image`) | Durable visual contract validation, change contract, reference-step scan, TUI cell-to-pixel capture resolution, approval request/receipt/digest, evidence gate, embed-aware diff report, rebuild comparison, archive promotion, retention check, visual migration metadata/change detection, and internal path and image helpers. | [8.17](08-crosscutting-concepts.md#817-visual-review-discipline) |

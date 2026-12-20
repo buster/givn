@@ -44,7 +44,9 @@ fn write_permanent_reader_capability(env: &common::TestEnv) {
 #[given("a legacy web project below Givn 1.1.0 with a prepared visual migration change")]
 fn legacy_web_project_with_prepared_visual_migration_change(world: &mut GivnWorld) {
     let env = common::make_init_root_without_git();
-    set_config_version(&env, "1.0.0");
+    // The prepared migration change carries source version 1.0.0; after the
+    // upgrade the project configuration records the installed version.
+    set_config_version(&env, &common::binary::product_version());
     let config = fs::read_to_string(env.path("givn/config.yaml")).expect("read givn/config.yaml");
     assert!(
         !config

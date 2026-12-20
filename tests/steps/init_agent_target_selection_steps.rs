@@ -111,7 +111,10 @@ fn scaffold_config_with_skills_targets(world: &mut GivnWorld, list: String) {
         .map(|t| format!("'{}'", t))
         .collect::<Vec<_>>()
         .join(", ");
-    let content = format!("givn_config_version: \"0.2.0\"\nskills:\n  targets: [{list}]\n");
+    let content = format!(
+        "givn_config_version: \"{}\"\nskills:\n  targets: [{list}]\n",
+        env!("CARGO_PKG_VERSION")
+    );
     std::fs::write(env.path("givn/config.yaml"), content).expect("write givn/config.yaml");
 }
 
@@ -125,7 +128,7 @@ fn scaffold_config_without_skills(world: &mut GivnWorld) {
     std::fs::create_dir_all(&dir).expect("create givn dir");
     std::fs::write(
         env.path("givn/config.yaml"),
-        "givn_config_version: \"0.2.0\"\n",
+        format!("givn_config_version: \"{}\"\n", env!("CARGO_PKG_VERSION")),
     )
     .expect("write givn/config.yaml");
 }

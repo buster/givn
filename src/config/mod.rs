@@ -8,4 +8,5 @@ pub mod manifest;
 pub mod overlay;
 pub mod render;
 pub mod user_interfaces;
+pub mod version;
 pub mod visual_approval;

@@ -1553,6 +1553,14 @@ fn given_same_synthetic_seam(world: &mut GivnWorld) {
 )]
 fn given_honest_migration_change(world: &mut GivnWorld) {
     given_prepared_synthetic_project(world);
+    // The seam simulates a historical target below the installed binary; the
+    // synthetic fixture needs a current marker for the following status check.
+    let env = world.env.as_ref().expect("synthetic fixture");
+    mark_config_version(env, env!("CARGO_PKG_VERSION"));
+    commit_fixture(
+        env,
+        "fixture: align configuration version with the installed binary",
+    );
 }
 
 #[given("that route and target were supplied through the test-only seam")]

@@ -11,6 +11,8 @@ use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
+use crate::config::version::parse_release_version;
+
 /// The Givn release that rejects the legacy visual path and triggers the
 /// prepared visual migration change.
 pub const VISUAL_MIGRATION_VERSION: &str = "1.1.0";
@@ -223,21 +225,6 @@ pub fn pending_visual_migration_change(project_root: &Path) -> Option<String> {
         .collect();
     ids.sort();
     ids.into_iter().next()
-}
-
-fn parse_release_version(version: &str) -> Option<(u64, u64, u64)> {
-    let core = version
-        .split_once('-')
-        .map(|(value, _)| value)
-        .unwrap_or(version);
-    let mut parts = core.split('.');
-    let major = parts.next()?.parse().ok()?;
-    let minor = parts.next()?.parse().ok()?;
-    let patch = parts.next()?.parse().ok()?;
-    if parts.next().is_some() {
-        return None;
-    }
-    Some((major, minor, patch))
 }
 
 #[cfg(test)]

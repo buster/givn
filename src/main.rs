@@ -505,6 +505,11 @@ fn main() {
     let command_name = matches.subcommand_name().unwrap_or("givn").to_string();
     let cli = Cli::from_arg_matches(&matches).unwrap_or_else(|error| error.exit());
 
+    if let Err(error) = enforce_version_gate(&cli.command) {
+        eprintln!("error: {error:#}");
+        std::process::exit(1);
+    }
+
     // The recording wrapper: one `command` entry per invocation, measured
     // around dispatch and written after it, best-effort (src/history.rs). It
     // is not entered at all for the two reading commands.
@@ -535,6 +540,18 @@ fn main() {
 /// into every report it produced (design-review Q8). Every other command
 /// records normally, the agent intake included — a reported payload is
 /// activity Givn recorded on the agent's behalf.
+fn enforce_version_gate(command: &Commands) -> anyhow::Result<()> {
+    let scope = match command {
+        Commands::Completions { .. } | Commands::Attribution { .. } => {
+            givn::config::version::GateScope::Global
+        }
+        Commands::Upgrade => givn::config::version::GateScope::Upgrade,
+        _ => givn::config::version::GateScope::Project,
+    };
+    let project_root = std::env::current_dir()?;
+    givn::config::version::enforce(&project_root, env!("CARGO_PKG_VERSION"), scope)
+}
+
 fn records(command: &Commands) -> bool {
     match command {
         Commands::Timeline { .. } => false,

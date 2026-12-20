@@ -1,5 +1,7 @@
 use anyhow::{Context, Result, bail};
 
+use crate::config::version::active_config_version;
+
 /// Refresh managed project files and, when required, prepare the migration plan.
 ///
 /// Strategy (ADR-023):
@@ -235,21 +237,6 @@ fn migration_route(
         }
         _ => crate::cli::migration::migration_path(source, target),
     }
-}
-
-/// Read the active version marker without interpreting commented scaffold
-/// examples as project configuration.
-pub(crate) fn active_config_version(content: &str) -> Option<String> {
-    content.lines().find_map(|line| {
-        let trimmed = line.trim();
-        if trimmed.starts_with('#') {
-            return None;
-        }
-        let value = trimmed.strip_prefix("givn_config_version:")?;
-        let value = value.split('#').next().unwrap_or(value).trim();
-        let value = value.trim_matches(['"', '\'']);
-        (!value.is_empty()).then(|| value.to_string())
-    })
 }
 
 /// Refuse configuration that needs manual repair before any managed write.
@@ -524,21 +511,6 @@ mod tests {
             parsed.err()
         );
         assert!(upgraded.contains("arc42: true"));
-    }
-
-    #[test]
-    fn active_config_version_ignores_commented_examples() {
-        let config = "# givn_config_version: \"0.1.0\"\n\
-                       givn_config_version: \"0.2.0\" # managed\n";
-        assert_eq!(active_config_version(config).as_deref(), Some("0.2.0"));
-    }
-
-    #[test]
-    fn active_config_version_accepts_unquoted_values() {
-        assert_eq!(
-            active_config_version("givn_config_version: 0.2.0\n").as_deref(),
-            Some("0.2.0")
-        );
     }
 
     #[test]

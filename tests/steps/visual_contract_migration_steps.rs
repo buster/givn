@@ -80,7 +80,9 @@ fn write_legacy_evidence(world: &mut GivnWorld, change: &Path, relative: &str, b
 fn write_legacy_project_root() -> common::TestEnv {
     let env = common::make_init_root();
     support::replace_config_declaration(&env, "# no user interface declaration");
-    set_config_version(&env, "1.0.0");
+    // The prepared migration change carries source version 1.0.0; after the
+    // upgrade the project configuration records the installed version.
+    set_config_version(&env, env!("CARGO_PKG_VERSION"));
     env
 }
 
