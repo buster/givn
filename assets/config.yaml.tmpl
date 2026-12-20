@@ -192,8 +192,9 @@ givn_config_version: "{{GIVN_VERSION}}"
 #   coverage: true          # set to false to disable the archive-level coverage gate
 #   domain_modeling: true   # project-level skill; see below
 #   outline: true           # enabled by default; set false to disable the outline report
-#   clean-trunk: true       # enabled by default; set false to disable branch checks
-#                           # and `givn/<slug>` branch creation
+#   clean-trunk: true       # enabled by default; keeps the default branch free
+#                           # of unarchived changes; set false to disable branch
+#                           # checks and `givn/<slug>` branch creation
 #   ise: false              # Opt-in addon; declared default false. Serves
 #                          # `givn instructions ise` and scaffolds givn/ise.yaml.
 #                          # Toggle with: givn addons enable|disable <name>, or

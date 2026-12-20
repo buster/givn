@@ -93,6 +93,16 @@ explicit `false` disables a default-on addon. `ise` is the one Opt-in addon; `cl
 `grill_me` and `grill_with_docs` are refused because challenge behavior is
 built-in core. No alias is accepted.
 
+`clean-trunk` is the default branch-discipline addon. It keeps the default
+branch free of unarchived changes: `givn new` refuses on another branch, the
+default branch with an active change or unproven archive candidate, a dirty
+checkout, or an existing `givn/<slug>` branch, then creates `givn/<slug>`;
+`givn archive` runs only on `givn/<slug>`. Archive on the change branch, rebase
+on the default branch, and fast-forward merge the archived result. This keeps
+the permanent specification corpus tested and measured together, because an
+unarchived change can conflict with permanent specs that rely on
+implemented-but-not-archived behavior.
+
 | Addon | Effect |
 | --- | --- |
 | `arc42` | Adds the `arc42-docs` artifact after `design`, gates archive on it, scaffolds `docs/arc42/`, and creates a missing `docs/glossary.md`. |
@@ -101,7 +111,7 @@ built-in core. No alias is accepted.
 | `coverage` | Archive gate: runs measurement and merge commands, validates Cobertura output, and updates managed README blocks. |
 | `domain_modeling` | Generates `givn-domain-modeling` and creates missing `docs/glossary.md` and `docs/domain-model.md`; independent of arc42. |
 | `outline` | Enables `givn outline report` and advisory evidence in steps and review; no gate, verdict, or stored baseline. |
-| `clean-trunk` | Default enabled in 1.2.0 and materializes nothing. `givn new` requires a clean default branch (`main`/`master` for Git, `trunk` for Fossil) with no active change or unproven archive candidate, creates `givn/<slug>`, and refuses with guidance otherwise; `givn archive` runs only on that change branch. The agent rebases on the default branch, archives, and fast-forward merges. Disabled, new-change and archive behavior are unchanged. |
+| `clean-trunk` | Default enabled in 1.2.0 and materializes nothing. Helps keep the default branch clean by refusing a new change while an unarchived change is present. Start each change on its own branch (`givn new` creates `givn/<slug>` from a clean default branch: `main`/`master` for Git, `trunk` for Fossil), archive on that branch, then rebase on the default branch and fast-forward merge. This keeps the permanent specification corpus tested and measured together: unarchived changes can conflict with permanent specs that rely on implemented-but-not-archived behavior. `givn archive` refuses the default branch or another branch before mutation. Disabled, new-change and archive behavior are unchanged. |
 | `ise` | Opt-in and independent. Serves `givn instructions ise`, scaffolds `givn/ise.yaml` when effective, and adds the enforced `Rebuild decision` only when the project is on, the change lock is not false, and `default_rebuild: true`. A rebuilding change records `Rebuild execution` (`fresh context`, or `same context` with a reason); design review and review report a missing or unsupported value. With the project off, every Ise function and the `ise` command and instruction are absent; with the lock false the new function and output stay unchanged while the project remains on. With `default_rebuild` false or absent the source-maintenance guidance is served without the enforced decision. A project-wide off keeps every Ise function off even when the change lock records true. |
 
 ### `givn/ise.yaml`

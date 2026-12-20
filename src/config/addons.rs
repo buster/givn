@@ -91,7 +91,7 @@ pub const KNOWN_ADDONS: &[AddonSpec] = &[
     },
     AddonSpec {
         id: "clean-trunk",
-        description: "Clean-trunk branch discipline — requires a clean default branch with no unarchived change for `givn new`, creates `givn/<slug>`, and requires `givn archive` on that change branch",
+        description: "Clean-trunk branch discipline — keeps the default branch free of unarchived changes so permanent specs stay tested together; `givn new` creates `givn/<slug>` from a clean default branch, and `givn archive` runs only on that change branch before rebase and fast-forward merge",
         default_enabled: true,
         materialization: Materialization::None,
     },
