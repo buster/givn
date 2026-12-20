@@ -88,6 +88,14 @@ validates the receipt without tests. Archive runs the levels once against the
 merged candidate and is forward-only: a failure leaves an unproven candidate,
 repair and rerun, completed levels may be reused. See [Verification and recovery](reference.md#verification-and-recovery) and `givn instructions testrunner`.
 
+`givn status` reports that change receipt as a `Changed-scenario verification`
+block with `State:` and `Gates:`. Before the `tasks` artifact is complete the
+state is `pending (first required in tasks)`; `review` and `archive` consume the
+receipt later. The block names missing, unreadable, unavailable, current,
+documentation-only reuse, stale, and not applicable states, and stale or missing
+states include the `givn check tasks --change <id>` rerun command. Status runs
+no verification and mutates nothing.
+
 ## Reverse engineering
 
 Without baseline specs: `givn-reverse-engineer` → `givn-characterize` → archive.

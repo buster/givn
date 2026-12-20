@@ -1,7 +1,9 @@
 use crate::config::overlay::load_effective;
 use crate::config::user_interfaces::{UserInterfaceDeclaration, UserInterfaces};
 use crate::config::visual_approval::VisualApprovalPolicy;
-use crate::state::{ArtifactStatus, ChangeState, list_archived, list_changes};
+use crate::state::{
+    ArtifactStatus, ChangeState, ChangedScenarioVerification, list_archived, list_changes,
+};
 use anyhow::Result;
 
 /// Show lifecycle state derived from the filesystem.
@@ -255,7 +257,7 @@ fn print_summary(state: &ChangeState) {
 fn print_detail(state: &ChangeState) {
     println!("Change: {}", state.id);
     println!("Stage:  {}", state.stage_label());
-    println!("Verification: {}", state.verification);
+    print_changed_scenario_verification(state);
     println!();
 
     // Artifact checklist.
@@ -344,6 +346,56 @@ fn print_detail(state: &ChangeState) {
     }
 }
 
+fn print_changed_scenario_verification(state: &ChangeState) {
+    let verification = &state.verification;
+    println!("Changed-scenario verification:");
+    println!("  State:  {}", verification.state_detail());
+    let gates = verification.gates();
+    if gates.is_empty() {
+        println!("  Gates:  none");
+    } else {
+        println!("  Gates:  {}", gates.join(", "));
+    }
+    if let Some(detail) = verification.error_detail() {
+        println!("  Detail: {detail}");
+    }
+    let reasons = verification.stale_reasons();
+    if !reasons.is_empty() {
+        println!("  Reasons:");
+        for reason in reasons {
+            println!("    - {reason}");
+        }
+    }
+    if matches!(
+        verification,
+        ChangedScenarioVerification::Missing | ChangedScenarioVerification::Stale { .. }
+    ) {
+        println!("  Run:    givn check tasks --change {}", state.id);
+    }
+}
+
+fn verification_json(verification: &ChangedScenarioVerification) -> serde_json::Value {
+    let mut out = serde_json::json!({
+        "state": verification.state_name(),
+        "gates": verification.gates(),
+        "detail": verification.state_detail(),
+        "stale_reasons": verification.stale_reasons(),
+    });
+    if let Some(scenarios) = verification.scenarios() {
+        out["scenarios"] = serde_json::json!(scenarios);
+    }
+    if let Some(revision) = verification.tested_revision() {
+        out["tested_revision"] = serde_json::json!(revision);
+    }
+    if let Some(revision) = verification.current_revision() {
+        out["current_revision"] = serde_json::json!(revision);
+    }
+    if let Some(error) = verification.error_detail() {
+        out["error"] = serde_json::json!(error);
+    }
+    out
+}
+
 // ─── JSON output ─────────────────────────────────────────────────────────────
 
 fn summary_json(state: &ChangeState) -> serde_json::Value {
@@ -353,7 +405,7 @@ fn summary_json(state: &ChangeState) -> serde_json::Value {
         "stage": state.stage_label(),
         "next_required": next,
         "all_required_done": state.all_required_done(),
-        "verification": state.verification,
+        "changed_scenario_verification": verification_json(&state.verification),
     })
 }
 
@@ -401,7 +453,7 @@ fn print_json(state: &ChangeState, scm: &str, visual_approval: VisualApprovalPol
         "visual_approval": visual_approval.as_str(),
         "stage": state.stage_label(),
         "all_required_done": state.all_required_done(),
-        "verification": state.verification,
+        "changed_scenario_verification": verification_json(&state.verification),
         "next_required": next,
         "optional_pending": optional_pending,
         "artifacts": artifacts,

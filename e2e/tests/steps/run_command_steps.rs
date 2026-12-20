@@ -12,21 +12,40 @@ fn status_text(world: &GivnWorld) -> String {
     String::from_utf8_lossy(&out.stdout).into_owned()
 }
 
-#[then(regex = r#"^stdout reports verification as (current|stale|not checked)$"#)]
-fn stdout_reports_verification(world: &mut GivnWorld, state: String) {
+fn verification_state_from_status(world: &GivnWorld) -> String {
     let text = status_text(world);
-    let observed = if let Ok(value) = serde_json::from_str::<serde_json::Value>(&text) {
-        value["verification"]
-            .as_str()
-            .unwrap_or("missing")
-            .to_string()
-    } else {
-        text.lines()
-            .find_map(|line| line.strip_prefix("Verification: "))
-            .map(|value| value.trim().to_string())
-            .unwrap_or_else(|| "missing".to_string())
-    };
-    assert_eq!(observed, state, "{text}");
+    if let Ok(value) = serde_json::from_str::<serde_json::Value>(&text) {
+        return match value["changed_scenario_verification"]["state"].as_str() {
+            Some("not_applicable") => "not applicable".to_string(),
+            Some("documentation_only") => "documentation-only reuse".to_string(),
+            Some(state) => state.to_string(),
+            None => "missing".to_string(),
+        };
+    }
+    text.lines()
+        .skip_while(|line| line.trim() != "Changed-scenario verification:")
+        .skip(1)
+        .find_map(|line| line.trim().strip_prefix("State:").map(str::trim))
+        .map(|detail| {
+            if detail.starts_with("documentation-only reuse") {
+                "documentation-only reuse".to_string()
+            } else if detail.starts_with("not applicable") {
+                "not applicable".to_string()
+            } else {
+                detail
+                    .split_whitespace()
+                    .next()
+                    .unwrap_or("missing")
+                    .to_string()
+            }
+        })
+        .unwrap_or_else(|| "missing".to_string())
+}
+
+#[then(regex = r#"^the status reports changed-scenario verification state "([^"]+)"$"#)]
+fn status_reports_changed_scenario_verification(world: &mut GivnWorld, state: String) {
+    let observed = verification_state_from_status(world);
+    assert_eq!(observed, state, "{}", status_text(world));
 }
 
 #[then("the status reports required artifacts as complete")]

@@ -1,0 +1,29 @@
+Scenario: Detail mode — active change with all required done (text)
+argv: givn status
+cwd (fixture project root): /tmp/.tmphaxlzr
+exit code: 0
+--- stdout ---
+SCM: git
+User interfaces: none
+Visual approval: optional
+Change: done
+Stage:  verification-pending
+Changed-scenario verification:
+  State:  missing
+  Gates:  review, archive
+  Run:    givn check tasks --change done
+
+Artifacts:
+  ✓ proposal
+  ✓ specs
+  ✓ design
+  ✓ arc42-docs  (gates archive)
+  ✓ design-review
+  ✓ tasks  (gates archive)  1/1 tasks
+  ✓ review  (gates archive)
+
+All required artifacts complete. Archive prerequisites and merged-candidate verification still apply.
+  Run: givn archive --change done
+
+--- stderr ---
+

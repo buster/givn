@@ -18,7 +18,7 @@ step obligations are owned by the served instructions (`givn instructions <id>`)
 | `givn visual request --change <id>` | Refreshes the deterministic `visual-diff.md`, computes the version 1 visual approval digest, and writes the pending `verification/visual-approval-request.json`; refuses legacy, `none`, `cli`, and `Visual change: none` changes. |
 | `givn visual approve\|reject --change <id> [--channel agent-mediated\|tty] [--note <text>]` | Validates the pending request and current digest, enforces an interactive terminal for `tty`, and writes `verification/visual-approval-receipt.json` with decision, digest, request id, timestamp, `approval_channel`, and optional note. |
 | `givn check rules` | Reports generated agent-file cleanliness; exits non-zero while tracked or reachable-history files violate `rules:`. |
-| `givn status [--change <id>] [--json]` | Filesystem-derived SCM, stage, checklist, task progress, next steps, effective user interfaces and `visual-approval` policy, the legacy-path rejection and any pending visual migration change, and unproven archive candidates; a named change reports its frozen policy and JSON carries `visual_approval`; computes no tests. |
+| `givn status [--change <id>] [--json]` | Filesystem-derived SCM, stage, checklist, task progress, next steps, effective user interfaces and `visual-approval` policy, the `Changed-scenario verification` block or `changed_scenario_verification` JSON object, the legacy-path rejection and any pending visual migration change, and unproven archive candidates; a named change reports its frozen policy and JSON carries `visual_approval`; computes no tests. |
 | `givn readme check` | Reports placeholders, scaffold remnants, and damaged managed markers; exits non-zero while findings remain and never rewrites the README. |
 | `givn spec duplicates\|tree [--format text\|json]` | Advisory permanent-spec analysis: duplicate audit, or Group/Actor/Goal and per-capability scenario/E2E inventory. |
 | `givn spec find <query>` / `route [--change <id> \| --file <proposal>]` | Lexical search over permanent scenarios, or advisory capability-routing candidates; the recorded routing decision stays authoritative. |
@@ -385,6 +385,34 @@ tag filter.
 A command that exits 0 without a valid result is not a passing level; an `@e2e`
 scenario in scope with `verify.e2e_command` still at `givn missing-e2e-runner`
 is a configuration gap, not an optional skip.
+
+### Changed-scenario verification in status
+
+`givn status` reports the change verification receipt as a labeled block in
+detail text output and as a structured `changed_scenario_verification` object
+in JSON output:
+
+```text
+Changed-scenario verification:
+  State:  current (127 scenarios at 40fdc0d8)
+  Gates:  review, archive
+```
+
+| State | Meaning |
+|---|---|
+| `pending (first required in tasks)` | No receipt exists and the `tasks` artifact is not complete yet |
+| `missing` | A required receipt is absent after `tasks`; the block names the rerun command |
+| `unreadable` | The receipt file cannot be parsed; `Detail:` carries the error |
+| `unavailable` | The receipt cannot be evaluated because the project root or SCM backend is unavailable |
+| `current` | A green receipt matches current features, command, tested content, and revision |
+| `documentation-only reuse` | A green receipt is reusable across documentation-only revisions; tested and current revisions are reported |
+| `stale` | Tested inputs or revision differ; `Reasons:` lists each reason and the block names the rerun command |
+| `not applicable` | The proposal declares `Behavior change: none`; `Gates: none` |
+
+`Gates: review, archive` names the commands that consume the receipt;
+`givn check tasks --change <id>` writes or refreshes it. Status itself runs no
+verification. JSON fields: `state`, `gates`, `detail`, optional `scenarios`,
+`tested_revision`, `current_revision`, and `stale_reasons`.
 
 ### Bootstrap the project runner
 

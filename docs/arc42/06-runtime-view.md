@@ -134,6 +134,32 @@ reports the policy frozen in its `config-lock.yaml`, while a project-wide view
 reports the current project configuration (`optional` when absent or
 unconfigured).
 
+Status reports change-receipt freshness under `Changed-scenario verification`
+as a labeled text block and as a structured `changed_scenario_verification`
+JSON object. The block names the state, the gates that consume the receipt,
+and any detail required to act on it:
+
+```text
+Changed-scenario verification:
+  State:  current (127 scenarios at 40fdc0d8)
+  Gates:  review, archive
+```
+
+| State | Meaning |
+|---|---|
+| `pending (first required in tasks)` | No receipt exists and the `tasks` artifact is not complete yet |
+| `missing` | A required receipt is absent after `tasks`; the block names `givn check tasks --change <id>` |
+| `unreadable` | The receipt file cannot be parsed; the block carries the error detail |
+| `unavailable` | The receipt cannot be evaluated because the project root or SCM backend is unavailable |
+| `current` | A green receipt matches the current features, command, tested content, and revision |
+| `documentation-only reuse` | A green receipt is reusable across documentation-only revisions; tested and current revisions are reported |
+| `stale` | A receipt exists but tested inputs or revision differ; reasons and the rerun command are reported |
+| `not applicable` | The proposal declares `Behavior change: none` and specs are skipped; `Gates: none` |
+
+`Gates: review, archive` names the lifecycle commands that consume the
+change-scoped receipt. `status` itself runs no verification and changes no
+gate outcome.
+
 ## 6.6 `givn check`
 
 `givn check review` runs no tests; gate order:
@@ -245,6 +271,11 @@ and evidence allowlist.
 
 A failed check reports every stale reason and routes to `givn check tasks
 --change <id>`; unchanged content under another available revision reuses proof.
+
+`givn status` projects this freshness rule into the `Changed-scenario
+verification` block and the `changed_scenario_verification` JSON object. Its
+states map to the table in [§6.5](#65-givn-status), and each stale reason is
+rendered in the block after `Reasons:`.
 
 ### 6.7.2 Scenario commit evidence
 
