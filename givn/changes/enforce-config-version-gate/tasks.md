@@ -43,7 +43,8 @@ Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project
 - Add the non-e2e step module `tests/steps/config_version_gate_steps.rs` (register in `tests/steps/mod.rs`). It binds the checkpointed configuration Givens, the stderr version/marker assertions, the configuration-marker assertion, the project-file/revision/development-record snapshot assertion, and the non-empty-stdout assertion. Snapshot state is stored in the world's changed-boundary slot; the snapshot walks the fixture tree outside `.git` and records the Git revision count.
 - Remove `@wip` from the non-e2e scenarios after their step bodies and assertions are real; leave the `@e2e` scenario `@wip` for the e2e batch.
 
-- [ ] **Scenario: A matching configuration version allows a project command**
+- [x] **Scenario: A matching configuration version allows a project command**
+  - [x] COMMIT: `ac8e6b9cefc130691eae6839f3a495c0323c6d3b` -- Batch: version-gate-core
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
 
@@ -51,7 +52,8 @@ Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project
   - Fixture uses `common::make_init_root()`, whose config already records the installed version; `givn new demo` runs with `clean-trunk` disabled and no version refusal.
   - Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
-- [ ] **Scenario: A mutating project command refuses an older configuration before creating a change**
+- [x] **Scenario: A mutating project command refuses an older configuration before creating a change**
+  - [x] COMMIT: `ac8e6b9cefc130691eae6839f3a495c0323c6d3b` -- Batch: version-gate-core
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
 
@@ -59,7 +61,8 @@ Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project
   - Fixture records `1.0.0`, commits, runs `givn new demo`, exits non-zero, reports both versions and `givn upgrade`, and leaves `givn/changes` empty.
   - Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
-- [ ] **Scenario: Initialization refuses an existing older configuration**
+- [x] **Scenario: Initialization refuses an existing older configuration**
+  - [x] COMMIT: `ac8e6b9cefc130691eae6839f3a495c0323c6d3b` -- Batch: version-gate-core
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
 
@@ -67,7 +70,8 @@ Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project
   - Fixture records `1.0.0`, commits, runs `givn init --agents opencode`, exits non-zero, reports both versions and `givn upgrade`, and leaves files, revisions, and the development record unchanged.
   - Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
-- [ ] **Scenario Outline: A newer configuration refuses every project command**
+- [x] **Scenario Outline: A newer configuration refuses every project command**
+  - [x] COMMIT: `ac8e6b9cefc130691eae6839f3a495c0323c6d3b` -- Batch: version-gate-core
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
 
@@ -75,7 +79,8 @@ Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project
   - Fixture records `99.0.0` and commits. Both `givn status` and `givn upgrade` exit non-zero, name both versions and the newer-configuration message, and leave files, revisions, and the development record unchanged.
   - Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
-- [ ] **Scenario Outline: A configuration without a readable version marker requires upgrade**
+- [x] **Scenario Outline: A configuration without a readable version marker requires upgrade**
+  - [x] COMMIT: `ac8e6b9cefc130691eae6839f3a495c0323c6d3b` -- Batch: version-gate-core
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
 
@@ -83,7 +88,8 @@ Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project
   - Outline rows remove the marker (`absent`) or write `incompatible`; `givn status` exits non-zero, stderr names the unreadable marker and `givn upgrade`, and the snapshot is unchanged.
   - Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
-- [ ] **Scenario: The upgrade command remains available for an older configuration**
+- [x] **Scenario: The upgrade command remains available for an older configuration**
+  - [x] COMMIT: `ac8e6b9cefc130691eae6839f3a495c0323c6d3b` -- Batch: version-gate-core
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
 
@@ -91,7 +97,8 @@ Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project
   - Fixture records `1.0.0` and commits; `givn upgrade` proceeds through the existing managed upgrade flow and writes the installed version into `givn/config.yaml`; a following `givn status` exits 0.
   - Scenario file: `givn/changes/enforce-config-version-gate/specs/upgrade-a-project/apply-a-managed-upgrade.feature`.
 
-- [ ] **Scenario Outline: Global commands remain available with an older configuration**
+- [x] **Scenario Outline: Global commands remain available with an older configuration**
+  - [x] COMMIT: `ac8e6b9cefc130691eae6839f3a495c0323c6d3b` -- Batch: version-gate-core
 
   Owning use case: `givn/specs/upgrade-a-project/usecase.md`.
 

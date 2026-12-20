@@ -1,7 +1,7 @@
 @givn.delta @apply-a-managed-upgrade
 Feature: Managed upgrade and legacy project migration
 
-  @givn.added @e2e @wip
+  @givn.added @e2e
   Scenario: A project command refuses an older configuration and directs to upgrade
     Given a checkpointed Givn project whose configuration records Givn version "1.0.0"
     When the user runs `givn status`
