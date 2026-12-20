@@ -13,7 +13,7 @@ no rebuild axes.
 
 ## Setup
 
-- [ ] **Task: prove runner strict mode and establish the fixture baseline**
+- [x] **Task: prove runner strict mode and establish the fixture baseline**
 
   **Design constraints**
   - `verify.command` is `./run-tests.sh --non-e2e`; `verify.e2e_command` is
@@ -34,7 +34,7 @@ no rebuild axes.
     fixtures for Git (`main`, `master`, `other-work`, detached HEAD) and Fossil
     (`trunk`, `other-work`).
 
-  - [ ] COMMIT: <pending> -- Batch: setup
+  - [x] COMMIT: 9eb50d068078f825ff51e2099d87589987525ebe -- Batch: setup
 
 ## Batch: addon-configuration
 
@@ -57,7 +57,7 @@ Scenario file: `givn/changes/clean-trunk/specs/initialize-project/enable-optiona
 - Change facts: addon registry and config files; Component interface
   `AddonRegistry` (`config::addons` + `config::manifest::Addons`).
 
-- [ ] **Scenario: givn init --no-addons writes an explicit false for every addon including ise**
+- [x] **Scenario: givn init --no-addons writes an explicit false for every addon including ise**
 
   Owning use case: `givn/specs/initialize-project/usecase.md`.
 
@@ -66,9 +66,9 @@ Scenario file: `givn/changes/clean-trunk/specs/initialize-project/enable-optiona
     including `ise` and `clean-trunk`; `givn addons list` reports all disabled.
   - Scenario file: `givn/changes/clean-trunk/specs/initialize-project/enable-optional-addons.feature`.
 
-  - [ ] COMMIT: <pending> -- Batch: addon-configuration
+  - [x] COMMIT: 9eb50d068078f825ff51e2099d87589987525ebe -- Batch: addon-configuration
 
-- [ ] **Scenario: givn init writes the seven default-on addons and omits ise**
+- [x] **Scenario: givn init writes the seven default-on addons and omits ise**
 
   Owning use case: `givn/specs/initialize-project/usecase.md`.
 
@@ -77,9 +77,9 @@ Scenario file: `givn/changes/clean-trunk/specs/initialize-project/enable-optiona
     and `clean-trunk: true`, omits `ise:`, and writes no `givn/ise.yaml`.
   - Scenario file: `givn/changes/clean-trunk/specs/initialize-project/enable-optional-addons.feature`.
 
-  - [ ] COMMIT: <pending> -- Batch: addon-configuration
+  - [x] COMMIT: 9eb50d068078f825ff51e2099d87589987525ebe -- Batch: addon-configuration
 
-- [ ] **Scenario: a partial addons block resolves each omitted addon to its declared default**
+- [x] **Scenario: a partial addons block resolves each omitted addon to its declared default**
 
   Owning use case: `givn/specs/initialize-project/usecase.md`.
 
@@ -89,9 +89,9 @@ Scenario file: `givn/changes/clean-trunk/specs/initialize-project/enable-optiona
     disabled and `ise` stays disabled.
   - Scenario file: `givn/changes/clean-trunk/specs/initialize-project/enable-optional-addons.feature`.
 
-  - [ ] COMMIT: <pending> -- Batch: addon-configuration
+  - [x] COMMIT: 9eb50d068078f825ff51e2099d87589987525ebe -- Batch: addon-configuration
 
-- [ ] **Scenario: clean-trunk can be disabled without changing another addon**
+- [x] **Scenario: clean-trunk can be disabled without changing another addon**
 
   Owning use case: `givn/specs/initialize-project/usecase.md`.
 
@@ -100,7 +100,7 @@ Scenario file: `givn/changes/clean-trunk/specs/initialize-project/enable-optiona
     and `outline` enabled, and preserves unrelated configuration.
   - Scenario file: `givn/changes/clean-trunk/specs/initialize-project/enable-optional-addons.feature`.
 
-  - [ ] COMMIT: <pending> -- Batch: addon-configuration
+  - [x] COMMIT: 9eb50d068078f825ff51e2099d87589987525ebe -- Batch: addon-configuration
 
 ## Batch: clean-trunk-start
 
@@ -321,7 +321,7 @@ Scenario file: `givn/changes/clean-trunk/specs/archive-change/archive-proof.feat
 
   - [ ] COMMIT: <pending> -- Batch: clean-trunk-start
 
-- [ ] **Scenario: A consumer lists addons and each declared default is reported**
+- [x] **Scenario: A consumer lists addons and each declared default is reported**
 
   Owning use case: `givn/specs/initialize-project/usecase.md`.
 
@@ -330,9 +330,9 @@ Scenario file: `givn/changes/clean-trunk/specs/archive-change/archive-proof.feat
     `givn addons list` output after a fresh `givn init --agents opencode`.
   - Scenario file: `givn/changes/clean-trunk/specs/initialize-project/enable-optional-addons.feature`.
 
-  - [ ] COMMIT: <pending> -- Batch: addon-configuration
+  - [x] COMMIT: 9eb50d068078f825ff51e2099d87589987525ebe -- Batch: addon-configuration
 
-- [ ] **Scenario: Consumer selects agent targets during interactive init**
+- [x] **Scenario: Consumer selects agent targets during interactive init**
 
   Owning use case: `givn/specs/initialize-project/usecase.md`.
 
@@ -342,4 +342,4 @@ Scenario file: `givn/changes/clean-trunk/specs/archive-change/archive-proof.feat
     clean-trunk` and omits `ise`.
   - Scenario file: `givn/changes/clean-trunk/specs/initialize-project/initialize-a-project.feature`.
 
-  - [ ] COMMIT: <pending> -- Batch: addon-configuration
+  - [x] COMMIT: 9eb50d068078f825ff51e2099d87589987525ebe -- Batch: addon-configuration

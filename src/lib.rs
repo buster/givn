@@ -4,6 +4,7 @@
 //! tests (especially the Gherkin runner) can import and test internal
 //! subsystems at module boundaries (e.g. `config::overlay::apply`).
 
+pub mod clean_trunk;
 pub mod cli;
 pub mod cobertura;
 pub mod config;

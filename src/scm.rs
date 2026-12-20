@@ -55,6 +55,39 @@ impl Backend {
         }
     }
 
+    /// The current branch name, or `None` when HEAD is detached.
+    pub fn current_branch(&self) -> Result<Option<String>> {
+        match self {
+            Self::Git(worktree) => worktree.current_branch(),
+            Self::Fossil(checkout) => checkout.current_branch(),
+        }
+    }
+
+    /// The project's default branch: Git resolves the repository default,
+    /// Fossil uses `trunk`.
+    pub fn default_branch(&self) -> Result<String> {
+        match self {
+            Self::Git(worktree) => worktree.default_branch(),
+            Self::Fossil(checkout) => checkout.default_branch(),
+        }
+    }
+
+    /// Whether a local branch named `name` exists.
+    pub fn branch_exists(&self, name: &str) -> Result<bool> {
+        match self {
+            Self::Git(worktree) => worktree.branch_exists(name),
+            Self::Fossil(checkout) => checkout.branch_exists(name),
+        }
+    }
+
+    /// Create and switch to branch `name` starting at `start`.
+    pub fn create_branch(&self, name: &str, start: &str) -> Result<()> {
+        match self {
+            Self::Git(worktree) => worktree.create_branch(name, start),
+            Self::Fossil(checkout) => checkout.create_branch(name, start),
+        }
+    }
+
     /// The current revision identifier of the project.
     pub fn revision(&self) -> Result<String> {
         match self {
