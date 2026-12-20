@@ -1,6 +1,6 @@
 Scenario: A consumer lists addons and each declared default is reported
 argv: givn (scenario invocation)
-cwd (fixture project root): /tmp/.tmpBiAugt
+cwd (fixture project root): /tmp/.tmpZuUWN8
 exit code: 0
 --- stdout ---
 Available addons:

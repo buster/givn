@@ -23,9 +23,23 @@ no rebuild axes.
     e2e runner. An undefined or pending step fails the run.
   - Single-scenario command:
     `GIVN_FEATURES="$PWD/givn/changes/clean-trunk/specs" GIVN_TEST_RUNNER=cargo cargo test --locked --test features_runner -- --exact "create-change/create-a-change.feature::A new change is refused when the default branch carries an active change"`.
-  - Strict-mode proof uses a temporary probe feature outside the repository
-    with an unbound step; paste the command and non-zero exit output here, then
-    remove the probe and confirm the delta baseline.
+  - Strict-mode proof (temporary probe outside the repository, removed after
+    the run):
+    ```
+    GIVN_FEATURES="$tmp/probe.feature" GIVN_TEST_RUNNER=cargo cargo test --locked --test features_runner -- --exact "probe.feature::Undefined step probe"
+    Feature: Strict probe
+      Scenario: Undefined step probe
+       ✘  Given a phrase no step definition binds
+          Step failed:
+          Defined: tmp/<probe>/probe.feature:3:5
+          Step doesn't match any function
+    [Summary]
+    1 feature
+    1 scenario (1 failed)
+    1 step (1 failed)
+    exit status: 101
+    ```
+    The probe was removed and the delta baseline re-run to exit 0.
   - New step modules start with `panic!("not implemented: <phrase>")` stubs
     under `@wip`; no empty or no-op bodies.
   - Shared fixtures `make_init_root` and `make_fossil_root` in

@@ -1,9 +1,9 @@
 Scenario: Consumer selects agent targets during interactive init
 argv: givn init
-cwd (fixture project root): /tmp/.tmp2yiohk
+cwd (fixture project root): /tmp/.tmp6pRzoh
 exit code: 0
 --- stdout ---
-Script started on 2026-12-20 13:10:23+00:00 [COMMAND="/home/buster/projects/givn/target/debug/givn init" <not executed on terminal>]
+Script started on 2026-12-20 13:33:21+00:00 [COMMAND="/home/buster/projects/givn/target/llvm-cov-target/debug/givn init" <not executed on terminal>]
 ^[[B^[[B 
 
   ________  .__
@@ -134,7 +134,7 @@ Generating skills and agent integrations...
   sync: no rule in reachable history
   sync: local reachable refs (including remote-tracking); remote repositories and forks are outside the guarantee
 
-  warning: no Git worktree or Fossil checkout found at '/tmp/.tmp2yiohk'
+  warning: no Git worktree or Fossil checkout found at '/tmp/.tmp6pRzoh'
   warning: archive and managed upgrade are unavailable until the project is version-controlled
 
 ────────────────────────────────────────────────────
@@ -162,10 +162,10 @@ warning: no user interface declaration (no declared user interface value): the l
 Next: open your agent in this directory and run /givn-start (or run `givn instructions`)
 
 
-Script done on 2026-12-20 13:10:24+00:00 [COMMAND_EXIT_CODE="0"]
+Script done on 2026-12-20 13:33:21+00:00 [COMMAND_EXIT_CODE="0"]
 
 --- stderr ---
-Script started on 2026-12-20 13:10:23+00:00 [COMMAND="/home/buster/projects/givn/target/debug/givn init" <not executed on terminal>]
+Script started on 2026-12-20 13:33:21+00:00 [COMMAND="/home/buster/projects/givn/target/llvm-cov-target/debug/givn init" <not executed on terminal>]
 ^[[B^[[B 
 
   ________  .__
@@ -296,7 +296,7 @@ Generating skills and agent integrations...
   sync: no rule in reachable history
   sync: local reachable refs (including remote-tracking); remote repositories and forks are outside the guarantee
 
-  warning: no Git worktree or Fossil checkout found at '/tmp/.tmp2yiohk'
+  warning: no Git worktree or Fossil checkout found at '/tmp/.tmp6pRzoh'
   warning: archive and managed upgrade are unavailable until the project is version-controlled
 
 ────────────────────────────────────────────────────
@@ -324,5 +324,5 @@ warning: no user interface declaration (no declared user interface value): the l
 Next: open your agent in this directory and run /givn-start (or run `givn instructions`)
 
 
-Script done on 2026-12-20 13:10:24+00:00 [COMMAND_EXIT_CODE="0"]
+Script done on 2026-12-20 13:33:21+00:00 [COMMAND_EXIT_CODE="0"]
 
