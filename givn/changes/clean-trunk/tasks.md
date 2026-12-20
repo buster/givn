@@ -249,7 +249,7 @@ Scenario file: `givn/changes/clean-trunk/specs/archive-change/archive-proof.feat
 - Givn performs no rebase or merge; archive publication stays branch-local.
 - Component interfaces: `CleanTrunkArchive`; `ScmBranches`.
 
-- [ ] **Scenario Outline: Archive with clean-trunk refuses to run on the default branch**
+- [x] **Scenario Outline: Archive with clean-trunk refuses to run on the default branch**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
@@ -260,9 +260,9 @@ Scenario file: `givn/changes/clean-trunk/specs/archive-change/archive-proof.feat
     with no archive candidate.
   - Scenario file: `givn/changes/clean-trunk/specs/archive-change/archive-proof.feature`.
 
-  - [ ] COMMIT: <pending> -- Batch: clean-trunk-archive
+  - [x] COMMIT: b1a435addff46dac1e9a2d2dc705ca17125e27bb -- Batch: clean-trunk-archive
 
-- [ ] **Scenario: Archive with clean-trunk refuses on a detached HEAD**
+- [x] **Scenario: Archive with clean-trunk refuses on a detached HEAD**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
@@ -271,9 +271,9 @@ Scenario file: `givn/changes/clean-trunk/specs/archive-change/archive-proof.feat
     `givn/proof-demo`; change remains active.
   - Scenario file: `givn/changes/clean-trunk/specs/archive-change/archive-proof.feature`.
 
-  - [ ] COMMIT: <pending> -- Batch: clean-trunk-archive
+  - [x] COMMIT: b1a435addff46dac1e9a2d2dc705ca17125e27bb -- Batch: clean-trunk-archive
 
-- [ ] **Scenario: Archive with clean-trunk refuses to run on another branch**
+- [x] **Scenario: Archive with clean-trunk refuses to run on another branch**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
@@ -282,9 +282,9 @@ Scenario file: `givn/changes/clean-trunk/specs/archive-change/archive-proof.feat
     `clean-trunk`, `other-work`, and `givn/proof-demo`; change remains active.
   - Scenario file: `givn/changes/clean-trunk/specs/archive-change/archive-proof.feature`.
 
-  - [ ] COMMIT: <pending> -- Batch: clean-trunk-archive
+  - [x] COMMIT: b1a435addff46dac1e9a2d2dc705ca17125e27bb -- Batch: clean-trunk-archive
 
-- [ ] **Scenario Outline: Archive with clean-trunk accepts the change branch**
+- [x] **Scenario Outline: Archive with clean-trunk accepts the change branch**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
@@ -293,9 +293,9 @@ Scenario file: `givn/changes/clean-trunk/specs/archive-change/archive-proof.feat
     scenario counts pass the guard and archive to a proven receipt.
   - Scenario file: `givn/changes/clean-trunk/specs/archive-change/archive-proof.feature`.
 
-  - [ ] COMMIT: <pending> -- Batch: clean-trunk-archive
+  - [x] COMMIT: b1a435addff46dac1e9a2d2dc705ca17125e27bb -- Batch: clean-trunk-archive
 
-- [ ] **Scenario Outline: Disabled clean-trunk leaves archive behavior unchanged**
+- [x] **Scenario Outline: Disabled clean-trunk leaves archive behavior unchanged**
 
   Owning use case: `givn/specs/archive-change/usecase.md`.
 
@@ -304,7 +304,7 @@ Scenario file: `givn/changes/clean-trunk/specs/archive-change/archive-proof.feat
     the default branch to a proven receipt.
   - Scenario file: `givn/changes/clean-trunk/specs/archive-change/archive-proof.feature`.
 
-  - [ ] COMMIT: <pending> -- Batch: clean-trunk-archive
+  - [x] COMMIT: b1a435addff46dac1e9a2d2dc705ca17125e27bb -- Batch: clean-trunk-archive
 
 ## E2E scenarios
 

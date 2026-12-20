@@ -701,6 +701,7 @@ fn project_root_initialised_inside_a_git_repository(world: &mut GivnWorld) {
         "givn init inside the Git checkout failed: {}",
         String::from_utf8_lossy(&out.stderr),
     );
+    common::set_addon(&env, "clean-trunk", false);
     world.env = Some(env);
 }
 

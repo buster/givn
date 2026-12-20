@@ -623,7 +623,12 @@ pub fn replace_config_addons(env: &TestEnv, addons: &str) {
     remove_addon_locks(env);
     let path = env.path("givn/config.yaml");
     let content = fs::read_to_string(&path).expect("read givn/config.yaml");
-    let updated = replace_top_level_key(&content, "addons", addons);
+    let addons = if addons.contains("clean-trunk:") {
+        addons.to_string()
+    } else {
+        format!("{}\n  clean-trunk: false", addons.trim_end())
+    };
+    let updated = replace_top_level_key(&content, "addons", &addons);
     fs::write(path, updated).expect("write givn/config.yaml");
 }
 

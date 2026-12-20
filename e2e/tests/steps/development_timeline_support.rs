@@ -1578,6 +1578,7 @@ pub fn initialize_with_maki_reporter(env: &common::TestEnv) {
         env.path(".maki/lua/givn-timeline.lua").is_file(),
         "givn init did not install the Maki development reporter"
     );
+    common::set_addon(env, "clean-trunk", false);
 }
 
 pub type MakiEvent = (&'static str, Value);

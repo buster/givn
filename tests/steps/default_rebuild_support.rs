@@ -215,7 +215,7 @@ fn parse_default_rebuild(phrase: &str) -> Option<bool> {
 fn write_project_config(world: &GivnWorld, ise: bool, recording_off: bool) {
     let path = project_root(world).join("givn/config.yaml");
     let content = fs::read_to_string(&path).unwrap_or_default();
-    let replacement = format!("addons:\n  ise: {ise}");
+    let replacement = format!("addons:\n  ise: {ise}\n  clean-trunk: false");
     let content = common::replace_top_level_key(&content, "addons", &replacement);
     let content = if recording_off {
         let replacement = "record:\n  mode: off";

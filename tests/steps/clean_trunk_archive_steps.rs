@@ -68,8 +68,10 @@ fn clean_trunk_environment(
             common::BackendKind::Fossil => common::make_fossil_root(),
         }
     };
-    let mut world = GivnWorld::default();
-    world.env = Some(fixture);
+    let mut world = GivnWorld {
+        env: Some(fixture),
+        ..GivnWorld::default()
+    };
     if let Some(branch) = branch {
         switch_branch(&mut world, branch);
     }

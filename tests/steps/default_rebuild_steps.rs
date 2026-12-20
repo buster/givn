@@ -241,7 +241,7 @@ fn otherwise_passes(world: &mut GivnWorld) {
     }
     let config_path = support::project_root(world).join("givn/config.yaml");
     let content = fs::read_to_string(&config_path).unwrap_or_default();
-    let addons = "addons:\n  arc42: true\n  communication_policy: true\n  coverage: false\n  domain_modeling: true\n  ise: true\n  outline: false\n  readme: true";
+    let addons = "addons:\n  arc42: true\n  communication_policy: true\n  coverage: false\n  domain_modeling: true\n  ise: true\n  outline: false\n  readme: true\n  clean-trunk: false";
     fs::write(
         &config_path,
         crate::common::replace_top_level_key(&content, "addons", addons),
@@ -250,7 +250,7 @@ fn otherwise_passes(world: &mut GivnWorld) {
     let lock_path = support::change_dir(world).join("config-lock.yaml");
     fs::write(
         &lock_path,
-        "version: 1\naddons:\n  arc42: true\n  communication_policy: true\n  coverage: false\n  domain_modeling: true\n  ise: true\n  outline: false\n  readme: true\noverrides: []\n",
+        "version: 1\naddons:\n  arc42: true\n  communication_policy: true\n  coverage: false\n  domain_modeling: true\n  ise: true\n  outline: false\n  readme: true\n  clean-trunk: false\noverrides: []\n",
     )
     .unwrap();
     {

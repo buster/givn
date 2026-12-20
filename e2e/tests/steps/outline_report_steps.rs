@@ -60,8 +60,11 @@ fn report_records_no_recommendation(world: &mut GivnWorld) {
 fn outline_project() -> common::TestEnv {
     let env = common::make_bare_root();
     std::fs::create_dir_all(env.path("givn")).expect("create givn dir");
-    std::fs::write(env.path("givn/config.yaml"), "addons:\n  outline: true\n")
-        .expect("write config");
+    std::fs::write(
+        env.path("givn/config.yaml"),
+        "addons:\n  outline: true\n  clean-trunk: false\n",
+    )
+    .expect("write config");
     env
 }
 
