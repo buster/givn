@@ -23,6 +23,19 @@ evidence.
     and `./run-tests.sh --e2e`.
   - Single-scenario command:
     `GIVN_FEATURES="$PWD/givn/changes/status-changed-scenario-verification/specs" GIVN_TEST_RUNNER=cargo cargo test --locked --test features_runner -- --exact "inspect-change-state/report-change-status.feature::Status reports changed-scenario verification block details for a current receipt"`.
+  - Strict-mode proof (temporary probe outside the repository, removed
+    afterwards):
+    ```
+    GIVN_FEATURES="$tmp/probe.feature" GIVN_TEST_RUNNER=cargo cargo test --locked --test features_runner -- --exact "probe.feature::Undefined step probe"
+    Feature: Strict probe
+      Scenario: Undefined step probe
+       ✘  Given a phrase no step definition binds
+          Step failed:
+          Step doesn't match any function
+    [Summary] 1 feature, 1 scenario (1 failed), 1 step (1 failed)
+    exit status: 101
+    ```
+    The probe was removed and the delta baseline re-run at exit 0.
 
 ## Batch: status-changed-scenario-verification-output
 
