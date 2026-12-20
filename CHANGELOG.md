@@ -6,6 +6,10 @@ Release sections are generated with [git-cliff](https://git-cliff.org/), or take
 Versions are selected manually and use annotated `vX.Y.Z` Git tags.
 ## [Unreleased]
 
+### Features
+
+- **addons:** Add the default-enabled `clean-trunk` addon to keep the default branch free of unarchived changes. `givn new` now requires a clean Git or Fossil checkout on the default branch with no active change or unproven archive candidate, creates and switches to `givn/<slug>`, and refuses with actionable guidance otherwise; `givn archive` runs only on that change branch. Rebase on the default branch, archive on the change branch, and fast-forward merge the archived result. This keeps the permanent specification corpus tested and measured together, because unarchived changes can conflict with permanent specs that rely on implemented-but-not-archived behavior. Disable it with `givn addons disable clean-trunk`; disabled behavior is unchanged.
+
 ## [1.0.0] - 2026-12-03
 
 This release is the manual 1.0 migration baseline. Projects moving from 0.9.x follow the [1.0 migration guide](https://github.com/buster/givn/blob/main/docs/migrations/README.md).
