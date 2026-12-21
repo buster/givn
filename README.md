@@ -1,3 +1,8 @@
+<!-- givn:begin:coverage-badge -->
+[![Line Coverage: 87%](https://img.shields.io/badge/line%20coverage-87%25-brightgreen)](coverage/cobertura-coverage.xml)
+[![Branch Coverage: n/a](https://img.shields.io/badge/branch%20coverage-n--a-brightgreen)](coverage/cobertura-coverage.xml)
+<!-- givn:end:coverage-badge -->
+
 ```text
   ________  .__
  /  _____/  |__|__  __ ____
@@ -8,13 +13,6 @@
 
   from Given to done.
 ```
-
-<!-- givn:begin:coverage-badge -->
-
-[![Line Coverage: 87%](https://img.shields.io/badge/line%20coverage-87%25-brightgreen)](coverage/cobertura-coverage.xml)
-[![Branch Coverage: n/a](https://img.shields.io/badge/branch%20coverage-n--a-brightgreen)](coverage/cobertura-coverage.xml)
-
-<!-- givn:end:coverage-badge -->
 
 [![Crates.io Version](https://img.shields.io/crates/v/givn)](https://crates.io/crates/givn)
 
@@ -111,12 +109,11 @@ GPL-3.0-or-later. See [LICENSE](LICENSE).
 As a special exception under section 7 of the GNU General Public License, version 3, text that `givn` generates, writes, or emits (the managed blocks it maintains in files such as `AGENTS.md` and `README.md`, the generated skills, integrations, and hooks, the instruction text it prints, and the scaffolds it instantiates such as `commands.yaml` and the `run` block) is not subject to the conditions of this license. You may use, modify, and distribute that text under terms of your choice, and it does not affect the license of the project it appears in. The exception covers `givn`'s output, not `givn` itself. It does not apply when that text, or a modified version of it, is used as the rules, skills, or instructions of another spec-driven workflow tool; in that use, the text remains subject to the conditions of this license.
 
 <!-- givn:begin:coverage -->
-
 ## Coverage
 
 Merged report: [coverage/cobertura-coverage.xml](coverage/cobertura-coverage.xml)
 
-Line coverage: 87% (26022/30023)
+Line coverage: 87% (26027/30023)
 Branch coverage: n/a (0/0)
 
 Reproduce the result:
@@ -125,5 +122,4 @@ Reproduce the result:
 ./measure-coverage.sh
 ./merge-coverages.sh
 ```
-
 <!-- givn:end:coverage -->
