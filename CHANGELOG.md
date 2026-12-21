@@ -6,6 +6,10 @@ Release sections are generated with [git-cliff](https://git-cliff.org/), or take
 Versions are selected manually and use annotated `vX.Y.Z` Git tags.
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-21
+
+This release adds the default-enabled `clean-trunk` addon to keep unarchived changes off the default branch and refuses project commands when the installed Givn version does not match the project's configuration version. After installing a newer Givn, run `givn upgrade` before other project commands.
+
 ### Features
 
 - **cli:** Refuse project commands when the installed Givn version differs from the project's configuration version. The error names both versions and points to `givn upgrade`, the only command that advances an older configuration. A newer configuration refuses every project command; help, version, completions, and matching versions still work.
@@ -974,3 +978,5 @@ for the complete 0.2.0 feature set.
 [1.0.0]: https://github.com/buster/givn/compare/v0.9.20...v1.0.0
 
 [1.1.0]: https://github.com/buster/givn/compare/v1.0.0...v1.1.0
+
+[1.2.0]: https://github.com/buster/givn/compare/v1.1.0...v1.2.0
