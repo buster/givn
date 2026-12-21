@@ -315,7 +315,10 @@ execute the project runner is a measurement gap, not absent coverage.
 Do not remove branch instrumentation to raise the line percentage. A line-only
 report is a finding. Redundant unit tests already covered by a `.feature`
 scenario through the black-box boundary are removed; the `.feature` file is the
-source of truth.
+source of truth. Each remaining classic unit test MUST protect a distinct
+production path that Cucumber cannot reasonably reach; a classic test that
+duplicates a scenario or only exercises test infrastructure is a finding, not a
+coverage contribution.
 
 ## Classification (three buckets, no fourth bucket)
 
@@ -503,6 +506,10 @@ blocks archive regardless of this line.
   zero failures and skips where required.
 - Every coverage gap is classified under the three buckets; dead code deleted,
   missing tests added, hard gaps justified, redundant unit tests removed.
+- Runner capabilities proven: Scenario Outlines with Examples, Background, data
+  tables, shared step bindings across capabilities, and strict
+  undefined/ambiguous/pending failure. No near-duplicate scenario that belongs
+  in a Scenario Outline; no duplicate or dead step bindings.
 - No `@wip` tags remain; no implementation detail in the spec.
 - Canonical E2E policy was read; every normalized action has one `@e2e`
   scenario; variants are regular scenarios. Every E2E scenario has a

@@ -64,6 +64,13 @@ Required branches — cover every one (or explicitly record "no issue found"):
   Does the design name a concrete strict-mode mechanism, a not-implemented stub
   pattern, and a single-scenario run command? Missing or vague on any of the
   three is a finding — it is the root cause of fabricated changes.
+- **Test-suite shape:** reject a design whose runner lacks Scenario Outlines
+  with Examples, Background, data tables, shared step definitions across
+  capabilities, or strict undefined/ambiguous/pending failure. Reject a test
+  plan whose classic unit tests duplicate behavior observable through Cucumber
+  or lack a named production path that Cucumber cannot reasonably reach. Reject
+  copied common step bindings per capability or a scenario-per-data-variant
+  plan.
 - **Two-test-level runner coverage** — read the design's runner command and confirm
   it executes the retained `givn/specs/**` component corpus, not only unit
   tests or the frozen `@e2e` package.

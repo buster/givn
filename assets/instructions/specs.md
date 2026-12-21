@@ -10,7 +10,13 @@ spec on archive.
 - Scenarios assert **observable behaviour** in domain language (Given/When/Then
   about inputs, outputs, state visible to a user/client). Never reference internal
   calls, class names, function names, specific code structures, HTTP routes,
-  step-definition mechanics, or framework details.
+  step-definition mechanics, framework details, response-field paths, JSON
+  schema keys or literals, raw CLI flag lists, stdout or exit-code mechanics, or
+  private helper names.
+- **Reuse before adding a step phrase.** Check existing step definitions before
+  writing a scenario that needs a new phrase; reuse or parameterize an existing
+  step. Add a new definition only when no existing step can express the behavior
+  without a material semantic change.
 - The only permitted implementation-flavoured content is an aspect that is
   *itself* an externally observable requirement.
 - Tag the Feature `@givn.delta @<capability>`.
@@ -229,9 +235,11 @@ and its authoritative requirements. One scenario covers each distinct outcome,
 boundary, refusal, or precedence case; do not create a second rule catalogue or
 a rule-to-scenario ratio.
 
-Data-only variations belong in one `Scenario Outline` with `Examples`. A test
-that passes against the current implementation is valid when it protects a
-distinct requirement, such as the second acceptable alternative in a set of
+Data-only variations belong in one `Scenario Outline` with `Examples`. Do not
+add a second scenario when only an ID, date, status, tenant, enum value, or
+other data differs and the Given/When path and expected outcome are identical.
+A test that passes against the current implementation is valid when it protects
+a distinct requirement, such as the second acceptable alternative in a set of
 equivalent choices; keep it. Do not record a test-first or RED history.
 
 Two scenarios are duplicates only when the same rule and the same Given/When

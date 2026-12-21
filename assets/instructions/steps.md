@@ -131,6 +131,14 @@ and treat unexpected changes as another author's work.
 Check for a matching step definition before writing a new one. Reused: keep
 as-is — its assertions are already proven. New: write fresh.
 
+- Keep one literal binding per step phrase; avoid near-duplicate phrases for
+  different IDs, dates, statuses, tenants, or enum values.
+- Keep common setup and domain assertions in one shared step module reachable
+  from every capability, in addition to one capability-specific step file per
+  capability.
+- Step bodies are thin glue: call shared support and assert the observable
+  result; keep branching business rules out of step bodies.
+
 ## Rule: step body is never empty
 
 Unimplemented steps use the empty-body stub the stack instruction names for

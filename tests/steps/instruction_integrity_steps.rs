@@ -4168,3 +4168,306 @@ fn cli_no_longer_advertises_retrieval(world: &mut GivnWorld) {
         "specs instruction still describes retrieval-unavailable behaviour"
     );
 }
+
+// --- embed-test-quality-rules: shipped test-suite guidance ------------------
+
+#[given(regex = r#"^the shipped "([a-z-]+)" guidance is requested$"#)]
+fn shipped_guidance_requested(world: &mut GivnWorld, id: String) {
+    let relative = format!("assets/instructions/{id}.md");
+    let content = std::fs::read_to_string(crate::common::repo_path(&relative))
+        .unwrap_or_else(|error| panic!("read {relative}: {error}"));
+    let normalized = content.split_whitespace().collect::<Vec<_>>().join(" ");
+    let section = format!("### {id}\n{normalized}");
+    match world.additional_output.as_mut() {
+        Some(existing) => {
+            existing.push('\n');
+            existing.push_str(&section);
+        }
+        None => world.additional_output = Some(section),
+    }
+}
+
+#[when("a maintainer reads the test-suite guidance")]
+fn maintainer_reads_test_suite_guidance(world: &mut GivnWorld) {
+    assert!(
+        !test_suite_guidance(world).is_empty(),
+        "the shipped test-suite guidance is empty"
+    );
+}
+
+fn test_suite_guidance(world: &GivnWorld) -> &str {
+    world
+        .additional_output
+        .as_deref()
+        .expect("the shipped test-suite guidance was not loaded")
+}
+
+fn assert_test_suite_guidance_contains(world: &GivnWorld, markers: &[&str]) {
+    let content = test_suite_guidance(world);
+    for marker in markers {
+        assert!(
+            content.contains(marker),
+            "the shipped test-suite guidance is missing {marker:?}: {content}"
+        );
+    }
+}
+
+#[then("the specs guidance bans response-field paths and JSON schema leaks")]
+fn specs_guidance_bans_schema_leaks(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(
+        world,
+        &["response-field paths", "JSON schema keys or literals"],
+    );
+}
+
+#[then("the specs guidance bans raw CLI flags stdout mechanics and private helper names")]
+fn specs_guidance_bans_mechanics(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(
+        world,
+        &[
+            "raw CLI flag lists",
+            "stdout or exit-code mechanics",
+            "private helper names",
+        ],
+    );
+}
+
+#[then(
+    "the specs guidance requires reusing or parameterizing an existing step before adding a phrase"
+)]
+fn specs_guidance_requires_step_reuse(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(
+        world,
+        &[
+            "Reuse before adding a step phrase",
+            "reuse or parameterize an existing step",
+            "Add a new definition only when no existing step can express the behavior without a material semantic change",
+        ],
+    );
+}
+
+#[then("the specs guidance places data-only variants in one Scenario Outline with Examples")]
+fn specs_guidance_places_data_only_variants(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(
+        world,
+        &[
+            "Data-only variations belong in one `Scenario Outline` with `Examples`",
+            "Do not add a second scenario when only an ID, date, status, tenant, enum value, or other data differs and the Given/When path and expected outcome are identical",
+        ],
+    );
+}
+
+#[then(
+    "the design guidance requires a runner supporting Scenario Outlines with Examples Background data tables and shared step definitions"
+)]
+fn design_guidance_requires_runner_capabilities(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(
+        world,
+        &[
+            "## Test suite shape and the classic unit-test boundary",
+            "`Scenario Outline` with `Examples`",
+            "`Background`",
+            "data tables",
+            "shared step definitions reachable across capability features",
+            "Prove those capabilities during runner setup",
+        ],
+    );
+}
+
+#[then("the design guidance requires strict failure for undefined ambiguous or pending steps")]
+fn design_guidance_requires_strict_failure(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(
+        world,
+        &["strict failure for undefined, ambiguous, or pending steps"],
+    );
+}
+
+#[then("the design guidance requires one shared step module reachable from every capability")]
+fn design_guidance_requires_shared_step_module(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(
+        world,
+        &[
+            "one shared step module reachable from every capability",
+            "capability-specific step files hold only that capability's glue",
+            "Step bodies are thin glue and assert observable results",
+        ],
+    );
+}
+
+#[then(
+    "the design guidance limits classic unit tests to production paths Cucumber cannot reasonably reach"
+)]
+fn design_guidance_limits_classic_unit_tests(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(
+        world,
+        &[
+            "Keep classic unit tests minimal",
+            "Plan a classic test only for a production path that non-e2e Cucumber cannot reasonably exercise through the real interface",
+            "Name the path and the reason in the design",
+            "Do not duplicate behavior observable through the real interface in classic unit tests",
+        ],
+    );
+}
+
+#[then(
+    "the design-review guidance rejects a runner lacking Scenario Outlines with Examples Background data tables and shared step definitions"
+)]
+fn design_review_rejects_runner_capability_gaps(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(
+        world,
+        &[
+            "Test-suite shape:",
+            "reject a design whose runner lacks Scenario Outlines with Examples, Background, data tables, shared step definitions across capabilities",
+        ],
+    );
+}
+
+#[then(
+    "the design-review guidance rejects a runner without strict failure for undefined ambiguous or pending steps"
+)]
+fn design_review_rejects_strict_failure_gap(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(world, &["or strict undefined/ambiguous/pending failure"]);
+}
+
+#[then(
+    "the design-review guidance rejects classic unit tests that duplicate Cucumber-observable behavior or lack a named production path"
+)]
+fn design_review_rejects_duplicate_classic_tests(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(
+        world,
+        &[
+            "Reject a test plan whose classic unit tests duplicate behavior observable through Cucumber or lack a named production path that Cucumber cannot reasonably reach",
+        ],
+    );
+}
+
+#[then(
+    "the design-review guidance rejects copied common step bindings and scenario-per-data-variant plans"
+)]
+fn design_review_rejects_copied_bindings_and_variant_scenarios(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(
+        world,
+        &["copied common step bindings per capability or a scenario-per-data-variant plan"],
+    );
+}
+
+#[then("the tasks guidance requires a shared step module loaded for every capability")]
+fn tasks_guidance_requires_shared_step_module(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(
+        world,
+        &[
+            "Create the shared step module and load it for every capability",
+            "Do not copy common bindings into each capability step file",
+        ],
+    );
+}
+
+#[then(
+    "the tasks guidance requires one literal binding per phrase and one Scenario Outline for data-only variants"
+)]
+fn tasks_guidance_requires_literal_bindings_and_outlines(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(
+        world,
+        &[
+            "## Rule: test-suite shape",
+            "search the shared step module for an existing or parameterizable step",
+            "Keep one literal binding per step phrase",
+            "write one Scenario Outline with Examples; do not duplicate scenarios",
+        ],
+    );
+}
+
+#[then(
+    "the tasks guidance restricts classic unit tests to design-approved production paths Cucumber cannot reach"
+)]
+fn tasks_guidance_restricts_classic_unit_tests(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(
+        world,
+        &[
+            "Add a classic unit test only for a design-approved production path Cucumber cannot reach",
+            "never add one for behavior observable through the real interface",
+        ],
+    );
+}
+
+#[then(
+    "the steps guidance requires one literal binding per phrase and a shared step module reachable from every capability"
+)]
+fn steps_guidance_requires_literal_bindings_and_shared_module(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(
+        world,
+        &[
+            "Keep one literal binding per step phrase; avoid near-duplicate phrases for different IDs, dates, statuses, tenants, or enum values",
+            "one shared step module reachable from every capability, in addition to one capability-specific step file per capability",
+        ],
+    );
+}
+
+#[then("the steps guidance keeps step bodies as thin shared glue")]
+fn steps_guidance_keeps_thin_step_bodies(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(
+        world,
+        &[
+            "Step bodies are thin glue: call shared support and assert the observable result; keep branching business rules out of step bodies",
+        ],
+    );
+}
+
+#[then(
+    "the steps-python guidance requires literal decorator phrases and the shared step module for every capability"
+)]
+fn steps_python_guidance_requires_literal_phrases_and_shared_module(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(
+        world,
+        &[
+            "Use literal step phrases in decorator bindings so reuse, duplicate-binding detection, and archive matching remain deterministic",
+            "Load the shared step module for every capability; do not copy common bindings into each capability step file",
+        ],
+    );
+}
+
+#[then(
+    "the review guidance requires each remaining classic unit test to protect a distinct Cucumber-unreachable production path"
+)]
+fn review_guidance_requires_distinct_production_path(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(
+        world,
+        &[
+            "Each remaining classic unit test MUST protect a distinct production path that Cucumber cannot reasonably reach",
+        ],
+    );
+}
+
+#[then(
+    "the review guidance treats a duplicate scenario or test-infrastructure-only test as a finding"
+)]
+fn review_guidance_treats_duplicate_as_finding(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(
+        world,
+        &[
+            "a classic test that duplicates a scenario or only exercises test infrastructure is a finding, not a coverage contribution",
+        ],
+    );
+}
+
+#[then(
+    "the review sign-off requires proven Scenario Outlines with Examples Background data tables shared step bindings and strict failure"
+)]
+fn review_sign_off_requires_runner_capabilities(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(
+        world,
+        &[
+            "Runner capabilities proven: Scenario Outlines with Examples, Background, data tables, shared step bindings across capabilities, and strict undefined/ambiguous/pending failure",
+        ],
+    );
+}
+
+#[then("the review sign-off rejects near-duplicate scenarios and duplicate or dead step bindings")]
+fn review_sign_off_rejects_duplicates_and_dead_bindings(world: &mut GivnWorld) {
+    assert_test_suite_guidance_contains(
+        world,
+        &[
+            "No near-duplicate scenario that belongs in a Scenario Outline; no duplicate or dead step bindings",
+        ],
+    );
+}

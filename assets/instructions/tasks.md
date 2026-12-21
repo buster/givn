@@ -39,6 +39,8 @@ document stays the authoritative context: each scenario task names its owning
 - Set `verify.command` in `givn/commands.yaml` to the exact runner invocation.
 - Create the runner test binary and step-definition skeleton, **one file per
   capability** (e.g. `CompanyOnboardingSteps`). Never one file for everything.
+- Create the shared step module and load it for every capability. Do not copy
+  common bindings into each capability step file.
 - Run the proof-of-strictness check (below). Do not proceed until it passes.
 - **End state**: after the proof, remove or fix the probe and re-run the runner
   so it exits 0 again, back to a passing baseline with the real scenarios
@@ -68,6 +70,17 @@ that carries the stub and the strict mechanism.
    undefined/pending via config alone, the step-body discipline below is the
    enforcement mechanism and a mechanical check catches empty bodies.
 5. Paste the command and non-zero-exit output into the setup task.
+
+## Rule: test-suite shape
+
+- Before writing a step definition, search the shared step module for an
+  existing or parameterizable step; add a definition only when reuse is
+  impossible. Keep one literal binding per step phrase.
+- When scenarios differ only in data, write one Scenario Outline with Examples;
+  do not duplicate scenarios.
+- Add a classic unit test only for a design-approved production path Cucumber
+  cannot reach; never add one for behavior observable through the real
+  interface.
 
 ## Rule: step body is never empty
 

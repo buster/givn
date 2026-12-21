@@ -545,8 +545,9 @@ fn served_review_instruction_contains_outline(world: &mut GivnWorld) {
 #[then("the served review instruction omits the advisory outline section")]
 fn served_review_instruction_omits_outline(world: &mut GivnWorld) {
     let content = support::served_artifact_instruction(world, "review");
+    let normalized = content.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
-        !content.to_lowercase().contains("outline"),
+        !normalized.contains("## Advisory outline evidence"),
         "the served review instruction carries outline guidance:\n{content}"
     );
 }

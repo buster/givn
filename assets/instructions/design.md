@@ -450,6 +450,24 @@ are the runner's bindings from `.feature` steps to code, never a parallel
 hand-maintained test file. The runner boundary is owned by
 `givn instructions testrunner`.
 
+## Test suite shape and the classic unit-test boundary
+
+- The Gherkin runner MUST support `Scenario Outline` with `Examples`,
+  `Background`, data tables, shared step definitions reachable across
+  capability features, and strict failure for undefined, ambiguous, or pending
+  steps. Prove those capabilities during runner setup before relying on them.
+- Keep common setup and domain assertions in one shared step module reachable
+  from every capability; capability-specific step files hold only that
+  capability's glue. Step bodies are thin glue and assert observable results.
+- Keep classic unit tests minimal. Plan a classic test only for a production
+  path that non-e2e Cucumber cannot reasonably exercise through the real
+  interface, such as an OS or filesystem fault, transaction rollback,
+  persisted-state migration, or non-string defensive guard. Name the path and
+  the reason in the design.
+- Do not duplicate behavior observable through the real interface in classic
+  unit tests. Protect it with a `.feature` scenario, not with a parallel unit
+  test.
+
 ## Rules
 
 - Do not duplicate scenario text — reference by title.
