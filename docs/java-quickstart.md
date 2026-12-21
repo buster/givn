@@ -1,54 +1,33 @@
 # Java/Maven quick start
 
-This guide wires a Java project to Maven, Cucumber-JVM, and the JUnit Platform
-Suite: the runner, the two test levels, the four-count result, and JaCoCo
-coverage. The runner protocol is in
-[Reference](reference.md#testrunner-protocol) and
-`givn instructions testrunner`; `givn test-result --cucumber-json <path>`
-derives the four counts from an existing Cucumber JSON report.
+Keep your JUnit unit tests and Spring integration tests in CI. A passing `@Test`
+doesn't bind a scenario. Cucumber matches each step to an annotated Java method
+in its glue package. Reuse existing bindings first; for missing ones, call the
+same fixtures, clients and assertion helpers your tests use, not the test methods.
 
-Run `givn init` first if the repository has no `givn/` directory. The pom targets
-Java 21; change `maven.compiler.release` for another supported JDK.
+If the repository has no `givn/` directory, start with [Getting started](getting-started.md).
+See the [workflow](workflow.md) for when Givn runs the change's scenarios and the
+merged suite.
 
-## Project layout
+## Choose the first end-to-end boundary
 
-```text
-price-calculator/
-├── pom.xml
-├── givn/
-│   ├── commands.yaml
-│   ├── config.yaml
-│   └── specs/pricing/calculate-price.feature
-├── scripts/jacoco2cobertura.py
-├── src/
-│   ├── main/java/com/example/pricing/PriceCalculator.java
-│   └── test/java/com/example/pricing/
-│       ├── RunCucumberTest.java
-│       └── steps/PriceSteps.java
-├── measure-coverage.sh
-└── merge-coverages.sh
-```
+For a Spring CSV importer, pick one public operation. Start the application with
+an isolated test database, upload a CSV over HTTP and check the response and
+what a client can retrieve afterward. For example, verify that an empty amount
+is rejected and that `0` is stored as zero. Tag these scenarios `@e2e`.
 
-Keep the permanent corpus under `givn/specs/`. Givn passes the selected delta or
-the merged corpus through `GIVN_FEATURES`, so the runner must not hardcode
-`givn/specs`.
+A direct parser or service call belongs in the regular suite, as does a MockMvc
+request that never reaches a listening server. Adding `@e2e` only selects a
+runner; it doesn't start Spring or change what the steps exercise.
 
 ## 1. Add the Maven dependencies
 
+Merge these entries into `pom.xml`. Keep your Spring Boot parent, JDK and
+Surefire test patterns. If Boot manages JUnit, use its aligned Platform version
+instead of pinning the suite separately.
+
 ```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0"
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
-  <modelVersion>4.0.0</modelVersion>
-
-  <groupId>com.example</groupId>
-  <artifactId>price-calculator</artifactId>
-  <version>1.0.0</version>
-
   <properties>
-    <maven.compiler.release>21</maven.compiler.release>
-    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <cucumber.version>7.34.9</cucumber.version>
     <junit.platform.version>1.14.2</junit.platform.version>
   </properties>
@@ -80,15 +59,9 @@ the merged corpus through `GIVN_FEATURES`, so the runner must not hardcode
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <version>3.6.1</version>
-        <configuration>
-          <includes>
-            <include>**/*Test.java</include>
-          </includes>
-        </configuration>
       </plugin>
     </plugins>
   </build>
-</project>
 ```
 
 Cucumber 8.x requires explicit `com.fasterxml.jackson.core:jackson-databind` and
@@ -97,9 +70,9 @@ JSON plugin is enabled.
 
 ## 2. Add the Suite runner
 
-`@SelectDirectories` points at the permanent corpus for IDE runs and plain
-`mvn test`. Givn passes `cucumber.features` with the selected absolute path,
-which overrides the Suite selectors.
+For IDE runs and plain `mvn test`, put `RunCucumberTest.java` under
+`src/test/java/com/example/pricing/`. Adjust the package and glue names here
+and in the commands below. The suite discovers permanent features in `givn/specs/`.
 
 ```java
 package com.example.pricing;
@@ -119,20 +92,11 @@ public class RunCucumberTest {
 }
 ```
 
-## 3. Add a step definition and the product class
+## 3. Bind regular steps to existing code
 
-```java
-package com.example.pricing;
-
-public class PriceCalculator {
-    public int total(int quantity, int price) {
-        if (quantity < 0 || price < 0) {
-            throw new IllegalArgumentException("negative input");
-        }
-        return quantity * price;
-    }
-}
-```
+This small example assumes a `PriceCalculator` with an `int total(int quantity,
+int price)` method. Put `PriceSteps.java` in the suite's `steps/` subdirectory.
+The fields hold one scenario's inputs and result.
 
 ```java
 package com.example.pricing.steps;
@@ -168,10 +132,10 @@ public class PriceSteps {
 
 ## 4. Configure `givn/commands.yaml`
 
-Each command runs the selected corpus, selects one test level with a tag filter,
-writes a Cucumber JSON report, and writes `GIVN_RESULT_FILE` through
-`givn test-result --cucumber-json`. The status capture keeps the result file
-written when Maven fails a scenario.
+Pass the absolute path in `GIVN_FEATURES` unchanged. The tag filters split that
+selection between the two commands. Both convert Cucumber JSON into the four
+counts in `GIVN_RESULT_FILE` even when a scenario fails, preserving Maven's
+failure status. See the [runner protocol](reference.md#testrunner-protocol).
 
 ```yaml
 verify:
@@ -197,10 +161,9 @@ verify:
     exit $status
 ```
 
-`-Dsurefire.includeJUnit5Engines=cucumber` runs the Cucumber engine directly, so
-Surefire skips the Suite class instead of executing the selected corpus twice.
-`cucumber.glue` replaces the Suite annotation because `cucumber.features`
-ignores discovery selectors, including the Suite's `@ConfigurationParameter`.
+The engine filter runs Cucumber directly, skipping both Jupiter tests and the
+Suite runner. Set `cucumber.glue` explicitly because the Suite annotations
+aren't applied. Keep this filter on the Givn commands, not in the global POM.
 
 ## 5. Measure coverage with JaCoCo
 
@@ -328,7 +291,8 @@ python3 scripts/jacoco2cobertura.py \
   coverage/jacoco-merged.xml "$GIVN_COVERAGE_OUTPUT_PATH"
 ```
 
-Configure both coverage commands:
+Run `chmod +x measure-coverage.sh merge-coverages.sh`, then add this block to
+`givn/commands.yaml` alongside `verify`:
 
 ```yaml
 coverage:
