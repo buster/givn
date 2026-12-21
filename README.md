@@ -1,4 +1,13 @@
-# Givn · From Given to done
+```text
+  ________  .__
+ /  _____/  |__|__  __ ____
+/   \  ___  |  \  \/ //    \
+\    \_\  \ |  |\   /|   |  \
+ \______  / |__| \_/ |___|  /
+        \/                \/
+
+  from Given to done.
+```
 
 <!-- givn:begin:coverage-badge -->
 [![Line Coverage: 87%](https://img.shields.io/badge/line%20coverage-87%25-brightgreen)](coverage/cobertura-coverage.xml)
@@ -7,69 +16,115 @@
 
 [![Crates.io Version](https://img.shields.io/crates/v/givn)](https://crates.io/crates/givn)
 
-**Givn is a command-line tool for developing software with an AI coding agent.**
-You agree on behavior through examples. Your agent turns those examples into
-executable specifications, and your project runs them as tests. The specifications
-stay in your repository so the next change can be checked against earlier decisions.
+[Documentation](docs/INDEX.md) · [Changelog](CHANGELOG.md) · [License](LICENSE)
 
-**[Explore the workflow diagram](docs/workflow.svg)** · [First change](docs/getting-started.md) · [Requirements and domain modelling](docs/requirements.md) · [All docs](docs/INDEX.md)
+**Givn is a spec-driven development tool for AI coding agents.** It helps you explore requirements, model your domain and develop software against executable specifications.
 
-## From a business rule to a regression test
+You and your agent agree on the expected behavior through examples. Those examples become automated tests and stay in your repository as a specification for future changes.
 
-> Reject transactions with missing amounts when importing a CSV file.
+## From idea to working software
 
-Is zero missing? Should one bad row stop the import? Suppose you decide to
-reject only the affected row:
+```mermaid
+flowchart LR
+    A["Explore<br/>requirements"] --> B["Specify<br/>behavior"]
+    B --> C["Design &<br/>implement"]
+    C --> D["Verify &<br/>review"]
+    D --> E["Update permanent<br/>specification"]
+    D -. "Failed checks" .-> C
+    E -. "Next change" .-> B
+```
 
-| Amount in the file | Expected result |
+Start with a vague idea, a concrete requirement or an existing application.
+
+**[Explore the detailed workflow diagram](docs/workflow.svg)** · [Checks and recovery](docs/workflow.md)
+
+## An example
+
+> **You:** Reject transactions with missing amounts when importing a CSV file.
+
+Does zero count as missing? Should one invalid transaction stop the entire import?
+
+Suppose you agree on these examples:
+
+| Amount | Expected result |
 |---|---|
-| Empty | Report the row as invalid and continue |
-| `0` | Import the transaction |
+| Empty | Reject the row, report the error and continue |
+| `0` | Accept |
+| `12.50` | Accept |
 
-Your agent writes these examples as Gherkin scenarios in a `.feature` file
-and connects them to application code through test functions. If the importer
-treats a blank amount as zero, the first test should fail **before** the agent changes the importer.
+Your agent writes the examples as Gherkin scenarios in a `.feature` file and connects them to your application's test runner. If the importer treats a blank as zero, the first test fails. The agent fixes the importer. Givn checks the results before the change becomes part of the permanent specification.
 
-Givn runs the changed scenarios through your test runner. [Review](docs/workflow.md#gates)
-checks the recorded results, scenario commits and specification consistency.
-Archive combines the changes with the permanent specifications and tests the result.
+[Explore the business rules](docs/requirements.md) · [Follow the change through verification](docs/workflow.md#initial-adoption-and-artifact-ownership)
 
-**You decide whether the examples are right.** Passing checks cannot tell you
-that a rule is missing or that a test checks the wrong thing.
+## What you can do with Givn
 
-## Quick start
+| Capability | What it helps you do |
+|---|---|
+| [Requirements and ideation](docs/requirements.md#explore-the-idea) | Clarify business rules and define use cases before implementation. |
+| [Domain modelling](docs/requirements.md#model-the-work-with-examples) | Agree on terminology and describe how concepts relate. |
+| [Executable specifications](docs/workflow.md) | Run examples of expected behavior as automated tests. |
+| [Test-driven development](docs/workflow.md#behavior-batches) | Implement and verify one small group of scenarios at a time. |
+| [Architecture](docs/reference.md#addons) | Update architecture documents and decision records alongside code. |
+| [Review and verification](docs/workflow.md#gates) | Check test results, scenario commits and specification consistency. |
+| [Visual verification](docs/reference.md#visual-interface-contract) | Compare screens with references, with optional human approval. |
+| [Existing applications](docs/workflow.md#reverse-engineering) | Capture current behavior incrementally without rewriting the application. |
+| [Custom rules](docs/requirements.md#apply-your-own-rules) | Add your team's practices to the agent's instructions. |
 
-With [stable Rust](https://rustup.rs/) and a [compatible coding agent](docs/reference.md#agent-skills-and-targets),
-run these commands in a Git or Fossil checkout:
+## What Givn does and does not do
+
+| Responsibility | Owner |
+|---|---|
+| Decide what the software should do | You |
+| Write specifications, designs, tests and code | Your coding agent |
+| Execute automated tests | Your project's test runner |
+| Check workflow requirements and verification evidence | Givn |
+| Enforce merge policies | Your CI and version control setup |
+
+Givn is a command-line tool, not an AI model or coding agent. Its state lives in your repository. No external database or Givn server is required.
+
+**Passing checks cannot prove that your requirements are complete or that the tests check the right behavior.** [Enforcement and limitations](docs/workflow.md#what-the-gates-do-not-check)
+
+## Getting started
+
+You'll need [stable Rust](https://rustup.rs/), Git or Fossil, and a compatible coding agent for the guided workflow. In your project repository, run:
 
 ```sh
 cargo install givn
 givn init
 ```
 
-Choose your agent and interface (`none` for an API or library). Initialization
-adds project files, agent skills and hooks. The first change includes setting
-up your test runner. [Setup and team adoption](docs/getting-started.md) · [Java and Maven](docs/java-quickstart.md)
+Choose your agent and application interface (`none` for an API or library). Your first change includes setting up the test runner.
 
-In your coding agent, [invoke the `givn-start` skill](docs/getting-started.md#start-in-your-coding-agent) and describe the problem:
-
-> Help me define the rules for importing CSV transactions. Ask about exceptions
-> and show me the examples before writing code.
-
-## Where to go next
-
-| Goal | Guide |
+| Coding agent | How to start |
 |---|---|
-| Bring your own terminology and review rules | [Requirements and domain modelling](docs/requirements.md) |
-| Document an existing application | [Reverse engineering](docs/workflow.md#reverse-engineering) |
-| Understand what blocks a change and how to resume | [Workflow and recovery](docs/workflow.md) |
-| Compare screens with approved designs | [Visual evidence and optional human approval](docs/reference.md#visual-interface-contract) |
-| Configure architecture docs, code analysis or other addons | [Addon reference](docs/reference.md#addons) |
+| Claude Code, OpenCode | `/givn-start` |
+| Oh My Pi | `/skill:givn-start` |
+| Maki | Ask to use `givn-start` |
+| Other agents | [Compatibility and setup](docs/getting-started.md#start-in-your-coding-agent) |
 
-Givn uses its own workflow. Browse the [current specifications](givn/specs/),
-[archived changes](givn/archive/) or [architecture decisions](docs/arc42/adr/README.md).
+Then describe what you want:
 
-[Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Upgrading](docs/migrations/README.md)
+> I want to build an application that imports transactions from CSV files. Help me explore the requirements before we start implementing.
+
+## Documentation
+
+| I want to… | Start here |
+|---|---|
+| Explore requirements and model a domain | [Requirements engineering](docs/requirements.md) |
+| Develop my first feature | [Getting started](docs/getting-started.md) · [Java and Maven](docs/java-quickstart.md) |
+| Understand the development process | [Workflow diagram](docs/workflow.svg) · [Workflow guide](docs/workflow.md) |
+| Adopt Givn across a team | [Team setup and CI](docs/getting-started.md#share-and-enforce-the-change) |
+| Adapt Givn to my own practices | [Custom instructions](docs/requirements.md#apply-your-own-rules) · [Addons](docs/reference.md#addons) |
+| Explore advanced capabilities | [Documentation index](docs/INDEX.md) |
+| Look up commands or configuration | [Reference](docs/reference.md) |
+
+## Projects using Givn
+
+[duty2cal](https://github.com/duty2cal/duty2cal) · [passuff](https://github.com/buster/passuff) · [watn](https://github.com/buster/watn)
+
+Givn itself is developed using Givn. Explore its [specifications](givn/specs/), [architecture](docs/arc42/README.md) and [completed changes](givn/archive/).
+
+[Contributing](CONTRIBUTING.md) · [Upgrading](docs/migrations/README.md)
 
 ## License
 
