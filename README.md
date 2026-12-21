@@ -26,15 +26,9 @@ You and your agent agree on the expected behavior through examples. Those exampl
 
 ## From idea to working software
 
-```mermaid
-flowchart TD
-    A["Explore<br/>requirements"] --> B["Specify<br/>behavior"]
-    B --> C["Design &<br/>implement"]
-    C --> D["Verify &<br/>review"]
-    D --> E["Update permanent<br/>specification"]
-    D -. "Failed checks" .-> C
-    E -. "Next change" .-> B
-```
+![From a business rule to an executable Gherkin scenario, then RED, GREEN and a permanent specification.](docs/readme-specification-flow.svg)
+
+Givn turns business rules into executable Gherkin scenarios. A domain expert can review the same scenario that your test runner executes. The scenario fails before implementation, passes after the change, and stays in the repository as a regression test.
 
 Start with a vague idea, a concrete requirement or an existing application. If the domain or rules are unclear, begin with ideation and domain modelling. When the scope is clear, go directly to a proposal.
 
