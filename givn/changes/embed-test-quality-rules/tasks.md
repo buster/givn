@@ -146,7 +146,7 @@ Scenario file: `givn/changes/embed-test-quality-rules/specs/fragments/instructio
 
 Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
 
-- [ ] **Task: record the durable glossary and changelog evidence**
+- [x] **Task: record the durable glossary and changelog evidence**
 
   **Design constraints**
   - `docs/glossary.md`: add `Classic unit test` and `Shared step module`
@@ -155,4 +155,4 @@ Owning use case: `givn/specs/obtain-effective-guidance/usecase.md`.
     the draft from the planning document, including the one-trial caveat.
   - No arc42 chapter needs an edit; `arc42.md` records all rows No.
 
-  Batch commit: ``
+  Batch commit: `COMMIT: 602f66029bbaca39c47d9aa2b5809d86d29d06a1 -- Batch: documentation`
