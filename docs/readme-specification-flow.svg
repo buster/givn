@@ -13,10 +13,10 @@
 <text x="150" y="287" font-size="21" fill="#263e54">Approval limit: €20,000</text>
 <text x="66" y="323" font-size="15" fill="#215ca3" font-weight="bold">OUTCOME</text>
 <text x="150" y="323" font-size="21" fill="#263e54">Escalate to a director</text>
-<path d="M570 199L630 199" stroke="#06695e" stroke-width="4" fill="none"/>
-<path fill="#06695e" d="M616 190v18l15 -9z"/>
-<text x="600" y="169" font-size="18" fill="#06695e" font-weight="bold" text-anchor="middle">turn into</text>
-<text x="600" y="231" font-size="18" fill="#06695e" font-weight="bold" text-anchor="middle">examples</text>
+<path d="M570 199L630 199" stroke="#2f7f9d" stroke-width="4" fill="none"/>
+<path fill="#2f7f9d" d="M616 190v18l15 -9z"/>
+<text x="600" y="169" font-size="18" fill="#2f7f9d" font-weight="bold" text-anchor="middle">turn into</text>
+<text x="600" y="231" font-size="18" fill="#2f7f9d" font-weight="bold" text-anchor="middle">examples</text>
 <rect x="650" y="24" width="510" height="355" rx="16" fill="#ffffff" stroke="#06695e" stroke-width="2"/>
 <text x="676" y="67" font-size="16" fill="#06695e" font-weight="bold">THE EXECUTABLE SPECIFICATION</text>
 <rect x="676" y="89" width="458" height="247" rx="12" fill="#10253b" stroke="#10253b" stroke-width="2"/>
@@ -33,32 +33,32 @@
 <text x="760.9" y="270" font-size="18" font-family="monospace" fill="#dce9f4">the manager approves the order</text>
 <text x="698" y="299" font-size="18" font-family="monospace" fill="#8bd5ef" font-weight="bold">Then </text>
 <text x="760.9" y="299" font-size="18" font-family="monospace" fill="#dce9f4">it is escalated to a director</text>
-<text x="40" y="437" font-size="16" fill="#215ca3" font-weight="bold">WHAT MAKES IT EXECUTABLE</text>
-<rect x="40" y="464" width="250" height="200" rx="16" fill="#ffffff" stroke="#bfd0df" stroke-width="2"/>
+<text x="40" y="437" font-size="17" fill="#2f7f9d" font-weight="bold">WHAT MAKES IT EXECUTABLE</text>
+<rect x="40" y="464" width="250" height="200" rx="16" fill="#ffffff" stroke="#7895ae" stroke-width="2"/>
 <rect x="60" y="483" width="40" height="40" rx="20" fill="#06695e" stroke="#06695e" stroke-width="2"/>
 <text x="80" y="512" font-size="21" fill="#ffffff" font-weight="bold" text-anchor="middle">1</text>
 <text x="60" y="566" font-size="16" fill="#06695e" font-weight="bold">RUN AS A TEST</text>
 <text x="60" y="606" font-size="18" fill="#263e54">Run every Given,</text>
 <text x="60" y="636" font-size="18" fill="#263e54">When and Then.</text>
-<path d="M294 564L322 564" stroke="#215ca3" stroke-width="3" fill="none"/>
-<path fill="#215ca3" d="M308 555v18l15 -9z"/>
-<rect x="325" y="464" width="250" height="200" rx="16" fill="#ffffff" stroke="#bfd0df" stroke-width="2"/>
+<path d="M294 564L322 564" stroke="#2f7f9d" stroke-width="3" fill="none"/>
+<path fill="#2f7f9d" d="M308 555v18l15 -9z"/>
+<rect x="325" y="464" width="250" height="200" rx="16" fill="#ffffff" stroke="#7895ae" stroke-width="2"/>
 <rect x="345" y="483" width="40" height="40" rx="20" fill="#06695e" stroke="#06695e" stroke-width="2"/>
 <text x="365" y="512" font-size="21" fill="#ffffff" font-weight="bold" text-anchor="middle">2</text>
 <text x="345" y="566" font-size="16" fill="#06695e" font-weight="bold">RED</text>
 <text x="345" y="606" font-size="18" fill="#263e54">Fails before the</text>
 <text x="345" y="636" font-size="18" fill="#263e54">rule exists.</text>
-<path d="M579 564L607 564" stroke="#215ca3" stroke-width="3" fill="none"/>
-<path fill="#215ca3" d="M593 555v18l15 -9z"/>
-<rect x="610" y="464" width="250" height="200" rx="16" fill="#ffffff" stroke="#bfd0df" stroke-width="2"/>
+<path d="M579 564L607 564" stroke="#2f7f9d" stroke-width="3" fill="none"/>
+<path fill="#2f7f9d" d="M593 555v18l15 -9z"/>
+<rect x="610" y="464" width="250" height="200" rx="16" fill="#ffffff" stroke="#7895ae" stroke-width="2"/>
 <rect x="630" y="483" width="40" height="40" rx="20" fill="#06695e" stroke="#06695e" stroke-width="2"/>
 <text x="650" y="512" font-size="21" fill="#ffffff" font-weight="bold" text-anchor="middle">3</text>
 <text x="630" y="566" font-size="16" fill="#06695e" font-weight="bold">GREEN</text>
 <text x="630" y="606" font-size="18" fill="#263e54">Agent implements</text>
 <text x="630" y="636" font-size="18" fill="#263e54">until it passes.</text>
-<path d="M864 564L892 564" stroke="#215ca3" stroke-width="3" fill="none"/>
-<path fill="#215ca3" d="M878 555v18l15 -9z"/>
-<rect x="895" y="464" width="250" height="200" rx="16" fill="#ffffff" stroke="#bfd0df" stroke-width="2"/>
+<path d="M864 564L892 564" stroke="#2f7f9d" stroke-width="3" fill="none"/>
+<path fill="#2f7f9d" d="M878 555v18l15 -9z"/>
+<rect x="895" y="464" width="250" height="200" rx="16" fill="#ffffff" stroke="#7895ae" stroke-width="2"/>
 <rect x="915" y="483" width="40" height="40" rx="20" fill="#06695e" stroke="#06695e" stroke-width="2"/>
 <text x="935" y="512" font-size="21" fill="#ffffff" font-weight="bold" text-anchor="middle">4</text>
 <text x="915" y="566" font-size="16" fill="#06695e" font-weight="bold">KEEP THE CONTRACT</text>
