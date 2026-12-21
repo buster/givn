@@ -23,5 +23,5 @@ These describe Givn's own domain and implementation, not files to copy into your
 |---|---|
 | Product | [Glossary](glossary.md) · [Domain model](domain-model.md) · [Executable specifications](../givn/specs/) |
 | Architecture | [Chapter guide](arc42/README.md) · [Decisions](arc42/adr/README.md) · [Internal terminology](internals-glossary.md) |
-| Interface design | [Design system](design/design-system.md) · [Visual requirements example](ideation/visual-interface-contract.md) |
+| Interface design | [Design system](design/design-system.md) |
 | Development | [Contributing and testing](../CONTRIBUTING.md) · [Completed changes](../givn/archive/) |

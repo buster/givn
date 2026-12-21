@@ -8,7 +8,7 @@ Only ADRs with `status: accepted` and no supersession relationship are the curre
 
 ## Qualification Rule
 
-The complete qualification procedure, LLM verdict schema, routing values, and MADR template are owned by [8.15 ADR Qualification and Canonical Sources](../08-crosscutting-concepts.md#815-adr-qualification-and-canonical-sources). This register records status, relationships, and links; it does not duplicate the procedure.
+The complete qualification procedure, LLM verdict schema, routing values, and MADR template are owned by [8.15 ADR Qualification and Canonical Sources](../08-crosscutting-concepts.md#815-adr-qualification-and-canonical-sources). This register records status, relationships, and links; it does not duplicate the procedure. New records start from [adr-template.md](adr-template.md).
 
 ## Active Register
 

@@ -26,7 +26,7 @@ The report of a change reads top to bottom: the change or topic and current stat
 
 *Mobile: one column, two-column KPIs, full-width phase cards, and lanes scrolling horizontally inside a card.*
 
-The screenshots use a demonstration change with seeded record data; the layout and interactions are the product's own.
+The screenshots use a demonstration change with seeded record data; the layout and interactions are the product's own. The durable visual contract for this screen is the [Screen description](design/screens/development-report.md) and its [design tokens](design/tokens.json).
 
 ## Generate and read the report
 
