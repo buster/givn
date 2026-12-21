@@ -472,6 +472,10 @@ fn given_completed_maintenance_migration(world: &mut GivnWorld) {
         "fixture upgrade failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
+    // The seam simulates a historical target below the installed binary; the
+    // fixture needs a current marker before the archive gates run.
+    let env = world.env.as_ref().expect("migration fixture");
+    mark_config_version(env, &crate::harness::binary::product_version());
     std::fs::write(
         dir.join("design-review.md"),
         "# Design Review\n\nDESIGN-REVIEW: PASS\n",
