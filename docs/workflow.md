@@ -2,33 +2,39 @@
 
 [Open the diagram at full size](workflow.svg) · [What blocks progress](#gates) · [Recover a change](#verification-and-recovery)
 
-![Start with a question. Explore the domain or propose a change, specify examples, design and review the solution, plan tasks, implement, review and archive. The three highlighted checks distinguish changed tests, review evidence and the combined test suite.](workflow.svg)
+![Start with givn-start. Explore the domain through ideation and domain modelling or go directly to a proposal, then specify examples, design and review the solution, plan tasks, implement, review and archive. The three highlighted checks distinguish changed tests, review evidence and the combined test suite.](workflow.svg)
 
-## Initial adoption and artifact ownership
+## Start with the domain
+
+Start with `givn-start`. If the domain, terminology or business rules are
+unclear, use `givn-ideation` to frame the problem, run event storming, agree a
+shared vocabulary, define a use case and produce a change seed. If the scope is
+already clear, go directly to step 1. Use [requirements and domain modelling](requirements.md)
+for the human side of this work.
 
 The numbered stages are work for your agent, not eight commands for you to run.
 A **skill** is a set of instructions the agent loads for a particular job.
 Use [getting started](getting-started.md) for setup and [the skill list](reference.md#agent-skills-and-targets) for individual stages.
 
-For the CSV importer, check three decisions before implementation:
+Before implementation, settle three decisions:
 
 | Question | Where to look |
 |---|---|
-| Should a missing amount stop the import? | The [use case](use-case-model.md) defines the clerk's goal and what the system guarantees. |
-| Does zero count as missing? | The `.feature` file gives concrete examples. The agent proposes additions, modifications or removals in `givn/changes/<id>/specs/`. This set of differences is the **delta**. |
-| Will the test catch a real import failure? | `design.md` describes how a test reaches the importer and observes which rows were saved or rejected. |
+| What outcome and exceptions does the actor need? | The [use case](use-case-model.md) defines the goal and what the system guarantees. |
+| Which examples describe the behavior? | The `.feature` file gives concrete examples. The agent proposes additions, modifications or removals in `givn/changes/<id>/specs/`. This set of differences is the **delta**. |
+| How will the test observe the result? | `design.md` describes the test boundary and the affected interfaces. |
 
-Ask for [ideation](requirements.md) if the business rule is unclear. Use `givn-challenge` to question a proposed solution against the evidence. Neither requires an implementation or counts as sign-off.
+Use `givn-challenge` to question a proposed solution against the evidence. It does not require an implementation or count as sign-off.
 
 ## Behavior batches
 
-Run the examples against the unchanged application. If it imports a blank amount as zero, the assertion that the row was rejected fails. This is **RED**. Setup failures such as an undefined step or missing dependency are **not the observed RED**.
+Run the examples against the unchanged application. A test that fails because the existing behavior does not meet the example is **RED**. Setup failures such as an undefined step or missing dependency are **not the observed RED**.
 
-Fix the behavior, rerun the tests, then refactor while they pass. A test for an explicit zero may already pass; keep it as regression protection. Record one commit per coherent batch in `tasks.md`, linking each completed scenario to its batch revision.
+Fix the behavior, rerun the tests, then refactor while they pass. A test that already passes still protects an existing requirement. Record one commit per coherent batch in `tasks.md`, linking each completed scenario to its batch revision.
 
 ## Gates
 
-For a behavior change, replace `<id>` with the change name, for example `reject-empty-amount`.
+For a behavior change, replace `<id>` with the change name.
 
 | Command | What can stop it | What success means |
 |---|---|---|

@@ -11,10 +11,10 @@ merged suite.
 
 ## Choose the first end-to-end boundary
 
-For a Spring CSV importer, pick one public operation. Start the application with
-an isolated test database, upload a CSV over HTTP and check the response and
-what a client can retrieve afterward. For example, verify that an empty amount
-is rejected and that `0` is stored as zero. Tag these scenarios `@e2e`.
+Pick one public operation in your Spring application. Start the application with
+an isolated test database, call the operation over HTTP and check the response
+and what a client can retrieve afterward. Tag the scenarios that cross this
+boundary `@e2e`.
 
 A direct parser or service call belongs in the regular suite, as does a MockMvc
 request that never reaches a listening server. Adding `@e2e` only selects a

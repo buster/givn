@@ -1,138 +1,194 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1480" viewBox="0 0 960 1480" role="img" aria-labelledby="title description">
-  <title id="title">Givn workflow: from a question to a tested specification</title>
-  <desc id="description">Start can recommend stopping, exploring the domain, or proposing a change. Follow the numbered stages down the left. The agent writes files; people decide what the examples mean. Three CLI checkpoints verify changed scenarios, check review evidence, then test the combined specification. Each checkpoint includes a recovery action. Branch integration follows archive.</desc>
-  <style>
-    text { font-family: Arial, 'Liberation Sans', sans-serif; font-size: 18px; fill: #263e54 }
-    .title { font-size: 32px; font-weight: bold; fill: white }
-    .light { fill: #d7e7f7 }
-    .label { font-size: 15px; font-weight: bold; letter-spacing: 1px; fill: #42617b }
-    .name { font-size: 20px; font-weight: bold; fill: #102f4b }
-    .file { font-family: monospace; font-size: 16px; fill: #1755a4 }
-    .num { fill: white; font-weight: bold; text-anchor: middle }
-    .gate { fill: #804000; font-weight: bold }
-    .retry { fill: #863718 }
-    .link { stroke: #7190aa; stroke-width: 2.5; fill: none }
-  </style>
-  <rect width="960" height="1480" fill="#f1f5fa"/>
-  <rect width="960" height="108" fill="#102f4b"/>
-  <text x="32" y="46" class="title">Givn  /  From a question to a tested specification</text>
-  <text x="32" y="81" class="light">You decide what should happen. Your agent writes the files. Givn checks the evidence.</text>
-
-  <!-- The start skill recommends a route. Only the two right routes lead to a proposal. -->
-  <text x="32" y="147" class="name">givn-start</text>
-  <text x="160" y="147">Investigate without writing files. What does this request need?</text>
-  <path class="link" d="M480 158v30 M170 188v-16H790v16 M480 308v24H56v60 M790 308v24H480"/>
-  <path fill="#7190aa" d="M162 184h16l-8 9z M472 184h16l-8 9z M782 184h16l-8 9z M48 385h16l-8 10z"/>
-  <g fill="white" stroke="#b1c5d8">
-    <rect x="24" y="194" width="292" height="114" rx="10"/>
-    <rect x="334" y="194" width="292" height="114" rx="10"/>
-    <rect x="644" y="194" width="292" height="114" rx="10"/>
-  </g>
-  <text x="43" y="224" class="name">No formal change</text>
-  <text x="43" y="255">Answer the question or</text>
-  <text x="43" y="281">recommend direct work. Stop.</text>
-  <text x="353" y="224" class="name">Explore first · optional</text>
-  <text x="353" y="255">Use givn-ideation to map</text>
-  <text x="353" y="281">events, users and use cases.</text>
-  <text x="663" y="224" class="name">Scope is clear</text>
-  <text x="663" y="255">Take the request straight</text>
-  <text x="663" y="281">to a proposal.</text>
-
-  <text x="95" y="365" class="label">STAGE</text>
-  <text x="285" y="365" class="label">WORK WITH YOUR AGENT</text>
-  <text x="687" y="365" class="label">RESULT</text>
-  <rect x="24" y="378" width="912" height="1036" rx="12" fill="white"/>
-  <path d="M56 414V1212" class="link"/>
-  <path d="M86 456H916 M86 534H916 M86 646H916 M86 724H916 M86 802H916" stroke="#d6e0eb"/>
-  <g fill="#1959a6">
-    <circle cx="56" cy="416" r="19"/><circle cx="56" cy="494" r="19"/>
-    <circle cx="56" cy="572" r="19"/><circle cx="56" cy="684" r="19"/>
-    <circle cx="56" cy="762" r="19"/><circle cx="56" cy="840" r="19"/>
-    <circle cx="56" cy="1040" r="19"/><circle cx="56" cy="1212" r="19"/>
-  </g>
-  <g>
-    <text x="56" y="422" class="num">1</text>
-    <text x="95" y="422" class="name">Propose</text>
-    <text x="285" y="410">Agree on the problem, scope and</text>
-    <text x="285" y="434">what should stay unchanged.</text>
-    <text x="687" y="422" class="file">proposal.md</text>
-  </g>
-  <g>
-    <text x="56" y="500" class="num">2</text>
-    <text x="95" y="500" class="name">Specify</text>
-    <text x="285" y="488">Choose the use case. Write examples</text>
-    <text x="285" y="512">to add, change or retire.</text>
-    <text x="687" y="488" class="file">specs/</text>
-    <text x="687" y="512" class="file">*.feature</text>
-  </g>
-  <g>
-    <text x="56" y="578" class="num">3</text>
-    <text x="95" y="578" class="name">Design</text>
-    <text x="285" y="566">Decide how the tests reach the app</text>
-    <text x="285" y="590">and which interfaces will change.</text>
-    <text x="687" y="578" class="file">design.md</text>
-    <text x="95" y="626" class="label">IF ENABLED</text>
-    <text x="285" y="626">Assess architecture impact with arc42.</text>
-    <text x="687" y="626" class="file">arc42.md</text>
-  </g>
-  <g>
-    <text x="56" y="690" class="num">4</text>
-    <text x="95" y="690" class="name">Design review</text>
-    <text x="285" y="678">Resolve objections and record sign-off.</text>
-    <text x="285" y="702">If the design changes, review it again.</text>
-    <text x="687" y="690" class="file">design-review.md</text>
-  </g>
-  <g>
-    <text x="56" y="768" class="num">5</text>
-    <text x="95" y="768" class="name">Plan tasks</text>
-    <text x="285" y="756">Plan test setup first, then group</text>
-    <text x="285" y="780">related scenarios into small batches.</text>
-    <text x="687" y="768" class="file">tasks.md</text>
-  </g>
-  <g>
-    <text x="56" y="846" class="num">6</text>
-    <text x="95" y="846" class="name">Implement</text>
-    <text x="285" y="834">Bind the steps to test code. Run each</text>
-    <text x="285" y="858">batch against the application.</text>
-    <text x="687" y="834" class="file">Code + tests</text>
-    <text x="687" y="858" class="file">One commit per batch</text>
-    <rect x="95" y="875" width="820" height="40" rx="8" fill="#e9f1fc"/>
-    <text x="112" y="901">Observe failure  →  Make it pass  →  Refactor  →  Commit  →  Repeat for the next batch</text>
-  </g>
-  <g>
-    <rect x="85" y="930" width="840" height="72" rx="8" fill="#fff2d9"/>
-    <text x="100" y="958" class="gate">givn check tasks</text>
-    <text x="320" y="958">Run changed scenarios and save the results in a receipt.</text>
-    <text x="320" y="984" class="retry">Failed test? Fix the batch, commit and verify again.</text>
-  </g>
-  <g>
-    <text x="56" y="1046" class="num">7</text>
-    <text x="95" y="1046" class="name">Review</text>
-    <text x="285" y="1034">Compare the implementation with</text>
-    <text x="285" y="1058">the examples. Record gaps and verdict.</text>
-    <text x="687" y="1046" class="file">review.md</text>
-    <rect x="85" y="1080" width="840" height="88" rx="8" fill="#fff2d9"/>
-    <text x="100" y="1106" class="gate">givn check review</text>
-    <text x="320" y="1106">Check the receipt, commits, specification consistency</text>
-    <text x="320" y="1130">and required visual evidence. No test rerun here.</text>
-    <text x="320" y="1154" class="retry">Stale receipt? Run the tasks check again, then retry.</text>
-  </g>
-  <g>
-    <text x="56" y="1218" class="num">8</text>
-    <text x="95" y="1218" class="name">Archive</text>
-    <text x="285" y="1206">Check sign-offs and bindings. Combine</text>
-    <text x="285" y="1230">the changes with the permanent specs.</text>
-    <text x="687" y="1206" class="file">givn/specs/</text>
-    <text x="687" y="1230" class="file">givn/archive/&lt;id&gt;/</text>
-    <rect x="85" y="1250" width="840" height="88" rx="8" fill="#fff2d9"/>
-    <text x="100" y="1276" class="gate">givn archive</text>
-    <text x="320" y="1276">Test the combined specifications on the change branch.</text>
-    <text x="320" y="1300">Check configured coverage and record the tested result.</text>
-    <text x="320" y="1324" class="retry">Tests failed? Fix the archived code and rerun archive.</text>
-  </g>
-  <text x="95" y="1380" class="label">ALL THREE CHECKS</text>
-  <text x="320" y="1380">Append <tspan class="file">--change &lt;id&gt;</tspan>. A failed check blocks progress.</text>
-  <rect x="0" y="1426" width="960" height="54" fill="#075c55"/>
-  <text x="32" y="1460" class="title" style="font-size:19px">After archive</text>
-  <text x="188" y="1460" style="fill:white">Integrate the branch separately. Run CI on the proposed merge result.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="4883" viewBox="0 0 1200 4883" role="img" aria-labelledby="title desc" font-family="Arial, Liberation Sans, sans-serif">
+<title id="title">Givn / From domain decisions to project files</title><desc id="desc">Start with givn-start. Describe the problem before choosing a workflow. Choose an answer, direct work, ideation or a proposal. The eight numbered stages run from proposal to archive. Branch integration is separate.</desc>
+<rect x="0" y="0" width="1200" height="4883" rx="0" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<rect x="0" y="0" width="1200" height="170" rx="0" fill="#215ca3" stroke="#215ca3" stroke-width="2"/>
+<text x="54" y="45" font-size="18" fill="#b6dcec" font-weight="bold">GIVN    /    WORKFLOW</text>
+<text x="52" y="99" font-size="42" fill="#ffffff" font-weight="bold">From domain decisions to project files</text>
+<text x="54" y="141" font-size="23" fill="#ffffff">Start with givn-start. Describe the problem before choosing a workflow.</text>
+<rect x="50" y="215" width="1100" height="150" rx="16" fill="#ffffff" stroke="#215ca3" stroke-width="2"/>
+<text x="85" y="271" font-size="32" fill="#215ca3" font-weight="bold" font-family="monospace">givn-start</text>
+<text x="85" y="322" font-size="24" fill="#2a4257">Investigate the request and project without writing files. Recommend one of four routes.</text>
+<path d="M600 365L600 406" stroke="#215ca3" stroke-width="3"/>
+<path d="M170 406L1010 406" stroke="#215ca3" stroke-width="3"/>
+<path d="M170 406L170 439" stroke="#537087" stroke-width="3"/>
+<path fill="#537087" d="M161 436h18l-9 15z"/>
+<rect x="50" y="454" width="238" height="149" rx="16" fill="#f7f9fb" stroke="#537087" stroke-width="2"/>
+<text x="72" y="498" font-size="25" fill="#537087" font-weight="bold">Question</text>
+<text x="72" y="545" font-size="23" fill="#2a4257">Answer it</text>
+<text x="72" y="578" font-size="23" fill="#2a4257">and stop.</text>
+<path d="M435 406L435 439" stroke="#537087" stroke-width="3"/>
+<path fill="#537087" d="M426 436h18l-9 15z"/>
+<rect x="307" y="454" width="256" height="149" rx="16" fill="#f7f9fb" stroke="#537087" stroke-width="2"/>
+<text x="329" y="498" font-size="25" fill="#537087" font-weight="bold">Small task</text>
+<text x="329" y="545" font-size="23" fill="#2a4257">Work directly.</text>
+<text x="329" y="578" font-size="23" fill="#2a4257">No formal change.</text>
+<path d="M724 406L724 439" stroke="#06695e" stroke-width="3"/>
+<path fill="#06695e" d="M715 436h18l-9 15z"/>
+<rect x="582" y="454" width="287" height="149" rx="16" fill="#e2f6ef" stroke="#06695e" stroke-width="2"/>
+<text x="604" y="498" font-size="25" fill="#06695e" font-weight="bold">Unclear rules</text>
+<text x="604" y="545" font-size="23" fill="#2a4257">Use givn-ideation</text>
+<text x="604" y="578" font-size="23" fill="#2a4257">to explore first.</text>
+<path d="M1010 406L1010 439" stroke="#215ca3" stroke-width="3"/>
+<path fill="#215ca3" d="M1001 436h18l-9 15z"/>
+<rect x="888" y="454" width="262" height="149" rx="16" fill="#eaf2ff" stroke="#215ca3" stroke-width="2"/>
+<text x="910" y="498" font-size="25" fill="#215ca3" font-weight="bold">Clear scope</text>
+<text x="910" y="545" font-size="23" fill="#2a4257">Go directly to</text>
+<text x="910" y="578" font-size="23" fill="#2a4257">step 1: Propose.</text>
+<path d="M724 603L724 642" stroke="#06695e" stroke-width="3"/>
+<path d="M724 642L555 642" stroke="#06695e" stroke-width="3"/>
+<path d="M555 642L555 669" stroke="#06695e" stroke-width="3"/>
+<path fill="#06695e" d="M546 666h18l-9 15z"/>
+<rect x="50" y="685" width="1010" height="136" rx="16" fill="#06695e" stroke="#06695e" stroke-width="2"/>
+<text x="83" y="738" font-size="29" fill="#ffffff" font-weight="bold" font-family="monospace">givn-ideation</text>
+<text x="83" y="785" font-size="24" fill="#ffffff">Explore the domain together. Save decisions and open questions by topic.</text>
+<path d="M100 821L100 850" stroke="#06695e" stroke-width="3"/>
+<path fill="#06695e" d="M91 847h18l-9 15z"/>
+<rect x="50" y="865" width="1010" height="179" rx="16" fill="#ffffff" stroke="#a8cfc6" stroke-width="2"/>
+<rect x="72" y="884" width="56" height="56" rx="28" fill="#06695e" stroke="#06695e" stroke-width="2"/>
+<text x="100" y="920" text-anchor="middle" font-size="24" font-weight="bold" fill="white">A</text>
+<text x="154" y="921" font-size="28" fill="#06695e" font-weight="bold">Frame the problem</text>
+<text x="84" y="966" font-size="22" fill="#2a4257">Who needs what outcome? Where does the work begin and end?</text>
+<text x="84" y="1011" font-size="22" fill="#215ca3" font-weight="bold">Frame  /  people, goals and boundaries</text>
+<path d="M100 1048L100 1077" stroke="#06695e" stroke-width="3"/>
+<path fill="#06695e" d="M91 1074h18l-9 15z"/>
+<rect x="50" y="1092" width="1010" height="179" rx="16" fill="#ffffff" stroke="#a8cfc6" stroke-width="2"/>
+<rect x="72" y="1111" width="56" height="56" rx="28" fill="#06695e" stroke="#06695e" stroke-width="2"/>
+<text x="100" y="1147" text-anchor="middle" font-size="24" font-weight="bold" fill="white">B</text>
+<text x="154" y="1148" font-size="28" fill="#06695e" font-weight="bold">Event storming</text>
+<text x="84" y="1193" font-size="22" fill="#2a4257">Map what happened, in order. Ask where outcomes can differ.</text>
+<text x="84" y="1238" font-size="22" fill="#215ca3" font-weight="bold">Event map  /  actions, events and exceptions</text>
+<path d="M100 1275L100 1304" stroke="#06695e" stroke-width="3"/>
+<path fill="#06695e" d="M91 1301h18l-9 15z"/>
+<rect x="50" y="1319" width="1010" height="179" rx="16" fill="#ffffff" stroke="#a8cfc6" stroke-width="2"/>
+<rect x="72" y="1338" width="56" height="56" rx="28" fill="#06695e" stroke="#06695e" stroke-width="2"/>
+<text x="100" y="1374" text-anchor="middle" font-size="24" font-weight="bold" fill="white">C</text>
+<text x="154" y="1375" font-size="28" fill="#06695e" font-weight="bold">Domain modelling</text>
+<text x="84" y="1420" font-size="22" fill="#2a4257">Agree on terms and relationships. Keep using them as the design evolves.</text>
+<text x="84" y="1465" font-size="22" fill="#215ca3" font-weight="bold">givn-domain-modeling  /  glossary and domain model</text>
+<path d="M100 1502L100 1531" stroke="#06695e" stroke-width="3"/>
+<path fill="#06695e" d="M91 1528h18l-9 15z"/>
+<rect x="50" y="1546" width="1010" height="179" rx="16" fill="#ffffff" stroke="#a8cfc6" stroke-width="2"/>
+<rect x="72" y="1565" width="56" height="56" rx="28" fill="#06695e" stroke="#06695e" stroke-width="2"/>
+<text x="100" y="1601" text-anchor="middle" font-size="24" font-weight="bold" fill="white">D</text>
+<text x="154" y="1602" font-size="28" fill="#06695e" font-weight="bold">Define the use case</text>
+<text x="84" y="1647" font-size="22" fill="#2a4257">Name the actor, goal, successful outcome and exceptions.</text>
+<text x="84" y="1692" font-size="22" fill="#215ca3" font-weight="bold">Use case  /  actor, goal and guarantees</text>
+<path d="M100 1729L100 1758" stroke="#06695e" stroke-width="3"/>
+<path fill="#06695e" d="M91 1755h18l-9 15z"/>
+<rect x="50" y="1773" width="1010" height="179" rx="16" fill="#ffffff" stroke="#a8cfc6" stroke-width="2"/>
+<rect x="72" y="1792" width="56" height="56" rx="28" fill="#06695e" stroke="#06695e" stroke-width="2"/>
+<text x="100" y="1828" text-anchor="middle" font-size="24" font-weight="bold" fill="white">E</text>
+<text x="154" y="1829" font-size="28" fill="#06695e" font-weight="bold">Hand off a change seed</text>
+<text x="84" y="1874" font-size="22" fill="#2a4257">Select one use case and describe the change to propose.</text>
+<text x="84" y="1919" font-size="22" fill="#215ca3" font-weight="bold">Change seed  /  input to givn-propose</text>
+<path d="M100 1952L100 1984" stroke="#06695e" stroke-width="3"/>
+<path fill="#06695e" d="M91 1981h18l-9 15z"/>
+<rect x="50" y="2000" width="1010" height="110" rx="16" fill="#e4f4ef" stroke="#a8cfc6" stroke-width="2"/>
+<text x="84" y="2045" font-size="25" fill="#06695e" font-weight="bold">Choose a seed when you are ready to propose a change.</text>
+<text x="84" y="2082" font-size="22" fill="#2a4257">You can also stop here and resume the topic later.</text>
+<path d="M100 2110L100 2181" stroke="#06695e" stroke-width="3"/>
+<path fill="#06695e" d="M91 2178h18l-9 15z"/>
+<path d="M1010 603 V642 H1110 V2177" stroke="#215ca3" stroke-width="4" stroke-dasharray="10 8" fill="none"/>
+<path d="M1110 2177L1110 2184" stroke="#215ca3" stroke-width="3"/>
+<path fill="#215ca3" d="M1101 2181h18l-9 15z"/>
+<text x="194" y="2166" font-size="19" fill="#215ca3" font-weight="bold">FORMAL CHANGE    /    USE THE AGREED DOMAIN LANGUAGE</text>
+<rect x="50" y="2200" width="1100" height="192" rx="16" fill="#ffffff" stroke="#bfd0df" stroke-width="2"/>
+<rect x="72" y="2223" width="56" height="56" rx="28" fill="#215ca3" stroke="#215ca3" stroke-width="2"/>
+<text x="100" y="2259" text-anchor="middle" font-size="24" font-weight="bold" fill="white">1</text>
+<text x="155" y="2260" font-size="29" fill="#122f49" font-weight="bold">Propose</text>
+<text x="155" y="2310" font-size="21" fill="#215ca3" font-weight="bold" font-family="monospace">givn-propose</text>
+<path d="M425 2226L425 2366" stroke="#bfd0df" stroke-width="3"/>
+<text x="461" y="2258" font-size="22" fill="#215ca3" font-weight="bold" font-family="monospace">proposal.md</text>
+<text x="461" y="2309" font-size="23" fill="#2a4257">Agree on the goal and what stays out of scope.</text>
+<path d="M100 2392L100 2431" stroke="#215ca3" stroke-width="3"/>
+<path fill="#215ca3" d="M91 2428h18l-9 15z"/>
+<rect x="50" y="2447" width="1100" height="192" rx="16" fill="#ffffff" stroke="#bfd0df" stroke-width="2"/>
+<rect x="72" y="2470" width="56" height="56" rx="28" fill="#215ca3" stroke="#215ca3" stroke-width="2"/>
+<text x="100" y="2506" text-anchor="middle" font-size="24" font-weight="bold" fill="white">2</text>
+<text x="155" y="2507" font-size="29" fill="#122f49" font-weight="bold">Specify</text>
+<text x="155" y="2557" font-size="21" fill="#215ca3" font-weight="bold" font-family="monospace">givn-spec</text>
+<path d="M425 2473L425 2613" stroke="#bfd0df" stroke-width="3"/>
+<text x="461" y="2505" font-size="22" fill="#215ca3" font-weight="bold" font-family="monospace">specs/*.feature</text>
+<text x="461" y="2556" font-size="23" fill="#2a4257">Add, change or retire examples for one use case.</text>
+<path d="M100 2639L100 2678" stroke="#215ca3" stroke-width="3"/>
+<path fill="#215ca3" d="M91 2675h18l-9 15z"/>
+<rect x="50" y="2694" width="1100" height="192" rx="16" fill="#ffffff" stroke="#bfd0df" stroke-width="2"/>
+<rect x="72" y="2717" width="56" height="56" rx="28" fill="#215ca3" stroke="#215ca3" stroke-width="2"/>
+<text x="100" y="2753" text-anchor="middle" font-size="24" font-weight="bold" fill="white">3</text>
+<text x="155" y="2754" font-size="29" fill="#122f49" font-weight="bold">Design</text>
+<text x="155" y="2804" font-size="21" fill="#215ca3" font-weight="bold" font-family="monospace">givn-design</text>
+<path d="M425 2720L425 2860" stroke="#bfd0df" stroke-width="3"/>
+<text x="461" y="2752" font-size="22" fill="#215ca3" font-weight="bold" font-family="monospace">design.md</text>
+<text x="461" y="2803" font-size="23" fill="#2a4257">Choose the test boundary and affected interfaces.</text>
+<path d="M100 2886L100 2925" stroke="#215ca3" stroke-width="3"/>
+<path fill="#215ca3" d="M91 2922h18l-9 15z"/>
+<rect x="50" y="2941" width="1100" height="192" rx="16" fill="#ffffff" stroke="#bfd0df" stroke-width="2"/>
+<rect x="72" y="2964" width="56" height="56" rx="28" fill="#215ca3" stroke="#215ca3" stroke-width="2"/>
+<text x="100" y="3000" text-anchor="middle" font-size="24" font-weight="bold" fill="white">4</text>
+<text x="155" y="3001" font-size="29" fill="#122f49" font-weight="bold">Design review</text>
+<text x="155" y="3051" font-size="21" fill="#215ca3" font-weight="bold" font-family="monospace">givn-design-review</text>
+<path d="M425 2967L425 3107" stroke="#bfd0df" stroke-width="3"/>
+<text x="461" y="2999" font-size="22" fill="#215ca3" font-weight="bold" font-family="monospace">design-review.md</text>
+<text x="461" y="3050" font-size="23" fill="#2a4257">Resolve objections and record sign-off.</text>
+<path d="M100 3133L100 3172" stroke="#215ca3" stroke-width="3"/>
+<path fill="#215ca3" d="M91 3169h18l-9 15z"/>
+<rect x="50" y="3188" width="1100" height="192" rx="16" fill="#ffffff" stroke="#bfd0df" stroke-width="2"/>
+<rect x="72" y="3211" width="56" height="56" rx="28" fill="#215ca3" stroke="#215ca3" stroke-width="2"/>
+<text x="100" y="3247" text-anchor="middle" font-size="24" font-weight="bold" fill="white">5</text>
+<text x="155" y="3248" font-size="29" fill="#122f49" font-weight="bold">Plan tasks</text>
+<text x="155" y="3298" font-size="21" fill="#215ca3" font-weight="bold" font-family="monospace">givn-tasks</text>
+<path d="M425 3214L425 3354" stroke="#bfd0df" stroke-width="3"/>
+<text x="461" y="3246" font-size="22" fill="#215ca3" font-weight="bold" font-family="monospace">tasks.md</text>
+<text x="461" y="3297" font-size="23" fill="#2a4257">Plan test setup and group related scenarios.</text>
+<path d="M100 3380L100 3419" stroke="#215ca3" stroke-width="3"/>
+<path fill="#215ca3" d="M91 3416h18l-9 15z"/>
+<rect x="50" y="3435" width="1100" height="192" rx="16" fill="#ffffff" stroke="#bfd0df" stroke-width="2"/>
+<rect x="72" y="3458" width="56" height="56" rx="28" fill="#215ca3" stroke="#215ca3" stroke-width="2"/>
+<text x="100" y="3494" text-anchor="middle" font-size="24" font-weight="bold" fill="white">6</text>
+<text x="155" y="3495" font-size="29" fill="#122f49" font-weight="bold">Implement</text>
+<text x="155" y="3545" font-size="21" fill="#215ca3" font-weight="bold" font-family="monospace">givn-implement</text>
+<path d="M425 3461L425 3601" stroke="#bfd0df" stroke-width="3"/>
+<text x="461" y="3493" font-size="22" fill="#215ca3" font-weight="bold" font-family="monospace">Code + tests</text>
+<text x="461" y="3544" font-size="23" fill="#2a4257">Connect tests to the application. Commit each batch.</text>
+<path d="M100 3627L100 3649" stroke="#215ca3" stroke-width="3"/>
+<path fill="#215ca3" d="M91 3646h18l-9 15z"/>
+<rect x="50" y="3665" width="1100" height="156" rx="16" fill="#fff8e8" stroke="#dcb573" stroke-width="2"/>
+<text x="79" y="3707" font-size="22" fill="#884508" font-weight="bold" font-family="monospace">givn check tasks --change &lt;id&gt;</text>
+<text x="79" y="3750" font-size="22" fill="#2a4257">Run changed scenarios and save a verification receipt.</text>
+<text x="79" y="3791" font-size="21" fill="#884508">Test failed? Fix the batch, commit and rerun.</text>
+<path d="M100 3821L100 3860" stroke="#215ca3" stroke-width="3"/>
+<path fill="#215ca3" d="M91 3857h18l-9 15z"/>
+<rect x="50" y="3876" width="1100" height="192" rx="16" fill="#ffffff" stroke="#bfd0df" stroke-width="2"/>
+<rect x="72" y="3899" width="56" height="56" rx="28" fill="#215ca3" stroke="#215ca3" stroke-width="2"/>
+<text x="100" y="3935" text-anchor="middle" font-size="24" font-weight="bold" fill="white">7</text>
+<text x="155" y="3936" font-size="29" fill="#122f49" font-weight="bold">Review</text>
+<text x="155" y="3986" font-size="21" fill="#215ca3" font-weight="bold" font-family="monospace">givn-review</text>
+<path d="M425 3902L425 4042" stroke="#bfd0df" stroke-width="3"/>
+<text x="461" y="3934" font-size="22" fill="#215ca3" font-weight="bold" font-family="monospace">review.md</text>
+<text x="461" y="3985" font-size="23" fill="#2a4257">Compare results with the examples. Record gaps.</text>
+<path d="M100 4068L100 4090" stroke="#215ca3" stroke-width="3"/>
+<path fill="#215ca3" d="M91 4087h18l-9 15z"/>
+<rect x="50" y="4106" width="1100" height="156" rx="16" fill="#fff8e8" stroke="#dcb573" stroke-width="2"/>
+<text x="79" y="4148" font-size="22" fill="#884508" font-weight="bold" font-family="monospace">givn check review --change &lt;id&gt;</text>
+<text x="79" y="4191" font-size="22" fill="#2a4257">Check the receipt, commits, specs and required visual evidence. No test rerun.</text>
+<text x="79" y="4232" font-size="21" fill="#884508">Stale receipt? Repeat the tasks check, then retry review.</text>
+<path d="M100 4262L100 4301" stroke="#215ca3" stroke-width="3"/>
+<path fill="#215ca3" d="M91 4298h18l-9 15z"/>
+<rect x="50" y="4317" width="1100" height="192" rx="16" fill="#ffffff" stroke="#bfd0df" stroke-width="2"/>
+<rect x="72" y="4340" width="56" height="56" rx="28" fill="#215ca3" stroke="#215ca3" stroke-width="2"/>
+<text x="100" y="4376" text-anchor="middle" font-size="24" font-weight="bold" fill="white">8</text>
+<text x="155" y="4377" font-size="29" fill="#122f49" font-weight="bold">Archive</text>
+<text x="155" y="4427" font-size="21" fill="#215ca3" font-weight="bold" font-family="monospace">givn-archive</text>
+<path d="M425 4343L425 4483" stroke="#bfd0df" stroke-width="3"/>
+<text x="461" y="4375" font-size="22" fill="#215ca3" font-weight="bold" font-family="monospace">givn/specs/ + givn/archive/&lt;id&gt;/</text>
+<text x="461" y="4426" font-size="23" fill="#2a4257">Combine the changes with the permanent specs.</text>
+<path d="M100 4509L100 4531" stroke="#215ca3" stroke-width="3"/>
+<path fill="#215ca3" d="M91 4528h18l-9 15z"/>
+<rect x="50" y="4547" width="1100" height="156" rx="16" fill="#fff8e8" stroke="#dcb573" stroke-width="2"/>
+<text x="79" y="4589" font-size="22" fill="#884508" font-weight="bold" font-family="monospace">givn archive --change &lt;id&gt;</text>
+<text x="79" y="4632" font-size="22" fill="#2a4257">Check sign-offs, test the combined specs and check configured coverage.</text>
+<text x="79" y="4673" font-size="21" fill="#884508">Tests failed after publication? Repair the candidate and rerun archive.</text>
+<rect x="0" y="4773" width="1200" height="110" rx="0" fill="#06695e" stroke="#06695e" stroke-width="2"/>
+<text x="52" y="4819" font-size="25" fill="#ffffff" font-weight="bold">After archive</text>
+<text x="52" y="4855" font-size="22" fill="#ffffff">Integrate the branch separately. Run CI on the proposed merge result.</text>
 </svg>

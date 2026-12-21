@@ -10,8 +10,10 @@
 ```
 
 <!-- givn:begin:coverage-badge -->
+
 [![Line Coverage: 87%](https://img.shields.io/badge/line%20coverage-87%25-brightgreen)](coverage/cobertura-coverage.xml)
 [![Branch Coverage: n/a](https://img.shields.io/badge/branch%20coverage-n--a-brightgreen)](coverage/cobertura-coverage.xml)
+
 <!-- givn:end:coverage-badge -->
 
 [![Crates.io Version](https://img.shields.io/crates/v/givn)](https://crates.io/crates/givn)
@@ -25,7 +27,7 @@ You and your agent agree on the expected behavior through examples. Those exampl
 ## From idea to working software
 
 ```mermaid
-flowchart LR
+flowchart TD
     A["Explore<br/>requirements"] --> B["Specify<br/>behavior"]
     B --> C["Design &<br/>implement"]
     C --> D["Verify &<br/>review"]
@@ -34,51 +36,33 @@ flowchart LR
     E -. "Next change" .-> B
 ```
 
-Start with a vague idea, a concrete requirement or an existing application.
+Start with a vague idea, a concrete requirement or an existing application. If the domain or rules are unclear, begin with ideation and domain modelling. When the scope is clear, go directly to a proposal.
 
-**[Explore the detailed workflow diagram](docs/workflow.svg)** · [Checks and recovery](docs/workflow.md)
-
-## An example
-
-> **You:** Reject transactions with missing amounts when importing a CSV file.
-
-Does zero count as missing? Should one invalid transaction stop the entire import?
-
-Suppose you agree on these examples:
-
-| Amount | Expected result |
-|---|---|
-| Empty | Reject the row, report the error and continue |
-| `0` | Accept |
-| `12.50` | Accept |
-
-Your agent writes the examples as Gherkin scenarios in a `.feature` file and connects them to your application's test runner. If the importer treats a blank as zero, the first test fails. The agent fixes the importer. Givn checks the results before the change becomes part of the permanent specification.
-
-[Explore the business rules](docs/requirements.md) · [Follow the change through verification](docs/workflow.md#initial-adoption-and-artifact-ownership)
+**[Explore the detailed workflow diagram](docs/workflow.svg)** · [Checks and recovery](docs/workflow.md) · [Requirements and domain modelling](docs/requirements.md)
 
 ## What you can do with Givn
 
-| Capability | What it helps you do |
-|---|---|
-| [Requirements and ideation](docs/requirements.md#explore-the-idea) | Clarify business rules and define use cases before implementation. |
-| [Domain modelling](docs/requirements.md#model-the-work-with-examples) | Agree on terminology and describe how concepts relate. |
-| [Executable specifications](docs/workflow.md) | Run examples of expected behavior as automated tests. |
-| [Test-driven development](docs/workflow.md#behavior-batches) | Implement and verify one small group of scenarios at a time. |
-| [Architecture](docs/reference.md#addons) | Update architecture documents and decision records alongside code. |
-| [Review and verification](docs/workflow.md#gates) | Check test results, scenario commits and specification consistency. |
-| [Visual verification](docs/reference.md#visual-interface-contract) | Compare screens with references, with optional human approval. |
-| [Existing applications](docs/workflow.md#reverse-engineering) | Capture current behavior incrementally without rewriting the application. |
-| [Custom rules](docs/requirements.md#apply-your-own-rules) | Add your team's practices to the agent's instructions. |
+| Capability                                                            | What it helps you do                                                      |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [Requirements and ideation](docs/requirements.md#explore-the-idea)    | Clarify business rules and define use cases before implementation.        |
+| [Domain modelling](docs/requirements.md#model-the-work)                | Agree on terminology and describe how concepts relate.                    |
+| [Executable specifications](docs/workflow.md)                         | Run examples of expected behavior as automated tests.                     |
+| [Test-driven development](docs/workflow.md#behavior-batches)          | Implement and verify one small group of scenarios at a time.              |
+| [Architecture](docs/reference.md#addons)                              | Update architecture documents and decision records alongside code.        |
+| [Review and verification](docs/workflow.md#gates)                     | Check test results, scenario commits and specification consistency.       |
+| [Visual verification](docs/reference.md#visual-interface-contract)    | Compare screens with references, with optional human approval.            |
+| [Existing applications](docs/workflow.md#reverse-engineering)         | Capture current behavior incrementally without rewriting the application. |
+| [Custom rules](docs/requirements.md#apply-your-own-rules)             | Add your team's practices to the agent's instructions.                    |
 
 ## What Givn does and does not do
 
-| Responsibility | Owner |
-|---|---|
-| Decide what the software should do | You |
-| Write specifications, designs, tests and code | Your coding agent |
-| Execute automated tests | Your project's test runner |
-| Check workflow requirements and verification evidence | Givn |
-| Enforce merge policies | Your CI and version control setup |
+| Responsibility                                        | Owner                             |
+| ----------------------------------------------------- | --------------------------------- |
+| Decide what the software should do                    | You                               |
+| Write specifications, designs, tests and code         | Your coding agent                 |
+| Execute automated tests                               | Your project's test runner        |
+| Check workflow requirements and verification evidence | Givn                              |
+| Enforce merge policies                                | Your CI and version control setup |
 
 Givn is a command-line tool, not an AI model or coding agent. Its state lives in your repository. No external database or Givn server is required.
 
@@ -95,28 +79,28 @@ givn init
 
 Choose your agent and application interface (`none` for an API or library). Your first change includes setting up the test runner.
 
-| Coding agent | How to start |
-|---|---|
-| Claude Code, OpenCode | `/givn-start` |
-| Oh My Pi | `/skill:givn-start` |
-| Maki | Ask to use `givn-start` |
-| Other agents | [Compatibility and setup](docs/getting-started.md#start-in-your-coding-agent) |
+| Coding agent          | How to start                                                                  |
+| --------------------- | ----------------------------------------------------------------------------- |
+| Claude Code, OpenCode | `/givn-start`                                                                 |
+| Oh My Pi              | `/skill:givn-start`                                                           |
+| Maki                  | Ask to use `givn-start`                                                       |
+| Other agents          | [Compatibility and setup](docs/getting-started.md#start-in-your-coding-agent) |
 
 Then describe what you want:
 
-> I want to build an application that imports transactions from CSV files. Help me explore the requirements before we start implementing.
+> Help me explore the requirements for the change I have in mind. Ask about the domain rules and show me the expected examples before implementation.
 
 ## Documentation
 
-| I want to… | Start here |
-|---|---|
-| Explore requirements and model a domain | [Requirements engineering](docs/requirements.md) |
-| Develop my first feature | [Getting started](docs/getting-started.md) · [Java and Maven](docs/java-quickstart.md) |
-| Understand the development process | [Workflow diagram](docs/workflow.svg) · [Workflow guide](docs/workflow.md) |
-| Adopt Givn across a team | [Team setup and CI](docs/getting-started.md#share-and-enforce-the-change) |
-| Adapt Givn to my own practices | [Custom instructions](docs/requirements.md#apply-your-own-rules) · [Addons](docs/reference.md#addons) |
-| Explore advanced capabilities | [Documentation index](docs/INDEX.md) |
-| Look up commands or configuration | [Reference](docs/reference.md) |
+| I want to…                              | Start here                                                                                            |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Explore requirements and model a domain | [Requirements engineering](docs/requirements.md)                                                      |
+| Develop my first feature                | [Getting started](docs/getting-started.md) · [Java and Maven](docs/java-quickstart.md)                |
+| Understand the development process      | [Workflow diagram](docs/workflow.svg) · [Workflow guide](docs/workflow.md)                            |
+| Adopt Givn across a team                | [Team setup and CI](docs/getting-started.md#share-and-enforce-the-change)                             |
+| Adapt Givn to my own practices          | [Custom instructions](docs/requirements.md#apply-your-own-rules) · [Addons](docs/reference.md#addons) |
+| Explore advanced capabilities           | [Documentation index](docs/INDEX.md)                                                                  |
+| Look up commands or configuration       | [Reference](docs/reference.md)                                                                        |
 
 ## Projects using Givn
 
@@ -133,6 +117,7 @@ GPL-3.0-or-later. See [LICENSE](LICENSE).
 As a special exception under section 7 of the GNU General Public License, version 3, text that `givn` generates, writes, or emits (the managed blocks it maintains in files such as `AGENTS.md` and `README.md`, the generated skills, integrations, and hooks, the instruction text it prints, and the scaffolds it instantiates such as `commands.yaml` and the `run` block) is not subject to the conditions of this license. You may use, modify, and distribute that text under terms of your choice, and it does not affect the license of the project it appears in. The exception covers `givn`'s output, not `givn` itself. It does not apply when that text, or a modified version of it, is used as the rules, skills, or instructions of another spec-driven workflow tool; in that use, the text remains subject to the conditions of this license.
 
 <!-- givn:begin:coverage -->
+
 ## Coverage
 
 Merged report: [coverage/cobertura-coverage.xml](coverage/cobertura-coverage.xml)
@@ -146,4 +131,5 @@ Reproduce the result:
 ./measure-coverage.sh
 ./merge-coverages.sh
 ```
+
 <!-- givn:end:coverage -->
