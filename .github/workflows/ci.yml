@@ -66,19 +66,7 @@ jobs:
         run: cargo nextest run --locked --test adr_frontmatter
 
       - name: Install the pinned Fossil build
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Ubuntu 24.04 ships Fossil 2.23; pin the official static build so CI
-          # exercises current Fossil and the merge-base scenarios stay stable.
-          curl -fsSL -o /tmp/fossil.tar.gz \
-            https://fossil-scm.org/home/uv/fossil-linux-x64-20260801193352.tar.gz
-          echo "d649e406cd1cdc2ce72369d50e0fad86289c7858f546f449cfb2aa1ad8940e44  /tmp/fossil.tar.gz" \
-            | sha256sum -c -
-          mkdir -p /tmp/fossil
-          tar -xzf /tmp/fossil.tar.gz -C /tmp/fossil
-          sudo install -m 0755 /tmp/fossil/fossil /usr/local/bin/fossil
-          fossil version
+        run: ./scripts/install-pinned-fossil.sh
 
       - name: Run retired-delta and commit-hook tests
         run: cargo nextest run --locked --test retired_delta_verification --test commit_hooks
