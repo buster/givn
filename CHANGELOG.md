@@ -8,8 +8,9 @@ Versions are selected manually and use annotated `vX.Y.Z` Git tags.
 
 ### Features
 
-- **cli:** Refuse project commands when the installed Givn version differs from the project's configuration version. An older configuration or unreadable marker exits non-zero, names both versions, and tells the developer to run `givn upgrade`; `givn upgrade` remains the only path that advances an older marker, a newer configuration refuses every command including upgrade, and global help, version, completions, and matching versions continue normally.
-- **addons:** Add the default-enabled `clean-trunk` addon to keep the default branch free of unarchived changes. `givn new` now requires a clean Git or Fossil checkout on the default branch with no active change or unproven archive candidate, creates and switches to `givn/<slug>`, and refuses with actionable guidance otherwise; `givn archive` runs only on that change branch. Rebase on the default branch, archive on the change branch, and fast-forward merge the archived result. This keeps the permanent specification corpus tested and measured together, because unarchived changes can conflict with permanent specs that rely on implemented-but-not-archived behavior. Disable it with `givn addons disable clean-trunk`; disabled behavior is unchanged.
+- **cli:** Refuse project commands when the installed Givn version differs from the project's configuration version. The error names both versions and points to `givn upgrade`, the only command that advances an older configuration. A newer configuration refuses every project command; help, version, completions, and matching versions still work.
+- **addons:** Add the default-enabled `clean-trunk` addon to keep unarchived changes off the default branch. `givn new` requires a clean Git or Fossil default-branch checkout with no active change or unproven archive candidate, then creates and switches to `givn/<slug>`. `givn archive` runs on that branch; rebase on the default branch and fast-forward merge. Disable with `givn addons disable clean-trunk`.
+- **docs:** Redesign the README and workflow diagram around a domain-first workflow and executable Gherkin. Add getting-started, requirements, and Java guides.
 
 ## [1.1.0] - 2026-12-19
 
