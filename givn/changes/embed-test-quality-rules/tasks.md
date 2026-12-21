@@ -61,7 +61,7 @@ Scenario file: `givn/changes/embed-test-quality-rules/specs/fragments/instructio
   capability rule; existing instruction-integrity and prose-consolidation
   assertions stay unchanged.
 
-- [ ] **Scenario: Specs guidance keeps scenarios domain-level and reuses step phrases**
+- [x] **Scenario: Specs guidance keeps scenarios domain-level and reuses step phrases**
 
   Owning use case: `givn/specs/fragments/fragment.md`.
 
@@ -75,8 +75,9 @@ Scenario file: `givn/changes/embed-test-quality-rules/specs/fragments/instructio
   - Step assertions check each new marker in the shipped `specs` asset.
   - Scenario file:
     `givn/changes/embed-test-quality-rules/specs/fragments/instruction-integrity.feature`.
+  - [x] COMMIT: `a9fc279c731714a3ca2eaa9bfdf57028f27a8e6e` -- Batch: test-suite-guidance
 
-- [ ] **Scenario: Design guidance requires a capable runner and a minimal classic unit-test surface**
+- [x] **Scenario: Design guidance requires a capable runner and a minimal classic unit-test surface**
 
   Owning use case: `givn/specs/fragments/fragment.md`.
 
@@ -90,8 +91,9 @@ Scenario file: `givn/changes/embed-test-quality-rules/specs/fragments/instructio
     named production-path limit.
   - Scenario file:
     `givn/changes/embed-test-quality-rules/specs/fragments/instruction-integrity.feature`.
+  - [x] COMMIT: `a9fc279c731714a3ca2eaa9bfdf57028f27a8e6e` -- Batch: test-suite-guidance
 
-- [ ] **Scenario: Design-review guidance rejects an under-capable test suite**
+- [x] **Scenario: Design-review guidance rejects an under-capable test suite**
 
   Owning use case: `givn/specs/fragments/fragment.md`.
 
@@ -104,8 +106,9 @@ Scenario file: `givn/changes/embed-test-quality-rules/specs/fragments/instructio
     asset.
   - Scenario file:
     `givn/changes/embed-test-quality-rules/specs/fragments/instruction-integrity.feature`.
+  - [x] COMMIT: `a9fc279c731714a3ca2eaa9bfdf57028f27a8e6e` -- Batch: test-suite-guidance
 
-- [ ] **Scenario: Tasks and step guidance require shared literal bindings and outline data variants**
+- [x] **Scenario: Tasks and step guidance require shared literal bindings and outline data variants**
 
   Owning use case: `givn/specs/fragments/fragment.md`.
 
@@ -121,8 +124,9 @@ Scenario file: `givn/changes/embed-test-quality-rules/specs/fragments/instructio
   - Step assertions check each new marker across the three shipped assets.
   - Scenario file:
     `givn/changes/embed-test-quality-rules/specs/fragments/instruction-integrity.feature`.
+  - [x] COMMIT: `a9fc279c731714a3ca2eaa9bfdf57028f27a8e6e` -- Batch: test-suite-guidance
 
-- [ ] **Scenario: Review guidance requires proven runner capabilities and justified classic unit tests**
+- [x] **Scenario: Review guidance requires proven runner capabilities and justified classic unit tests**
 
   Owning use case: `givn/specs/fragments/fragment.md`.
 
@@ -134,8 +138,9 @@ Scenario file: `givn/changes/embed-test-quality-rules/specs/fragments/instructio
     proven runner capabilities, and the no-duplicate/no-dead-bindings sign-off.
   - Scenario file:
     `givn/changes/embed-test-quality-rules/specs/fragments/instruction-integrity.feature`.
+  - [x] COMMIT: `a9fc279c731714a3ca2eaa9bfdf57028f27a8e6e` -- Batch: test-suite-guidance
 
-  Batch commit: ``
+  Batch commit: `COMMIT: a9fc279c731714a3ca2eaa9bfdf57028f27a8e6e -- Batch: test-suite-guidance`
 
 ## Batch: documentation
 
