@@ -46,8 +46,8 @@
 <rect x="345" y="483" width="40" height="40" rx="20" fill="#06695e" stroke="#06695e" stroke-width="2"/>
 <text x="365" y="512" font-size="21" fill="#ffffff" font-weight="bold" text-anchor="middle">2</text>
 <text x="345" y="566" font-size="16" fill="#06695e" font-weight="bold">RED</text>
-<text x="345" y="606" font-size="18" fill="#263e54">Fails before the</text>
-<text x="345" y="636" font-size="18" fill="#263e54">rule exists.</text>
+<text x="345" y="606" font-size="18" fill="#263e54">Fails because the code</text>
+<text x="345" y="636" font-size="18" fill="#263e54">does not implement it.</text>
 <path d="M579 564L607 564" stroke="#2f7f9d" stroke-width="3" fill="none"/>
 <path fill="#2f7f9d" d="M593 555v18l15 -9z"/>
 <rect x="610" y="464" width="250" height="200" rx="16" fill="#ffffff" stroke="#7895ae" stroke-width="2"/>
