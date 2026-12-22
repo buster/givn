@@ -281,6 +281,16 @@ change has no external boundary, record "no issue found".
 | | | | | |
 ```
 
+## Internal Primitives
+
+| Primitive | Type | Purpose |
+|---|---|---|
+| `served_instruction_requested_for_external_contracts` | test step fn | Creates the fixture project and change, runs the served instruction through the CLI, and stores its output. |
+| `external_contract_guidance` | test helper fn | Returns the loaded served instruction text for assertions. |
+| `assert_external_contract_guidance_contains` | test helper fn | Normalizes whitespace and fails with the loaded text when a required guidance marker is missing. |
+
+No production internal primitives are added.
+
 ## Open Technical Questions
 
 None.
