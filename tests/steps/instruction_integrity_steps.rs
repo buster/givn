@@ -4471,3 +4471,230 @@ fn review_sign_off_rejects_duplicates_and_dead_bindings(world: &mut GivnWorld) {
         ],
     );
 }
+
+// --- external-contract guidance ---------------------------------------------
+
+fn external_contract_guidance(world: &GivnWorld) -> &str {
+    world
+        .additional_output
+        .as_deref()
+        .expect("external-contract guidance was not loaded")
+}
+
+fn external_contract_guidance_normalized(world: &GivnWorld) -> String {
+    external_contract_guidance(world)
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+#[given(regex = r#"^the served "([a-z-]+)" instruction is requested for external contracts$"#)]
+fn served_instruction_requested_for_external_contracts(world: &mut GivnWorld, id: String) {
+    let env = crate::common::make_init_root();
+    let output = crate::common::run_givn(&env, &["new", "instruction-integrity"]);
+    assert!(
+        output.status.success(),
+        "create fixture change failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let content = crate::steps::serve_extended_rules_steps::served_instruction(&env, &id);
+    world.additional_output = Some(content);
+    world.env = Some(env);
+}
+
+#[when("the maintainer reads the external-contract guidance")]
+fn maintainer_reads_external_contract_guidance(world: &mut GivnWorld) {
+    assert!(
+        !external_contract_guidance(world).is_empty(),
+        "external-contract guidance must not be empty"
+    );
+}
+
+fn assert_external_contract_guidance_contains(world: &GivnWorld, needles: &[&str]) {
+    let content = external_contract_guidance_normalized(world);
+    for needle in needles {
+        let normalized = needle.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(
+            content.contains(&normalized),
+            "external-contract guidance missing {normalized:?}: {content}"
+        );
+    }
+}
+
+#[then("the design guidance requires the external contracts and test doubles section")]
+fn design_requires_external_contracts_section(world: &mut GivnWorld) {
+    assert_external_contract_guidance_contains(
+        world,
+        &[
+            "## External contracts and test doubles (mandatory)",
+            "For every external service or protocol boundary, record in `design.md`",
+        ],
+    );
+}
+
+#[then("the design guidance requires an authoritative contract source and field mapping")]
+fn design_requires_contract_source_and_mapping(world: &mut GivnWorld) {
+    assert_external_contract_guidance_contains(
+        world,
+        &[
+            "the authoritative contract source (provider schema, OpenAPI document, GraphQL SDL, protocol specification, or documented host shape)",
+            "and the exact operations, selections, and response fields used",
+            "the mapping from response fields to domain values and failure cases",
+        ],
+    );
+}
+
+#[then(
+    "the design guidance requires the double shape and validation plus malformed-request coverage"
+)]
+fn design_requires_double_validation_and_coverage(world: &mut GivnWorld) {
+    assert_external_contract_guidance_contains(
+        world,
+        &[
+            "the shape and validation enforced by the test double or fixture",
+            "the test that proves the double rejects requests or payloads the provider would reject",
+        ],
+    );
+}
+
+#[then("the design guidance rejects false-green boundaries and permissive doubles")]
+fn design_rejects_false_green_boundaries(world: &mut GivnWorld) {
+    assert_external_contract_guidance_contains(
+        world,
+        &[
+            "Do not infer provider shapes from existing fixtures, test doubles, or memory.",
+            "A fixture that returns fields the provider schema forbids, or a double that accepts requests the provider rejects, is a false-green boundary.",
+        ],
+    );
+}
+
+#[then("the design guidance requires fragments or discriminators for union and interface types")]
+fn design_requires_fragments_for_unions(world: &mut GivnWorld) {
+    assert_external_contract_guidance_contains(
+        world,
+        &[
+            "For union or interface types, name the required fragments or discriminators; a direct selection of member fields is invalid.",
+            "`docs/arc42/02-architecture-constraints.md` when the arc42 addon is enabled",
+        ],
+    );
+}
+
+#[then("the design-review guidance requires the external contracts and test doubles branch")]
+fn design_review_requires_external_contracts_branch(world: &mut GivnWorld) {
+    assert_external_contract_guidance_contains(
+        world,
+        &[
+            "**External contracts and test doubles**: identify every external service or protocol boundary.",
+            "Verify that `design.md` names the authoritative contract source and the exact operations and fields used, and maps them to domain values.",
+        ],
+    );
+}
+
+#[then(
+    "the design-review guidance requires a schema-faithful double that rejects provider-invalid requests"
+)]
+fn design_review_requires_schema_faithful_double(world: &mut GivnWorld) {
+    assert_external_contract_guidance_contains(
+        world,
+        &[
+            "Verify that the test double is schema-faithful: it does not invent fields, combined shapes, or enum values the provider forbids, and it rejects requests the provider would reject.",
+            "A design that relies on a permissive double, cannot cite the contract source, or has no malformed-request coverage is a finding.",
+            "When there is no external boundary, record \"no issue found\".",
+        ],
+    );
+}
+
+#[then(
+    "the design-review guidance treats a permissive double or missing contract source as a finding"
+)]
+fn design_review_treats_permissive_double_as_finding(world: &mut GivnWorld) {
+    assert_external_contract_guidance_contains(
+        world,
+        &[
+            "relies on a permissive double, cannot cite the contract source, or has no malformed-request coverage is a finding",
+        ],
+    );
+}
+
+#[then("the challenge guidance requires fixtures derived from the provider contract")]
+fn challenge_requires_provider_derived_fixtures(world: &mut GivnWorld) {
+    assert_external_contract_guidance_contains(
+        world,
+        &[
+            "Use documented host shapes and real contexts.",
+            "Derive fixtures and test doubles from the provider contract, not from the implementation or an existing fixture.",
+            "Fixture must not invent host fields.",
+        ],
+    );
+}
+
+#[then(
+    "the challenge guidance requires the double to reject schema-invalid selections payloads and enum values"
+)]
+fn challenge_requires_schema_invalid_rejection(world: &mut GivnWorld) {
+    assert_external_contract_guidance_contains(
+        world,
+        &[
+            "Require the double to reject schema-invalid selections, payloads, and enum values, not only return canned valid responses.",
+        ],
+    );
+}
+
+#[then(
+    "the challenge guidance requires rejecting direct member selections on union and interface types"
+)]
+fn challenge_requires_union_member_rejection(world: &mut GivnWorld) {
+    assert_external_contract_guidance_contains(
+        world,
+        &[
+            "For union or interface types, assert that the double rejects direct member field selections and accepts the required fragments.",
+            "Say which requirement survives consolidation.",
+        ],
+    );
+}
+
+#[then("the challenge guidance treats a permissive external-service double as a bug class")]
+fn challenge_treats_permissive_double_as_bug_class(world: &mut GivnWorld) {
+    assert_external_contract_guidance_contains(
+        world,
+        &[
+            "Treat a permissive external-service double as a bug class: it hides contract drift behind green tests.",
+            "Enforce the provider schema at the double boundary.",
+        ],
+    );
+}
+
+#[then("the review guidance requires the external contract conformance section")]
+fn review_requires_external_contract_conformance_section(world: &mut GivnWorld) {
+    assert_external_contract_guidance_contains(
+        world,
+        &[
+            "## External contract conformance (mandatory)",
+            "When the change has an external service or protocol boundary, read every adapter and its test double or fixture.",
+            "Confirm the request matches the authoritative contract named in `design.md`, and the double enforces the same schema: it rejects selections, payloads, and enum values the provider rejects.",
+            "When the change has no external boundary, record \"no issue found\".",
+        ],
+    );
+}
+
+#[then(
+    "the review guidance treats a green suite behind a permissive double as not contract evidence"
+)]
+fn review_treats_permissive_double_suite_as_not_evidence(world: &mut GivnWorld) {
+    assert_external_contract_guidance_contains(
+        world,
+        &["A green suite behind a permissive double is not contract evidence."],
+    );
+}
+
+#[then(
+    "the review guidance requires external adapters and their test doubles to match the documented provider contract at sign-off"
+)]
+fn review_sign_off_requires_provider_contract_conformance(world: &mut GivnWorld) {
+    assert_external_contract_guidance_contains(
+        world,
+        &[
+            "External adapters and their test doubles match the documented provider contract; a permissive double does not count as contract evidence.",
+        ],
+    );
+}

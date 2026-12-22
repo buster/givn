@@ -38,6 +38,12 @@
 - Avoid timing and ordering dependence.
 - Exercise real wiring, not direct calls.
 - Use documented host shapes and real contexts.
+- Derive fixtures and test doubles from the provider contract, not from the
+  implementation or an existing fixture.
+- Require the double to reject schema-invalid selections, payloads, and enum
+  values, not only return canned valid responses.
+- For union or interface types, assert that the double rejects direct member
+  field selections and accepts the required fragments.
 - Say which requirement survives consolidation.
 - Fixture must not invent host fields.
 
@@ -56,6 +62,8 @@
 - Make the 2am fix easy.
 - Name the seam and smaller shape.
 - Ask what bug class the design permits.
+- Treat a permissive external-service double as a bug class: it hides contract
+  drift behind green tests. Enforce the provider schema at the double boundary.
 
 ### Predicate domain
 - Test text predicates against realistic false positives.

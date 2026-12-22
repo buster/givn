@@ -59,6 +59,14 @@ Required branches — cover every one (or explicitly record "no issue found"):
   Are there simpler alternatives that still satisfy all observable behaviours?
 - **Missing scenarios** — are there observable behaviours implied by the proposal
   but absent from the spec? Error paths? Boundary conditions?
+- **External contracts and test doubles**: identify every external service or
+  protocol boundary. Verify that `design.md` names the authoritative contract
+  source and the exact operations and fields used, and maps them to domain
+  values. Verify that the test double is schema-faithful: it does not invent
+  fields, combined shapes, or enum values the provider forbids, and it rejects
+  requests the provider would reject. A design that relies on a permissive
+  double, cannot cite the contract source, or has no malformed-request coverage
+  is a finding. When there is no external boundary, record "no issue found".
 - **Testability** — can every scenario actually fail in RED with no production
   code? Do the Then-steps assert concrete observable values, not just "it ran"?
   Does the design name a concrete strict-mode mechanism, a not-implemented stub

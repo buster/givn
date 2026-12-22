@@ -147,6 +147,17 @@ scenario status and the batch commit only):
 >  Ruby: pending("TODO"))
 > ```
 
+## External contracts and test doubles (mandatory)
+
+> For every external service or protocol boundary, name the authoritative
+> contract source, the exact operations and fields used, the mapping to domain
+> values, and the schema validation the test double enforces. Delete the table
+> when the change has no external boundary.
+
+| External boundary | Contract source | Operations and fields | Domain mapping | Test-double enforcement |
+|---|---|---|---|---|
+| | | | | |
+
 ## Local Runnability & Digital Twins (mandatory)
 
 > **Local run command** — the single command that starts the entire system

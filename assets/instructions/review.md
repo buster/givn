@@ -302,6 +302,15 @@ docs, tests, and code symbols for old values; update them or mark them stale at
 their entry point. Two unqualified definitions are a finding.
 {{/if}}
 
+## External contract conformance (mandatory)
+
+When the change has an external service or protocol boundary, read every
+adapter and its test double or fixture. Confirm the request matches the
+authoritative contract named in `design.md`, and the double enforces the same
+schema: it rejects selections, payloads, and enum values the provider rejects.
+A green suite behind a permissive double is not contract evidence. When the
+change has no external boundary, record "no issue found".
+
 ## Coverage
 
 The implementation preflight measures coverage with the project's command and
@@ -520,6 +529,8 @@ blocks archive regardless of this line.
 - Design match: commands, file layout, and framework/driver match `design.md`;
   small adjustments are recorded there and substantive changes re-ran
   design-review.
+- External adapters and their test doubles match the documented provider
+  contract; a permissive double does not count as contract evidence.
 - Interaction coverage maps every inventory entry to a matrix row, an existing
   `@e2e` scenario, and step definitions using the promised driving mechanism.
 - The local run command starts the full stack (including digital twins) cleanly.

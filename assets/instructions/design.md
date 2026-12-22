@@ -346,6 +346,28 @@ Name the high-risk rules that need sensitivity checks: identity, alternative
 coverage, boundaries, lifetime limits, and precedence. A test batch that
 cannot distinguish a plausible wrong implementation is incomplete.
 
+## External contracts and test doubles (mandatory)
+
+For every external service or protocol boundary, record in `design.md`:
+
+- the authoritative contract source (provider schema, OpenAPI document,
+  GraphQL SDL, protocol specification, or documented host shape) and the exact
+  operations, selections, and response fields used;
+- the mapping from response fields to domain values and failure cases;
+- the shape and validation enforced by the test double or fixture;
+- the test that proves the double rejects requests or payloads the provider
+  would reject.
+
+Do not infer provider shapes from existing fixtures, test doubles, or memory.
+A fixture that returns fields the provider schema forbids, or a double that
+accepts requests the provider rejects, is a false-green boundary. For union or
+interface types, name the required fragments or discriminators; a direct
+selection of member fields is invalid.
+
+When the contract is durable, record the constraint in the project reference
+and in `docs/arc42/02-architecture-constraints.md` when the arc42 addon is
+enabled.
+
 ## Local runnability & digital twins (mandatory)
 
 The system MUST be runnable and testable locally, in full, with one
