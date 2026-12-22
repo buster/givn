@@ -228,6 +228,26 @@ with the regular result at
 The delta has five regular scenarios and no `@e2e` scenarios; all five passed
 with zero failed and zero skipped.
 
+```json
+{
+  "schema": 4,
+  "change": "external-contract-guidance",
+  "status": "passed",
+  "head": "4691500e3b7290b0acce2567bd661adc6f903fa0",
+  "command": "./run-tests.sh --non-e2e",
+  "runner_exit": 0,
+  "result": { "total": 5, "passed": 5, "failed": 0, "skipped": 0 },
+  "test_levels": {
+    "non_e2e": { "status": "passed", "total": 5, "passed": 5, "failed": 0, "skipped": 0 },
+    "e2e": { "status": "not_applicable", "total": 0, "passed": 0, "failed": 0, "skipped": 0 }
+  }
+}
+```
+
+**Receipt status:** passed (5 scenarios, 0 failed, 0 skipped; e2e not applicable
+for the delta). The full permanent `non_e2e` suite passed 1495/1495 and the
+full permanent `e2e` suite passed 140/140 separately.
+
 ## Overlap dispositions
 
 `givn lint --change external-contract-guidance --json` reports three advisory
