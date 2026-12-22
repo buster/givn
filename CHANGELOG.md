@@ -8,6 +8,7 @@ Versions are selected manually and use annotated `vX.Y.Z` Git tags.
 
 ### Features
 
+- **guidance:** Require the design, design-review, challenge, and review guidance to record the authoritative contract source and exact operations and fields, map response fields to domain values and failure cases, and enforce provider schemas in test doubles. A fixture or double that accepts provider-invalid selections, payloads, or enum values is a false-green boundary; union and interface types require fragments or discriminators, and the design template gains a concise external-contract table.
 - **guidance:** Make the built-in instructions require business-readable non-e2e scenarios, shared parameterized step definitions with Scenario Outlines for data-only variants, no response-schema leaks in feature text, a runner supporting Outlines/Examples, Background, data tables, shared step bindings, and strict undefined-step failure, and classic unit tests limited to production paths Cucumber cannot reasonably reach. Measured on the Catopia v2 ISE benchmark (ISE off, same Givn binary and model, one trial per condition): the test-quality judge rose from 2.43 to 4.57 (+88%), classic unit tests fell from 30 to 4, unjustified unit tests from 21 to 0, duplicate step bindings from 149 to 0, runner capability gaps from 4 to 0, line coverage rose from 85.05% to 87.55%, and branch coverage from 64.16% to 73.68%, with both runs passing 25/25 behavioral requirements; agent spend rose 10% and stage wall time rose 12%.
 
 ## [1.2.0] - 2026-12-21
