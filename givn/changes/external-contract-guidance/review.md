@@ -250,17 +250,16 @@ full permanent `e2e` suite passed 140/140 separately.
 
 ## Overlap dispositions
 
-`givn lint --change external-contract-guidance --json` reports three advisory
-findings. Each distinct pair is a boundary: the visual-contract template
-assertions and the external-contracts table assertion protect different
-template sections and different contract requirements, and the third finding
-pairs unrelated scenarios.
+`givn lint --change external-contract-guidance --json` reports one shape-match
+finding and two structural subset advisories. The shape-match pair is a
+boundary: the visual-contract template assertions and the external-contracts
+table assertion protect different template sections and different contract
+requirements. The subset advisories are not shape matches and are not merge
+candidates.
 
 | Scenario A | Scenario B | Decision |
 |---|---|---|
 | The design template carries the visual contract section | The design template carries the external contracts table | boundary |
-| The design template carries the external contracts table | The design template carries the state, breakpoint, and accessibility lines | boundary |
-| Review passes when a long scenario has a split-or-keep entry | The design template carries the external contracts table | boundary |
 
 ## Split-or-keep
 
