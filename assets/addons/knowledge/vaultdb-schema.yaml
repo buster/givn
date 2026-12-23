@@ -1,6 +1,27 @@
 # vaultdb schema for the shared Kokomo/Givn knowledge base.
 # Collection = folder under knowledge/. Record = <ID>.md.
 collections:
+  vision:
+    description: "Vision records (VIS-*)"
+    folder: vision
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Vision]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      goals: {type: list}
+      personas: {type: list}
+  eventstorming:
+    description: "Event Storming inputs and generated artifacts (no records)"
+    folder: eventstorming
+    required: []
+    fields: {}
   personas:
     description: "Persona records (PER-*)"
     folder: personas

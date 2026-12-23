@@ -269,6 +269,8 @@ fn scaffold_kokomo() -> Result<()> {
 fn scaffold_knowledge_dirs() -> Result<()> {
     let project_root = std::env::current_dir()?;
     for folder in [
+        "vision",
+        "eventstorming",
         "personas",
         "actors",
         "terms",

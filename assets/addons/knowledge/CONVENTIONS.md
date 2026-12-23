@@ -71,7 +71,7 @@ change: "[[CHG-001]]"
 
 | Collection | Owner | Writer |
 |---|---|---|
-| `personas`, `actors`, `terms`, `definitions`, `subdomains`, `bounded-contexts`, `aggregates`, `context-relationships`, `interfaces`, `processes`, `commands`, `policies`, `events`, `read-models`, `rules`, `goals`, `releases`, `features`, `stages`, `scenarios` | kokomo | Kokomo skills |
+| `vision`, `personas`, `actors`, `terms`, `definitions`, `subdomains`, `bounded-contexts`, `aggregates`, `context-relationships`, `interfaces`, `processes`, `commands`, `policies`, `events`, `read-models`, `rules`, `goals`, `releases`, `features`, `stages`, `scenarios` | kokomo | Kokomo skills |
 | `questions`, `decisions` | shared | both |
 | `usecases`, `changes`, `realizations`, `feedback` | givn | Givn from proposal onward |
 

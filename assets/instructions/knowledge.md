@@ -30,10 +30,10 @@ unless the project explicitly enables the MCP execute tools.
 
 ## Ownership
 
-- Kokomo owns the requirement and domain collections: personas, actors, terms,
-  definitions, bounded contexts, subdomains, aggregates, context
-  relationships, interfaces, processes, commands, policies, events, read
-  models, rules, goals, releases, features, stages, and scenarios.
+- Kokomo owns the requirement and domain collections: vision, personas,
+  actors, terms, definitions, bounded contexts, subdomains, aggregates,
+  context relationships, interfaces, processes, commands, policies, events,
+  read models, rules, goals, releases, features, stages, and scenarios.
 - `questions/` and `decisions/` are shared.
 - Givn owns `usecases/`, `changes/`, `realizations/`, and `feedback/`.
 - Givn reads Kokomo records and references them by `[[ID]]`; it never edits

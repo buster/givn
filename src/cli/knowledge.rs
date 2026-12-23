@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const KOKOMO_TYPES: &[&str] = &[
+    "Vision",
     "Persona",
     "Actor",
     "Term",
@@ -39,6 +40,7 @@ const GIVN_TYPES: &[&str] = &["UseCase", "Change", "Realization", "Feedback"];
 const SHARED_TYPES: &[&str] = &["Question", "Decision", "Convention"];
 
 const EXPECTED_FOLDER_TYPES: &[(&str, &str)] = &[
+    ("vision", "Vision"),
     ("personas", "Persona"),
     ("actors", "Actor"),
     ("terms", "Term"),
@@ -68,6 +70,7 @@ const EXPECTED_FOLDER_TYPES: &[(&str, &str)] = &[
 ];
 
 const EXPECTED_PREFIXES: &[(&str, &str)] = &[
+    ("Vision", "VIS-"),
     ("Persona", "PER-"),
     ("Actor", "ACT-"),
     ("Term", "TERM-"),
@@ -623,6 +626,25 @@ mod tests {
             dir.path(),
             "bounded-contexts/BC-001.md",
             "---\nid: BC-001\ntype: BoundedContext\ntitle: Termine\nowner: kokomo\nstatus: draft\nkind: internal\n---\nbody\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+        assert_eq!(report.records, 3);
+    }
+
+    #[test]
+    fn vision_record_and_goal_links_pass() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        write_record(
+            dir.path(),
+            "vision/VIS-001.md",
+            "---\nid: VIS-001\ntype: Vision\ntitle: Vision\nowner: kokomo\nstatus: approved\ngoals: [\"[[GOAL-001]]\"]\n---\nbody\n",
+        );
+        write_record(
+            dir.path(),
+            "goals/GOAL-001.md",
+            "---\nid: GOAL-001\ntype: Goal\ntitle: Ziel\nowner: kokomo\nstatus: approved\n---\nbody\n",
         );
         let report = check_vault(dir.path(), false).unwrap();
         assert!(report.findings.is_empty(), "{:?}", report.findings);
