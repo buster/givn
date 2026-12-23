@@ -1,0 +1,699 @@
+//! `givn knowledge check` — validate the shared knowledge vault.
+//!
+//! The vault is the single Kokomo/Givn knowledge store (see
+//! `assets/instructions/knowledge.md`). This command is deliberately not a
+//! query or graph engine: vaultdb owns querying and graph traversal. It checks
+//! the record contract and delegates schema/link validation to the vaultdb CLI
+//! when it is installed.
+
+use anyhow::{Context, Result, bail};
+use serde::Serialize;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+const KOKOMO_TYPES: &[&str] = &[
+    "Persona",
+    "Actor",
+    "Term",
+    "Definition",
+    "Subdomain",
+    "BoundedContext",
+    "Aggregate",
+    "ContextRelationship",
+    "ContextInterface",
+    "Process",
+    "Command",
+    "Policy",
+    "Event",
+    "ReadModel",
+    "Rule",
+    "Goal",
+    "Release",
+    "Feature",
+    "Stage",
+    "Scenario",
+];
+
+const GIVN_TYPES: &[&str] = &["UseCase", "Change", "Realization", "Feedback"];
+const SHARED_TYPES: &[&str] = &["Question", "Decision", "Convention"];
+
+const EXPECTED_FOLDER_TYPES: &[(&str, &str)] = &[
+    ("personas", "Persona"),
+    ("actors", "Actor"),
+    ("terms", "Term"),
+    ("definitions", "Definition"),
+    ("subdomains", "Subdomain"),
+    ("bounded-contexts", "BoundedContext"),
+    ("aggregates", "Aggregate"),
+    ("context-relationships", "ContextRelationship"),
+    ("interfaces", "ContextInterface"),
+    ("processes", "Process"),
+    ("commands", "Command"),
+    ("policies", "Policy"),
+    ("events", "Event"),
+    ("read-models", "ReadModel"),
+    ("rules", "Rule"),
+    ("goals", "Goal"),
+    ("releases", "Release"),
+    ("features", "Feature"),
+    ("stages", "Stage"),
+    ("scenarios", "Scenario"),
+    ("questions", "Question"),
+    ("decisions", "Decision"),
+    ("usecases", "UseCase"),
+    ("changes", "Change"),
+    ("realizations", "Realization"),
+    ("feedback", "Feedback"),
+];
+
+const EXPECTED_PREFIXES: &[(&str, &str)] = &[
+    ("Persona", "PER-"),
+    ("Actor", "ACT-"),
+    ("Term", "TERM-"),
+    ("Definition", "DEF-"),
+    ("Subdomain", "SD-"),
+    ("BoundedContext", "BC-"),
+    ("Aggregate", "AGG-"),
+    ("ContextRelationship", "CM-"),
+    ("ContextInterface", "IF-"),
+    ("Process", "PROC-"),
+    ("Command", "CMD-"),
+    ("Policy", "POL-"),
+    ("Event", "EV-"),
+    ("ReadModel", "RM-"),
+    ("Rule", "RULE-"),
+    ("Goal", "GOAL-"),
+    ("Release", "REL-"),
+    ("Feature", "F-"),
+    ("Stage", "F-"),
+    ("Scenario", "SC-"),
+    ("Question", "Q-"),
+    ("Decision", "DEC-"),
+    ("UseCase", "UC-"),
+    ("Change", "CHG-"),
+    ("Realization", "REAL-"),
+    ("Feedback", "FB-"),
+];
+
+/// Allowed target types for known relation fields. An empty list means the
+/// relation may point to any record type.
+const RELATION_TARGETS: &[(&str, &[&str])] = &[
+    ("context", &["BoundedContext"]),
+    ("constrains", &["Command", "Aggregate", "Rule"]),
+    ("verified_by", &["Scenario"]),
+    ("stage", &["Stage"]),
+    ("verifies", &["Rule"]),
+    (
+        "uses",
+        &["Command", "Policy", "ReadModel", "ContextInterface"],
+    ),
+    ("feature", &["Feature"]),
+    ("release", &["Release"]),
+    ("processes", &["Process"]),
+    ("rules", &["Rule"]),
+    ("scenarios", &["Scenario"]),
+    ("actor", &["Actor"]),
+    ("upstream", &["BoundedContext"]),
+    ("downstream", &["BoundedContext"]),
+    ("from", &["BoundedContext"]),
+    ("to", &["BoundedContext"]),
+    ("subdomain", &["Subdomain"]),
+    ("contexts", &["BoundedContext"]),
+    ("aggregates", &["Aggregate"]),
+    ("interfaces", &["ContextInterface"]),
+    ("commands", &["Command"]),
+    ("events", &["Event"]),
+    ("policies", &["Policy"]),
+    ("goals", &["Goal"]),
+    ("stages", &["Stage"]),
+    ("realized_by", &["Realization"]),
+    ("resolves", &["Question"]),
+    (
+        "affects",
+        &[
+            "Term",
+            "Rule",
+            "Persona",
+            "Actor",
+            "BoundedContext",
+            "Feature",
+            "Stage",
+        ],
+    ),
+    ("usecases", &["UseCase"]),
+    ("implements", &["Stage", "Feature"]),
+    ("scenario", &["Scenario"]),
+    ("change", &["Change"]),
+    ("delivers", &["Stage", "Feature"]),
+    ("targets", &[]),
+    ("sources", &[]),
+    ("see_also", &[]),
+];
+
+#[derive(Debug, Default, Serialize)]
+struct Report {
+    findings: Vec<String>,
+    notes: Vec<String>,
+    records: usize,
+}
+
+/// Validate `knowledge/` under the current project root and exit non-zero on
+/// findings. The command is intentionally a thin contract checker; use
+/// `vaultdb --vault knowledge ...` for queries and graph traversal.
+pub fn run_check(json: bool) -> Result<i32> {
+    let project_root = std::env::current_dir()?;
+    let root = project_root.join("knowledge");
+    if !root.is_dir() {
+        bail!("knowledge/ not found; run `givn addons enable knowledge` first");
+    }
+    let report = check_vault(&root, true)?;
+    if json {
+        println!("{}", serde_json::to_string_pretty(&report)?);
+    } else {
+        for finding in &report.findings {
+            println!("! {finding}");
+        }
+        for note in &report.notes {
+            println!("  {note}");
+        }
+        if report.findings.is_empty() {
+            println!("knowledge base valid: {} record(s)", report.records);
+        } else {
+            println!(
+                "knowledge base has {} finding(s) across {} record(s)",
+                report.findings.len(),
+                report.records
+            );
+        }
+    }
+    Ok(if report.findings.is_empty() { 0 } else { 1 })
+}
+
+fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
+    let mut report = Report::default();
+    if !root.join("CONVENTIONS.md").is_file() {
+        report
+            .findings
+            .push("knowledge/CONVENTIONS.md is missing".to_string());
+    }
+    if !root.join("vaultdb-schema.yaml").is_file() {
+        report
+            .findings
+            .push("knowledge/vaultdb-schema.yaml is missing".to_string());
+    }
+    let mut files = Vec::new();
+    collect_markdown(root, &mut files)?;
+    files.sort();
+
+    let mut ids: BTreeMap<String, PathBuf> = BTreeMap::new();
+    let mut names: BTreeMap<String, PathBuf> = BTreeMap::new();
+    let mut parsed: Vec<(PathBuf, String, Option<serde_yaml_ng::Value>)> = Vec::new();
+
+    for path in files {
+        let relative = path.strip_prefix(root).unwrap_or(&path);
+        if relative.components().any(|c| {
+            c.as_os_str()
+                .to_str()
+                .is_some_and(|s| s.starts_with('.') && s != "." && s != "..")
+        }) {
+            continue;
+        }
+        let content =
+            std::fs::read_to_string(&path).with_context(|| format!("read {}", path.display()))?;
+        let frontmatter = parse_frontmatter(&content)
+            .with_context(|| format!("parse frontmatter in {}", path.display()))?;
+        let Some(frontmatter) = frontmatter else {
+            // Convention files are allowed only at the vault root, and even
+            // they carry frontmatter. Any other bare file is a finding.
+            report
+                .findings
+                .push(format!("{}: missing YAML frontmatter", relative.display()));
+            continue;
+        };
+        report.records += 1;
+
+        let id = string_field(&frontmatter, "id");
+        let typ = string_field(&frontmatter, "type");
+        let owner = string_field(&frontmatter, "owner");
+        let status = string_field(&frontmatter, "status");
+        let title = string_field(&frontmatter, "title");
+        for (field, value) in [
+            ("id", id.as_deref()),
+            ("type", typ.as_deref()),
+            ("title", title.as_deref()),
+            ("owner", owner.as_deref()),
+            ("status", status.as_deref()),
+        ] {
+            if value.is_none_or(str::is_empty) {
+                report.findings.push(format!(
+                    "{}: required frontmatter field `{field}` is missing or empty",
+                    relative.display()
+                ));
+            }
+        }
+
+        if let Some(id) = &id {
+            if let Some(previous) = ids.insert(id.clone(), path.clone()) {
+                report.findings.push(format!(
+                    "duplicate id `{id}` in {} and {}",
+                    previous.display(),
+                    path.display()
+                ));
+            }
+            if path.file_stem().and_then(|s| s.to_str()) != Some(id.as_str()) {
+                report.findings.push(format!(
+                    "{}: filename must equal record id `{id}`",
+                    relative.display()
+                ));
+            }
+            if let Some(typ) = &typ
+                && let Some((_, prefix)) = EXPECTED_PREFIXES.iter().find(|(t, _)| t == typ)
+                && !id.starts_with(prefix)
+            {
+                report.findings.push(format!(
+                    "{}: id `{id}` must start with prefix `{prefix}` for type `{typ}`",
+                    relative.display()
+                ));
+            }
+            if let Some(previous) = names.insert(
+                path.file_name()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or_default()
+                    .to_string(),
+                path.clone(),
+            ) {
+                report.findings.push(format!(
+                    "duplicate filename {} and {}; wikilinks resolve by filename",
+                    previous.display(),
+                    path.display()
+                ));
+            }
+        }
+
+        if let Some(typ) = &typ {
+            let folder = path
+                .parent()
+                .and_then(|p| p.strip_prefix(root).ok())
+                .and_then(|p| p.to_str())
+                .unwrap_or("");
+            if let Some((_, expected)) = EXPECTED_FOLDER_TYPES.iter().find(|(f, _)| *f == folder) {
+                if typ != expected {
+                    report.findings.push(format!(
+                        "{}: type `{typ}` does not match collection `{folder}` (expected `{expected}`)",
+                        relative.display()
+                    ));
+                }
+            } else if folder.is_empty() {
+                // Root-level Convention documents are allowed.
+                if typ != "Convention" {
+                    report.findings.push(format!(
+                        "{}: root-level knowledge document must have type Convention, got `{typ}`",
+                        relative.display()
+                    ));
+                }
+            } else {
+                report.findings.push(format!(
+                    "{}: unknown knowledge collection `{folder}`",
+                    relative.display()
+                ));
+            }
+
+            if let Some(owner) = &owner {
+                let expected_owner = if KOKOMO_TYPES.contains(&typ.as_str()) {
+                    Some("kokomo")
+                } else if GIVN_TYPES.contains(&typ.as_str()) {
+                    Some("givn")
+                } else if SHARED_TYPES.contains(&typ.as_str()) {
+                    Some("shared")
+                } else {
+                    None
+                };
+                if let Some(expected) = expected_owner
+                    && owner != expected
+                    && !(typ == "Convention" && owner == "shared")
+                {
+                    report.findings.push(format!(
+                        "{}: owner `{owner}` does not match type `{typ}` (expected `{expected}`)",
+                        relative.display()
+                    ));
+                }
+            }
+        }
+
+        parsed.push((path, content, Some(frontmatter)));
+    }
+
+    let mut id_types: BTreeMap<String, String> = BTreeMap::new();
+    for (_, _, frontmatter) in &parsed {
+        if let Some(frontmatter) = frontmatter
+            && let (Some(id), Some(typ)) = (
+                string_field(frontmatter, "id"),
+                string_field(frontmatter, "type"),
+            )
+        {
+            id_types.insert(id, typ);
+        }
+    }
+
+    // Validate known typed relation fields against the target record type.
+    for (path, _, frontmatter) in &parsed {
+        let Some(frontmatter) = frontmatter else {
+            continue;
+        };
+        for (field, allowed) in RELATION_TARGETS {
+            if allowed.is_empty() {
+                continue;
+            }
+            let Some(value) = frontmatter.get(*field) else {
+                continue;
+            };
+            let mut targets = Vec::new();
+            match value {
+                serde_yaml_ng::Value::String(s) => targets.push(s.clone()),
+                serde_yaml_ng::Value::Sequence(seq) => {
+                    for item in seq {
+                        if let Some(s) = item.as_str() {
+                            targets.push(s.to_string());
+                        }
+                    }
+                }
+                _ => {}
+            }
+            for raw in targets {
+                let Some(target) = wikilink_target(&raw) else {
+                    continue;
+                };
+                let resolved = target.rsplit('/').next().unwrap_or(target);
+                if let Some(actual) = id_types.get(resolved)
+                    && !allowed.contains(&actual.as_str())
+                {
+                    report.findings.push(format!(
+                        "{}: relation `{field}` points to `{resolved}` of type `{actual}` (allowed: {})",
+                        path.strip_prefix(root).unwrap_or(path).display(),
+                        allowed.join(", ")
+                    ));
+                }
+            }
+        }
+    }
+
+    // Resolve wikilinks across the whole vault. IDs are the canonical target;
+    // filenames match IDs, and path-qualified links also resolve by their last
+    // segment like vaultdb does.
+    for (path, content, _) in &parsed {
+        for target in extract_wikilinks(content) {
+            let resolved = target.rsplit('/').next().unwrap_or(&target);
+            if !ids.contains_key(resolved) && !names.contains_key(&format!("{resolved}.md")) {
+                report.findings.push(format!(
+                    "{}: unresolved wikilink [[{target}]]",
+                    path.strip_prefix(root).unwrap_or(path).display()
+                ));
+            }
+        }
+    }
+
+    if run_external {
+        check_with_vaultdb(root, &mut report)?;
+    }
+
+    Ok(report)
+}
+
+/// Run the vaultdb CLI checks. `vaultdb schema validate` currently exits 0 on
+/// violations, so the output is inspected in addition to the exit status.
+fn check_with_vaultdb(root: &Path, report: &mut Report) -> Result<()> {
+    let probe = Command::new("vaultdb").arg("--help").output();
+    let Ok(probe) = probe else {
+        report.findings.push(
+            "vaultdb CLI not found on PATH; install with `cargo install vaultdb`".to_string(),
+        );
+        return Ok(());
+    };
+    if !probe.status.success() {
+        report.findings.push(format!(
+            "vaultdb --help failed: {}",
+            String::from_utf8_lossy(&probe.stderr).trim()
+        ));
+        return Ok(());
+    }
+
+    let mut folders: Vec<String> = std::fs::read_dir(root)?
+        .filter_map(|entry| entry.ok())
+        .filter(|entry| entry.path().is_dir())
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .filter(|name| !name.starts_with('.'))
+        .collect();
+    folders.sort();
+
+    for folder in folders {
+        let output = Command::new("vaultdb")
+            .arg("--vault")
+            .arg(root)
+            .args(["schema", "validate", &folder])
+            .output()
+            .with_context(|| format!("run vaultdb schema validate {folder}"))?;
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let combined = format!("{stdout}\n{stderr}");
+        let lower = combined.to_ascii_lowercase();
+        if !output.status.success()
+            || lower.contains("violation")
+            || lower.contains("no schema defined")
+        {
+            report.findings.push(format!(
+                "vaultdb schema validate {folder}: {}",
+                combined.trim().replace('\n', " | ")
+            ));
+        }
+    }
+
+    let unresolved = Command::new("vaultdb")
+        .arg("--vault")
+        .arg(root)
+        .args(["unresolved", ".", "--recursive"])
+        .output()
+        .context("run vaultdb unresolved")?;
+    let stdout = String::from_utf8_lossy(&unresolved.stdout);
+    let stderr = String::from_utf8_lossy(&unresolved.stderr);
+    let combined = format!("{stdout}\n{stderr}");
+    let lower = combined.to_ascii_lowercase();
+    if !unresolved.status.success()
+        || (lower.contains("unresolved link") && !lower.contains("no unresolved links"))
+    {
+        report.findings.push(format!(
+            "vaultdb unresolved: {}",
+            combined.trim().replace('\n', " | ")
+        ));
+    } else {
+        report
+            .notes
+            .push("vaultdb unresolved: no unresolved links".to_string());
+    }
+    Ok(())
+}
+
+fn collect_markdown(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
+    for entry in std::fs::read_dir(dir).with_context(|| format!("read {}", dir.display()))? {
+        let entry = entry?;
+        let path = entry.path();
+        if path.is_dir() {
+            let hidden = path
+                .file_name()
+                .and_then(|s| s.to_str())
+                .is_some_and(|s| s.starts_with('.'));
+            if hidden {
+                continue;
+            }
+            collect_markdown(&path, out)?;
+        } else if path.extension().and_then(|s| s.to_str()) == Some("md") {
+            out.push(path);
+        }
+    }
+    Ok(())
+}
+
+fn parse_frontmatter(content: &str) -> Result<Option<serde_yaml_ng::Value>> {
+    let mut lines = content.lines();
+    if lines.next().map(str::trim) != Some("---") {
+        return Ok(None);
+    }
+    let mut yaml = String::new();
+    let mut closed = false;
+    for line in lines {
+        if line.trim() == "---" {
+            closed = true;
+            break;
+        }
+        yaml.push_str(line);
+        yaml.push('\n');
+    }
+    if !closed {
+        bail!("frontmatter block is not closed");
+    }
+    let value = serde_yaml_ng::from_str(&yaml)?;
+    Ok(Some(value))
+}
+
+fn string_field(value: &serde_yaml_ng::Value, key: &str) -> Option<String> {
+    value.get(key).and_then(|v| v.as_str()).map(str::to_string)
+}
+
+fn wikilink_target(raw: &str) -> Option<&str> {
+    raw.strip_prefix("[[")?
+        .strip_suffix("]]")
+        .map(|inner| inner.split(['|', '#']).next().unwrap_or("").trim())
+        .filter(|target| !target.is_empty())
+}
+
+fn extract_wikilinks(content: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let mut in_fence = false;
+    for line in content.lines() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            in_fence = !in_fence;
+            continue;
+        }
+        if in_fence {
+            continue;
+        }
+        // Ignore inline code spans (`...`) so documented examples do not look
+        // like broken links.
+        let mut outside_code = String::new();
+        let mut in_code = false;
+        for ch in line.chars() {
+            if ch == '`' {
+                in_code = !in_code;
+            } else if !in_code {
+                outside_code.push(ch);
+            }
+        }
+        let mut rest = outside_code.as_str();
+        while let Some(start) = rest.find("[[") {
+            rest = &rest[start + 2..];
+            let Some(end) = rest.find("]]") else {
+                break;
+            };
+            let inner = &rest[..end];
+            let target = inner
+                .split(['|', '#'])
+                .next()
+                .unwrap_or("")
+                .trim()
+                .to_string();
+            if !target.is_empty() {
+                out.insert(target);
+            }
+            rest = &rest[end + 2..];
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn write_record(root: &Path, relative: &str, content: &str) {
+        let path = root.join(relative);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, content).unwrap();
+    }
+
+    fn write_vault_basics(root: &Path) {
+        write_record(
+            root,
+            "CONVENTIONS.md",
+            "---\nid: CONVENTIONS\ntype: Convention\ntitle: Conventions\nowner: shared\nstatus: approved\n---\n",
+        );
+        write_record(root, "vaultdb-schema.yaml", "collections: {}\n");
+    }
+
+    #[test]
+    fn valid_record_and_link_pass() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        write_record(
+            dir.path(),
+            "terms/TERM-001.md",
+            "---\nid: TERM-001\ntype: Term\ntitle: Termin\nowner: kokomo\nstatus: draft\ncontext: \"[[BC-001]]\"\n---\nbody\n",
+        );
+        write_record(
+            dir.path(),
+            "bounded-contexts/BC-001.md",
+            "---\nid: BC-001\ntype: BoundedContext\ntitle: Termine\nowner: kokomo\nstatus: draft\nkind: internal\n---\nbody\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+        assert_eq!(report.records, 3);
+    }
+
+    #[test]
+    fn wrong_owner_and_unresolved_link_are_findings() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        write_record(
+            dir.path(),
+            "rules/RULE-001.md",
+            "---\nid: RULE-001\ntype: Rule\ntitle: Regel\nowner: givn\nstatus: draft\ncontext: \"[[BC-999]]\"\n---\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(report.findings.iter().any(|f| f.contains("owner")));
+        assert!(report.findings.iter().any(|f| f.contains("BC-999")));
+    }
+
+    #[test]
+    fn duplicate_ids_and_filename_are_findings() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        let record =
+            "---\nid: Q-001\ntype: Question\ntitle: Frage\nowner: shared\nstatus: open\n---\n";
+        write_record(dir.path(), "questions/Q-001.md", record);
+        write_record(dir.path(), "decisions/Q-001.md", record);
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(report.findings.iter().any(|f| f.contains("duplicate id")));
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("does not match collection"))
+        );
+    }
+
+    #[test]
+    fn missing_frontmatter_prefix_and_target_type_are_findings() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        write_record(dir.path(), "terms/TERM-001.md", "no frontmatter\n");
+        write_record(
+            dir.path(),
+            "rules/RULE-001.md",
+            "---\nid: BAD-001\ntype: Rule\ntitle: Regel\nowner: kokomo\nstatus: draft\ncontext: \"[[TERM-002]]\"\n---\n",
+        );
+        write_record(
+            dir.path(),
+            "terms/TERM-002.md",
+            "---\nid: TERM-002\ntype: Term\ntitle: Termin\nowner: kokomo\nstatus: draft\n---\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("missing YAML frontmatter"))
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("must start with prefix"))
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("relation `context`"))
+        );
+    }
+}

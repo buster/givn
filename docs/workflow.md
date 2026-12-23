@@ -8,7 +8,9 @@
 
 Start with `givn-start`. If the domain, terminology or business rules are
 unclear, use `givn-ideation` to frame the problem, run event storming, agree a
-shared vocabulary, define a use case and produce a change seed. If the scope is
+shared vocabulary, define a use case and produce a change seed. In knowledge-base
+mode, the Kokomo discovery skills under `kokomo/skills/` perform this step and
+Givn starts at `givn-propose`. If the scope is
 already clear, go directly to step 1. Use [requirements and domain modelling](requirements.md)
 for the human side of this work.
 

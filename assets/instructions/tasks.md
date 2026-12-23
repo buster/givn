@@ -11,7 +11,7 @@ record TDD order, RED proofs, or test-first evidence in the task list.
   before tasks are written. Never write tasks around a missing or skipped
   design-review.
 - **Interaction coverage pre-flight.** Cross-check the interaction inventory in
-  each owning use-case document (`usecase.md` §Interactions — never a
+  each owning use-case document (`knowledge/usecases/UC-*.md` §Interactions in knowledge-base mode; `givn/specs/<usecase-id>/usecase.md` otherwise — never a
   `.feature` comment block) against the design's Interaction Coverage Matrix.
   Every inventory entry needs a matrix row *and* an existing `@e2e` scenario.
   Any gap is a finding: report it before writing tasks. Never write task
@@ -19,10 +19,10 @@ record TDD order, RED proofs, or test-first evidence in the task list.
 
 ## Setup task (first task, always)
 
-Before writing scenario tasks, read the owning `usecase.md`, its guarantees and
+Before writing scenario tasks, read the owning use-case contract (`knowledge/usecases/UC-*.md` in knowledge-base mode; `givn/specs/<usecase-id>/usecase.md` otherwise), its guarantees and
 rules, confirmed Persona references, and any ideation seed. The use-case
 document stays the authoritative context: each scenario task names its owning
-`usecase.md` instead of copying the guarantees or rules verbatim.
+the contract instead of copying the guarantees or rules verbatim.
 
 - Install/configure the Gherkin runner from design.md. It MUST execute
   `.feature` files under `givn/specs/` and the change's `specs/`; a bare
@@ -232,7 +232,7 @@ stated commands/files/approach specifically to catch that.
 
 - `[ ]`/`[x]` checkboxes. One section per scenario, grouped into behavior
   batches. Do not add TEST-FIRST, RED, or test-order fields.
-- Every scenario task names the owning `usecase.md`; its guarantees and rules
+- Every scenario task names the owning use-case contract; its guarantees and rules
   stay there and are not copied verbatim into the task.
 - Every scenario task carries a populated **Design constraints** block copied
   from `design.md` — the implementer may not read design.md, so the task must

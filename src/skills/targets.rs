@@ -260,9 +260,19 @@ pub fn sync(project_root: &Path) -> Result<()> {
 
     let addons = addon_flags(&manifest);
     let domain_skill = domain_modeling_present(&manifest);
+    let knowledge = manifest.addons.knowledge;
+    let kokomo_available = project_root.join("kokomo/skills").is_dir();
     let mut skill_names = default_skill_names();
     if domain_skill {
         skill_names.push("givn-domain-modeling");
+    }
+    if knowledge && kokomo_available {
+        // Kokomo takes over discovery and requirements; Givn continues from
+        // proposal. The ideation skill is not offered in this mode.
+        skill_names.retain(|name| *name != "givn-ideation");
+    }
+    if !knowledge {
+        skill_names.retain(|name| *name != "givn-knowledge");
     }
 
     // Render and write each skill to the configured targets.
@@ -286,6 +296,10 @@ pub fn sync(project_root: &Path) -> Result<()> {
         write_skill_to_targets(project_root, name, &rendered, &targets)?;
         println!("  synced skill: {name}");
     }
+
+    // Kokomo discovery skills are copied as complete skill directories when
+    // the knowledge addon is enabled. The project owns them under kokomo/.
+    sync_kokomo_skills(project_root, &targets, knowledge)?;
 
     // The generated invocation surface is skills-only. Remove recognizable
     // Givn command files from earlier releases and leave custom files alone.
@@ -380,7 +394,10 @@ fn reconcile_addon_artifacts(
     manifest: &crate::config::manifest::Manifest,
     targets: &[AgentTarget],
 ) -> Result<()> {
-    let disabled = [("givn-domain-modeling", !manifest.addons.domain_modeling)];
+    let disabled = [
+        ("givn-domain-modeling", !manifest.addons.domain_modeling),
+        ("givn-knowledge", !manifest.addons.knowledge),
+    ];
     for (skill, remove) in disabled {
         if !remove {
             continue;
@@ -390,6 +407,108 @@ fn reconcile_addon_artifacts(
             if dir.exists() {
                 std::fs::remove_dir_all(&dir)?;
             }
+        }
+    }
+    let kokomo_available = project_root.join("kokomo/skills").is_dir();
+    if manifest.addons.knowledge && kokomo_available {
+        // The Kokomo mode replaces Givn ideation. Remove only recognizable
+        // generated copies; a project-authored ideation override is preserved.
+        for target in targets {
+            let dir = project_root
+                .join(target.dir())
+                .join("skills")
+                .join("givn-ideation");
+            let skill = dir.join("SKILL.md");
+            if skill.exists() {
+                let content = std::fs::read_to_string(&skill)?;
+                if is_generated_skill(&content, "givn-ideation") {
+                    std::fs::remove_dir_all(&dir)?;
+                    println!("  removed ideation skill (Kokomo knowledge mode): givn-ideation");
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+const KOKOMO_MARKER: &str = ".givn-kokomo";
+
+/// Copy every Kokomo skill directory under `kokomo/skills/` into the selected
+/// agent targets. A marker file makes the copied directories reconcilable when
+/// the knowledge addon is disabled later.
+fn sync_kokomo_skills(project_root: &Path, targets: &[AgentTarget], enabled: bool) -> Result<()> {
+    if !enabled {
+        for target in targets {
+            let skills_root = project_root.join(target.dir()).join("skills");
+            if !skills_root.is_dir() {
+                continue;
+            }
+            for entry in std::fs::read_dir(&skills_root)? {
+                let entry = entry?;
+                let dir = entry.path();
+                if dir.is_dir() && dir.join(KOKOMO_MARKER).exists() {
+                    std::fs::remove_dir_all(&dir)?;
+                }
+            }
+        }
+        return Ok(());
+    }
+
+    let kokomo_skills = project_root.join("kokomo").join("skills");
+    if !kokomo_skills.is_dir() {
+        println!("  knowledge: kokomo/skills/ not found; Kokomo discovery skills were not synced");
+        return Ok(());
+    }
+
+    let mut names = Vec::new();
+    for entry in std::fs::read_dir(&kokomo_skills)? {
+        let entry = entry?;
+        let dir = entry.path();
+        if dir.is_dir()
+            && dir.join("SKILL.md").is_file()
+            && let Some(name) = dir.file_name().and_then(|n| n.to_str())
+        {
+            names.push(name.to_string());
+        }
+    }
+    names.sort();
+
+    for name in names {
+        let source = kokomo_skills.join(&name);
+        for target in targets {
+            let dest = project_root.join(target.dir()).join("skills").join(&name);
+            if dest.exists() {
+                if dest.join(KOKOMO_MARKER).exists() {
+                    std::fs::remove_dir_all(&dest)?;
+                } else {
+                    println!(
+                        "  manual transition: preserved project-owned skill {}; use another name for the Kokomo skill",
+                        dest.strip_prefix(project_root).unwrap_or(&dest).display()
+                    );
+                    continue;
+                }
+            }
+            copy_dir_recursive(&source, &dest)?;
+            std::fs::write(
+                dest.join(KOKOMO_MARKER),
+                "managed by givn knowledge addon\n",
+            )?;
+        }
+        println!("  synced Kokomo skill: {name}");
+    }
+    Ok(())
+}
+
+fn copy_dir_recursive(source: &Path, dest: &Path) -> Result<()> {
+    std::fs::create_dir_all(dest)?;
+    for entry in std::fs::read_dir(source)? {
+        let entry = entry?;
+        let from = entry.path();
+        let to = dest.join(entry.file_name());
+        if from.is_dir() {
+            copy_dir_recursive(&from, &to)?;
+        } else {
+            std::fs::copy(&from, &to)?;
         }
     }
     Ok(())
@@ -577,6 +696,9 @@ pub fn managed_generated_paths(project_root: &Path) -> Result<Vec<std::path::Pat
     if domain_modeling_present(&manifest) {
         skill_names.push("givn-domain-modeling");
     }
+    if !manifest.addons.knowledge {
+        skill_names.retain(|name| *name != "givn-knowledge");
+    }
 
     for target in &targets {
         for name in &skill_names {
@@ -587,6 +709,31 @@ pub fn managed_generated_paths(project_root: &Path) -> Result<Vec<std::path::Pat
                     .join(name)
                     .join("SKILL.md"),
             );
+        }
+    }
+    if manifest.addons.knowledge {
+        let kokomo_skills = project_root.join("kokomo/skills");
+        if let Ok(entries) = std::fs::read_dir(&kokomo_skills) {
+            for entry in entries.flatten() {
+                let dir = entry.path();
+                if !dir.is_dir() || !dir.join("SKILL.md").is_file() {
+                    continue;
+                }
+                let Some(name) = dir.file_name().and_then(|n| n.to_str()) else {
+                    continue;
+                };
+                for target in &targets {
+                    let target_dir = project_root.join(target.dir()).join("skills").join(name);
+                    for file in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+                        let relative = file.file_name();
+                        if file.path().is_file() {
+                            paths.push(target_dir.join(relative));
+                        }
+                    }
+                    paths.push(target_dir.join(".givn-kokomo"));
+                    paths.push(target_dir.join("SKILL.md"));
+                }
+            }
         }
     }
 
@@ -1391,5 +1538,31 @@ mod tests {
                 "the {name} reporter's asset is not embedded: {asset}"
             );
         }
+    }
+
+    #[test]
+    fn kokomo_sync_preserves_project_owned_skill_directories() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let source = root.join("kokomo/skills/context-mapping");
+        std::fs::create_dir_all(&source).unwrap();
+        std::fs::write(
+            source.join("SKILL.md"),
+            "---\nname: context-mapping\ndescription: kokomo\n---\n",
+        )
+        .unwrap();
+        let dest = root.join(".opencode/skills/context-mapping");
+        std::fs::create_dir_all(&dest).unwrap();
+        std::fs::write(dest.join("SKILL.md"), "project-owned\n").unwrap();
+
+        sync_kokomo_skills(root, &[AgentTarget::Opencode], true).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(dest.join("SKILL.md")).unwrap(),
+            "project-owned\n"
+        );
+
+        std::fs::write(dest.join(KOKOMO_MARKER), "managed\n").unwrap();
+        sync_kokomo_skills(root, &[AgentTarget::Opencode], false).unwrap();
+        assert!(!dest.exists());
     }
 }

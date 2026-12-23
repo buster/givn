@@ -60,8 +60,12 @@ pub fn write_for_change(
     visual_approval: VisualApprovalPolicy,
 ) -> Result<()> {
     let mut addons = effective_addons(manifest);
-    if !manifest.addons.ise {
-        addons.remove("ise");
+    for opt_in in ["ise", "knowledge"] {
+        if !crate::config::addons::AddonSpec::declared_default(opt_in).unwrap_or(false)
+            && !manifest.addons.get(opt_in).unwrap_or(false)
+        {
+            addons.remove(opt_in);
+        }
     }
     let lock = AddonLock {
         version: 1,
@@ -295,6 +299,7 @@ mod tests {
         assert_eq!(lock.version, 1);
         assert_eq!(lock.addons.len(), 7);
         assert_eq!(lock.addons.get("ise"), None);
+        assert_eq!(lock.addons.get("knowledge"), None);
         assert!(lock.addons.values().all(|enabled| *enabled));
         assert!(lock.overrides.is_empty());
     }
@@ -312,6 +317,7 @@ mod tests {
         .unwrap();
         let lock = read(&change).unwrap().expect("lock");
         assert_eq!(lock.addons.get("ise"), Some(&true));
+        assert_eq!(lock.addons.get("knowledge"), None);
         assert_eq!(lock.addons.len(), 8);
     }
 
@@ -381,7 +387,8 @@ mod tests {
         assert_eq!(proposed.get("ise"), Some(&false));
         assert_eq!(proposed.get("outline"), Some(&true));
         let none = proposed_addons(true, None);
-        assert_eq!(none.len(), 8);
+        assert_eq!(none.len(), 9);
+        assert_eq!(none.get("knowledge"), Some(&false));
         assert!(none.values().all(|enabled| !enabled));
     }
 

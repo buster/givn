@@ -181,6 +181,19 @@ pub(crate) fn scaffold_enabled(name: &str) -> Result<()> {
             "  `guidance.default_rebuild` is a project setting, not a per-change skip switch."
         );
         println!("  Read `givn instructions ise` for the canonical obligations.");
+    } else if name == "knowledge" {
+        scaffold_kokomo()?;
+        materialize(name)?;
+        scaffold_knowledge_dirs()?;
+        println!();
+        println!("The combined Kokomo/Givn knowledge base is at `knowledge/`.");
+        println!(
+            "Kokomo discovery skills were scaffolded under `kokomo/` and are installed on `givn skills sync`."
+        );
+        println!();
+        println!("Next steps:");
+        println!("  Read `givn instructions knowledge` and `knowledge/CONVENTIONS.md`.");
+        println!("  Run `vaultdb --vault knowledge unresolved . --recursive`.");
     }
 
     Ok(())
@@ -209,6 +222,98 @@ fn materialize(name: &str) -> Result<()> {
             crate::cli::readme::scaffold_readme()?;
         } else if *path == crate::config::ise::ISE_CONFIG_PATH {
             scaffold_ise_config()?;
+        } else if *path == "knowledge/vaultdb-schema.yaml" {
+            scaffold_document_at(
+                &std::env::current_dir()?,
+                "knowledge/vaultdb-schema.yaml",
+                "addons/knowledge/vaultdb-schema.yaml",
+                "knowledge vault schema",
+            )?;
+        } else if *path == "knowledge/CONVENTIONS.md" {
+            scaffold_document_at(
+                &std::env::current_dir()?,
+                "knowledge/CONVENTIONS.md",
+                "addons/knowledge/CONVENTIONS.md",
+                "knowledge conventions",
+            )?;
+        }
+    }
+    Ok(())
+}
+
+/// Copy the embedded Kokomo suite into `kokomo/` when the project does not
+/// already have it. Existing project-owned files are preserved.
+fn scaffold_kokomo() -> Result<()> {
+    let project_root = std::env::current_dir()?;
+    let root = project_root.join("kokomo");
+    for relative in crate::config::embedded::KokomoAssets::iter() {
+        let relative = relative.as_ref();
+        let Some(file) = crate::config::embedded::KokomoAssets::get(relative) else {
+            continue;
+        };
+        let dest = root.join(relative);
+        if dest.exists() {
+            continue;
+        }
+        if let Some(parent) = dest.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(&dest, file.data.as_ref())?;
+    }
+    std::fs::create_dir_all(root.join("state"))?;
+    Ok(())
+}
+
+/// Create the collection directories of the shared knowledge vault. Existing
+/// directories and records are preserved.
+fn scaffold_knowledge_dirs() -> Result<()> {
+    let project_root = std::env::current_dir()?;
+    for folder in [
+        "personas",
+        "actors",
+        "terms",
+        "definitions",
+        "subdomains",
+        "bounded-contexts",
+        "aggregates",
+        "context-relationships",
+        "interfaces",
+        "processes",
+        "commands",
+        "policies",
+        "events",
+        "read-models",
+        "rules",
+        "goals",
+        "releases",
+        "features",
+        "stages",
+        "scenarios",
+        "questions",
+        "decisions",
+        "usecases",
+        "changes",
+        "realizations",
+        "feedback",
+    ] {
+        std::fs::create_dir_all(project_root.join("knowledge").join(folder))?;
+    }
+    let templates = project_root.join("knowledge/.templates");
+    std::fs::create_dir_all(&templates)?;
+    for name in [
+        "RULE.md",
+        "PERSONA.md",
+        "SCENARIO.md",
+        "USECASE.md",
+        "FEEDBACK.md",
+    ] {
+        let dest = templates.join(name);
+        if dest.exists() {
+            continue;
+        }
+        let asset = format!("addons/knowledge/templates/{name}");
+        if let Some(content) = crate::config::embedded::Assets::get_str(&asset) {
+            std::fs::write(dest, content)?;
         }
     }
     Ok(())
@@ -461,6 +566,11 @@ pub fn disable_scaffold(name: &str) -> Result<()> {
             println!("  exists   {relative_path}  (project-owned; not removed)");
         }
         println!("The Ise configuration is project-owned and is not removed.");
+    } else if name == "knowledge" {
+        println!("The knowledge/ vault and kokomo/ suite are project-owned and are not removed.");
+        println!("Kokomo skill copies and givn-knowledge are removed from every agent target.");
+        println!("The Givn ideation skill is restored on the next `givn skills sync`.");
+        remove_skill_addon_files("knowledge");
     } else if is_skill_addon(name) {
         remove_skill_addon_files(name);
         println!("Removed the '{name}' skill files from every agent target.");
@@ -757,6 +867,7 @@ fn edit_addons_block(content: &str, name: &str, enabled: bool) -> Result<String>
 fn addon_skill_name(name: &str) -> Option<&'static str> {
     match name {
         "domain_modeling" => Some("givn-domain-modeling"),
+        "knowledge" => Some("givn-knowledge"),
         _ => None,
     }
 }
@@ -772,9 +883,20 @@ fn remove_skill_addon_files(addon: &str) {
     };
     let project_root = std::env::current_dir().expect("current dir");
     for base in &[".agents", ".claude", ".opencode", ".omp", ".maki"] {
-        let dir = project_root.join(format!("{base}/skills/{skill_name}"));
+        let skills_root = project_root.join(format!("{base}/skills"));
+        let dir = skills_root.join(skill_name);
         if dir.exists() {
             let _ = std::fs::remove_dir_all(&dir);
+        }
+        if addon == "knowledge"
+            && let Ok(entries) = std::fs::read_dir(&skills_root)
+        {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.is_dir() && path.join(".givn-kokomo").exists() {
+                    let _ = std::fs::remove_dir_all(&path);
+                }
+            }
         }
     }
 }

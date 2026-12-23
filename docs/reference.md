@@ -9,7 +9,7 @@ step obligations are owned by the served instructions (`givn instructions <id>`)
 
 | Command | Purpose |
 | --- | --- |
-| `givn init [--force] [--no-addons] [--agents <list>] [--user-interfaces <list>]` | Scaffold `givn/{specs,changes,archive}`, write `config.yaml` and `commands.yaml`, install enabled addons, and generate skills. `--agents` accepts comma-separated `opencode\|agents\|claude\|omp\|maki\|all` (`all` selects every target). `--user-interfaces` accepts comma-separated `web\|tui\|cli\|none`, is validated before the first write, and skips the interface prompt; `web` and `tui` enable visual references and evidence, `none` disables them, and `cli` keeps transcripts; an unset flag with a blank answer leaves the declaration absent. `ise` is opt-in; `--no-addons` writes explicit `false` for all eight. |
+| `givn init [--force] [--no-addons] [--agents <list>] [--user-interfaces <list>]` | Scaffold `givn/{specs,changes,archive}`, write `config.yaml` and `commands.yaml`, install enabled addons, and generate skills. `--agents` accepts comma-separated `opencode\|agents\|claude\|omp\|maki\|all` (`all` selects every target). `--user-interfaces` accepts comma-separated `web\|tui\|cli\|none`, is validated before the first write, and skips the interface prompt; `web` and `tui` enable visual references and evidence, `none` disables them, and `cli` keeps transcripts; an unset flag with a blank answer leaves the declaration absent. `ise` and `knowledge` are opt-in; `--no-addons` writes explicit `false` for all nine. |
 | `givn new <id> [--skip a,b]` | Create a change directory and record the effective addon values and frozen `user-interfaces` and `visual-approval` policies in `config-lock.yaml`; `--skip` writes `.givn-skip`. A refused `visual-approval` value aborts before the change directory is created. While `clean-trunk` is enabled, requires a Git or Fossil checkout on the default branch with a clean worktree and no unarchived change, creates and switches to `givn/<id>`, and refuses with names and next steps otherwise. |
 | `givn instructions [<id>] [--change <id>] [--json]` | No id: project state and routing, with `next_command` and `next_skill` in JSON. With an artifact, policy, or step id: its rendered instruction. `implement` is served only while the project has `ise` enabled, the change lock does not record `ise: false`, and `default_rebuild: true`; otherwise it keeps the pre-change unknown-artifact output. A project-wide off keeps this id and every Ise function off even when the lock records true, treats `ise` as an unknown instruction id, and omits it from the known-id list; a project-on lock-false change keeps both off. A report still naming a built-in-core addon key carries a text-only 1.0 advisory. |
 | `givn lint [--change <id>] [paths...] [--json]` | Static feature, use-case, and declared visual contract analysis; runs no project tests. Exit `0` clean, `1` parse, use-case, interaction, capability, Ise-config, or visual contract error, `2` `@wip`/`PENDING`, `3` duplicate title or empty feature; precedence `1 > 3 > 2 > 0`. |
@@ -32,6 +32,7 @@ step obligations are owned by the served instructions (`givn instructions <id>`)
 | `givn ise check --since <revision> [<path>...]` | Read-only frozen-Specification comparison; exits `0` only when both frozen sets match. Unrecognized while the project disables `ise`. |
 | `givn eject <target> [--force]` | Materialize an embedded facet for editing, for example `design:template` or `manifest`. |
 | `givn addons list` / `enable <name>` / `disable <name>` | Show effective state and toggle one addon. Mutation is refused while a change is locked; the operator path is `--operator --reason "<reason>"` on a terminal. |
+| `givn knowledge check [--json]` | Validate `knowledge/` frontmatter, IDs, wikilinks, ownership, collection types, relation targets, and (when `vaultdb` is on PATH) the vaultdb schema and unresolved links. Exits non-zero on findings. |
 | `givn skills sync` / `targets add <agent[,agent...]>` | Regenerate skills, reporters, managed `AGENTS.md` blocks, and ignore state; `targets add` edits only `skills.targets`, then syncs. |
 | `givn upgrade` | Refresh the managed config scaffold and generated guidance in a clean tree, preserving user values and refusing retired keys or misplaced executable settings. |
 | `givn outline report [--json] [--out <path>] [--path <dir>...]` | Advisory structure report for Rust, Python, Java, TypeScript, and JavaScript; schema 5, and metrics never change the exit code. |
@@ -90,13 +91,15 @@ inputs to `givn-propose`.
 | `givn-reverse-engineer` | Discover a capability's black-box boundary and write descriptive baseline specs. |
 | `givn-characterize` | Characterize existing behavior with boundary probes and a reverse review. |
 | `givn-challenge` | Evidence-first examination of any artifact or whole change; no lifecycle gate. |
-| `givn-domain-modeling` | Maintain one vocabulary and structural model in `docs/glossary.md` and `docs/domain-model.md`. |
+| `givn-domain-modeling` | Maintain one vocabulary and structural model; in knowledge-base mode in `knowledge/`, otherwise in `docs/glossary.md` and `docs/domain-model.md`. |
+| `givn-knowledge` | Query and maintain the shared Kokomo/Givn knowledge base under `knowledge/` through vaultdb. |
+| Kokomo discovery skills | `process-modelling`, `ubiquitous-language`, `context-mapping`, `feature-map`, `feature-story` from `kokomo/skills/`; installed when the `knowledge` addon is enabled. |
 
 ## Addons
 
 Each addon declares its own default. Every addon except an Opt-in addon is
 enabled by default; a missing key resolves that declared default, and only an
-explicit `false` disables a default-on addon. `ise` is the one Opt-in addon; `clean-trunk` is default enabled in 1.2.0.
+explicit `false` disables a default-on addon. `ise` and `knowledge` are the two Opt-in addons; `clean-trunk` is default enabled in 1.2.0.
 `absolute_mode` is refused with a manual replacement (`communication_policy`);
 `grill_me` and `grill_with_docs` are refused because challenge behavior is
 built-in core. No alias is accepted.
@@ -121,6 +124,7 @@ implemented-but-not-archived behavior.
 | `outline` | Enables `givn outline report` and advisory evidence in steps and review; no gate, verdict, or stored baseline. |
 | `clean-trunk` | Default enabled in 1.2.0 and materializes nothing. Helps keep the default branch clean by refusing a new change while an unarchived change is present. Start each change on its own branch (`givn new` creates `givn/<slug>` from a clean default branch: `main`/`master` for Git, `trunk` for Fossil), archive on that branch, then rebase on the default branch and fast-forward merge. This keeps the permanent specification corpus tested and measured together: unarchived changes can conflict with permanent specs that rely on implemented-but-not-archived behavior. `givn archive` refuses the default branch or another branch before mutation. Disabled, new-change and archive behavior are unchanged. |
 | `ise` | Opt-in and independent. Serves `givn instructions ise`, scaffolds `givn/ise.yaml` when effective, and adds the enforced `Rebuild decision` only when the project is on, the change lock is not false, and `default_rebuild: true`. A rebuilding change records `Rebuild execution` (`fresh context`, or `same context` with a reason); design review and review report a missing or unsupported value. With the project off, every Ise function and the `ise` command and instruction are absent; with the lock false the new function and output stay unchanged while the project remains on. With `default_rebuild` false or absent the source-maintenance guidance is served without the enforced decision. A project-wide off keeps every Ise function off even when the change lock records true. |
+| `knowledge` | Opt-in spike integration of Kokomo discovery and Givn through a shared vaultdb vault at `knowledge/`, serves `givn instructions knowledge`, installs `givn-knowledge`, scaffolds `kokomo/` and `knowledge/`, and copies Kokomo discovery skills. `givn-ideation` is not offered while active. |
 
 ### `givn/ise.yaml`
 
@@ -631,6 +635,8 @@ givn/
 ├── personas/<id>.md
 └── ideation/<topic>/           # optional ideation state
 
+knowledge/                      # shared Kokomo/Givn vaultdb vault (knowledge addon)
+kokomo/                         # Kokomo discovery suite and state (knowledge addon)
 docs/arc42/                     # durable architecture path (arc42 addon)
 docs/design/                    # declared visual contract (web/tui)
 ├── tokens.json

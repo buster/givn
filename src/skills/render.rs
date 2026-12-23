@@ -26,6 +26,7 @@ pub const KNOWN_ADDON_KEYS: &[&str] = &[
     "outline",
     "coverage",
     "ise",
+    "knowledge",
     "clean-trunk",
 ];
 
@@ -39,6 +40,7 @@ pub fn manifest_addon_enabled(manifest: &crate::config::manifest::Manifest, name
         "outline" => manifest.addons.outline,
         "coverage" => manifest.addons.coverage,
         "ise" => manifest.addons.ise,
+        "knowledge" => manifest.addons.knowledge,
         "clean-trunk" => manifest.addons.clean_trunk,
         _ => false,
     }
@@ -154,6 +156,7 @@ pub fn default_skill_names() -> Vec<&'static str> {
         "givn-characterize",
         "givn-ideation",
         "givn-challenge",
+        "givn-knowledge",
     ]
 }
 

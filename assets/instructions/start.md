@@ -10,6 +10,18 @@ artifact-producing phase inside start.
 **Dialog policy:** for every user-facing question, follow the effective policy
 from `givn instructions dialog`; load it before this context's first question.
 
+{{#if addons.knowledge}}
+## Kokomo discovery mode
+
+This project uses the shared knowledge base at `knowledge/` through vaultdb.
+Kokomo owns discovery and requirements; Givn starts at `givn-propose`. For new
+or unclassified domain work, route to the Kokomo discovery skills under
+`kokomo/skills/` (process-modelling, ubiquitous-language, context-mapping,
+feature-map, feature-story) and then to `givn-propose`. Do not route to
+`givn-ideation`; it is not installed in this mode. Read
+`givn instructions knowledge` and `knowledge/CONVENTIONS.md` before writing.
+{{/if}}
+
 ## The four outcomes
 
 Recommend one of these outcomes. None is a failure to adopt Givn.
@@ -18,7 +30,11 @@ Recommend one of these outcomes. None is a failure to adopt Givn.
 |---|---|---|
 | Answer and stop | Investigation answers the question, or establishes that no worthwhile modification is justified. | Explain an existing configuration option; reject a proposed change whose complexity is not justified by its benefit. |
 | Direct work without a Givn change | The work is sufficiently understood and bounded that the formal lifecycle costs more than it contributes. | Correct a documentation typo; restore an existing specified behavior with a focused regression test. |
+{{#if addons.knowledge}}
+| Kokomo discovery skills | No domain model covers the capability area. | Run process modelling, ubiquitous language, context mapping, feature map, and feature story in `knowledge/` before `givn-propose`. |
+{{else}}
 | `givn-ideation` | No domain model covers the capability area: its actors, rules, vocabulary, and boundaries are unformed, so a change would invent them inline. A new project with no use cases yet is the standing case. | Establish actors, rules, terminology, and boundaries before a first change; explore team approvals in a new repository. |
+{{/if}}
 | `givn-propose` | The capability area is already modelled, and the request names behavior worth specifying against that existing contract. | Introduce a new archive recovery behavior with observable guarantees. |
 
 Answering without modifying anything and modifying the project without a formal
@@ -98,9 +114,15 @@ discussion. That can turn conversation into durable work without consent.
 
 ## Direct entry remains available
 
+{{#if addons.knowledge}}
+Direct access to the Kokomo discovery skills and `givn-propose`, as well as
+existing change continuation, remains available. Start is a default for new or
+unclassified work, not a gate placed in front of every skill.
+{{else}}
 Retain direct access to `givn-ideation` and `givn-propose`, as well as existing
 change continuation. Start is a default for new or unclassified work, not a gate
 placed in front of every skill.
+{{/if}}
 
 A clear, applicable request to perform a bounded direct correction can also
 proceed without another start conversation. If the request is not sufficiently
@@ -113,10 +135,18 @@ guessing.
    line: whether permanent use cases and feature files exist under `givn/specs`.
 2. Relate it to the request:
    - Explicit continuation of an existing change: follow that change's next step.
+{{#if addons.knowledge}}
+   - New or unclassified work: use start. When no use case covers the capability
+     area, route to the Kokomo discovery skills under `kokomo/skills/` and then
+     to `givn-propose`; do not enter `givn-ideation`.
+   - Explicit, applicable Kokomo discovery or proposal request: enter that skill
+     directly.
+{{else}}
    - New or unclassified work: use start. When no use case covers the
      capability area, treat ideation as the default destination and require
      grounded evidence for modelling inline in a change instead.
    - Explicit, applicable ideation or proposal request: enter that skill directly.
+{{/if}}
    - Clearly authorized and sufficiently understood direct work: proceed without
      creating a Givn change; investigate or use start when the appropriate
      scope or path is uncertain.

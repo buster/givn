@@ -66,4 +66,5 @@ addons:
   coverage: true
   domain_modeling: true
   outline: true
+  knowledge: false
   clean-trunk: true

@@ -1,0 +1,136 @@
+# Spezifikation Schritt 4: Ubiquitous Language und Sprachwächter
+
+Status: Entwurf (MVP-Stufe 1)
+Beteiligte: Requirements Engineer (RE, Sparringspartner und Freigeber) + KI-Skill `ubiquitous-language`
+
+## 1. Ziel
+
+Aus den Artefakten des Process Modelling und der Product Vision entsteht im Dialog eine **gemeinsame, verbindliche Sprache** (Ubiquitous Language), festgehalten im Glossar. Jeder Fachbegriff hat je Bounded Context genau eine Bedeutung. Sprachkonflikte werden sichtbar und entschieden.
+
+Danach sorgt der Skill als **Sprachwächter** dafür, dass alle späteren Artefakte (Context Map, Features, Roadmap, BDD-Specs) diese Sprache einhalten. Er korrigiert Eindeutiges selbst und fragt bei Konflikten und Unsicherheiten nach.
+
+Begründung: Feature Stories sollen selbsttragend sein und von KI-Agenten im SWE umgesetzt werden. Ein Agent kann Synonyme und Homonyme nicht auflösen. Eine konsistente Sprache ist deshalb Voraussetzung für das Gate in Schritt 8 ("Alle Begriffe stammen aus dem Glossar").
+
+## 2. Scope MVP
+
+In Scope:
+- Begriffsernte aus den Artefakten von Schritt 3 und der Vision
+- Konflikterkennung: Synonyme, Homonyme, Schreibvarianten, unscharfe Begriffe, Kunden- vs. Projektsprache
+- Definitionen mit Abgrenzung, Beispiel, Kontext, Code-Name
+- Rückschreiben der Entscheidungen in die Artefakte aus Schritt 3
+- Sprachprüfung (Modus B) für alle Skills ab Schritt 4, mit selbständiger Korrektur und Rückfragen
+- Pause/Fortsetzen, Korrekturprotokoll mit Rücknahme
+
+Nicht in Scope (spätere Iterationen):
+- Sprachprüfung von Code und Tests im SWE
+- Mehrsprachige Glossare (Übersetzung für internationale Teams)
+- Automatische Prüfung per Skript (der MVP prüft durch die KI anhand des Protokolls)
+
+## 3. Knowledge-DB-Struktur (Ausschnitt für Schritt 4)
+
+```
+knowledge/
+  glossary.md                       Glossar (TERM), ein Abschnitt je Begriff
+  domain/definitions.md             nach Schritt 4: Begriffe → TERM, Datenfelder bleiben
+  open-questions.md
+  _state/ubiquitous-language.yaml   Dialogzustand, Begriffsernte, Korrekturprotokoll
+```
+
+**Entscheidung:** Ein Glossar mit Feld `Kontext` statt einer Datei je BC. In Schritt 4 sind die BCs erst Kandidaten, eine Aufteilung in Dateien würde bei jeder Grenzänderung Umzüge erzeugen. Homonyme sind getrennte Einträge mit Kontext im Titel. Eine Sicht je BC kann später aus dem Glossar erzeugt werden.
+
+**Führung:** Ab Schritt 4 ist das Glossar führend für Begriffe. `definitions.md` (DEF aus Schritt 3) verweist für Begriffe auf den `TERM` und behält nur Datenfelder mit Typ und Wertebereich. So gibt es keine zwei Definitionen desselben Begriffs.
+
+### Felder je Glossareintrag
+
+| Feld | Pflicht | Inhalt |
+|---|---|---|
+| Definition | ja | Ein Satz, Oberbegriff plus Unterscheidungsmerkmal |
+| Kontext | ja | BC-Kandidat oder "kontextübergreifend" |
+| Abgrenzung oder Beispiel | ja (eins von beiden) | Womit wird es verwechselt, konkreter Fall |
+| Erlaubte Synonyme | nein | Synonyme, die ausdrücklich zulässig sind |
+| Nicht verwenden | nein | Verbotene Begriffe mit Grund, Grundlage der Korrekturen |
+| Code-Name | ab Runde 4 | Englisches Wort für Code und Specs |
+| Zustände | bei Dingen mit Lebenszyklus | Zustände als eigene `TERM` oder Aufzählung |
+| Beziehungen | nein | Verwandte Begriffe, Entsprechung in anderem Kontext |
+| Quelle, Status, Confidence | ja | wie alle Artefakte |
+
+## 4. Modus A: Definieren (Dialogablauf)
+
+### Start
+
+1. KI liest `_state/ubiquitous-language.yaml` (falls vorhanden) und die Artefakte aus Schritt 3.
+2. Neuer Start: Begriffsernte ohne Fragen, Zusammenfassung in max. 10 Zeilen (Anzahl Kandidaten, Konflikte je Art, Kontexte). Fortsetzung: Runde, Stand, offene Punkte.
+3. Der RE bestätigt den Start von Runde 1.
+
+### Regeln für alle Runden
+
+Wie in Schritt 3: eine Frage pro Nachricht, Rückfragen einzeln und sofort (höchstens 2 je Thema), Frageschlange intern, Steuerkommandos, `Q` mit Annahme bei Kundenfragen, Schreiben erst nach Freigabe.
+
+Zusätzlich: **Sammelvorschläge** für risikoarme, gleichartige Punkte (Varianten, Code-Namen, Aufnahme offensichtlicher Begriffe, Übernahme vorhandener DEF). Eine Liste, eine Bestätigungsfrage.
+
+### Runden
+
+| Runde | Fokus | Output | Typische Prüfung durch die KI |
+|---|---|---|---|
+| 1 Ernte und Zuschnitt | Fachbegriffe auswählen, Varianten zusammenfassen | Bestätigte Begriffsliste | Fach- vs. Allgemeinwort, Komposita, Strukturbegriffe ausfiltern |
+| 2 Konflikte | Synonyme, Homonyme, unscharfe Begriffe, Kunden- vs. Projektsprache | Vorzugsbegriffe, verbotene Begriffe, Trennung je Kontext | Gleiche Fundstellen mit verschiedenen Wörtern, gleiches Wort mit verschiedenen Daten/Regeln, Allerweltswörter, Abgleich mit Vision |
+| 3 Definitionen | Definition, Abgrenzung, Beispiel, Zustände | `TERM`-Einträge | Qualitätsregeln (nicht zirkulär, nur bekannte Begriffe, fachlich), Lebenszyklus |
+| 4 Verankern | Code-Namen, Sprachregeln, Rückschreiben, Abdeckung | Freigegebenes Glossar, angepasste Artefakte | Benennungsregeln für Events/Commands, Begriffe ohne `TERM` |
+
+**Rückwirkung auf Schritt 3:** Ein Homonym innerhalb eines BC-Kandidaten deutet auf einen zu großen BC. Ein neuer Begriff kann eine fehlende Regel oder Definition zeigen. Die KI benennt das als eigene Frage. Bei Änderung gehen die betroffenen Artefakte auf `draft`.
+
+## 5. Modus B: Sprachwächter
+
+Vollständiges Protokoll: `language-check.md`. Kernpunkte:
+
+### Auslöser
+
+- Jeder Skill ab Schritt 4 ruft die Prüfung **vor seiner Freigabefrage** für seinen Entwurf auf (Abschnitt "Sprachprüfung" im Skill).
+- Der RE fordert sie an ("Sprache prüfen", "Sprache prüfen <Datei>").
+- Jede Glossaränderung löst die Prüfung der Fundstellen aus.
+
+### Selbständige Korrektur vs. Rückfrage
+
+Korrigiert wird selbständig (Klasse K), wenn **alle** Bedingungen zutreffen:
+1. Vorzugsbegriff im Kontext eindeutig,
+2. Vorzugsbegriff mindestens `reviewed`,
+3. reine Wortersetzung ohne Bedeutungsänderung,
+4. nicht in geschütztem Bereich.
+
+Typische K-Befunde: verbotener Begriff, Schreibvariante, Tippfehler, abweichender Code-Name, alter Begriff nach Umbenennung.
+
+Sonst wird gefragt (Klasse F): mehrdeutiger Vorzugsbegriff, Homonym ohne Kontext, Bedeutungsabweichung, neuer Fachbegriff, Begriff im fremden Kontext, unscharfer Begriff an entscheidender Stelle, Benennungsregel verletzt, Glossar widerspricht neuem Wissen.
+
+### Nachvollziehbarkeit
+
+- Korrekturen in geschriebenen Artefakten ändern Status und Confidence nicht (Inhalt bleibt gleich), werden aber protokolliert (`K-<nr>`) und sind einzeln umkehrbar.
+- Der RE sieht einen Bericht in höchstens 4 Zeilen, Details auf Wunsch.
+- Offene Befunde ändern den Wortlaut nicht. Das Artefakt bekommt `confidence: assumed`, bei Bedarf entsteht ein `Q`.
+
+### Geschützte Bereiche
+
+Vision, SVG, `big-picture.yaml`, wörtliche Zitate, Kundenantworten und bereits an den Kunden gegebene Fragen in `open-questions.md`, IDs.
+
+## 6. Pause, Fortsetzen, Blockaden
+
+- Zustand in `_state/ubiquitous-language.yaml`: Runde, Frageschlange, Begriffsernte, Entscheidungen, Korrekturprotokoll, offene Sprachbefunde.
+- Fortsetzen meldet Runde, offene Themen und wartende Kundenfragen.
+- Offene Kundenfragen blockieren die Runde nicht, wenn eine Annahme vorliegt. Betroffene `TERM` behalten `confidence: assumed`.
+
+## 7. Definition of Done für Schritt 4
+
+- Jeder Fachbegriff in Events, Commands, Policies, Regeln, Read Models und Akteuren hat einen `TERM` oder ist bewusst ausgenommen.
+- Jeder Konflikt ist entschieden oder als `Q` mit Annahme erfasst.
+- Jeder `TERM` hat Definition, Kontext und Abgrenzung oder Beispiel.
+- Homonyme sind je Kontext getrennt und passen zu `bc-candidates.md`.
+- Die Artefakte aus Schritt 3 benutzen die Vorzugsbegriffe (Sprachprüfung ohne offene Befunde).
+- `definitions.md` verweist für Begriffe auf `TERM`.
+- Der RE hat das Glossar freigegeben (`reviewed` oder `approved`).
+
+## 8. Offene Punkte (beim Test klären)
+
+1. Ist die Grenze zwischen selbständiger Korrektur und Rückfrage richtig gezogen, oder korrigiert der Sprachwächter zu viel oder zu wenig?
+2. Reicht ein Glossar mit Kontextfeld, oder braucht es ab Schritt 5 eine Sicht je BC?
+3. Werden Code-Namen in Schritt 4 schon gebraucht oder erst in Schritt 8?
+4. Lohnt sich ein Prüfskript (verbotene Begriffe per Textsuche) als Vorstufe, um Tokens und Übersehenes zu sparen?
+5. Wie viele Sprachfragen verträgt eine Runde eines anderen Skills, bevor sie den Fluss stören?

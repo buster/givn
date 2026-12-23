@@ -103,6 +103,11 @@ enum Commands {
         #[arg(long)]
         json: bool,
     },
+    /// Validate the shared Kokomo/Givn knowledge base under `knowledge/`.
+    Knowledge {
+        #[command(subcommand)]
+        command: KnowledgeCommands,
+    },
     /// Read the development record (ADR-073): one change's or topic's recorded
     /// entries — or, with the `ingest` subcommand, the agent intake that
     /// appends one reported payload's events.
@@ -440,6 +445,16 @@ enum SkillsCommands {
 }
 
 #[derive(Subcommand)]
+enum KnowledgeCommands {
+    /// Validate frontmatter, IDs, wikilinks, ownership, and vaultdb schema.
+    Check {
+        /// Emit the validation report as JSON.
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
 enum TargetsCommands {
     /// Add agent target(s) to the existing selection in givn/config.yaml
     /// and sync. Only the `skills: targets:` line is touched.
@@ -641,6 +656,15 @@ fn dispatch(cli: Cli) -> anyhow::Result<()> {
             cli::check::run(artifact.as_deref(), change.as_deref())
         }
         Commands::Status { change, json } => cli::status::run(change.as_deref(), json),
+        Commands::Knowledge { command } => match command {
+            KnowledgeCommands::Check { json } => {
+                let code = cli::knowledge::run_check(json)?;
+                if code != 0 {
+                    std::process::exit(code);
+                }
+                Ok(())
+            }
+        },
         Commands::History {
             command,
             change,

@@ -315,7 +315,7 @@ Feature: enable-optional-addons
     Given  a project root without a givn/ directory
     When  the user runs `givn init --no-addons --agents opencode`
     Then  the command exits 0
-    And  the active addon settings disable exactly "arc42, communication_policy, readme, coverage, domain_modeling, outline, ise, clean-trunk"
+    And  the active addon settings disable exactly "arc42, communication_policy, readme, coverage, domain_modeling, outline, ise, knowledge, clean-trunk"
     And  the file "givn/ise.yaml" does not exist
 
   @e2e @enable-optional-addons

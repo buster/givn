@@ -297,6 +297,10 @@ pub struct Addons {
     /// `ise` instruction, adds the three change records to the guidance, and
     /// scaffolds the Ise configuration.
     pub ise: bool,
+    /// Shared Kokomo/Givn knowledge base — opt-in spike; declared default
+    /// `false`. Scaffolds the `knowledge/` vaultdb vault, serves the
+    /// `knowledge` instruction, and installs the Kokomo discovery skills.
+    pub knowledge: bool,
     /// Clean-trunk branch discipline — default enabled. Requires a clean
     /// default branch with no unarchived change for `givn new`, creates
     /// `givn/<slug>`, and requires `givn archive` on that change branch.
@@ -306,7 +310,7 @@ pub struct Addons {
 
 impl Addons {
     /// Every current addon id in registry order.
-    pub const NAMES: [&'static str; 8] = [
+    pub const NAMES: [&'static str; 9] = [
         "arc42",
         "communication_policy",
         "readme",
@@ -314,6 +318,7 @@ impl Addons {
         "domain_modeling",
         "outline",
         "ise",
+        "knowledge",
         "clean-trunk",
     ];
 
@@ -329,7 +334,7 @@ impl Addons {
     ];
 
     /// The effective state of every current addon.
-    pub fn entries(&self) -> [(&'static str, bool); 8] {
+    pub fn entries(&self) -> [(&'static str, bool); 9] {
         [
             ("arc42", self.arc42),
             ("communication_policy", self.communication_policy),
@@ -338,6 +343,7 @@ impl Addons {
             ("domain_modeling", self.domain_modeling),
             ("outline", self.outline),
             ("ise", self.ise),
+            ("knowledge", self.knowledge),
             ("clean-trunk", self.clean_trunk),
         ]
     }
@@ -393,6 +399,7 @@ impl Default for Addons {
             domain_modeling: true,
             outline: true,
             ise: false,
+            knowledge: false,
             clean_trunk: true,
         }
     }
@@ -429,6 +436,7 @@ impl<'de> Deserialize<'de> for Addons {
                         "domain_modeling" => addons.domain_modeling = map.next_value()?,
                         "outline" => addons.outline = map.next_value()?,
                         "ise" => addons.ise = map.next_value()?,
+                        "knowledge" => addons.knowledge = map.next_value()?,
                         "clean-trunk" => addons.clean_trunk = map.next_value()?,
                         // Retired addon keys whose behavior is now built-in
                         // core. The value is read so a malformed entry still

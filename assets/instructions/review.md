@@ -170,7 +170,7 @@ stubs. Run these checks before trusting any other artifact:
     update `design.md`, re-run design-review, and reassess affected arc42
     chapters before sign-off.
 12. **Interaction coverage verification.** Read the owning
-    `givn/specs/<usecase-id>/usecase.md` `## Interactions` inventory (never a
+    `knowledge/usecases/UC-*.md` `## Interactions` inventory in knowledge-base mode (or `givn/specs/<usecase-id>/usecase.md` otherwise; never a
     `.feature` comment). Confirm the design's Interaction Coverage Matrix has
     one row per entry and no extras; confirm each row has an `@e2e` scenario
     with a clearly matching title; grep the e2e step file(s) for the promised
@@ -287,11 +287,11 @@ continue with the coverage classification.
 ## Ubiquitous language conformance
 
 Before sign-off, confirm that specs, design, and code reuse the durable
-glossary's exact terms; the ubiquitous language is used consistently everywhere and recorded in `docs/glossary.md`. Every term
+glossary's exact terms; the ubiquitous language is used consistently everywhere and recorded in the authoritative glossary (`knowledge/terms/TERM-*.md` in knowledge-base mode; `docs/glossary.md` otherwise). Every term
 the glossary does not hold, or any inconsistent reuse, is a finding: fix the
-artifact and record the term in `docs/glossary.md`.
+artifact and record the term in the authoritative glossary.
 
-Check the structural model at its owner, `docs/domain-model.md`. Assess the
+Check the structural model at its owner (`knowledge/` domain records in knowledge-base mode; `docs/domain-model.md` otherwise). Assess the
 structural impact: if the change altered the structure or an included
 explanatory view, confirm the rendered diagram and boundaries/relationships
 tables match the implementation. If not, leave the model unchanged; a no-op document edit is not evidence of maintenance.
@@ -364,7 +364,7 @@ A deferral of a mandatory check without a recorded operator decision fails the r
 
 ## Use-case and Persona conformance
 
-Read the owning `usecase.md`, the proposal's use-case context, and any ideation
+Read the owning use-case contract (`knowledge/usecases/UC-*.md` in knowledge-base mode; `givn/specs/<usecase-id>/usecase.md` otherwise), the proposal's use-case context, and any ideation
 seed. Confirm the implementation preserves guarantees, rules, typed
 relationships, capability ownership, and confirmed Persona-relevant outcomes.
 Actors remain interaction roles; Persona biographies remain review context.

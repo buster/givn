@@ -67,6 +67,11 @@ pub fn build(
             .get(addon.id)
             .unwrap_or(addon.default_enabled);
         let observed = observe(project_root, addon.materialization, selected_targets);
+        let observed = if addon.id == "knowledge" && enabled {
+            observe_knowledge(project_root, selected_targets, observed)
+        } else {
+            observed
+        };
         let suggestion = suggestion_for(addon.id, enabled, &observed);
         report.entries.push(Entry {
             id: addon.id,
@@ -140,6 +145,36 @@ fn observe(project_root: &Path, materialization: Materialization, targets: &[Str
 /// the ones another registry entry also declares. A shared document belongs to
 /// the addon that scaffolds it first, so a project that kept it for that addon
 /// is not reported as broken for the other.
+fn observe_knowledge(project_root: &Path, targets: &[String], base: Observed) -> Observed {
+    if base != Observed::Present {
+        return base;
+    }
+    let kokomo_skills = project_root.join("kokomo/skills");
+    let Ok(entries) = std::fs::read_dir(&kokomo_skills) else {
+        return Observed::Missing("kokomo/skills".to_string());
+    };
+    let names: Vec<String> = entries
+        .flatten()
+        .filter(|entry| {
+            let path = entry.path();
+            path.is_dir() && path.join("SKILL.md").is_file()
+        })
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .collect();
+    if names.is_empty() {
+        return Observed::Missing("kokomo/skills".to_string());
+    }
+    for target in targets {
+        for name in &names {
+            let path = project_root.join(skill_path(target, name));
+            if !path.is_dir() {
+                return Observed::Missing(skill_path(target, name));
+            }
+        }
+    }
+    Observed::Present
+}
+
 fn own_files(files: &'static [&'static str]) -> impl Iterator<Item = &'static str> {
     files.iter().copied().filter(|path| {
         KNOWN_ADDONS

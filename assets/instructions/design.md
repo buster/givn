@@ -102,7 +102,7 @@ answer, why switching is cheap, and its owner in the Decisions ledger.
 
 ## Use-case traceability
 
-Read the selected `usecase.md` and relevant ideation change seed. Add a table
+Read the selected use-case contract (`knowledge/usecases/UC-*.md` in knowledge-base mode; `givn/specs/<usecase-id>/usecase.md` otherwise) and relevant ideation change seed. Add a table
 mapping use-case guarantees, rules, events, capability ownership, and confirmed
 Persona impact to technical decisions and E2E evidence. Keep Actors in Gherkin
 distinct from Personas, which are stakeholder review lenses.

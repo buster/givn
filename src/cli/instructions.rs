@@ -20,6 +20,7 @@ const POLICY_INSTRUCTION_IDS: &[&str] = &[
     "specs-reverse",
     "tasks-reverse",
     "ise",
+    "knowledge",
     "steps-rust",
     "steps-python",
     "steps-node",
@@ -32,7 +33,7 @@ const POLICY_INSTRUCTION_IDS: &[&str] = &[
 /// Policy instruction ids served only while a named addon is effective. The
 /// pair is (instruction id, addon id); an effective-off addon refuses the
 /// request by name before the cascade runs.
-const ADDON_BOUND_INSTRUCTION_IDS: &[(&str, &str)] = &[("ise", "ise")];
+const ADDON_BOUND_INSTRUCTION_IDS: &[(&str, &str)] = &[("ise", "ise"), ("knowledge", "knowledge")];
 
 /// Instruction ids retired from the callable surface. They are refused before
 /// the cascade so a project-owned override cannot restore an old entry point.
@@ -79,6 +80,11 @@ fn run_artifact(
         );
     }
     let manifest = load_effective()?;
+    if artifact == "ideation" && manifest.addons.knowledge {
+        bail!(
+            "givn-ideation is disabled in Kokomo knowledge mode; use the Kokomo discovery skills under kokomo/skills/ (process-modelling, ubiquitous-language, context-mapping, feature-map, feature-story) and continue with givn-propose"
+        );
+    }
     if let Some((_, addon)) = ADDON_BOUND_INSTRUCTION_IDS
         .iter()
         .find(|(id, _)| *id == artifact)
@@ -220,13 +226,16 @@ fn known_artifact_ids(manifest: &crate::config::manifest::Manifest) -> Vec<&str>
         .iter()
         .map(|artifact| artifact.id.as_str())
         .collect();
-    let ise_enabled = crate::skills::render::manifest_addon_enabled(manifest, "ise");
-    known.extend(
-        POLICY_INSTRUCTION_IDS
+    known.extend(POLICY_INSTRUCTION_IDS.iter().copied().filter(|id| {
+        if let Some((_, addon)) = ADDON_BOUND_INSTRUCTION_IDS
             .iter()
-            .copied()
-            .filter(|id| *id != "ise" || ise_enabled),
-    );
+            .find(|(bound, _)| bound == id)
+        {
+            crate::skills::render::manifest_addon_enabled(manifest, addon)
+        } else {
+            true
+        }
+    }));
     known
 }
 
@@ -817,9 +826,19 @@ fn count_feature_files(dir: &Path) -> usize {
 /// One sentence naming the capability model's state. The greenfield wording
 /// also names the routing consequence, because a bare count does not tell the
 /// reader what to do with it.
-fn capability_summary((usecases, features): (usize, usize)) -> String {
+fn knowledge_mode() -> bool {
+    load_effective()
+        .map(|manifest| manifest.addons.knowledge)
+        .unwrap_or(false)
+}
+
+fn capability_summary((usecases, features): (usize, usize), knowledge: bool) -> String {
     if usecases == 0 && features == 0 {
-        "Capabilities: none — `givn/specs` holds no use case, so no capability area is modelled; ideation is the default start for new work.".to_string()
+        if knowledge {
+            "Capabilities: none — `givn/specs` holds no use case, so no capability area is modelled; Kokomo discovery is the default start for new work.".to_string()
+        } else {
+            "Capabilities: none — `givn/specs` holds no use case, so no capability area is modelled; ideation is the default start for new work.".to_string()
+        }
     } else {
         format!(
             "Capabilities: {usecases} use case(s), {features} feature file(s) under `givn/specs`."
@@ -850,16 +869,19 @@ fn report_no_active_changes(
             "No active changes. {} unproven archive candidate(s): {}. {}",
             unproven.len(),
             unproven.join(", "),
-            capability_summary(capabilities)
+            capability_summary(capabilities, knowledge_mode())
         )
     } else if archived.is_empty() {
-        format!("No changes exist yet. {}", capability_summary(capabilities))
+        format!(
+            "No changes exist yet. {}",
+            capability_summary(capabilities, knowledge_mode())
+        )
     } else {
         format!(
             "No active changes. {} archived change(s): {}. {}",
             archived.len(),
             archived.join(", "),
-            capability_summary(capabilities)
+            capability_summary(capabilities, knowledge_mode())
         )
     };
 
@@ -1139,6 +1161,23 @@ fn artifact_to_skill(artifact_id: &str) -> String {
 /// `givn instructions` is to say what to do NEXT, not to re-explain the
 /// whole system every time.
 fn generic_overview() -> String {
+    if knowledge_mode() {
+        return "givn — from Given to done. This project uses the shared Kokomo/Givn \
+ knowledge base at `knowledge/` through vaultdb and works from proposal onward: \
+ the `.feature` file is the executable specification, and the owning use case \
+ contract lives at `knowledge/usecases/UC-*.md`. Use the Kokomo discovery skills \
+ under `kokomo/skills/` for ideation and requirements; `givn-ideation` is not \
+ available in this mode. Workflow: propose → spec → design → design-review → \
+ tasks → implement → review → archive. Consult confirmed Personas as review \
+ lenses, not as Gherkin actors. Run `givn status` or `givn status --change <id>` \
+ for a full checklist view, or `givn instructions <artifact>` for that artifact's \
+ writing instructions. Load `givn instructions knowledge` for the vault \
+ conventions and vaultdb commands. For every user-facing question, follow the \
+ effective dialog policy from `givn instructions dialog`; load it once per \
+ context before the first question. For a change whose goal and scope are \
+ already clear, `givn new <change-id>` is the direct alternative."
+            .to_string();
+    }
     "givn — from Given to done. This project uses givn for spec-driven \
  development: the `.feature` file is the executable specification, and its \
  owning use case supplies the domain contract. Consult `usecase.md` and any \
@@ -1254,7 +1293,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         assert_eq!(capability_state(&dir), (0, 0));
 
-        let summary = capability_summary(capability_state(&dir));
+        let summary = capability_summary(capability_state(&dir), false);
         assert!(summary.contains("ideation is the default start"));
     }
 
@@ -1269,7 +1308,7 @@ mod tests {
         std::fs::write(usecase.join("nested/deep.feature"), "Feature: y").unwrap();
 
         assert_eq!(capability_state(&dir), (1, 2));
-        let summary = capability_summary((1, 2));
+        let summary = capability_summary((1, 2), false);
         assert!(summary.contains("1 use case(s), 2 feature file(s)"));
         assert!(!summary.contains("ideation is the default start"));
     }

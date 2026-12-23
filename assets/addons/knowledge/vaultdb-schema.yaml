@@ -1,0 +1,457 @@
+# vaultdb schema for the shared Kokomo/Givn knowledge base.
+# Collection = folder under knowledge/. Record = <ID>.md.
+collections:
+  personas:
+    description: "Persona records (PER-*)"
+    folder: personas
+    required: [id, type, title, owner, status, stakeholder_type]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Persona]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      represents: {type: list}
+      actors: {type: list}
+  actors:
+    description: "Actor records (ACT-*)"
+    folder: actors
+    required: [id, type, title, owner, status, actor_type]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Actor]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      represents: {type: wikilink}
+      tasks: {type: list}
+  terms:
+    description: "Term records (TERM-*)"
+    folder: terms
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Term]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      anti_terms: {type: list}
+      code_name: {type: string}
+      context: {type: wikilink}
+      states: {type: list}
+      see_also: {type: list}
+  definitions:
+    description: "Definition records (DEF-*)"
+    folder: definitions
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Definition]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      context: {type: wikilink}
+      terms: {type: list}
+  subdomains:
+    description: "Subdomain records (SD-*)"
+    folder: subdomains
+    required: [id, type, title, owner, status, kind]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Subdomain]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      contexts: {type: list}
+  bounded-contexts:
+    description: "BoundedContext records (BC-*)"
+    folder: bounded-contexts
+    required: [id, type, title, owner, status, kind]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [BoundedContext]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      subdomain: {type: wikilink}
+      responsibility: {type: string}
+      aggregates: {type: list}
+      rules: {type: list}
+      processes: {type: list}
+      interfaces: {type: list}
+  aggregates:
+    description: "Aggregate records (AGG-*)"
+    folder: aggregates
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Aggregate]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      context: {type: wikilink}
+      rules: {type: list}
+  context-relationships:
+    description: "ContextRelationship records (CM-*)"
+    folder: context-relationships
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [ContextRelationship]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      upstream: {type: wikilink}
+      downstream: {type: wikilink}
+      pattern: {type: string}
+      interfaces: {type: list}
+  interfaces:
+    description: "ContextInterface records (IF-*)"
+    folder: interfaces
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [ContextInterface]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      from: {type: wikilink}
+      to: {type: wikilink}
+      kind: {type: string, enum: [sync, async]}
+      subject: {type: string}
+  processes:
+    description: "Process records (PROC-*)"
+    folder: processes
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Process]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      context: {type: wikilink}
+      commands: {type: list}
+      events: {type: list}
+      policies: {type: list}
+      trigger: {type: string}
+  commands:
+    description: "Command records (CMD-*)"
+    folder: commands
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Command]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      actor: {type: wikilink}
+      context: {type: wikilink}
+      rules: {type: list}
+      produces: {type: list}
+  policies:
+    description: "Policy records (POL-*)"
+    folder: policies
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Policy]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      trigger: {type: string}
+      result: {type: string}
+      rules: {type: list}
+  events:
+    description: "Event records (EV-*)"
+    folder: events
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Event]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      context: {type: wikilink}
+      process: {type: wikilink}
+  read-models:
+    description: "ReadModel records (RM-*)"
+    folder: read-models
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [ReadModel]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      users: {type: list}
+      source_events: {type: list}
+  rules:
+    description: "Rule records (RULE-*)"
+    folder: rules
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Rule]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      context: {type: wikilink}
+      constrains: {type: list}
+      verified_by: {type: list}
+      examples: {type: list}
+  goals:
+    description: "Goal records (GOAL-*)"
+    folder: goals
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Goal]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      vision: {type: string}
+  releases:
+    description: "Release records (REL-*)"
+    folder: releases
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Release]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      goals: {type: list}
+      stages: {type: list}
+  features:
+    description: "Feature records (F-*)"
+    folder: features
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Feature]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      context: {type: wikilink}
+      goals: {type: list}
+      stages: {type: list}
+  stages:
+    description: "Stage records (F-*)"
+    folder: stages
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Stage]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      feature: {type: wikilink}
+      release: {type: wikilink}
+      processes: {type: list}
+      rules: {type: list}
+      scenarios: {type: list}
+      size: {type: string, enum: [S, M, L]}
+  scenarios:
+    description: "Scenario records (SC-*)"
+    folder: scenarios
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Scenario]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      stage: {type: wikilink}
+      verifies: {type: list}
+      uses: {type: list}
+      kind: {type: string, enum: [command, policy, read-model, interface]}
+      assumed: {type: bool}
+      realized_by: {type: list}
+  questions:
+    description: "Question records (Q-*)"
+    folder: questions
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Question]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [open, answered, blocked]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      affects: {type: list}
+      addressee: {type: string, enum: [RE, customer]}
+      answer: {type: string}
+      assumption: {type: string}
+  decisions:
+    description: "Decision records (DEC-*)"
+    folder: decisions
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Decision]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      resolves: {type: list}
+      context: {type: wikilink}
+      rationale: {type: string}
+      options: {type: list}
+  usecases:
+    description: "UseCase records (UC-*)"
+    folder: usecases
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [UseCase]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      actors: {type: list}
+      capabilities: {type: list}
+      rules: {type: list}
+      scenarios: {type: list}
+      delivers: {type: list}
+  changes:
+    description: "Change records (CHG-*)"
+    folder: changes
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Change]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      implements: {type: list}
+      usecases: {type: list}
+      path: {type: string}
+  realizations:
+    description: "Realization records (REAL-*)"
+    folder: realizations
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Realization]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      scenario: {type: wikilink}
+      change: {type: wikilink}
+      feature_file: {type: string}
+      capability: {type: string}
+  feedback:
+    description: "Feedback records (FB-*)"
+    folder: feedback
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Feedback]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [open, accepted, rejected, resolved]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      targets: {type: list}
+      change: {type: wikilink}
+      proposal: {type: string}
+      resolution: {type: string}

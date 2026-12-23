@@ -1,0 +1,168 @@
+# Kokomo/Givn Knowledge Spike: umgesetzter Stand und Annahmen
+
+Stand: Spike auf Branch `ideate-kokomo-integration`. Kein Merge nach `main`,
+kein Release. Die Kokomo-Anpassung ist durch die Autorin freigegeben; die
+Integration bleibt ein Experiment.
+
+## Leeres Testprojekt starten
+
+In einem leeren Verzeichnis:
+
+```sh
+git init -b main
+givn init --agents claude --user-interfaces cli
+givn addons enable knowledge
+givn instructions knowledge
+givn addons list
+givn knowledge check
+```
+
+Danach sind `kokomo/` mit den fünf Kokomo-Skills, `knowledge/` mit Schema,
+Konventionen, Collection-Ordnern und Templates, `givn-knowledge` sowie die
+Givn-Skills ab `proposal` vorhanden. `givn-ideation` wird in diesem Modus
+nicht angeboten; `givn instructions start` und `givn instructions` routen auf
+die Kokomo-Discovery-Skills. `givn instructions ideation` wird mit einem
+Hinweis abgelehnt.
+
+## Was jetzt testbar ist
+
+```sh
+# Vaultdb-Schema, Links, IDs und Ownership prüfen
+cargo run -- knowledge check
+
+# Abfragen und Graph
+vaultdb --vault knowledge --recursive query . --where 'type = Rule' --format json
+vaultdb --vault knowledge links RULE-001 --folder . --recursive --direction both
+vaultdb --vault knowledge traverse BC-001 --folder . --recursive --depth 2
+vaultdb --vault knowledge unresolved . --recursive
+
+# Addon-Status und Anweisung
+cargo run -- addons list
+cargo run -- instructions knowledge
+
+# Unit-Tests
+cargo test --lib
+```
+
+Kokomo-Skills liegen unter `kokomo/skills/` und werden bei aktiviertem
+`knowledge`-Addon nach `.opencode/skills/`, `.agents/skills/`,
+`.claude/skills/`, `.omp/skills/` und `.maki/skills/` kopiert. Die
+Givn-Skill-Liste enthält dann `givn-knowledge`; `givn-ideation` wird im
+Kokomo-Modus nicht angeboten. Bei `givn addons disable knowledge` werden die
+Kokomo-Kopien anhand der Markerdatei `.givn-kokomo` entfernt und
+`givn-ideation` wiederhergestellt.
+
+## Umgesetzte Teile
+
+- `kokomo/` enthält die Kokomo-Suite aus dem bisherigen Referenzcheckout
+  (`reference/kokomo/` wurde dorthin verschoben). Die Suite ist zusätzlich in
+  die Givn-Binärassets eingebettet: `givn addons enable knowledge` scaffoldet
+  in einem leeren Projekt `kokomo/` und `knowledge/` und kopiert danach die
+  Kokomo-Skills in alle Agent-Ziele.
+- `knowledge/` ist ein vaultdb-Vault mit `vaultdb-schema.yaml`,
+  `CONVENTIONS.md`, 26 Collection-Ordnern und 29 Demo-Records für eine
+  Terminbuchungs-Domäne.
+- Givn-Addon `knowledge`:
+  - opt-in (`default_enabled: false`);
+  - scaffoldet `knowledge/`-Dateien und Collection-Ordner;
+  - liefert `givn instructions knowledge` und den Skill `givn-knowledge`;
+  - kopiert die Kokomo-Skills aus `kokomo/skills/` in die Agent-Ziele;
+  - ist in diesem Projekt in `givn/config.yaml` aktiviert, damit der Spike
+    direkt testbar ist.
+- `givn knowledge check` prüft Frontmatter, Pflichtfelder, IDs, Dateinamen,
+  Collection-Zuordnung, Ownership, Wikilink-Ziele sowie optional die
+  vaultdb-Schema- und Unresolved-Prüfung.
+- Bedingte Instruktionsblöcke in `proposal`, `specs` und `domain-modeling`
+  verweisen im Knowledge-Modus auf `knowledge/`.
+- `givn/specs/initialize-project` erwartet jetzt zwei Opt-in-Addons (`ise` und
+  `knowledge`).
+
+## Annahmen, die zu reviewen sind
+
+1. **Branch:** Der vorhandene Branch `ideate-kokomo-integration` wird als
+   Spike-Branch weiterverwendet. Es wurde kein neuer Branch angelegt und nichts
+   committet. Falls ein eigener `spike/...`-Branch gewünscht ist, kann der
+   Stand dorthin übernommen werden.
+2. **Kokomo-Quelle:** Die Suite wurde aus `reference/kokomo/` nach `kokomo/`
+   verschoben und dort angepasst. Der alte Referenzpfad existiert nicht mehr.
+   Kokomo bleibt inhaltlich ein externes Projekt; die Lizenzfreigabe ist im
+   Branch dokumentiert, aber nicht als Datei im Repository nachgewiesen.
+3. **Kokomo-Anpassungstiefe:** Die fünf Kokomo-Skills haben einen verbindlichen
+   Integrationsteil für `knowledge/`, vaultdb, Record-Ablage und Zustand unter
+   `kokomo/state/`. Die vollständige Umstellung aller Kokomo-Templates und
+   Beispieltexte von Sammeldateien auf einzelne Records ist noch nicht
+   abgeschlossen. Die Zuordnung der Altartefakte steht in
+   `kokomo/INTEGRATION.md`; die fachlichen Spezifikationen der Skills wurden
+   nicht neu geschrieben. Das ist für den Spike beabsichtigt.
+4. **Gherkin-Grenze:** Die Regel "Kokomo besitzt `SC-*`, Givn besitzt
+   `.feature`" ist dokumentiert und im Demo-Vault mit `SC-001.1-01` und
+   `REAL-001` gezeigt. Eine automatische Umstellung von Kokomos eingebettetem
+   Gherkin-Export gibt es noch nicht.
+5. **Demo-Daten:** Die Records unter `knowledge/` sind Fixtures für die
+   Terminbuchungs-Domäne, keine produktiven Projektdaten. Sie dienen dazu,
+   Schema, Queries, Graphkanten, Ownership und die Schnittstelle zu testen.
+6. **Use-Case-Verträge:** `knowledge/usecases/UC-*.md` ist kanonisch. Das
+   Demo-Record `UC-001` zeigt den Vertrag mit Interaction-Inventory.
+   Bestehende `givn/specs/*/usecase.md` im Givn-Projekt wurden nicht migriert;
+   `givn/specs` bleibt in diesem Spike unverändert.
+7. **Glossar und Domänenmodell:** Die bestehenden Givn-Dokumente
+   `docs/glossary.md` und `docs/domain-model.md` sowie `givn/personas/` wurden
+   nicht automatisch enteignet oder gelöscht. Die Knowledge-Base-Records sind
+   die neue Autorität; die Migration der Givn-Bestandsdokumente ist ein
+   Folgeschritt. Für dieses Givn-Repository bleiben die bestehenden Docs
+   unangetastet, um die Givn-Suite nicht zu beschädigen.
+8. **vaultdb:** Verwendet wird vaultdb 1.6.1 als externes CLI. Im Sandbox
+   wurde es mit `cargo install vaultdb --locked` installiert. Es wird kein
+   `vaultdb-core` in Givn eingebettet und kein MCP-Server gestartet.
+   `vaultdb-mcp` ist nur konfiguriert/dokumentiert, nicht als Pflichtprozess
+   eingerichtet.
+9. **vaultdb-Verhalten:** `vaultdb --version` existiert in 1.6.1 nicht; der
+   Check testet `--help`. `vaultdb schema validate` liefert bei Verstößen
+   weiterhin Exit-Code 0; `givn knowledge check` prüft deshalb zusätzlich die
+   Ausgabe. Graphabfragen über Collections brauchen `--recursive` und
+   `--folder .`. Frontmatter-Wikilinks werden von vaultdb als Kanten erkannt;
+   dies wurde mit `RULE-001` geprüft.
+10. **Addon-Mechanik:** `kokomo/` wird beim ersten Enable des `knowledge`-Addons
+    aus eingebetteten Givn-Assets scaffoldet; vorhandene Projektdateien werden
+    nie überschrieben. Kokomo-Skills werden als vollständige Verzeichnisse aus
+    `kokomo/skills/` in die Agent-Ziele kopiert und beim Deaktivieren anhand
+    der Markerdatei `.givn-kokomo` entfernt. Projekt-eigene Skill-Verzeichnisse
+    mit gleichem Namen werden nicht gelöscht, sondern erhalten und gemeldet.
+11. **Initialisierung:** Das Addon ist opt-in. Ein frisches `givn init` ohne
+    explizite Aktivierung enthält kein `knowledge`; sein Verhalten bleibt wie
+    bisher. Dieses Givn-Projekt hat `knowledge: true` in `givn/config.yaml`,
+    damit der Spike lokal testbar ist.
+12. **Scope-Grenze:** Nicht umgesetzt sind automatische Migration von Kokomo-
+    Sammeldateien oder Givn-Dokumenten, automatische Feedback-Erzeugung im
+    Archive-Schritt, automatische Realization-Erzeugung aus `.feature`,
+    vollständige Umstellung aller Givn-Instruktionen und eine dauerhafte
+    Grafikdatei unter `docs/`. Konfigurationsschlüssel (`knowledge.vault`,
+    `knowledge.engine`, `workflow.requirements`), Lock-Metadaten für
+    vaultdb-Version/Schema-Hash und ein verwalteter AGENTS.md-Block sind noch
+    nicht implementiert; die feste Vault-Ablage `knowledge/` und die
+    Addon-Aktivierung steuern den Spike-Modus. Der Kokomo-Befehl
+    `scripts/new-project.ps1` und `project-template/knowledge/open-questions.md`
+    sind Legacy für den eigenständigen Kokomo-Betrieb und nicht der
+    Einstiegspfad für integrierte Givn-Projekte. Diese Punkte bleiben die
+    nächsten Schritte nach der Spike-Bewertung.
+13. **Givn-Checks:** `givn knowledge check` ist ein Contract-Validator, kein
+    Query-Engine-Ersatz. Query, Graph und Edit bleiben vollständig bei
+    vaultdb. Der Check verwendet für die Schema- und Linkprüfung die externe
+    vaultdb-CLI; ohne sie schlägt der Check mit einem Hinweis auf
+    `cargo install vaultdb` fehl.
+14. **Tests:** Die lib-Unit-Tests (715) und die `initialize-project`-Akzeptanztests
+    (144 Szenarien) wurden ausgeführt und bestanden. Wegen der Spike-Änderungen
+    an der Addon-Anzahl wurden die bestehenden Erwartungen an die zwei
+    Opt-in-Addons angepasst.
+
+## Offene Folgeschritte
+
+1. Bestehende Givn-Bestandsdokumente nach `knowledge/` migrieren und
+   `givn/specs/*/usecase.md` nach `knowledge/usecases/` verschieben.
+2. Kokomo-Referenztexte vollständig auf Record-Erzeugung umschreiben.
+3. `givn-propose`, `givn-spec`, `givn-archive` und die übrigen
+   Proposal-nahen Skripte um echte `Change`-, `Realization`- und
+   `Feedback`-Schreibpfade ergänzen.
+4. Optional `vaultdb-mcp` als Projektkonfiguration dokumentieren und
+   schreibende MCP-Rechte nur nach Freigabe aktivieren.
+5. Grafik aus dem Plan als dauerhaftes Artefakt ablegen.

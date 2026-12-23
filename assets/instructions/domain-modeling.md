@@ -11,14 +11,24 @@ For every user-facing question, follow the effective policy from
 
 ## Use-case vocabulary
 
-The selected use-case `usecase.md` is the domain contract shared by ideation,
-proposal, specs, design, implementation, review, and archive. Keep its stable
-ID and exact terms throughout the change. Treat confirmed Personas as
-stakeholder review lenses and Actors as interaction roles; do not collapse the
-two or invent either one.
+The selected use-case contract (`knowledge/usecases/UC-*.md` in knowledge-base
+mode; `givn/specs/<usecase-id>/usecase.md` otherwise) is the domain contract
+shared by ideation, proposal, specs, design, implementation, review, and
+archive. Keep its stable ID and exact terms throughout the change. Treat
+confirmed Personas as stakeholder review lenses and Actors as interaction
+roles; do not collapse the two or invent either one.
 
 ## Document ownership
 
+{{#if addons.knowledge}}
+In knowledge-base mode the sole vocabulary and structural authority is the
+shared vault under `knowledge/` (see `givn instructions knowledge`). Read and
+update `terms/TERM-*.md`, `personas/PER-*.md`, `actors/ACT-*.md`, and the
+domain collection records through vaultdb. Do not create editable
+`docs/glossary.md` or `docs/domain-model.md` copies; any documentation view
+derived from the vault is generated and read-only. Givn references Kokomo
+records by `[[ID]]` and never edits Kokomo-owned records directly.
+{{else}}
 Two durable documents have separate owners:
 
 - `docs/glossary.md` is the sole vocabulary authority for domain terms.
@@ -40,10 +50,17 @@ checks before writing:
 The domain model is not a rulebook. Link each relationship to its governing contract or specification rather than copy them. A rule that changes without a
 structural change must not force a model edit. A no-op document edit, a
 timestamp, or a boilerplate rewrite is not evidence of maintenance.
+{{/if}}
 
+{{#if addons.knowledge}}
+Update term, persona, actor, and domain records inline and keep them honest.
+Never invent structure to complete a diagram or table. The locked collections
+and relation fields are defined in `knowledge/CONVENTIONS.md`.
+{{else}}
 This includes maintaining the project's glossary inline and keeping the model
 honest. The rule is to create it only when it is absent; do not invent structure to complete a
 diagram or table.
+{{/if}}
 
 ## Active discipline
 
@@ -66,10 +83,26 @@ diagram or table.
   agreed terms. On disagreement, flag and resolve it here; do not leave spec
   and code diverging.
 - **Update the glossary inline.** Capture a resolved term immediately, before
-  moving on. Do not batch it to the end.
+  moving on. Do not batch it to the end. In knowledge-base mode update
+  `knowledge/terms/TERM-*.md`; otherwise update `docs/glossary.md`.
 
 ## Document lifecycle
 
+{{#if addons.knowledge}}
+- Create or update records only in the owning collection under `knowledge/`.
+  Create a record only when the concept exists in established knowledge.
+- Reuse the existing records across changes; never create a per-change copy.
+- Fill records from established knowledge. Do not invent bounded contexts,
+  aggregate boundaries, relationships, or external systems to complete a
+  diagram or table.
+- Distinguish established structure from a proposed model and from unknown
+  structure. Name each unresolved structural question and what depends on
+  resolving it. Do not let an assumption silently become project truth.
+- A project may legitimately have one bounded context, no external system, or
+  no aggregate-detail view. Do not require every supported notation type.
+- Keep `terms/TERM-*.md` focused on vocabulary; link to `[[BC-*]]`, `[[AGG-*]]`,
+  and `[[RULE-*]]` rather than copying structure into the term body.
+{{else}}
 - Create `docs/glossary.md` or `docs/domain-model.md` only when it is absent.
   `givn init` and `givn addons enable` scaffold them from the embedded
   templates; an existing file is project-owned and is never overwritten.
@@ -86,9 +119,19 @@ diagram or table.
 - Keep the glossary focused on vocabulary. Its definitions may link to the
   domain model for relationships or boundaries instead of describing those
   structures again.
+{{/if}}
 
 ## Migration from an arc42 glossary
 
+{{#if addons.knowledge}}
+An older project may still carry term definitions in
+`docs/arc42/12-glossary.md`. Migrate by agent direction, never by an automatic
+rewrite: move each term into `knowledge/terms/TERM-*.md`, preserve wording and
+ordering, keep surrounding knowledge in its owning record, and leave chapter 12
+as a link to the vault convention with no definition table. Never silently drop
+consumer-authored definitions. Do not present two unqualified authoritative
+definitions.
+{{else}}
 An older project may still carry term definitions in
 `docs/arc42/12-glossary.md`. Migrate by agent direction, never by an automatic
 rewrite:
@@ -105,17 +148,26 @@ rewrite:
 Never silently drop consumer-authored definitions. If a table is nonstandard
 or mixed with structural material, separate vocabulary from structure and
 record where the behavioural material now lives.
+{{/if}}
 
 ## Glossary maintenance and term introduction
 
+{{#if addons.knowledge}}
+Record the agreed terms in `knowledge/terms/TERM-*.md` with their definition,
+context, spec wording, code name, and Anti-terms (rejected synonyms). Keep
+behavioural invariants in their governing `Rule` record and link it; the term
+record does not become a second home for aggregates, boundaries, or events.
+{{else}}
 Record in `docs/glossary.md` the agreed terms with their definition, spec
 wording, code symbol, and Anti-terms (rejected synonyms). Keep behavioural
 invariants in their governing use-case contract or specification; the glossary
 may name the term and link to that owner. It does not become a second home for
 aggregates, boundaries, or lifecycle events.
+{{/if}}
 
-A term may become `confirmed` in the term record (`domain-terms.md` in the
-`givn-ideation` skill) only when all three exist:
+A term may become `confirmed` in `knowledge/terms/TERM-*.md` in knowledge-base
+mode, or in the legacy term record (`domain-terms.md` in `givn-ideation`),
+only when all three exist:
 
 1. **Genus + differentia** - "a `<Term>` is a `<kind>` that `<distinguishes
    it>`". Example: "a Component interface is the callable surface at which one
@@ -131,6 +183,13 @@ must be named separately. Generic words never qualify on their own: `list`,
 
 ## Structural model
 
+{{#if addons.knowledge}}
+The durable model lives in the vault collections under `knowledge/`
+(`bounded-contexts/`, `aggregates/`, `subdomains/`, `context-relationships/`, and
+`interfaces/`). Query and traverse it through vaultdb; keep collection schemas
+and relations aligned with `knowledge/vaultdb-schema.yaml` and
+`knowledge/CONVENTIONS.md`.
+{{else}}
 The durable model lives at `docs/domain-model.md`; `givn init` writes the
 scaffold from `assets/templates/domain-model.md`. Read that template for the
 full shape. It defines these sections, in this order:
@@ -157,14 +216,18 @@ Add a focused section only when it provides a specific benefit. A domain
 lifecycle may describe the *domain's own* observable states (for example open /
 item added / item bought / trip reset) and link the governing rules rather than
 copying them. Do not describe the givn change lifecycle as a domain lifecycle.
+{{/if}}
 
 ## Review maintenance
 
 Review and design-review check the owners, not a duplicate model:
-vocabulary against `docs/glossary.md`, structure against
-`docs/domain-model.md`, behaviour against the governing use-case contract and
-specifications. Ask whether the change altered structure. If it did, update the
-model and review the rendered view; if it did not, leave the model unchanged.
+vocabulary against the term records (`knowledge/terms/TERM-*.md` in
+knowledge-base mode; `docs/glossary.md` otherwise), structure against the
+structural owner (`knowledge/` domain records in knowledge-base mode;
+`docs/domain-model.md` otherwise), and behaviour against the governing use-case
+contract and specifications. Ask whether the change altered structure. If it
+did, update the model and review the rendered view; if it did not, leave the
+model unchanged.
 
 ## Rules
 

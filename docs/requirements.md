@@ -8,6 +8,8 @@ You can work through the examples in a conversation or a document. To save the r
 
 > Use `givn-ideation` to explore [the process or decision]. Ask me one question at a time. Don't build anything yet.
 
+In a project with the `knowledge` addon enabled, use the Kokomo discovery skills (`process-modelling`, `ubiquitous-language`, `context-mapping`, `feature-map`, `feature-story`) instead; `givn-ideation` is not offered in that mode.
+
 Describe who does the work, what prompts them to act, what outcome they need and what exceptions change the process. Walk through what happened in order (often called **event storming**). Ask where the story can branch and which branch matters most.
 
 The assistant saves the discussion, decisions and open questions under `givn/ideation/<topic>/`. Ask it to resume by topic rather than starting over.
