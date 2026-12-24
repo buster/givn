@@ -72,6 +72,24 @@ fn startup_guidance_names_start(world: &mut GivnWorld) {
     );
 }
 
+#[then(
+    "the startup guidance makes Kokomo and a Givn change the default for behavior, UI, and spec changes"
+)]
+fn startup_guidance_defaults_to_kokomo_and_change(world: &mut GivnWorld) {
+    let output = cli_stdout(world);
+    for phrase in [
+        "Default path for changes",
+        "Kokomo discovery",
+        "Givn change",
+        "small local corrections",
+    ] {
+        assert!(
+            output.contains(phrase),
+            "startup guidance does not state the default change path ({phrase} missing): {output}"
+        );
+    }
+}
+
 #[then("the startup guidance names givn new as the direct alternative")]
 fn startup_guidance_names_direct_new(world: &mut GivnWorld) {
     let output = cli_stdout(world);

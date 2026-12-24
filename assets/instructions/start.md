@@ -1,7 +1,10 @@
 # Instruction: start
 
 Investigate the problem, question, or improvement and recommend a proportionate
-next step. The default is to investigate: do not assume every modification requires a Givn change.
+next step. The default is to investigate. For any behavior, UI/design-contract,
+specification, or domain-knowledge change, the default path is Kokomo discovery
+when the model or requirements are missing or change, followed by a Givn change.
+Only small local corrections with no such impact may be done directly.
 
 **This is a routing conversation, not a workflow.** It creates no workflow artifacts: no change directory, topic state, use case, proposal, specification, design, task list, or archive record. It makes no application changes. Once the
 user authorizes a destination, hand off; work performed there is not an
@@ -29,7 +32,7 @@ Recommend one of these outcomes. None is a failure to adopt Givn.
 | Outcome | Appropriate when | Concrete example |
 |---|---|---|
 | Answer and stop | Investigation answers the question, or establishes that no worthwhile modification is justified. | Explain an existing configuration option; reject a proposed change whose complexity is not justified by its benefit. |
-| Direct work without a Givn change | The work is sufficiently understood and bounded that the formal lifecycle costs more than it contributes. | Correct a documentation typo; restore an existing specified behavior with a focused regression test. |
+| Direct work without a Givn change | Small local correction only: no user-visible behavior, UI/design contract, or spec impact; the formal lifecycle costs more than it contributes. | Correct a documentation typo; restore an existing specified behavior with a focused regression test. |
 {{#if addons.knowledge}}
 | Kokomo discovery skills | No domain model covers the capability area. | Run process modelling, ubiquitous language, context mapping, feature map, and feature story in `knowledge/` before `givn-propose`. |
 {{else}}
@@ -39,6 +42,14 @@ Recommend one of these outcomes. None is a failure to adopt Givn.
 
 Answering without modifying anything and modifying the project without a formal
 change are distinct outcomes. Both are explicit.
+
+**Default for changes:** adding or changing behavior, a UI or visual design
+contract, a specification, or domain knowledge is never direct work, however
+small the code diff looks. Route through Kokomo discovery when the model,
+rules, or scenarios are missing or change, then through a Givn change
+(`givn new <change-id>` -> propose -> spec -> design -> tasks -> implement ->
+review -> archive). Direct work is the exception for tiny local corrections
+that leave behavior and contracts unchanged.
 
 ## Proportionality, not a size threshold
 
@@ -67,13 +78,15 @@ on which outcome is easier to start. Absent model: ideation. Present model with
 unspecified behavior: propose.
 
 A label is not an exemption. A one-line permissions fix may warrant
-substantially more scrutiny than a larger documentation correction. Do not route
-solely by line count, filename extension, or the user's use of the word
-"bugfix".
+substantially more scrutiny than a larger documentation correction. A small
+code diff can still change behavior, a UI/design contract, or a rule and
+therefore requires a change. Do not route solely by line count, filename
+extension, or the user's use of the word "bugfix".
 
 ## Direct work retains engineering obligations
 
-Direct work skips formal change administration, not correctness or applicable
+Direct work skips formal change administration for small local corrections with
+no behavior, UI/design-contract, or spec impact, not correctness or applicable
 project rules. For direct work:
 
 - Read the relevant code, existing specifications, documentation, and the
@@ -88,6 +101,8 @@ project rules. For direct work:
   justify taking this path.
 - Remember that authorization to edit is not authorization to commit, push,
   archive, or perform unrelated work.
+- Stop and route to a Givn change (and Kokomo discovery when needed) if the work
+  grows behavior, UI/design-contract, or spec scope.
 
 If investigation exposes disputed behavior, consequential scope, or domain
 uncertainty, report that evidence and recommend reconsidering the path. Do not
@@ -147,14 +162,15 @@ guessing.
      grounded evidence for modelling inline in a change instead.
    - Explicit, applicable ideation or proposal request: enter that skill directly.
 {{/if}}
-   - Clearly authorized and sufficiently understood direct work: proceed without
-     creating a Givn change; investigate or use start when the appropriate
-     scope or path is uncertain.
+   - Clearly authorized and sufficiently understood small local correction with
+     no behavior, UI/design-contract, or spec impact: proceed without creating a
+     Givn change; otherwise investigate or use start to classify the work.
 3. Respect the authorization boundary of the selected path.
 
 A reported lifecycle step does not authorize taking it. An active change does not
 imply that every subsequent request belongs to that change. No active change
-does not imply that a new one must be created.
+does not imply that a new one must be created for an answer or a small local
+correction; any behavior, UI/design-contract, or spec change does require one.
 
 ## Investigation safeguards
 

@@ -7,9 +7,15 @@ auto-maintained by `givn init` / `givn skills sync`; do not edit it by hand.
   search, grep, or inspect files to determine what to do next; this command
   reports the current project state and the next lifecycle step, including
   `--change <CHANGE>` for active changes. A reported step applies when
-  continuing that change; it does not authorize unrelated work or require every
-  task to become a Givn change.
-- For new or unclassified work, load `givn-start`. For a change whose
+  continuing that change; it does not authorize unrelated work.
+- Default path for changes: new or changed user-visible behavior, UI or visual
+  design contracts, specifications, domain knowledge, or multi-step work goes
+  through Kokomo discovery when the domain model, rules, or requirements are
+  missing or change, and through a Givn change (`givn new <change-id>`) before
+  editing code, specs, or design artifacts. Do not implement such work directly
+  on the default branch. Only small local corrections with no behavior,
+  UI/design-contract, or spec impact may be done directly. For new or
+  unclassified work, load `givn-start` to classify the work; for a change whose
   goal and scope are already clear, run `givn new <change-id>` directly. Honor
   an explicitly requested, applicable path without another routing conversation.
 - For every user-facing question, follow the effective dialog policy from

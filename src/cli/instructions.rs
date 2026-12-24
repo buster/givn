@@ -917,7 +917,7 @@ fn report_no_active_changes(
         }
         if unproven.is_empty() {
             println!(
-                "Next: for new or unclassified work, load the `givn-start` skill (OMP: `/skill:givn-start`) to investigate and choose the next action."
+                "Next: for new or unclassified work, load the `givn-start` skill (OMP: `/skill:givn-start`) to classify the work (answer, small direct correction, Kokomo discovery, or Givn change)."
             );
             println!(
                 "For a change whose goal and scope are already clear, `{next_command}` remains the direct alternative."
@@ -1176,8 +1176,15 @@ fn generic_overview() -> String {
  writing instructions. Load `givn instructions knowledge` for the vault \
  conventions and vaultdb commands. For every user-facing question, follow the \
  effective dialog policy from `givn instructions dialog`; load it once per \
- context before the first question. For a change whose goal and scope are \
- already clear, `givn new <change-id>` is the direct alternative."
+ context before the first question. Default path for changes: new or changed \
+ behavior, UI or visual design contracts, specs, domain knowledge, or \
+ multi-step work goes through Kokomo discovery when the domain model or \
+ requirements are missing or change, and through a Givn change (`givn new \
+ <change-id>`) before editing code, specs, or design artifacts; direct work is \
+ reserved for small local corrections with no behavior, UI/design-contract, or \
+ spec impact. For new or unclassified work, load `givn-start` to classify the \
+ work; for a change whose goal and scope are already clear, `givn new \
+ <change-id>` is the direct alternative."
             .to_string();
     }
     "givn — from Given to done. This project uses givn for spec-driven \
@@ -1201,10 +1208,15 @@ fn generic_overview() -> String {
  skill. Before the first question of a policy-indexed type, read that type's companion examples \
  from `givn instructions dialog-examples`; the policy is not loaded \
  automatically. A reported next step applies when continuing that change; it \
- does not authorize unrelated work. For new or unclassified work, load \
- `givn-start` to choose answer-only, direct work, ideation, or a formal change; \
- `givn new <change-id>` remains the optional direct alternative. Direct entry to \
- ideation, proposal, and clearly authorized direct work remains available."
+ does not authorize unrelated work. Default path for changes: new or changed \
+ behavior, UI or visual design contracts, specs, or domain knowledge goes \
+ through discovery when the domain model is missing or changes, and through a \
+ Givn change before editing code, specs, or design artifacts; direct work is \
+ reserved for small local corrections with no behavior, UI/design-contract, or \
+ spec impact. For new or unclassified work, load `givn-start` to classify the \
+ work; `givn new <change-id>` remains the optional direct alternative. Direct \
+ entry to ideation, proposal, and clearly authorized direct work remains \
+ available."
         .to_string()
 }
 

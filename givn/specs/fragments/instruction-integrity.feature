@@ -212,6 +212,7 @@ Feature: Instruction and skill guidance remains complete and machine-readable
     And  the bootstrap owns that obligation independently of optional addons and named skills
     And  the policy is loaded once per context and reloaded if lost
     And  the startup guidance says to load givn-start for new or unclassified work
+    And  the startup guidance makes Kokomo and a Givn change the default for behavior, UI, and spec changes
     And  the startup guidance names givn new as the direct alternative
     And  the terminal startup output recommends givn-start and the direct change command
     And  the terminal transcript is captured for this scenario

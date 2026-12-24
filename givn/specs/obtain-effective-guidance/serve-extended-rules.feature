@@ -144,7 +144,7 @@ Feature: The served instruction carries the built-in guidance and the project's 
     And  the served start instruction contains "givn-propose"
     And  the served start instruction contains "proportionality"
     And  the served start instruction contains "creates no workflow artifacts"
-    And  the served start instruction contains "do not assume every modification requires a Givn change"
+    And  the served start instruction contains "Default for changes"
 
   @serve-extended-rules
   Scenario: The start guidance preserves direct-work obligations
