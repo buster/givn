@@ -36,8 +36,12 @@ unless the project explicitly enables the MCP execute tools.
   read models, rules, goals, releases, features, stages, and scenarios.
 - `questions/` and `decisions/` are shared.
 - Givn owns `usecases/`, `changes/`, `realizations/`, and `feedback/`.
-- Givn reads Kokomo records and references them by `[[ID]]`; it never edits
+- Givn reads Kokomo records and references them by the record filename stem
+  (`[[ID-slug]]`, or legacy `[[ID]]` when the file has no slug); it never edits
   them. Givn proposes domain changes through `feedback/FB-*.md`.
+- Filenames are `<ID>-<slug>.md` with the immutable ID in frontmatter. A slug
+  may change: use `vaultdb rename <old-stem> <new-stem> --folder <collection>
+  --recursive` so all wikilinks update; the frontmatter `id` stays unchanged.
 
 ## Boundary with Givn
 

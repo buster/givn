@@ -29,6 +29,17 @@ Kokomo keeps no second knowledge store. `kokomo/state/` is only transient
 dialogue state and drafts. Approved results are written as records under
 `knowledge/`:
 
+- Dateinamen sind `<ID>-<slug>.md` (for example `RULE-011-zweite-freigabe.md`);
+  the immutable ID lives in the frontmatter `id`. Legacy `<ID>.md` files are
+  still accepted.
+- The slug is a readable suffix and may change. Rename with
+  `vaultdb rename <old-stem> <new-stem> --folder <collection> --recursive`;
+  vaultdb updates every `[[...]]` wikilink and the frontmatter `id` stays
+  unchanged.
+- vaultdb resolves wikilinks by the filename stem, so a link to a slugged
+  record uses `[[ID-slug]]`. Update links through the rename command, not by
+  editing files manually.
+
 ```text
 knowledge/
   personas/PER-*.md

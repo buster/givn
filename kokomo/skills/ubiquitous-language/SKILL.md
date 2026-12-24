@@ -33,7 +33,7 @@ Im integrierten Spike-Modus liegen alle Projektdaten im gemeinsamen Vault `<proj
 - Dialogzustand und Entwürfe liegen unter `kokomo/state/`, nicht im Vault.
 - Die folgenden Dateinamen beschreiben das fachliche Artefakt. Im integrierten Modus gilt die Record-Ablage aus `knowledge/CONVENTIONS.md`; die Zuordnung steht in `kokomo/INTEGRATION.md`.
 
-- **Pfadüberschreibung:** Wo die folgenden Abschnitte noch `knowledge/glossary.md`, `knowledge/domain/...`, `knowledge/_state/...` oder `_state/...` nennen, gelten im integrierten Modus die Record-Ordner aus `knowledge/CONVENTIONS.md` und `kokomo/state/`.
+- **Pfadüberschreibung:** Wo die folgenden Abschnitte noch `knowledge/glossary.md`, `knowledge/domain/...`, `knowledge/_state/...`, `_state/...` oder `<ID>.md` nennen, gelten im integrierten Modus die Record-Ordner und `<ID>-<slug>.md` aus `knowledge/CONVENTIONS.md` sowie `kokomo/state/`.
 
 ## Knowledge DB
 

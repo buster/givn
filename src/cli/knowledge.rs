@@ -264,9 +264,16 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
                     path.display()
                 ));
             }
-            if path.file_stem().and_then(|s| s.to_str()) != Some(id.as_str()) {
+            let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
                 report.findings.push(format!(
-                    "{}: filename must equal record id `{id}`",
+                    "{}: filename has no usable stem",
+                    relative.display()
+                ));
+                continue;
+            };
+            if !record_stem_matches_id(stem, id) {
+                report.findings.push(format!(
+                    "{}: filename must be `<{id}>.md` or `<{id}>-<slug>.md` with a lowercase kebab slug",
                     relative.display()
                 ));
             }
@@ -279,15 +286,9 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
                     relative.display()
                 ));
             }
-            if let Some(previous) = names.insert(
-                path.file_name()
-                    .and_then(|s| s.to_str())
-                    .unwrap_or_default()
-                    .to_string(),
-                path.clone(),
-            ) {
+            if let Some(previous) = names.insert(stem.to_string(), path.clone()) {
                 report.findings.push(format!(
-                    "duplicate filename {} and {}; wikilinks resolve by filename",
+                    "duplicate record name `{stem}` in {} and {}; wikilinks resolve by filename stem",
                     previous.display(),
                     path.display()
                 ));
@@ -347,15 +348,13 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
         parsed.push((path, content, Some(frontmatter)));
     }
 
-    let mut id_types: BTreeMap<String, String> = BTreeMap::new();
-    for (_, _, frontmatter) in &parsed {
+    let mut name_types: BTreeMap<String, String> = BTreeMap::new();
+    for (path, _, frontmatter) in &parsed {
         if let Some(frontmatter) = frontmatter
-            && let (Some(id), Some(typ)) = (
-                string_field(frontmatter, "id"),
-                string_field(frontmatter, "type"),
-            )
+            && let Some(typ) = string_field(frontmatter, "type")
+            && let Some(stem) = path.file_stem().and_then(|s| s.to_str())
         {
-            id_types.insert(id, typ);
+            name_types.insert(stem.to_string(), typ);
         }
     }
 
@@ -388,7 +387,7 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
                     continue;
                 };
                 let resolved = target.rsplit('/').next().unwrap_or(target);
-                if let Some(actual) = id_types.get(resolved)
+                if let Some(actual) = name_types.get(resolved)
                     && !allowed.contains(&actual.as_str())
                 {
                     report.findings.push(format!(
@@ -401,13 +400,13 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
         }
     }
 
-    // Resolve wikilinks across the whole vault. IDs are the canonical target;
-    // filenames match IDs, and path-qualified links also resolve by their last
-    // segment like vaultdb does.
+    // vaultdb resolves wikilinks by the target record's filename stem, also
+    // when it is path-qualified. The immutable `id` in frontmatter is not a
+    // link target when the file carries a slug.
     for (path, content, _) in &parsed {
         for target in extract_wikilinks(content) {
             let resolved = target.rsplit('/').next().unwrap_or(&target);
-            if !ids.contains_key(resolved) && !names.contains_key(&format!("{resolved}.md")) {
+            if !names.contains_key(resolved) {
                 report.findings.push(format!(
                     "{}: unresolved wikilink [[{target}]]",
                     path.strip_prefix(root).unwrap_or(path).display()
@@ -421,6 +420,25 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
     }
 
     Ok(report)
+}
+
+fn record_stem_matches_id(stem: &str, id: &str) -> bool {
+    if stem == id {
+        return true;
+    }
+    stem.strip_prefix(id)
+        .and_then(|rest| rest.strip_prefix('-'))
+        .is_some_and(is_valid_slug)
+}
+
+fn is_valid_slug(slug: &str) -> bool {
+    !slug.is_empty()
+        && slug.split('-').all(|part| {
+            !part.is_empty()
+                && part
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+        })
 }
 
 /// Run the vaultdb CLI checks. `vaultdb schema validate` currently exits 0 on
@@ -681,6 +699,27 @@ mod tests {
                 .iter()
                 .any(|f| f.contains("does not match collection"))
         );
+    }
+
+    #[test]
+    fn id_slug_filenames_are_valid_and_must_start_with_the_id() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        write_record(
+            dir.path(),
+            "rules/RULE-001-termin-buchen.md",
+            "---\nid: RULE-001\ntype: Rule\ntitle: Regel\nowner: kokomo\nstatus: draft\n---\n",
+        );
+        write_record(
+            dir.path(),
+            "terms/TERM-001.md",
+            "---\nid: TERM-001\ntype: Term\ntitle: Termin\nowner: kokomo\nstatus: draft\nverifies: [\"[[RULE-001-termin-buchen]]\"]\n---\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+        assert!(record_stem_matches_id("RULE-001-termin-buchen", "RULE-001"));
+        assert!(!record_stem_matches_id("RULE-001-Bad Slug", "RULE-001"));
+        assert!(!record_stem_matches_id("RULE-999-termin", "RULE-001"));
     }
 
     #[test]

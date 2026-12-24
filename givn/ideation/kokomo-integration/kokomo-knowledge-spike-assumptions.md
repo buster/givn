@@ -155,6 +155,16 @@ Kokomo-Kopien anhand der Markerdatei `.givn-kokomo` entfernt und
     an der Addon-Anzahl wurden die bestehenden Erwartungen an die zwei
     Opt-in-Addons angepasst.
 
+15. **Dateinamen und Slugs:** Records werden als `<ID>-<slug>.md` benannt; die
+    ID bleibt unveränderlich im Frontmatter `id`. Legacy `<ID>.md` bleibt
+    gültig. Der Slug darf sich ändern; `vaultdb rename` aktualisiert alle
+    `[[...]]`-Wikilinks und lässt die Frontmatter-ID unangetastet. Ein eigener
+    Givn-Rename-Befehl existiert in der Explorationsphase bewusst nicht.
+    vaultdb löst Wikilinks über den Dateinamen-Stamm auf, deshalb zeigen Links
+    bei geslugten Dateien auf `[[ID-slug]]`, nicht auf die nackte ID. Das Testprojekt
+    `/home/buster/projects/kokomotest` war in dieser Umgebung nicht vorhanden;
+    die Regel ist im Givn-Repository und in den Addon-Assets umgesetzt.
+
 ## Offene Folgeschritte
 
 1. Bestehende Givn-Bestandsdokumente nach `knowledge/` migrieren und

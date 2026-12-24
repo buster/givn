@@ -1,5 +1,5 @@
 # vaultdb schema for the shared Kokomo/Givn knowledge base.
-# Collection = folder under knowledge/. Record = <ID>.md.
+# Collection = folder under knowledge/. Record = <ID>-<slug>.md (or legacy <ID>.md).
 collections:
   personas:
     description: "Persona records (PER-*)"

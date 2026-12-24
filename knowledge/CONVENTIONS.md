@@ -12,7 +12,7 @@ confidence: confirmed
 
 `knowledge/` is the single shared knowledge store for Kokomo and Givn. It is
 a vaultdb vault. The collection folders are defined in
-`vaultdb-schema.yaml`; each record is `<ID>.md`.
+`vaultdb-schema.yaml`; each record is `<ID>-<slug>.md` (legacy `<ID>.md` is accepted).
 
 ## Record format
 
@@ -36,7 +36,16 @@ confidence: assumed
   the target type. Lists are YAML lists of quoted wikilinks.
 - The record body carries human-readable explanation and examples. Do not
   restate the same relation as a second authoritative list in prose.
-- IDs are globally unique and never reused. The filename is `<ID>.md`.
+- IDs are globally unique and never reused. The immutable ID lives in the
+  frontmatter `id`; the filename is `<ID>-<slug>.md` with a lowercase
+  kebab-case slug. A legacy `<ID>.md` filename is accepted.
+- The slug is a human-readable suffix and may change. Rename through
+  `vaultdb rename <old-stem> <new-stem> --folder <collection> --recursive`
+  (or later project tooling) so every `[[...]]` wikilink is updated; the
+  frontmatter `id` never changes.
+- vaultdb resolves wikilinks by the filename stem, so links use
+  `[[ID-slug]]` (or legacy `[[ID]]` when the file has no slug), not the bare
+  immutable ID when the file carries a slug.
 - Kokomo writes requirement/domain records. Givn writes UseCase, Change,
   Realization, and Feedback records. Neither tool mutates the other's records;
   cross-tool changes go through `Feedback`.
