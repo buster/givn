@@ -135,7 +135,6 @@ const EXPECTED_PREFIXES: &[(&str, &str)] = &[
 const RELATION_TARGETS: &[(&str, &[&str])] = &[
     ("context", &["BoundedContext"]),
     ("constrains", &["Command", "Aggregate", "Rule"]),
-    ("verified_by", &["Scenario"]),
     ("stage", &["Stage"]),
     ("verifies", &["Rule"]),
     (
@@ -153,14 +152,10 @@ const RELATION_TARGETS: &[(&str, &[&str])] = &[
     ("from", &["BoundedContext"]),
     ("to", &["BoundedContext"]),
     ("subdomain", &["Subdomain"]),
-    ("contexts", &["BoundedContext"]),
-    ("aggregates", &["Aggregate"]),
     ("interfaces", &["ContextInterface"]),
     ("commands", &["Command"]),
-    ("events", &["Event"]),
     ("policies", &["Policy"]),
     ("goals", &["Goal"]),
-    ("stages", &["Stage"]),
     ("resolves", &["Question"]),
     (
         "affects",
@@ -179,7 +174,6 @@ const RELATION_TARGETS: &[(&str, &[&str])] = &[
     ("change", &["Change"]),
     ("delivers", &["Stage", "Feature"]),
     ("targets", &[]),
-    ("sources", &[]),
     ("see_also", &[]),
 ];
 
@@ -190,6 +184,23 @@ const BODY_OPTIONAL_TYPES: &[&str] = &["UseCase", "Change", "Convention"];
 /// File-location fields are unstable across archive and are forbidden in the
 /// vault. Cross-references use stable IDs and `change_id`.
 const FORBIDDEN_PATH_FIELDS: &[&str] = &["path", "feature_file"];
+
+/// Reverse-direction fields that mirror a canonical relation. Each relation is
+/// stored once on its source record; the reverse is read through vaultdb.
+const FORBIDDEN_REVERSE_FIELDS: &[(&str, &[&str])] = &[
+    ("Rule", &["verified_by"]),
+    (
+        "BoundedContext",
+        &["aggregates", "rules", "processes", "interfaces"],
+    ),
+    ("Command", &["rules"]),
+    ("Aggregate", &["rules"]),
+    ("Stage", &["scenarios"]),
+    ("Feature", &["stages"]),
+    ("Release", &["stages"]),
+    ("Process", &["events"]),
+    ("Subdomain", &["contexts"]),
+];
 
 /// Generic descriptions copied from the spike generator; they carry no
 /// domain knowledge and fail the check.
@@ -319,6 +330,7 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
         let typ = string_field(&frontmatter, "type");
         let owner = string_field(&frontmatter, "owner");
         let status = string_field(&frontmatter, "status");
+        let confidence = string_field(&frontmatter, "confidence");
         let title = string_field(&frontmatter, "title");
         for (field, value) in [
             ("id", id.as_deref()),
@@ -326,6 +338,7 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
             ("title", title.as_deref()),
             ("owner", owner.as_deref()),
             ("status", status.as_deref()),
+            ("confidence", confidence.as_deref()),
         ] {
             if value.is_none_or(str::is_empty) {
                 report.findings.push(format!(
@@ -333,6 +346,15 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
                     relative.display()
                 ));
             }
+        }
+
+        if let Some(confidence) = &confidence
+            && !matches!(confidence.as_str(), "confirmed" | "assumed")
+        {
+            report.findings.push(format!(
+                "{}: confidence `{confidence}` must be `confirmed` or `assumed`",
+                relative.display()
+            ));
         }
 
         if let Some(description) = string_field(&frontmatter, "description")
@@ -350,6 +372,20 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
                     "{}: path field `{field}` is not allowed in knowledge records; use stable IDs",
                     relative.display()
                 ));
+            }
+        }
+
+        if let Some(typ) = &typ
+            && let Some((_, reverse_fields)) =
+                FORBIDDEN_REVERSE_FIELDS.iter().find(|(t, _)| t == typ)
+        {
+            for field in *reverse_fields {
+                if frontmatter.get(*field).is_some() {
+                    report.findings.push(format!(
+                        "{}: reverse relation field `{field}` is not allowed for type `{typ}`; store the canonical relation on the source record",
+                        relative.display()
+                    ));
+                }
             }
         }
 
@@ -784,7 +820,7 @@ mod tests {
         write_record(
             root,
             "CONVENTIONS.md",
-            "---\nid: CONVENTIONS\ntype: Convention\ntitle: Conventions\nowner: shared\nstatus: approved\n---\n",
+            "---\nid: CONVENTIONS\ntype: Convention\ntitle: Conventions\nowner: shared\nstatus: approved\nconfidence: assumed\n---\n",
         );
         write_record(root, "vaultdb-schema.yaml", "collections: {}\n");
     }
@@ -796,12 +832,12 @@ mod tests {
         write_record(
             dir.path(),
             "terms/TERM-001.md",
-            "---\nid: TERM-001\ntype: Term\ntitle: Termin\nowner: kokomo\nstatus: draft\ncontext: \"[[BC-001]]\"\n---\nbody\n",
+            "---\nid: TERM-001\ntype: Term\ntitle: Termin\nowner: kokomo\nstatus: draft\nconfidence: assumed\ncontext: \"[[BC-001]]\"\n---\nbody\n",
         );
         write_record(
             dir.path(),
             "bounded-contexts/BC-001.md",
-            "---\nid: BC-001\ntype: BoundedContext\ntitle: Termine\nowner: kokomo\nstatus: draft\nkind: internal\n---\nbody\n",
+            "---\nid: BC-001\ntype: BoundedContext\ntitle: Termine\nowner: kokomo\nstatus: draft\nconfidence: assumed\nkind: internal\n---\nbody\n",
         );
         let report = check_vault(dir.path(), false).unwrap();
         assert!(report.findings.is_empty(), "{:?}", report.findings);
@@ -815,12 +851,12 @@ mod tests {
         write_record(
             dir.path(),
             "vision/VIS-001.md",
-            "---\nid: VIS-001\ntype: Vision\ntitle: Vision\nowner: kokomo\nstatus: approved\ngoals: [\"[[GOAL-001]]\"]\n---\nbody\n",
+            "---\nid: VIS-001\ntype: Vision\ntitle: Vision\nowner: kokomo\nstatus: approved\nconfidence: assumed\ngoals: [\"[[GOAL-001]]\"]\n---\nbody\n",
         );
         write_record(
             dir.path(),
             "goals/GOAL-001.md",
-            "---\nid: GOAL-001\ntype: Goal\ntitle: Ziel\nowner: kokomo\nstatus: approved\n---\nbody\n",
+            "---\nid: GOAL-001\ntype: Goal\ntitle: Ziel\nowner: kokomo\nstatus: approved\nconfidence: assumed\n---\nbody\n",
         );
         let report = check_vault(dir.path(), false).unwrap();
         assert!(report.findings.is_empty(), "{:?}", report.findings);
@@ -834,7 +870,7 @@ mod tests {
         write_record(
             dir.path(),
             "rules/RULE-001.md",
-            "---\nid: RULE-001\ntype: Rule\ntitle: Regel\nowner: givn\nstatus: draft\ncontext: \"[[BC-999]]\"\n---\n",
+            "---\nid: RULE-001\ntype: Rule\ntitle: Regel\nowner: givn\nstatus: draft\nconfidence: assumed\ncontext: \"[[BC-999]]\"\n---\n",
         );
         let report = check_vault(dir.path(), false).unwrap();
         assert!(report.findings.iter().any(|f| f.contains("owner")));
@@ -845,8 +881,7 @@ mod tests {
     fn duplicate_ids_and_filename_are_findings() {
         let dir = tempfile::tempdir().unwrap();
         write_vault_basics(dir.path());
-        let record =
-            "---\nid: Q-001\ntype: Question\ntitle: Frage\nowner: shared\nstatus: open\n---\n";
+        let record = "---\nid: Q-001\ntype: Question\ntitle: Frage\nowner: shared\nstatus: open\nconfidence: assumed\n---\n";
         write_record(dir.path(), "questions/Q-001.md", record);
         write_record(dir.path(), "decisions/Q-001.md", record);
         let report = check_vault(dir.path(), false).unwrap();
@@ -866,12 +901,12 @@ mod tests {
         write_record(
             dir.path(),
             "rules/RULE-001-termin-buchen.md",
-            "---\nid: RULE-001\ntype: Rule\ntitle: Regel\nowner: kokomo\nstatus: draft\n---\nEin Termin wird nur einmal gebucht.\n",
+            "---\nid: RULE-001\ntype: Rule\ntitle: Regel\nowner: kokomo\nstatus: draft\nconfidence: assumed\n---\nEin Termin wird nur einmal gebucht.\n",
         );
         write_record(
             dir.path(),
             "terms/TERM-001.md",
-            "---\nid: TERM-001\ntype: Term\ntitle: Termin\nowner: kokomo\nstatus: draft\nverifies: [\"[[RULE-001-termin-buchen]]\"]\n---\nEin Termin ist ein Zeitfenster.\n",
+            "---\nid: TERM-001\ntype: Term\ntitle: Termin\nowner: kokomo\nstatus: draft\nconfidence: assumed\nverifies: [\"[[RULE-001-termin-buchen]]\"]\n---\nEin Termin ist ein Zeitfenster.\n",
         );
         let report = check_vault(dir.path(), false).unwrap();
         assert!(report.findings.is_empty(), "{:?}", report.findings);
@@ -888,12 +923,12 @@ mod tests {
         write_record(
             dir.path(),
             "rules/RULE-001.md",
-            "---\nid: BAD-001\ntype: Rule\ntitle: Regel\nowner: kokomo\nstatus: draft\ncontext: \"[[TERM-002]]\"\n---\n",
+            "---\nid: BAD-001\ntype: Rule\ntitle: Regel\nowner: kokomo\nstatus: draft\nconfidence: assumed\ncontext: \"[[TERM-002]]\"\n---\n",
         );
         write_record(
             dir.path(),
             "terms/TERM-002.md",
-            "---\nid: TERM-002\ntype: Term\ntitle: Termin\nowner: kokomo\nstatus: draft\n---\n",
+            "---\nid: TERM-002\ntype: Term\ntitle: Termin\nowner: kokomo\nstatus: draft\nconfidence: assumed\n---\n",
         );
         let report = check_vault(dir.path(), false).unwrap();
         assert!(
@@ -923,7 +958,7 @@ mod tests {
         write_record(
             dir.path(),
             "rules/RULE-001.md",
-            "---\nid: RULE-001\ntype: Rule\ntitle: Regel\nowner: kokomo\nstatus: draft\ndescription: Command im Prozessmodell.\n---\n",
+            "---\nid: RULE-001\ntype: Rule\ntitle: Regel\nowner: kokomo\nstatus: draft\nconfidence: assumed\ndescription: Command im Prozessmodell.\n---\n",
         );
         let report = check_vault(dir.path(), false).unwrap();
         assert!(
@@ -947,17 +982,17 @@ mod tests {
         write_record(
             dir.path(),
             "usecases/UC-001.md",
-            "---\nid: UC-001\ntype: UseCase\ntitle: Use Case\nowner: givn\nstatus: draft\ndescription: Givn index record.\n---\n",
+            "---\nid: UC-001\ntype: UseCase\ntitle: Use Case\nowner: givn\nstatus: draft\nconfidence: assumed\ndescription: Givn index record.\n---\n",
         );
         write_record(
             dir.path(),
             "changes/CHG-001.md",
-            "---\nid: CHG-001\ntype: Change\ntitle: Change\nowner: givn\nstatus: draft\ndescription: Change index.\nchange_id: beispiel\npath: givn/changes/beispiel\n---\n",
+            "---\nid: CHG-001\ntype: Change\ntitle: Change\nowner: givn\nstatus: draft\nconfidence: assumed\ndescription: Change index.\nchange_id: beispiel\npath: givn/changes/beispiel\n---\n",
         );
         write_record(
             dir.path(),
             "rules/RULE-001.md",
-            "---\nid: RULE-001\ntype: Rule\ntitle: Regel\nowner: kokomo\nstatus: draft\ndescription: Eine echte Regel.\nsee_also: [\"[[UC-001]]\"]\n---\nRegeltext.\n",
+            "---\nid: RULE-001\ntype: Rule\ntitle: Regel\nowner: kokomo\nstatus: draft\nconfidence: assumed\ndescription: Eine echte Regel.\nsee_also: [\"[[UC-001]]\"]\n---\nRegeltext.\n",
         );
         let report = check_vault(dir.path(), false).unwrap();
         assert!(
@@ -1008,5 +1043,63 @@ mod tests {
         let mut untyped = expected;
         untyped.remove("eventstorming");
         assert_eq!(typed, untyped);
+    }
+
+    #[test]
+    fn reverse_relation_fields_are_findings() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        write_record(
+            dir.path(),
+            "rules/RULE-001.md",
+            "---\nid: RULE-001\ntype: Rule\ntitle: Regel\nowner: kokomo\nstatus: draft\nconfidence: assumed\ndescription: Eine echte Regel.\nverified_by: []\n---\nRegeltext.\n",
+        );
+        write_record(
+            dir.path(),
+            "bounded-contexts/BC-001.md",
+            "---\nid: BC-001\ntype: BoundedContext\ntitle: Kontext\nowner: kokomo\nstatus: draft\nconfidence: assumed\ndescription: Ein echter Kontext.\nkind: internal\nrules: []\n---\nKontexttext.\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("reverse relation field `verified_by`"))
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("reverse relation field `rules`"))
+        );
+    }
+
+    #[test]
+    fn missing_or_invalid_confidence_is_a_finding() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        write_record(
+            dir.path(),
+            "rules/RULE-001.md",
+            "---\nid: RULE-001\ntype: Rule\ntitle: Regel\nowner: kokomo\nstatus: draft\ndescription: Eine echte Regel.\n---\nRegeltext.\n",
+        );
+        write_record(
+            dir.path(),
+            "terms/TERM-001.md",
+            "---\nid: TERM-001\ntype: Term\ntitle: Termin\nowner: kokomo\nstatus: draft\nconfidence: maybe\ndescription: Ein echter Begriff.\n---\nBegriffstext.\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("required frontmatter field `confidence`"))
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("confidence `maybe` must be `confirmed` or `assumed`"))
+        );
     }
 }

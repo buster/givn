@@ -39,6 +39,9 @@ unless the project explicitly enables the MCP execute tools.
 - Links point from Givn-owned records to Kokomo-owned records. A Kokomo-owned
   record never links to a Givn-owned record; cross-tool proposals go through
   `feedback/FB-*.md`.
+- Store each relationship once in its canonical direction; read the reverse
+  direction with `vaultdb links` or `vaultdb traverse`. The omitted reverse
+  fields fail `givn knowledge check`; see `knowledge/CONVENTIONS.md`.
 - Stable IDs are referenced as wikilinks. Records never store file paths into
   `givn/` (`path`, `feature_file`, and similar fields fail `givn knowledge
   check`); Givn derives locations from IDs and `change_id`.

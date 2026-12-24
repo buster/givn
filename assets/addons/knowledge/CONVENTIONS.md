@@ -30,10 +30,23 @@ confidence: assumed
 - `owner` is `kokomo`, `givn`, or `shared`.
 - `status` follows the collection enum (`Question` and `Feedback` have their
   own lifecycle values; see `vaultdb-schema.yaml`).
-- `sources` lists the records or inputs a claim came from, as `[[ID]]` links.
+- `confidence` is required. Use `confirmed` only when the Requirements Engineer
+  or customer explicitly confirmed the claim; use `assumed` for derived or
+  unconfirmed content. An assumed claim names the responsible `Question` where
+  one exists.
 - Typed relationships are frontmatter fields whose values are `[[ID]]`
   wikilinks. The field name is the relation name; the target record supplies
   the target type. Lists are YAML lists of quoted wikilinks.
+- Each relationship is stored once, on the record that owns the fact. The
+  reverse direction is read through `vaultdb links` and `vaultdb traverse`,
+  not mirrored in a second frontmatter field. Canonical directions: `RULE.context`
+  and `RULE.constrains` (not `BC.rules`, `CMD.rules`, or `AGG.rules`),
+  `SC.stage`/`SC.verifies`/`SC.uses` (not `STAGE.scenarios` or
+  `RULE.verified_by`), `STAGE.feature`/`STAGE.release` (not `FEATURE.stages` or
+  `RELEASE.stages`), `AGG.context` and `PROC.context` (not `BC.aggregates` or
+  `BC.processes`), `IF.from`/`IF.to` (not `BC.interfaces`), `BC.subdomain`
+  (not `SUBDOMAIN.contexts`), and `EV.process` (not `PROC.events`). The check
+  rejects the omitted reverse fields.
 - The record body carries human-readable explanation and examples. All
   records except a `Convention` and Givn's `UseCase` and `Change` index
   records require a non-empty body; the index records carry their relations in
@@ -75,7 +88,6 @@ records. Stable IDs are referenced as wikilinks; file paths are not links.
 # Rule
 context: "[[BC-001]]"
 constrains: ["[[CMD-001]]", "[[AGG-001]]"]
-verified_by: ["[[SC-001.1-01]]"]
 
 # Scenario
 stage: "[[F-001.1]]"
@@ -141,7 +153,11 @@ updates it from the contract and feature tags; `givn knowledge check` rejects
 a path field and a Kokomo-to-Givn edge.
 
 Kokomo owns the scenario catalogue (`knowledge/scenarios/SC-*.md`) with
-stable `SC-*` IDs, acceptance intent, and relations. Givn owns the executable
+stable `SC-*` IDs, acceptance intent, and relations. A Stage record
+(`knowledge/stages/F-*.md`) carries the self-contained feature story in its
+body: goal and value, bounded context and language, domain-model excerpt,
+scenarios, interfaces, UX notes, out of scope and assumptions, definition of
+done, and coverage. Gherkin stays in Givn's `.feature` files. Givn owns the executable
 `.feature` files under `givn/specs/` and tags each scenario with its `@SC-*`
 ID. There is no `Realization` record and no second living Gherkin copy in
 Kokomo. Traceability from a scenario to its executable file comes from the

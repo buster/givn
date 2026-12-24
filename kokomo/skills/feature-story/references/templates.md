@@ -84,6 +84,8 @@ Ohne Befunde entfällt die Tabelle, und die Gate-Übersicht schließt direkt mit
 
 ## features/F-<nr>-<kurzname>/F-<nr>.<n>-<stufenname>.md
 
+> **Im integrierten Modus:** Die Story liegt im Body von `knowledge/stages/F-*.md`. Die Abschnitte dieser Vorlage bleiben verbindlich; Gherkin-Blöcke werden nicht in den Vault kopiert, sondern als `SC-*`-Records geführt und von Givn in `givn/specs/` als `.feature` gepflegt. Die Abdeckungstabelle wird aus den Szenario-Records erzeugt.
+
 Eine Datei je Ausbaustufe, im Ordner des Features. Die Story ist führend für Details und Szenarien der Stufe. Umfang, Release, Reihenfolge und Abhängigkeiten stehen in der Feature-Datei und werden hier nicht verändert.
 
 `features/F-004-lieferplan/F-004.1-grundplan.md`:

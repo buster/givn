@@ -9,7 +9,6 @@ confidence: confirmed
 context: "[[BC-001]]"
 trigger: "[[CMD-001]]"
 commands: ["[[CMD-001]]"]
-events: ["[[EV-001]]"]
 policies: ["[[POL-001]]"]
 ---
 Der Prozess beschreibt die Buchung eines freien Termins.

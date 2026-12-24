@@ -84,7 +84,7 @@ artefacts is:
 | `knowledge/context-map.md` | `knowledge/context-relationships/CM-*.md` |
 | `knowledge/roadmap/roadmap.md` | `knowledge/goals/GOAL-*.md`, `knowledge/releases/REL-*.md` |
 | `knowledge/features/F-*/F-*.md` | `knowledge/features/F-*.md`, `knowledge/stages/F-*.n.md` |
-| `knowledge/features/F-*/F-*.n-*.md` | `knowledge/scenarios/SC-*.md` and the stage record |
+| `knowledge/features/F-*/F-*.n-*.md` | `knowledge/scenarios/SC-*.md` and the `knowledge/stages/F-*.n.md` body (self-contained story; Gherkin stays in Givn) |
 | `knowledge/open-questions.md` | `knowledge/questions/Q-*.md` |
 
 In the integrated mode Kokomo owns the scenario catalogue (`SC-*`). Givn owns

@@ -31,7 +31,7 @@ Deine Aufgabe ist eine **fachliche, strategische** Sicht. Keine Services, Datenb
 Im integrierten Spike-Modus liegen alle Projektdaten im gemeinsamen Vault `<projekt>/knowledge/`. Schreibe keine konsolidierten Sammeldateien, sondern einen Record pro Wissensobjekt:
 
 - Regeln, ID-Präfixe und Ordner: `knowledge/CONVENTIONS.md`.
-- Jede Datei `<ID>-<slug>.md` hat YAML-Frontmatter mit `id`, `type`, `title`, `owner: kokomo`, `status`, `confidence`, `sources` und typisierten Beziehungen als `[[Ziel-ID]]`-Wikilinks.
+- Jede Datei `<ID>-<slug>.md` hat YAML-Frontmatter mit `id`, `type`, `title`, `owner: kokomo`, `status`, `confidence` und typisierten Beziehungen als `[[Ziel-ID]]`-Wikilinks.
 - Schreibe über `vaultdb --vault knowledge ...` oder direkt in die Record-Datei und prüfe danach mit `vaultdb --vault knowledge unresolved . --recursive` und `vaultdb --vault knowledge schema validate <ordner>`.
 - Dialogzustand und Entwürfe liegen unter `kokomo/state/`, nicht im Vault.
 - Die folgenden Dateinamen beschreiben das fachliche Artefakt. Im integrierten Modus gilt die Record-Ablage aus `knowledge/CONVENTIONS.md`; die Zuordnung steht in `kokomo/INTEGRATION.md`.

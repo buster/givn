@@ -38,8 +38,9 @@ Erwarte:
 Im integrierten Spike-Modus liegen alle Projektdaten im gemeinsamen Vault `<projekt>/knowledge/`. Schreibe keine konsolidierten Sammeldateien, sondern einen Record pro Wissensobjekt:
 
 - Regeln, ID-Präfixe und Ordner: `knowledge/CONVENTIONS.md`.
-- Jede Datei `<ID>-<slug>.md` hat YAML-Frontmatter mit `id`, `type`, `title`, `owner: kokomo`, `status`, `confidence`, `sources` und typisierten Beziehungen als `[[Ziel-ID]]`-Wikilinks.
+- Jede Datei `<ID>-<slug>.md` hat YAML-Frontmatter mit `id`, `type`, `title`, `owner: kokomo`, `status`, `confidence` und typisierten Beziehungen als `[[Ziel-ID]]`-Wikilinks.
 - Der Szenario-Katalog liegt als `knowledge/scenarios/SC-*.md`; keine zweite lebende Gherkin-Kopie. Givn erzeugt die `.feature`-Dateien unter `givn/specs/` und verlinkt sie über `@SC-*`-Tags. Givn-Records verweisen nur auf Kokomo-IDs; Kokomo-Records enthalten keine Verweise auf Givn-Records und keine Dateipfade.
+- Die Stufe (`knowledge/stages/F-*.md`) trägt die selbsttragende Story vollständig im Body: Ziel und Wert, Bounded Context und Sprache, Domänenmodell-Ausschnitt, Szenarien (IDs und Akzeptanzintention, kein Gherkin-Block), Schnittstellen, UX-Hinweise, Out of Scope und Annahmen, Definition of Done und Abdeckung. Gherkin bleibt in Givn.
 - Schreibe über `vaultdb --vault knowledge ...` oder direkt in die Record-Datei und prüfe danach mit `vaultdb --vault knowledge unresolved . --recursive` und `vaultdb --vault knowledge schema validate <ordner>`.
 - Dialogzustand und Entwürfe liegen unter `kokomo/state/`, nicht im Vault.
 - Die folgenden Dateinamen beschreiben das fachliche Artefakt. Im integrierten Modus gilt die Record-Ablage aus `knowledge/CONVENTIONS.md`; die Zuordnung steht in `kokomo/INTEGRATION.md`.
