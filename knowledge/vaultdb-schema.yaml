@@ -26,6 +26,8 @@ collections:
     folder: personas
     required: [id, type, title, owner, status, stakeholder_type, confidence]
     fields:
+      stakeholder_type: {type: string}
+      role: {type: string}
       id: {type: string}
       type: {type: string, enum: [Persona]}
       title: {type: string}
@@ -41,6 +43,7 @@ collections:
     folder: actors
     required: [id, type, title, owner, status, actor_type, confidence]
     fields:
+      actor_type: {type: string}
       id: {type: string}
       type: {type: string, enum: [Actor]}
       title: {type: string}
@@ -89,6 +92,7 @@ collections:
     folder: subdomains
     required: [id, type, title, owner, status, kind, confidence]
     fields:
+      kind: {type: string}
       id: {type: string}
       type: {type: string, enum: [Subdomain]}
       title: {type: string}
@@ -102,6 +106,7 @@ collections:
     folder: bounded-contexts
     required: [id, type, title, owner, status, kind, confidence]
     fields:
+      kind: {type: string}
       id: {type: string}
       type: {type: string, enum: [BoundedContext]}
       title: {type: string}

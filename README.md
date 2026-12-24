@@ -38,6 +38,7 @@ Start with a vague idea, a concrete requirement or an existing application. If t
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | [Requirements and ideation](docs/requirements.md#explore-the-idea)    | Clarify business rules and define use cases before implementation.        |
 | [Domain modelling](docs/requirements.md#model-the-work)                | Agree on terminology and describe how concepts relate.                    |
+| [Shared Kokomo knowledge base](docs/reference.md#addons)              | Explore requirements and domain knowledge with Kokomo skills in a vaultdb vault. |
 | [Executable specifications](docs/workflow.md)                         | Run examples of expected behavior as automated tests.                     |
 | [Test-driven development](docs/workflow.md#behavior-batches)          | Implement and verify one small group of scenarios at a time.              |
 | [Architecture](docs/reference.md#addons)                              | Update architecture documents and decision records alongside code.        |

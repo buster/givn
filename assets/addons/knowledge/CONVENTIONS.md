@@ -52,7 +52,7 @@ confidence: assumed
   records require a non-empty body; the index records carry their relations in
   frontmatter. Do not fill a body with a placeholder that only repeats the
   title or a generic sentence.
-- `description` is a real one-sentence description. The generic placeholders
+- `description` is required and is a real one-sentence description. The generic placeholders
   from the spike generator (`Command im Prozessmodell.`, `Fachliches Ereignis
   aus dem Big Picture.`, `Akzeptanzabsicht aus der Feature Story.`, and
   similar) fail `givn knowledge check`.
@@ -149,15 +149,21 @@ inventory is the authority for capabilities and E2E scenarios.
 `knowledge/usecases/UC-*.md` is the Givn-owned index record for that contract.
 It carries only frontmatter relations (`actors`, `capabilities`, `rules`,
 `scenarios`, `delivers`) and no prose copy or file paths. Givn creates or
-updates it from the contract and feature tags; `givn knowledge check` rejects
-a path field and a Kokomo-to-Givn edge.
+validates it from the contract and feature tags; `givn knowledge check`
+compares actors, capabilities, rules, and scenarios with the canonical
+contract and the `@SC-*` feature tags, and rejects path fields and non-Givn
+edges to Givn records.
 
 Kokomo owns the scenario catalogue (`knowledge/scenarios/SC-*.md`) with
 stable `SC-*` IDs, acceptance intent, and relations. A Stage record
 (`knowledge/stages/F-*.md`) carries the self-contained feature story in its
 body: goal and value, bounded context and language, domain-model excerpt,
 scenarios, interfaces, UX notes, out of scope and assumptions, definition of
-done, and coverage. Gherkin stays in Givn's `.feature` files. Givn owns the executable
+done, and coverage. Gherkin stays in Givn's `.feature` files. The Scenario record body is a
+human-readable acceptance-intention summary for the catalogue; the `.feature`
+file and its tags are the authoritative executable specification. `givn
+knowledge check` validates scenario titles, relations, and tags against the
+Gherkin corpus. Givn owns the executable
 `.feature` files under `givn/specs/` and tags each scenario with its `@SC-*`
 ID. There is no `Realization` record and no second living Gherkin copy in
 Kokomo. Traceability from a scenario to its executable file comes from the

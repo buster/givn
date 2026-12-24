@@ -454,6 +454,11 @@ fn sync_kokomo_skills(project_root: &Path, targets: &[AgentTarget], enabled: boo
         return Ok(());
     }
 
+    if project_root.join("kokomo").is_dir() {
+        crate::cli::addons::refresh_kokomo_assets(project_root)?;
+        crate::cli::addons::refresh_knowledge_contract_assets(project_root)?;
+    }
+
     let kokomo_skills = project_root.join("kokomo").join("skills");
     if !kokomo_skills.is_dir() {
         println!("  knowledge: kokomo/skills/ not found; Kokomo discovery skills were not synced");
@@ -1564,5 +1569,48 @@ mod tests {
         std::fs::write(dest.join(KOKOMO_MARKER), "managed\n").unwrap();
         sync_kokomo_skills(root, &[AgentTarget::Opencode], false).unwrap();
         assert!(!dest.exists());
+    }
+
+    #[test]
+    fn kokomo_sync_refreshes_stale_suite_and_target_copies() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("kokomo/skills/feature-story")).unwrap();
+        std::fs::write(
+            root.join("kokomo/skills/feature-story/SKILL.md"),
+            "old sources Realization\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("kokomo/INTEGRATION.md"), "old Realization\n").unwrap();
+        std::fs::create_dir_all(root.join("knowledge")).unwrap();
+        std::fs::write(root.join("knowledge/CONVENTIONS.md"), "old conventions\n").unwrap();
+
+        crate::cli::addons::refresh_kokomo_assets(root).unwrap();
+        crate::cli::addons::refresh_knowledge_contract_assets(root).unwrap();
+        let project_skill =
+            std::fs::read_to_string(root.join("kokomo/skills/feature-story/SKILL.md")).unwrap();
+        assert!(project_skill.contains("@SC-*"));
+        assert!(!project_skill.contains("sources"));
+        assert!(!project_skill.contains("Realization"));
+        assert!(
+            std::fs::read_to_string(root.join("kokomo/INTEGRATION.md"))
+                .unwrap()
+                .contains("Givn-owned index record")
+        );
+        assert_ne!(
+            std::fs::read_to_string(root.join("knowledge/CONVENTIONS.md")).unwrap(),
+            "old conventions\n"
+        );
+
+        sync_kokomo_skills(root, &[AgentTarget::Maki], true).unwrap();
+        let target = root.join(".maki/skills/feature-story/SKILL.md");
+        let target_text = std::fs::read_to_string(&target).unwrap();
+        assert!(target_text.contains("@SC-*"));
+        assert!(!target_text.contains("sources"));
+        assert!(!target_text.contains("Realization"));
+        assert!(
+            root.join(".maki/skills/feature-story/.givn-kokomo")
+                .exists()
+        );
     }
 }

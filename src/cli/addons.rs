@@ -4,6 +4,7 @@
 /// via the `addons:` key in `givn/config.yaml`. See arc42 ch.8.11.
 use anyhow::{Result, bail};
 use std::io::IsTerminal;
+use std::path::Path;
 
 use crate::config::addons::{AddonSpec, KNOWN_ADDONS, Materialization};
 
@@ -241,10 +242,11 @@ fn materialize(name: &str) -> Result<()> {
     Ok(())
 }
 
-/// Copy the embedded Kokomo suite into `kokomo/` when the project does not
-/// already have it. Existing project-owned files are preserved.
-fn scaffold_kokomo() -> Result<()> {
-    let project_root = std::env::current_dir()?;
+/// Refresh the embedded Kokomo suite under `kokomo/` from this binary. The
+/// suite is vendor material (skills, integration notes, references); project
+/// state under `kokomo/state/` is never part of the embedded assets and stays
+/// untouched.
+pub(crate) fn refresh_kokomo_assets(project_root: &Path) -> Result<()> {
     let root = project_root.join("kokomo");
     for relative in crate::config::embedded::KokomoAssets::iter() {
         let relative = relative.as_ref();
@@ -252,15 +254,78 @@ fn scaffold_kokomo() -> Result<()> {
             continue;
         };
         let dest = root.join(relative);
-        if dest.exists() {
+        if let Some(parent) = dest.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        let bytes = file.data.as_ref();
+        if std::fs::read(&dest).is_ok_and(|current| current == bytes) {
+            continue;
+        }
+        std::fs::write(&dest, bytes)?;
+    }
+    std::fs::create_dir_all(root.join("state"))?;
+    Ok(())
+}
+
+/// Refresh the embedded knowledge contract documents when the project has a
+/// knowledge vault. Records stay project-owned; schema, conventions, and
+/// templates follow the binary's contract.
+pub(crate) fn refresh_knowledge_contract_assets(project_root: &Path) -> Result<()> {
+    let knowledge = project_root.join("knowledge");
+    if !knowledge.is_dir() {
+        return Ok(());
+    }
+    let assets = [
+        (
+            "knowledge/vaultdb-schema.yaml",
+            "addons/knowledge/vaultdb-schema.yaml",
+        ),
+        (
+            "knowledge/CONVENTIONS.md",
+            "addons/knowledge/CONVENTIONS.md",
+        ),
+    ];
+    for (relative, asset) in assets {
+        let Some(expected) = crate::config::embedded::Assets::get_str(asset) else {
+            continue;
+        };
+        let dest = project_root.join(relative);
+        if std::fs::read_to_string(&dest).is_ok_and(|current| current == expected) {
             continue;
         }
         if let Some(parent) = dest.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        std::fs::write(&dest, file.data.as_ref())?;
+        std::fs::write(dest, expected)?;
     }
-    std::fs::create_dir_all(root.join("state"))?;
+    let templates = knowledge.join(".templates");
+    if templates.is_dir() {
+        for name in [
+            "RULE.md",
+            "PERSONA.md",
+            "SCENARIO.md",
+            "USECASE.md",
+            "FEEDBACK.md",
+        ] {
+            let asset = format!("addons/knowledge/templates/{name}");
+            let Some(expected) = crate::config::embedded::Assets::get_str(&asset) else {
+                continue;
+            };
+            let dest = templates.join(name);
+            if std::fs::read_to_string(&dest).is_ok_and(|current| current == expected) {
+                continue;
+            }
+            std::fs::write(dest, expected)?;
+        }
+    }
+    Ok(())
+}
+
+/// Scaffold or refresh the embedded Kokomo suite under `kokomo/`.
+fn scaffold_kokomo() -> Result<()> {
+    let project_root = std::env::current_dir()?;
+    refresh_kokomo_assets(&project_root)?;
+    refresh_knowledge_contract_assets(&project_root)?;
     Ok(())
 }
 

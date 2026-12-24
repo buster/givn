@@ -10,4 +10,4 @@ context: "[[BC-001]]"
 constrains: ["[[CMD-001]]", "[[AGG-001]]"]
 ---
 
-Ein bereits gebuchter Termin lehnt eine weitere Buchung ab. Beispiel: Nach Abschluss der Meldefrist mit vollständigen 100 Minuten wird die Ausschüttung sofort berechnet.
+Ein bereits gebuchter Termin lehnt eine weitere Buchung ab. Beispiel: Zwei Kundinnen versuchen denselben Termin zu buchen.

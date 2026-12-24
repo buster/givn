@@ -236,7 +236,9 @@ pub fn run_check(json: bool) -> Result<i32> {
     if !root.is_dir() {
         bail!("knowledge/ not found; run `givn addons enable knowledge` first");
     }
-    let report = check_vault(&root, true)?;
+    let mut report = check_vault(&root, true)?;
+    check_embedded_contract(&root, &mut report)?;
+    check_givn_contracts(&project_root, &root, &mut report)?;
     if json {
         println!("{}", serde_json::to_string_pretty(&report)?);
     } else {
@@ -267,7 +269,9 @@ pub fn verify_project(project_root: &Path) -> Result<()> {
     if !root.is_dir() {
         bail!("knowledge/ not found; run `givn addons enable knowledge` first");
     }
-    let report = check_vault(&root, true)?;
+    let mut report = check_vault(&root, true)?;
+    check_embedded_contract(&root, &mut report)?;
+    check_givn_contracts(project_root, &root, &mut report)?;
     if report.findings.is_empty() {
         println!("  ✓ knowledge base valid: {} record(s)", report.records);
         Ok(())
@@ -295,6 +299,17 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
             .findings
             .push("knowledge/vaultdb-schema.yaml is missing".to_string());
     }
+    for folder in KNOWLEDGE_FOLDERS {
+        if !root.join(folder).is_dir() {
+            report
+                .findings
+                .push(format!("knowledge/{folder}/ collection folder is missing"));
+        }
+    }
+    let schema_source =
+        crate::config::embedded::Assets::get_str("addons/knowledge/vaultdb-schema.yaml")
+            .context("embedded knowledge schema is missing")?;
+    let schema: serde_yaml_ng::Value = serde_yaml_ng::from_str(&schema_source)?;
     let mut files = Vec::new();
     collect_markdown(root, &mut files)?;
     files.sort();
@@ -331,11 +346,13 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
         let owner = string_field(&frontmatter, "owner");
         let status = string_field(&frontmatter, "status");
         let confidence = string_field(&frontmatter, "confidence");
+        let description = string_field(&frontmatter, "description");
         let title = string_field(&frontmatter, "title");
         for (field, value) in [
             ("id", id.as_deref()),
             ("type", typ.as_deref()),
             ("title", title.as_deref()),
+            ("description", description.as_deref()),
             ("owner", owner.as_deref()),
             ("status", status.as_deref()),
             ("confidence", confidence.as_deref()),
@@ -347,6 +364,13 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
                 ));
             }
         }
+
+        let folder = path
+            .parent()
+            .and_then(|p| p.strip_prefix(root).ok())
+            .and_then(|p| p.to_str())
+            .unwrap_or("");
+        check_schema_record(&schema, folder, &frontmatter, relative, &mut report);
 
         if let Some(confidence) = &confidence
             && !matches!(confidence.as_str(), "confirmed" | "assumed")
@@ -439,11 +463,6 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
         }
 
         if let Some(typ) = &typ {
-            let folder = path
-                .parent()
-                .and_then(|p| p.strip_prefix(root).ok())
-                .and_then(|p| p.to_str())
-                .unwrap_or("");
             if let Some((_, expected)) = EXPECTED_FOLDER_TYPES.iter().find(|(f, _)| *f == folder) {
                 if typ != expected {
                     report.findings.push(format!(
@@ -511,13 +530,14 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
         }
     }
 
-    // Kokomo records never link to Givn-owned records. Givn records may link
-    // to Kokomo and shared records; shared records may link to Kokomo.
+    // Only Givn-owned records may link to Givn-owned records. Kokomo records
+    // link to Kokomo and shared records; shared records may link to Kokomo.
     for (path, content, frontmatter) in &parsed {
         let Some(frontmatter) = frontmatter else {
             continue;
         };
-        if string_field(frontmatter, "owner").as_deref() != Some("kokomo") {
+        let source_owner = string_field(frontmatter, "owner");
+        if source_owner.as_deref() == Some("givn") {
             continue;
         }
         for target in extract_wikilinks(content) {
@@ -526,8 +546,13 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
                 .get(resolved)
                 .is_some_and(|owner| owner == "givn")
             {
+                let subject = match source_owner.as_deref() {
+                    Some("kokomo") => "Kokomo-owned",
+                    Some("shared") => "shared",
+                    _ => "non-Givn",
+                };
                 report.findings.push(format!(
-                    "{}: Kokomo-owned record links to Givn-owned `{resolved}`; links point from Givn to Kokomo",
+                    "{}: {subject} record links to Givn-owned `{resolved}`; only Givn records may link to Givn records",
                     path.strip_prefix(root).unwrap_or(path).display()
                 ));
             }
@@ -596,6 +621,561 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
     }
 
     Ok(report)
+}
+
+const ROOT_CONVENTION_FIELDS: &[&str] = &[
+    "id",
+    "type",
+    "title",
+    "description",
+    "owner",
+    "status",
+    "confidence",
+    "tags",
+];
+
+fn check_schema_record(
+    schema: &serde_yaml_ng::Value,
+    folder: &str,
+    frontmatter: &serde_yaml_ng::Value,
+    relative: &Path,
+    report: &mut Report,
+) {
+    let collection = if folder.is_empty() {
+        None
+    } else {
+        schema.get("collections").and_then(|c| c.get(folder))
+    };
+    let allowed: Option<BTreeSet<String>> = if folder.is_empty() {
+        Some(
+            ROOT_CONVENTION_FIELDS
+                .iter()
+                .map(|s| s.to_string())
+                .collect(),
+        )
+    } else {
+        collection
+            .and_then(|spec| spec.get("fields"))
+            .and_then(serde_yaml_ng::Value::as_mapping)
+            .map(|fields| {
+                fields
+                    .keys()
+                    .filter_map(serde_yaml_ng::Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            })
+    };
+    if let Some(allowed) = allowed
+        && let Some(map) = frontmatter.as_mapping()
+    {
+        let collection_label = if folder.is_empty() { "<root>" } else { folder };
+        for key in map.keys() {
+            let Some(field) = key.as_str() else {
+                continue;
+            };
+            if !allowed.contains(field) {
+                report.findings.push(format!(
+                    "{}: unknown frontmatter field `{field}` for collection `{collection_label}`",
+                    relative.display()
+                ));
+            }
+        }
+    }
+    let Some(spec) = collection else {
+        return;
+    };
+    if let Some(required) = spec
+        .get("required")
+        .and_then(serde_yaml_ng::Value::as_sequence)
+    {
+        for item in required {
+            let Some(field) = item.as_str() else {
+                continue;
+            };
+            if [
+                "id",
+                "type",
+                "title",
+                "description",
+                "owner",
+                "status",
+                "confidence",
+            ]
+            .contains(&field)
+            {
+                continue;
+            }
+            if frontmatter.get(field).is_none() {
+                report.findings.push(format!(
+                    "{}: required schema field `{field}` is missing",
+                    relative.display()
+                ));
+            }
+        }
+    }
+    if let Some(fields) = spec
+        .get("fields")
+        .and_then(serde_yaml_ng::Value::as_mapping)
+    {
+        for (name, field_schema) in fields {
+            let Some(field) = name.as_str() else {
+                continue;
+            };
+            let Some(actual) = frontmatter.get(field) else {
+                continue;
+            };
+            let Some(enum_values) = field_schema
+                .get("enum")
+                .and_then(serde_yaml_ng::Value::as_sequence)
+            else {
+                continue;
+            };
+            if let Some(value) = actual.as_str() {
+                let allowed: BTreeSet<&str> = enum_values
+                    .iter()
+                    .filter_map(serde_yaml_ng::Value::as_str)
+                    .collect();
+                if !allowed.contains(value) {
+                    report.findings.push(format!(
+                        "{}: field `{field}` value `{value}` must be one of: {}",
+                        relative.display(),
+                        allowed.into_iter().collect::<Vec<_>>().join(", ")
+                    ));
+                }
+            }
+        }
+    }
+}
+
+fn check_embedded_contract(root: &Path, report: &mut Report) -> Result<()> {
+    for (relative, asset, label) in [
+        (
+            "vaultdb-schema.yaml",
+            "addons/knowledge/vaultdb-schema.yaml",
+            "schema",
+        ),
+        (
+            "CONVENTIONS.md",
+            "addons/knowledge/CONVENTIONS.md",
+            "conventions",
+        ),
+    ] {
+        let Some(expected) = crate::config::embedded::Assets::get_str(asset) else {
+            continue;
+        };
+        let path = root.join(relative);
+        if !path.is_file() {
+            continue;
+        }
+        let actual =
+            std::fs::read_to_string(&path).with_context(|| format!("read {}", path.display()))?;
+        if actual != expected {
+            report.findings.push(format!(
+                "knowledge/{relative} differs from the embedded knowledge {label}; run the knowledge addon refresh"
+            ));
+        }
+    }
+    Ok(())
+}
+
+#[derive(Debug)]
+struct FeatureScenario {
+    title: String,
+    relations: BTreeSet<String>,
+    file: PathBuf,
+}
+
+fn check_givn_contracts(project_root: &Path, root: &Path, report: &mut Report) -> Result<()> {
+    let specs = project_root.join("givn/specs");
+    let mut id_by_stem: BTreeMap<String, String> = BTreeMap::new();
+    let mut records: Vec<(PathBuf, serde_yaml_ng::Value)> = Vec::new();
+    let mut files = Vec::new();
+    collect_markdown(root, &mut files)?;
+    files.sort();
+    for path in files {
+        let Ok(content) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let Some(frontmatter) = parse_frontmatter(&content)? else {
+            continue;
+        };
+        if let (Some(id), Some(stem)) = (
+            string_field(&frontmatter, "id"),
+            path.file_stem().and_then(|s| s.to_str()),
+        ) {
+            id_by_stem.insert(stem.to_string(), id);
+        }
+        records.push((path, frontmatter));
+    }
+
+    let features = if specs.is_dir() {
+        collect_feature_scenarios(&specs)?
+    } else {
+        BTreeMap::new()
+    };
+
+    for (path, frontmatter) in &records {
+        if string_field(frontmatter, "type").as_deref() != Some("UseCase") {
+            continue;
+        }
+        let Some(id) = string_field(frontmatter, "id") else {
+            continue;
+        };
+        let directory = id.to_ascii_lowercase();
+        let contract_path = specs.join(&directory).join("usecase.md");
+        let source = path.strip_prefix(root).unwrap_or(path).display();
+        if !contract_path.is_file() {
+            report.findings.push(format!(
+                "{source}: canonical use-case contract givn/specs/{directory}/usecase.md is missing"
+            ));
+            continue;
+        }
+        let contract = std::fs::read_to_string(&contract_path)
+            .with_context(|| format!("read {}", contract_path.display()))?;
+        let index_actors = linked_ids(frontmatter, "actors", &id_by_stem)
+            .into_iter()
+            .filter(|id| id.starts_with("ACT-"))
+            .collect::<BTreeSet<_>>();
+        let index_rules = linked_ids(frontmatter, "rules", &id_by_stem)
+            .into_iter()
+            .filter(|id| id.starts_with("RULE-"))
+            .collect::<BTreeSet<_>>();
+        let index_capabilities = string_list_field(frontmatter, "capabilities");
+        let index_scenarios = linked_ids(frontmatter, "scenarios", &id_by_stem)
+            .into_iter()
+            .filter(|id| id.starts_with("SC-"))
+            .collect::<BTreeSet<_>>();
+
+        let contract_actors = extract_prefixed_ids(&contract, "ACT-");
+        let contract_rules = extract_prefixed_ids(&contract, "RULE-");
+        let contract_capabilities = usecase_capabilities(&contract);
+        let contract_scenarios = features
+            .iter()
+            .filter(|(_, scenario)| scenario.file.starts_with(contract_path.parent().unwrap()))
+            .map(|(id, _)| id.clone())
+            .collect::<BTreeSet<_>>();
+
+        let context = format!("givn/specs/{directory}/usecase.md");
+        compare_sets(
+            report,
+            &source.to_string(),
+            "actors",
+            &index_actors,
+            &contract_actors,
+            &context,
+        );
+        compare_sets(
+            report,
+            &source.to_string(),
+            "rules",
+            &index_rules,
+            &contract_rules,
+            &context,
+        );
+        compare_sets(
+            report,
+            &source.to_string(),
+            "capabilities",
+            &index_capabilities,
+            &contract_capabilities,
+            &context,
+        );
+        compare_sets(
+            report,
+            &source.to_string(),
+            "scenarios",
+            &index_scenarios,
+            &contract_scenarios,
+            &context,
+        );
+    }
+
+    if !features.is_empty() {
+        let scenario_ids = records
+            .iter()
+            .filter(|(_, frontmatter)| {
+                string_field(frontmatter, "type").as_deref() == Some("Scenario")
+            })
+            .filter_map(|(_, frontmatter)| string_field(frontmatter, "id"))
+            .collect::<BTreeSet<_>>();
+        for (path, frontmatter) in &records {
+            if string_field(frontmatter, "type").as_deref() != Some("Scenario") {
+                continue;
+            }
+            let Some(id) = string_field(frontmatter, "id") else {
+                continue;
+            };
+            let source = path.strip_prefix(root).unwrap_or(path).display();
+            let Some(feature) = features.get(&id) else {
+                report.findings.push(format!(
+                    "{source}: scenario has no @SC-{id} feature tag in givn/specs"
+                ));
+                continue;
+            };
+            let verifies = linked_ids(frontmatter, "verifies", &id_by_stem)
+                .into_iter()
+                .filter(|target| target.starts_with("RULE-"))
+                .collect::<BTreeSet<_>>();
+            let uses = linked_ids(frontmatter, "uses", &id_by_stem)
+                .into_iter()
+                .filter(|target| {
+                    ["CMD-", "POL-", "RM-", "IF-"]
+                        .iter()
+                        .any(|prefix| target.starts_with(prefix))
+                })
+                .collect::<BTreeSet<_>>();
+            let feature_rules = feature
+                .relations
+                .iter()
+                .filter(|tag| tag.starts_with("RULE-"))
+                .cloned()
+                .collect::<BTreeSet<_>>();
+            let feature_uses = feature
+                .relations
+                .iter()
+                .filter(|tag| !tag.starts_with("RULE-"))
+                .cloned()
+                .collect::<BTreeSet<_>>();
+            let context = feature
+                .file
+                .strip_prefix(&specs)
+                .unwrap_or(&feature.file)
+                .display()
+                .to_string();
+            compare_sets(
+                report,
+                &source.to_string(),
+                "verifies",
+                &verifies,
+                &feature_rules,
+                &format!("feature {context}"),
+            );
+            compare_sets(
+                report,
+                &source.to_string(),
+                "uses",
+                &uses,
+                &feature_uses,
+                &format!("feature {context}"),
+            );
+            if feature.title != string_field(frontmatter, "title").unwrap_or_default() {
+                report.findings.push(format!(
+                    "{source}: title differs from feature {context}: `{}`",
+                    feature.title
+                ));
+            }
+        }
+        for id in features.keys() {
+            if !scenario_ids.contains(id) {
+                report.findings.push(format!(
+                    "feature scenario @SC-{id} has no knowledge scenario record"
+                ));
+            }
+        }
+    }
+
+    let changes_dir = project_root.join("givn/changes");
+    let archive_dir = project_root.join("givn/archive");
+    for (path, frontmatter) in &records {
+        if string_field(frontmatter, "type").as_deref() != Some("Change") {
+            continue;
+        }
+        let source = path.strip_prefix(root).unwrap_or(path).display();
+        match string_field(frontmatter, "change_id") {
+            Some(change_id) if !change_id.trim().is_empty() => {
+                if !changes_dir.join(&change_id).is_dir() && !archive_dir.join(&change_id).is_dir()
+                {
+                    report.findings.push(format!(
+                        "{source}: change_id `{change_id}` has no directory under givn/changes or givn/archive"
+                    ));
+                }
+            }
+            _ => report
+                .findings
+                .push(format!("{source}: Change index record has no `change_id`")),
+        }
+    }
+    Ok(())
+}
+
+fn collect_feature_scenarios(specs: &Path) -> Result<BTreeMap<String, FeatureScenario>> {
+    let mut features = BTreeMap::new();
+    let mut files = crate::gherkin::parse::collect_feature_files(specs);
+    files.sort();
+    for file in files {
+        let text =
+            std::fs::read_to_string(&file).with_context(|| format!("read {}", file.display()))?;
+        let mut pending_tags: Vec<String> = Vec::new();
+        for line in text.lines() {
+            let trimmed = line.trim();
+            if trimmed.starts_with('@') {
+                pending_tags = trimmed
+                    .split_whitespace()
+                    .map(|tag| tag.trim_start_matches('@').to_string())
+                    .collect();
+                continue;
+            }
+            let title = trimmed
+                .strip_prefix("Scenario:")
+                .or_else(|| trimmed.strip_prefix("Scenario Outline:"));
+            if let Some(title) = title {
+                if let Some(scenario_id) = pending_tags.iter().find(|tag| tag.starts_with("SC-")) {
+                    let relations = pending_tags
+                        .iter()
+                        .filter(|tag| is_scenario_relation_tag(tag))
+                        .cloned()
+                        .collect();
+                    features.insert(
+                        scenario_id.clone(),
+                        FeatureScenario {
+                            title: title.trim().to_string(),
+                            relations,
+                            file: file.clone(),
+                        },
+                    );
+                }
+                pending_tags.clear();
+                continue;
+            }
+            if trimmed.starts_with("Feature:") {
+                pending_tags.clear();
+            }
+        }
+    }
+    Ok(features)
+}
+
+fn is_scenario_relation_tag(tag: &str) -> bool {
+    ["RULE-", "CMD-", "POL-", "RM-", "IF-"]
+        .iter()
+        .any(|prefix| tag.starts_with(prefix))
+}
+
+fn linked_ids(
+    frontmatter: &serde_yaml_ng::Value,
+    field: &str,
+    id_by_stem: &BTreeMap<String, String>,
+) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let Some(value) = frontmatter.get(field) else {
+        return out;
+    };
+    let mut targets = Vec::new();
+    match value {
+        serde_yaml_ng::Value::String(text) => {
+            targets.extend(extract_wikilinks(text));
+        }
+        serde_yaml_ng::Value::Sequence(sequence) => {
+            for item in sequence {
+                if let Some(text) = item.as_str() {
+                    targets.extend(extract_wikilinks(text));
+                }
+            }
+        }
+        _ => {}
+    }
+    for target in targets {
+        let stem = target.rsplit('/').next().unwrap_or(&target);
+        out.insert(
+            id_by_stem
+                .get(stem)
+                .cloned()
+                .unwrap_or_else(|| stem.to_string()),
+        );
+    }
+    out
+}
+
+fn string_list_field(frontmatter: &serde_yaml_ng::Value, field: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let Some(value) = frontmatter.get(field) else {
+        return out;
+    };
+    match value {
+        serde_yaml_ng::Value::String(text) => {
+            out.insert(text.clone());
+        }
+        serde_yaml_ng::Value::Sequence(sequence) => {
+            for item in sequence {
+                if let Some(text) = item.as_str() {
+                    out.insert(text.to_string());
+                }
+            }
+        }
+        _ => {}
+    }
+    out
+}
+
+fn extract_prefixed_ids(text: &str, prefix: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for (index, _) in text.match_indices(prefix) {
+        let before_ok = text[..index]
+            .chars()
+            .next_back()
+            .is_none_or(|ch| !ch.is_ascii_alphanumeric());
+        let digits: String = text[index + prefix.len()..]
+            .chars()
+            .take_while(char::is_ascii_digit)
+            .collect();
+        if before_ok && !digits.is_empty() {
+            out.insert(format!("{prefix}{digits}"));
+        }
+    }
+    out
+}
+
+fn usecase_capabilities(text: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let mut inside = false;
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if let Some(heading) = trimmed.strip_prefix("## ") {
+            inside = heading.trim().eq_ignore_ascii_case("Capabilities");
+            continue;
+        }
+        if !inside {
+            continue;
+        }
+        if let Some(item) = trimmed.strip_prefix("- ") {
+            let capability = item
+                .split_whitespace()
+                .next()
+                .unwrap_or("")
+                .trim_matches('`');
+            if !capability.is_empty() && !capability.eq_ignore_ascii_case("none") {
+                out.insert(capability.to_string());
+            }
+        }
+    }
+    out
+}
+
+fn compare_sets(
+    report: &mut Report,
+    source: &str,
+    label: &str,
+    actual: &BTreeSet<String>,
+    expected: &BTreeSet<String>,
+    context: &str,
+) {
+    let missing = expected.difference(actual).cloned().collect::<Vec<_>>();
+    let extra = actual.difference(expected).cloned().collect::<Vec<_>>();
+    if missing.is_empty() && extra.is_empty() {
+        return;
+    }
+    let format_ids = |ids: &[String]| {
+        if ids.is_empty() {
+            "none".to_string()
+        } else {
+            ids.join(", ")
+        }
+    };
+    report.findings.push(format!(
+        "{source}: {label} differ from {context} (missing: {}; extra: {})",
+        format_ids(&missing),
+        format_ids(&extra)
+    ));
 }
 
 fn body_after_frontmatter(content: &str) -> String {
@@ -817,10 +1397,13 @@ mod tests {
     }
 
     fn write_vault_basics(root: &Path) {
+        for folder in KNOWLEDGE_FOLDERS {
+            std::fs::create_dir_all(root.join(folder)).unwrap();
+        }
         write_record(
             root,
             "CONVENTIONS.md",
-            "---\nid: CONVENTIONS\ntype: Convention\ntitle: Conventions\nowner: shared\nstatus: approved\nconfidence: assumed\n---\n",
+            "---\nid: CONVENTIONS\ntype: Convention\ntitle: Conventions\ndescription: Shared conventions.\nowner: shared\nstatus: approved\nconfidence: assumed\n---\n",
         );
         write_record(root, "vaultdb-schema.yaml", "collections: {}\n");
     }
@@ -832,12 +1415,12 @@ mod tests {
         write_record(
             dir.path(),
             "terms/TERM-001.md",
-            "---\nid: TERM-001\ntype: Term\ntitle: Termin\nowner: kokomo\nstatus: draft\nconfidence: assumed\ncontext: \"[[BC-001]]\"\n---\nbody\n",
+            "---\nid: TERM-001\ntype: Term\ntitle: Termin\nowner: kokomo\nstatus: draft\ndescription: Ein Termin.\nconfidence: assumed\ncontext: \"[[BC-001]]\"\n---\nbody\n",
         );
         write_record(
             dir.path(),
             "bounded-contexts/BC-001.md",
-            "---\nid: BC-001\ntype: BoundedContext\ntitle: Termine\nowner: kokomo\nstatus: draft\nconfidence: assumed\nkind: internal\n---\nbody\n",
+            "---\nid: BC-001\ntype: BoundedContext\ntitle: Termine\nowner: kokomo\nstatus: draft\ndescription: Termine verwalten.\nconfidence: assumed\nkind: internal\n---\nbody\n",
         );
         let report = check_vault(dir.path(), false).unwrap();
         assert!(report.findings.is_empty(), "{:?}", report.findings);
@@ -851,12 +1434,12 @@ mod tests {
         write_record(
             dir.path(),
             "vision/VIS-001.md",
-            "---\nid: VIS-001\ntype: Vision\ntitle: Vision\nowner: kokomo\nstatus: approved\nconfidence: assumed\ngoals: [\"[[GOAL-001]]\"]\n---\nbody\n",
+            "---\nid: VIS-001\ntype: Vision\ntitle: Vision\nowner: kokomo\nstatus: approved\ndescription: Eine Vision.\nconfidence: assumed\ngoals: [\"[[GOAL-001]]\"]\n---\nbody\n",
         );
         write_record(
             dir.path(),
             "goals/GOAL-001.md",
-            "---\nid: GOAL-001\ntype: Goal\ntitle: Ziel\nowner: kokomo\nstatus: approved\nconfidence: assumed\n---\nbody\n",
+            "---\nid: GOAL-001\ntype: Goal\ntitle: Ziel\nowner: kokomo\nstatus: approved\ndescription: Ein Ziel.\nconfidence: assumed\n---\nbody\n",
         );
         let report = check_vault(dir.path(), false).unwrap();
         assert!(report.findings.is_empty(), "{:?}", report.findings);
@@ -901,12 +1484,12 @@ mod tests {
         write_record(
             dir.path(),
             "rules/RULE-001-termin-buchen.md",
-            "---\nid: RULE-001\ntype: Rule\ntitle: Regel\nowner: kokomo\nstatus: draft\nconfidence: assumed\n---\nEin Termin wird nur einmal gebucht.\n",
+            "---\nid: RULE-001\ntype: Rule\ntitle: Regel\nowner: kokomo\nstatus: draft\ndescription: Eine Regel.\nconfidence: assumed\n---\nEin Termin wird nur einmal gebucht.\n",
         );
         write_record(
             dir.path(),
             "terms/TERM-001.md",
-            "---\nid: TERM-001\ntype: Term\ntitle: Termin\nowner: kokomo\nstatus: draft\nconfidence: assumed\nverifies: [\"[[RULE-001-termin-buchen]]\"]\n---\nEin Termin ist ein Zeitfenster.\n",
+            "---\nid: TERM-001\ntype: Term\ntitle: Termin\nowner: kokomo\nstatus: draft\ndescription: Ein Begriff.\nconfidence: assumed\nsee_also: [\"[[RULE-001-termin-buchen]]\"]\n---\nEin Termin ist ein Zeitfenster.\n",
         );
         let report = check_vault(dir.path(), false).unwrap();
         assert!(report.findings.is_empty(), "{:?}", report.findings);
@@ -1100,6 +1683,97 @@ mod tests {
                 .findings
                 .iter()
                 .any(|f| f.contains("confidence `maybe` must be `confirmed` or `assumed`"))
+        );
+    }
+
+    #[test]
+    fn unknown_fields_missing_folders_and_shared_givn_links_are_findings() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        std::fs::remove_dir(dir.path().join("decisions")).unwrap();
+        write_record(
+            dir.path(),
+            "rules/RULE-001.md",
+            "---\nid: RULE-001\ntype: Rule\ntitle: Regel\nowner: kokomo\nstatus: draft\ndescription: Eine echte Regel.\nconfidence: assumed\nsources: []\n---\nRegeltext.\n",
+        );
+        write_record(
+            dir.path(),
+            "changes/CHG-001.md",
+            "---\nid: CHG-001\ntype: Change\ntitle: Change\nowner: givn\nstatus: approved\ndescription: Ein Change.\nconfidence: assumed\nchange_id: demo\n---\n",
+        );
+        write_record(
+            dir.path(),
+            "questions/Q-001.md",
+            "---\nid: Q-001\ntype: Question\ntitle: Frage\nowner: shared\nstatus: open\ndescription: Eine Frage.\nconfidence: assumed\n---\nSiehe [[CHG-001]].\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("unknown frontmatter field `sources`"))
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("knowledge/decisions/ collection folder is missing"))
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("shared record links to Givn-owned"))
+        );
+    }
+
+    #[test]
+    fn cross_contract_check_detects_index_and_tag_drift() {
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path().join("knowledge");
+        let knowledge = root.as_path();
+        for folder in KNOWLEDGE_FOLDERS {
+            std::fs::create_dir_all(knowledge.join(folder)).unwrap();
+        }
+        write_record(
+            knowledge,
+            "usecases/UC-001.md",
+            "---\nid: UC-001\ntype: UseCase\ntitle: Use Case\nowner: givn\nstatus: approved\ndescription: Index.\nconfidence: assumed\nactors: [\"[[ACT-001]]\"]\ncapabilities: [cap-one]\nrules: [\"[[RULE-001]]\"]\nscenarios: [\"[[SC-001.1-01]]\"]\ndelivers: []\n---\n",
+        );
+        write_record(
+            knowledge,
+            "scenarios/SC-001.1-01.md",
+            "---\nid: SC-001.1-01\ntype: Scenario\ntitle: Titel\nowner: kokomo\nstatus: reviewed\ndescription: Ein Szenario.\nconfidence: assumed\nstage: \"[[F-001.1]]\"\nverifies: [\"[[RULE-001]]\"]\nuses: [\"[[CMD-001]]\"]\nkind: command\nassumed: false\n---\nText.\n",
+        );
+        let contract_dir = project.path().join("givn/specs/uc-001");
+        std::fs::create_dir_all(&contract_dir).unwrap();
+        std::fs::write(
+            contract_dir.join("usecase.md"),
+            "# Use case: uc-001\n\n## Actors\n\n- ACT-001 Actor\n\n## Capabilities\n\n- cap-one\n\n## Rules\n\n- RULE-001\n",
+        )
+        .unwrap();
+        std::fs::write(
+            contract_dir.join("demo.feature"),
+            "Feature: Demo\n\n  @SC-001.1-01 @RULE-001 @CMD-001\n  Scenario: Titel\n    Given something\n",
+        )
+        .unwrap();
+
+        let mut report = Report::default();
+        check_givn_contracts(project.path(), knowledge, &mut report).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+
+        std::fs::write(
+            contract_dir.join("usecase.md"),
+            "# Use case: uc-001\n\n## Actors\n\n- ACT-002 Actor\n\n## Capabilities\n\n- cap-one\n\n## Rules\n\n- RULE-001\n",
+        )
+        .unwrap();
+        let mut report = Report::default();
+        check_givn_contracts(project.path(), knowledge, &mut report).unwrap();
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("actors differ") && f.contains("ACT-001"))
         );
     }
 }
