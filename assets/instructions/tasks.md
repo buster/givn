@@ -11,7 +11,7 @@ record TDD order, RED proofs, or test-first evidence in the task list.
   before tasks are written. Never write tasks around a missing or skipped
   design-review.
 - **Interaction coverage pre-flight.** Cross-check the interaction inventory in
-  each owning use-case document (`knowledge/usecases/UC-*.md` §Interactions in knowledge-base mode; `givn/specs/<usecase-id>/usecase.md` otherwise — never a
+  each owning use-case document (`givn/specs/<usecase-id>/usecase.md` §Interactions; in knowledge-base mode its Givn-owned index record is `knowledge/usecases/UC-*.md`; never a
   `.feature` comment block) against the design's Interaction Coverage Matrix.
   Every inventory entry needs a matrix row *and* an existing `@e2e` scenario.
   Any gap is a finding: report it before writing tasks. Never write task
@@ -19,7 +19,7 @@ record TDD order, RED proofs, or test-first evidence in the task list.
 
 ## Setup task (first task, always)
 
-Before writing scenario tasks, read the owning use-case contract (`knowledge/usecases/UC-*.md` in knowledge-base mode; `givn/specs/<usecase-id>/usecase.md` otherwise), its guarantees and
+Before writing scenario tasks, read the owning use-case contract (`givn/specs/<usecase-id>/usecase.md`; in knowledge-base mode its Givn-owned index record is `knowledge/usecases/UC-*.md`), its guarantees and
 rules, confirmed Persona references, and any ideation seed. The use-case
 document stays the authoritative context: each scenario task names its owning
 the contract instead of copying the guarantees or rules verbatim.

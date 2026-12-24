@@ -101,10 +101,11 @@ Kokomo-Kopien anhand der Markerdatei `.givn-kokomo` entfernt und
 5. **Demo-Daten:** Die Records unter `knowledge/` sind Fixtures für die
    Terminbuchungs-Domäne, keine produktiven Projektdaten. Sie dienen dazu,
    Schema, Queries, Graphkanten, Ownership und die Schnittstelle zu testen.
-6. **Use-Case-Verträge:** `knowledge/usecases/UC-*.md` ist kanonisch. Das
-   Demo-Record `UC-001` zeigt den Vertrag mit Interaction-Inventory.
-   Bestehende `givn/specs/*/usecase.md` im Givn-Projekt wurden nicht migriert;
-   `givn/specs` bleibt in diesem Spike unverändert.
+6. **Use-Case-Verträge (durch Review-Entscheidung abgelöst):** Kanonisch ist
+   jetzt der Givn-Vertrag unter `givn/specs/<usecase-id>/usecase.md`;
+   `knowledge/usecases/UC-*.md` ist der Givn-eigene Indexrecord mit Relationen.
+   Die ursprüngliche Spike-Annahme, der Vault sei kanonisch, ist verworfen.
+   Das Demo-Record `UC-001` ist auf den Indexvertrag umgestellt.
 7. **Glossar und Domänenmodell:** Die bestehenden Givn-Dokumente
    `docs/glossary.md` und `docs/domain-model.md` sowie `givn/personas/` wurden
    nicht automatisch enteignet oder gelöscht. Die Knowledge-Base-Records sind
@@ -134,8 +135,9 @@ Kokomo-Kopien anhand der Markerdatei `.givn-kokomo` entfernt und
     damit der Spike lokal testbar ist.
 12. **Scope-Grenze:** Nicht umgesetzt sind automatische Migration von Kokomo-
     Sammeldateien oder Givn-Dokumenten, automatische Feedback-Erzeugung im
-    Archive-Schritt, automatische Realization-Erzeugung aus `.feature`,
-    vollständige Umstellung aller Givn-Instruktionen und eine dauerhafte
+    Archive-Schritt, automatische Realization-Erzeugung aus `.feature`
+    (entfällt nach Review-Entscheidung), vollständige Umstellung aller
+    Givn-Instruktionen (für die Knowledge-Bezüge umgesetzt) und eine dauerhafte
     Grafikdatei unter `docs/`. Konfigurationsschlüssel (`knowledge.vault`,
     `knowledge.engine`, `workflow.requirements`), Lock-Metadaten für
     vaultdb-Version/Schema-Hash und ein verwalteter AGENTS.md-Block sind noch
@@ -165,14 +167,35 @@ Kokomo-Kopien anhand der Markerdatei `.givn-kokomo` entfernt und
     `/home/buster/projects/kokomotest` war in dieser Umgebung nicht vorhanden;
     die Regel ist im Givn-Repository und in den Addon-Assets umgesetzt.
 
+## Entscheidungen nach dem Review
+
+- **Modell A:** Der kanonische Use-Case-Vertrag liegt unter
+  `givn/specs/<usecase-id>/usecase.md` und im Change-Delta. Der Vault hält
+  `knowledge/usecases/UC-*.md` als Givn-eigenen Indexrecord mit Relationen,
+  ohne Prosa-Kopie und ohne Pfade. Modell B (Use Cases nur unter `givn/`) wurde
+  verworfen, weil vaultdb nur den Vault indexiert und die gemeinsame
+  Query-Oberfläche erhalten bleiben soll.
+- **Link-Richtung:** Givn-Records verweisen auf Kokomo-IDs; Kokomo-Records
+  verweisen nie auf Givn-Records. Shared Questions und Decisions dürfen auf
+  Kokomo-Records verweisen.
+- **Keine beweglichen Pfade:** `realizations/`, `SC.realized_by`,
+  `REAL.feature_file` und `CHG.path` entfallen. Ein Change-Indexrecord trägt
+  die stabile `change_id`; Dateipfade leitet Givn ab.
+- **Szenario-Kopplung:** `@SC-*`-Tags in den Givn-`.feature`-Dateien verbinden
+  Szenario-Katalog und ausführbare Spezifikation. Es gibt keine separate
+  Realization-Collection.
+- **Abgelehnt:** Eine zweite Pflege der Use-Case-Erzählung im Vault oder
+  Dateipfade im Vault. Beides erzeugt Drift mit den Givn-Gates.
+
 ## Offene Folgeschritte
 
-1. Bestehende Givn-Bestandsdokumente nach `knowledge/` migrieren und
-   `givn/specs/*/usecase.md` nach `knowledge/usecases/` verschieben.
+1. Bestehende Givn-Bestandsdokumente nach `knowledge/` migrieren;
+   `givn/specs/*/usecase.md` bleibt kanonisch, der Vault hält nur den
+   Givn-Indexrecord `knowledge/usecases/UC-*.md`.
 2. Kokomo-Referenztexte vollständig auf Record-Erzeugung umschreiben.
 3. `givn-propose`, `givn-spec`, `givn-archive` und die übrigen
-   Proposal-nahen Skripte um echte `Change`-, `Realization`- und
-   `Feedback`-Schreibpfade ergänzen.
+   Proposal-nahen Skripte um echte `Change`-, `UseCase`-Index- und
+   `Feedback`-Schreibpfade ergänzen; `Realization` entfällt.
 4. Optional `vaultdb-mcp` als Projektkonfiguration dokumentieren und
    schreibende MCP-Rechte nur nach Freigabe aktivieren.
 5. Grafik aus dem Plan als dauerhaftes Artefakt ablegen.

@@ -66,6 +66,9 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
     crate::subprocess::set_verbose(verbose);
     let project_root = std::env::current_dir()?;
     let manifest = load_effective()?;
+    if manifest.addons.knowledge {
+        crate::cli::knowledge::verify_project(&project_root).context("knowledge check failed")?;
+    }
     let change_dir = crate::state::resolve_change_dir(&project_root, change)?;
     let archive_target = project_root.join("givn/archive").join(change);
     let specs_dir = project_root.join(&manifest.verify.features_path);

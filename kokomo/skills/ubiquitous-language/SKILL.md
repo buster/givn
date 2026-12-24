@@ -27,7 +27,7 @@ Modus wählen: Gibt es kein `glossary.md` oder ist Schritt 4 laut `_state/ubiqui
 Im integrierten Spike-Modus liegen alle Projektdaten im gemeinsamen Vault `<projekt>/knowledge/`. Schreibe keine konsolidierten Sammeldateien, sondern einen Record pro Wissensobjekt:
 
 - Regeln, ID-Präfixe und Ordner: `knowledge/CONVENTIONS.md`.
-- Jede Datei `<ID>.md` hat YAML-Frontmatter mit `id`, `type`, `title`, `owner: kokomo`, `status`, `confidence`, `sources` und typisierten Beziehungen als `[[Ziel-ID]]`-Wikilinks.
+- Jede Datei `<ID>-<slug>.md` hat YAML-Frontmatter mit `id`, `type`, `title`, `owner: kokomo`, `status`, `confidence`, `sources` und typisierten Beziehungen als `[[Ziel-ID]]`-Wikilinks.
 - Begriffe liegen als `knowledge/terms/TERM-*.md`, nicht als `knowledge/glossary.md`.
 - Schreibe über `vaultdb --vault knowledge ...` oder direkt in die Record-Datei und prüfe danach mit `vaultdb --vault knowledge unresolved . --recursive` und `vaultdb --vault knowledge schema validate <ordner>`.
 - Dialogzustand und Entwürfe liegen unter `kokomo/state/`, nicht im Vault.

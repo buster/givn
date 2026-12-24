@@ -12,6 +12,39 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// Collection folders defined by the embedded `vaultdb-schema.yaml` and
+/// scaffolded by `givn addons enable knowledge`. `eventstorming` stores the
+/// input artifacts and has no record type.
+pub(crate) const KNOWLEDGE_FOLDERS: &[&str] = &[
+    "vision",
+    "eventstorming",
+    "personas",
+    "actors",
+    "terms",
+    "definitions",
+    "subdomains",
+    "bounded-contexts",
+    "aggregates",
+    "context-relationships",
+    "interfaces",
+    "processes",
+    "commands",
+    "policies",
+    "events",
+    "read-models",
+    "rules",
+    "goals",
+    "releases",
+    "features",
+    "stages",
+    "scenarios",
+    "questions",
+    "decisions",
+    "usecases",
+    "changes",
+    "feedback",
+];
+
 const KOKOMO_TYPES: &[&str] = &[
     "Vision",
     "Persona",
@@ -36,7 +69,7 @@ const KOKOMO_TYPES: &[&str] = &[
     "Scenario",
 ];
 
-const GIVN_TYPES: &[&str] = &["UseCase", "Change", "Realization", "Feedback"];
+const GIVN_TYPES: &[&str] = &["UseCase", "Change", "Feedback"];
 const SHARED_TYPES: &[&str] = &["Question", "Decision", "Convention"];
 
 const EXPECTED_FOLDER_TYPES: &[(&str, &str)] = &[
@@ -65,7 +98,6 @@ const EXPECTED_FOLDER_TYPES: &[(&str, &str)] = &[
     ("decisions", "Decision"),
     ("usecases", "UseCase"),
     ("changes", "Change"),
-    ("realizations", "Realization"),
     ("feedback", "Feedback"),
 ];
 
@@ -95,7 +127,6 @@ const EXPECTED_PREFIXES: &[(&str, &str)] = &[
     ("Decision", "DEC-"),
     ("UseCase", "UC-"),
     ("Change", "CHG-"),
-    ("Realization", "REAL-"),
     ("Feedback", "FB-"),
 ];
 
@@ -130,7 +161,6 @@ const RELATION_TARGETS: &[(&str, &[&str])] = &[
     ("policies", &["Policy"]),
     ("goals", &["Goal"]),
     ("stages", &["Stage"]),
-    ("realized_by", &["Realization"]),
     ("resolves", &["Question"]),
     (
         "affects",
@@ -146,13 +176,38 @@ const RELATION_TARGETS: &[(&str, &[&str])] = &[
     ),
     ("usecases", &["UseCase"]),
     ("implements", &["Stage", "Feature"]),
-    ("scenario", &["Scenario"]),
     ("change", &["Change"]),
     ("delivers", &["Stage", "Feature"]),
     ("targets", &[]),
     ("sources", &[]),
     ("see_also", &[]),
 ];
+
+/// Index records that carry their relations in frontmatter and may have an
+/// empty body. All other record types need an explanatory body.
+const BODY_OPTIONAL_TYPES: &[&str] = &["UseCase", "Change", "Convention"];
+
+/// File-location fields are unstable across archive and are forbidden in the
+/// vault. Cross-references use stable IDs and `change_id`.
+const FORBIDDEN_PATH_FIELDS: &[&str] = &["path", "feature_file"];
+
+/// Generic descriptions copied from the spike generator; they carry no
+/// domain knowledge and fail the check.
+const PLACEHOLDER_DESCRIPTIONS: &[&str] = &[
+    "Akzeptanzabsicht aus der Feature Story.",
+    "Fachliches Ereignis aus dem Big Picture.",
+    "Command im Prozessmodell.",
+    "Fachlicher Prozess.",
+    "Beziehung zwischen Kontexten.",
+    "Schnittstelle zwischen Kontexten.",
+    "Automatische Reaktion im Prozessmodell.",
+    "Feature high level aus der Feature Map.",
+];
+
+fn is_placeholder_description(description: &str) -> bool {
+    PLACEHOLDER_DESCRIPTIONS.contains(&description)
+        || description.starts_with("Konsistenzgrenze für ")
+}
 
 #[derive(Debug, Default, Serialize)]
 struct Report {
@@ -191,6 +246,30 @@ pub fn run_check(json: bool) -> Result<i32> {
         }
     }
     Ok(if report.findings.is_empty() { 0 } else { 1 })
+}
+
+/// Run the full vault contract check as a gate for `givn check` and
+/// `givn archive` while the `knowledge` addon is enabled. The explicit
+/// `givn knowledge check` command keeps the detailed report output.
+pub fn verify_project(project_root: &Path) -> Result<()> {
+    let root = project_root.join("knowledge");
+    if !root.is_dir() {
+        bail!("knowledge/ not found; run `givn addons enable knowledge` first");
+    }
+    let report = check_vault(&root, true)?;
+    if report.findings.is_empty() {
+        println!("  ✓ knowledge base valid: {} record(s)", report.records);
+        Ok(())
+    } else {
+        for finding in &report.findings {
+            println!("  ✗ knowledge: {finding}");
+        }
+        bail!(
+            "knowledge check failed: {} finding(s) across {} record(s)",
+            report.findings.len(),
+            report.records
+        );
+    }
 }
 
 fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
@@ -254,6 +333,34 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
                     relative.display()
                 ));
             }
+        }
+
+        if let Some(description) = string_field(&frontmatter, "description")
+            && is_placeholder_description(description.trim())
+        {
+            report.findings.push(format!(
+                "{}: placeholder description `{description}` carries no domain knowledge",
+                relative.display()
+            ));
+        }
+
+        for field in FORBIDDEN_PATH_FIELDS {
+            if frontmatter.get(*field).is_some() {
+                report.findings.push(format!(
+                    "{}: path field `{field}` is not allowed in knowledge records; use stable IDs",
+                    relative.display()
+                ));
+            }
+        }
+
+        if let Some(typ) = &typ
+            && !BODY_OPTIONAL_TYPES.contains(&typ.as_str())
+            && body_after_frontmatter(&content).is_empty()
+        {
+            report.findings.push(format!(
+                "{}: missing explanatory body for type `{typ}`",
+                relative.display()
+            ));
         }
 
         if let Some(id) = &id {
@@ -358,6 +465,39 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
         }
     }
 
+    let mut name_owners: BTreeMap<String, String> = BTreeMap::new();
+    for (path, _, frontmatter) in &parsed {
+        if let Some(frontmatter) = frontmatter
+            && let Some(owner) = string_field(frontmatter, "owner")
+            && let Some(stem) = path.file_stem().and_then(|s| s.to_str())
+        {
+            name_owners.insert(stem.to_string(), owner);
+        }
+    }
+
+    // Kokomo records never link to Givn-owned records. Givn records may link
+    // to Kokomo and shared records; shared records may link to Kokomo.
+    for (path, content, frontmatter) in &parsed {
+        let Some(frontmatter) = frontmatter else {
+            continue;
+        };
+        if string_field(frontmatter, "owner").as_deref() != Some("kokomo") {
+            continue;
+        }
+        for target in extract_wikilinks(content) {
+            let resolved = target.rsplit('/').next().unwrap_or(&target);
+            if name_owners
+                .get(resolved)
+                .is_some_and(|owner| owner == "givn")
+            {
+                report.findings.push(format!(
+                    "{}: Kokomo-owned record links to Givn-owned `{resolved}`; links point from Givn to Kokomo",
+                    path.strip_prefix(root).unwrap_or(path).display()
+                ));
+            }
+        }
+    }
+
     // Validate known typed relation fields against the target record type.
     for (path, _, frontmatter) in &parsed {
         let Some(frontmatter) = frontmatter else {
@@ -420,6 +560,24 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
     }
 
     Ok(report)
+}
+
+fn body_after_frontmatter(content: &str) -> String {
+    let mut lines = content.lines();
+    if lines.next().map(str::trim) != Some("---") {
+        return String::new();
+    }
+    let mut closed = false;
+    for line in lines.by_ref() {
+        if line.trim() == "---" {
+            closed = true;
+            break;
+        }
+    }
+    if !closed {
+        return String::new();
+    }
+    lines.collect::<Vec<_>>().join("\n").trim().to_string()
 }
 
 fn record_stem_matches_id(stem: &str, id: &str) -> bool {
@@ -708,12 +866,12 @@ mod tests {
         write_record(
             dir.path(),
             "rules/RULE-001-termin-buchen.md",
-            "---\nid: RULE-001\ntype: Rule\ntitle: Regel\nowner: kokomo\nstatus: draft\n---\n",
+            "---\nid: RULE-001\ntype: Rule\ntitle: Regel\nowner: kokomo\nstatus: draft\n---\nEin Termin wird nur einmal gebucht.\n",
         );
         write_record(
             dir.path(),
             "terms/TERM-001.md",
-            "---\nid: TERM-001\ntype: Term\ntitle: Termin\nowner: kokomo\nstatus: draft\nverifies: [\"[[RULE-001-termin-buchen]]\"]\n---\n",
+            "---\nid: TERM-001\ntype: Term\ntitle: Termin\nowner: kokomo\nstatus: draft\nverifies: [\"[[RULE-001-termin-buchen]]\"]\n---\nEin Termin ist ein Zeitfenster.\n",
         );
         let report = check_vault(dir.path(), false).unwrap();
         assert!(report.findings.is_empty(), "{:?}", report.findings);
@@ -756,5 +914,99 @@ mod tests {
                 .iter()
                 .any(|f| f.contains("relation `context`"))
         );
+    }
+
+    #[test]
+    fn placeholder_description_and_missing_body_are_findings() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        write_record(
+            dir.path(),
+            "rules/RULE-001.md",
+            "---\nid: RULE-001\ntype: Rule\ntitle: Regel\nowner: kokomo\nstatus: draft\ndescription: Command im Prozessmodell.\n---\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("placeholder description"))
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("missing explanatory body"))
+        );
+    }
+
+    #[test]
+    fn path_fields_and_kokomo_to_givn_links_are_findings() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        write_record(
+            dir.path(),
+            "usecases/UC-001.md",
+            "---\nid: UC-001\ntype: UseCase\ntitle: Use Case\nowner: givn\nstatus: draft\ndescription: Givn index record.\n---\n",
+        );
+        write_record(
+            dir.path(),
+            "changes/CHG-001.md",
+            "---\nid: CHG-001\ntype: Change\ntitle: Change\nowner: givn\nstatus: draft\ndescription: Change index.\nchange_id: beispiel\npath: givn/changes/beispiel\n---\n",
+        );
+        write_record(
+            dir.path(),
+            "rules/RULE-001.md",
+            "---\nid: RULE-001\ntype: Rule\ntitle: Regel\nowner: kokomo\nstatus: draft\ndescription: Eine echte Regel.\nsee_also: [\"[[UC-001]]\"]\n---\nRegeltext.\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("path field `path`"))
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("Kokomo-owned record links to Givn-owned"))
+        );
+        assert!(
+            !report
+                .findings
+                .iter()
+                .any(|f| f.contains("missing explanatory body"))
+        );
+    }
+
+    #[test]
+    fn embedded_schema_matches_knowledge_folders_and_folder_types() {
+        let schema =
+            crate::config::embedded::Assets::get_str("addons/knowledge/vaultdb-schema.yaml")
+                .expect("embedded knowledge schema");
+        let parsed: serde_yaml_ng::Value = serde_yaml_ng::from_str(&schema).unwrap();
+        let collections = parsed
+            .get("collections")
+            .and_then(serde_yaml_ng::Value::as_mapping)
+            .expect("collections mapping");
+        let schema_folders: BTreeSet<String> = collections
+            .iter()
+            .filter_map(|(_, value)| value.get("folder").and_then(|f| f.as_str()))
+            .map(str::to_string)
+            .collect();
+        let expected: BTreeSet<String> = KNOWLEDGE_FOLDERS
+            .iter()
+            .map(|folder| folder.to_string())
+            .collect();
+        assert_eq!(schema_folders, expected);
+
+        let typed: BTreeSet<String> = EXPECTED_FOLDER_TYPES
+            .iter()
+            .map(|(folder, _)| folder.to_string())
+            .collect();
+        let mut untyped = expected;
+        untyped.remove("eventstorming");
+        assert_eq!(typed, untyped);
     }
 }

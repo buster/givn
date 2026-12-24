@@ -25,7 +25,7 @@ language that a non-technical stakeholder can read and validate.
   parallel hand-maintained test file. Keep this in mind: every behaviour you
   describe here must be expressible as a runnable Gherkin scenario.
 - **Use-case context.** When a change has a permanent use-case ID or an
-  ideation change seed, read its use-case contract (`knowledge/usecases/UC-*.md` in knowledge-base mode; `givn/specs/<usecase-id>/usecase.md` otherwise) and record the ID, source topic,
+  ideation change seed, read its use-case contract (`givn/specs/<usecase-id>/usecase.md`; in knowledge-base mode its Givn-owned index record is `knowledge/usecases/UC-*.md`) and record the ID, source topic,
   and confirmed affected Persona IDs. Never invent or auto-promote Personas;
   do not copy Persona biographies into the proposal.
 - **Review kind (required).** Record `Review kind: self-review` (the default)
@@ -50,10 +50,13 @@ language that a non-technical stakeholder can read and validate.
 {{#if addons.knowledge}}
 - **Shared knowledge base mode.** Read approved Kokomo requirements from
   `knowledge/` through vaultdb and record the Kokomo stage and scenario IDs in
-  the proposal. The use-case contract lives at `knowledge/usecases/UC-*.md`;
-  create or update it there, and create or update `knowledge/changes/CHG-*.md`.
-  Link `[[RULE-*]]`, `[[TERM-*]]`, `[[ACT-*]]`, `[[PER-*]]`, and `[[SC-*]]` by
-  ID; do not copy their text. Run `givn knowledge check` before finishing.
+  the proposal. The canonical use-case contract is the Givn document under
+  `givn/specs/<usecase-id>/usecase.md`; create or update its Givn-owned index
+  record at `knowledge/usecases/UC-*.md` with relations only (no prose copy,
+  no file paths), and create or update `knowledge/changes/CHG-*.md` with
+  `change_id` and relations. Link `[[RULE-*]]`, `[[TERM-*]]`, `[[ACT-*]]`,
+  `[[PER-*]]`, and `[[SC-*]]` by ID; do not copy their text. Kokomo records
+  never point to Givn records. Run `givn knowledge check` before finishing.
 {{/if}}
 {{#if addons.ise}}
 - **Corrective change.** When the change responds to an observed difference

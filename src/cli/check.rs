@@ -30,6 +30,9 @@ pub fn run(artifact: Option<&str>, change: Option<&str>) -> Result<()> {
         return Ok(());
     }
     let manifest = load_effective()?;
+    if manifest.addons.knowledge {
+        crate::cli::knowledge::verify_project(&project_root).context("knowledge check failed")?;
+    }
 
     // Determine features_path: active change's features, or default specs.
     let features_path = if let Some(id) = change {

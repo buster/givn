@@ -11,7 +11,6 @@ verifies: []
 uses: []
 kind: command
 assumed: false
-realized_by: []
 ---
 
-Akzeptanzabsicht. Der ausführbare Gherkin-Text liegt in `givn/specs/`.
+Akzeptanzabsicht. Der ausführbare Gherkin-Text liegt in der Givn-Spezifikation.

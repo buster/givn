@@ -170,8 +170,8 @@ stubs. Run these checks before trusting any other artifact:
     update `design.md`, re-run design-review, and reassess affected arc42
     chapters before sign-off.
 12. **Interaction coverage verification.** Read the owning
-    `knowledge/usecases/UC-*.md` `## Interactions` inventory in knowledge-base mode (or `givn/specs/<usecase-id>/usecase.md` otherwise; never a
-    `.feature` comment). Confirm the design's Interaction Coverage Matrix has
+    `givn/specs/<usecase-id>/usecase.md` `## Interactions` inventory (in knowledge-base mode its Givn-owned index record is
+    `knowledge/usecases/UC-*.md`; never a `.feature` comment). Confirm the design's Interaction Coverage Matrix has
     one row per entry and no extras; confirm each row has an `@e2e` scenario
     with a clearly matching title; grep the e2e step file(s) for the promised
     driving mechanism (browser driver and action, or the declared HTTP client).
@@ -364,7 +364,7 @@ A deferral of a mandatory check without a recorded operator decision fails the r
 
 ## Use-case and Persona conformance
 
-Read the owning use-case contract (`knowledge/usecases/UC-*.md` in knowledge-base mode; `givn/specs/<usecase-id>/usecase.md` otherwise), the proposal's use-case context, and any ideation
+Read the owning use-case contract (`givn/specs/<usecase-id>/usecase.md`; in knowledge-base mode its Givn-owned index record is `knowledge/usecases/UC-*.md`), the proposal's use-case context, and any ideation
 seed. Confirm the implementation preserves guarantees, rules, typed
 relationships, capability ownership, and confirmed Persona-relevant outcomes.
 Actors remain interaction roles; Persona biographies remain review context.

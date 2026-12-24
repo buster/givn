@@ -88,9 +88,12 @@ artefacts is:
 | `knowledge/open-questions.md` | `knowledge/questions/Q-*.md` |
 
 In the integrated mode Kokomo owns the scenario catalogue (`SC-*`). Givn owns
-the executable `.feature` files under `givn/specs/`. Kokomo writes no second
-living Gherkin copy; a Givn `Realization` record links `SC-*` to the feature
-file and change.
+the canonical use-case contracts under `givn/specs/<usecase-id>/usecase.md` and
+the executable `.feature` files; each scenario carries its `@SC-*` tag. Kokomo
+writes no second living Gherkin copy. `knowledge/usecases/UC-*.md` is a
+Givn-owned index record with relations only; `knowledge/changes/CHG-*.md`
+indexes a Givn change through `change_id` without storing paths. There are no
+`Realization` records, and Kokomo records never link to Givn-owned records.
 
 ## Dialogue state
 

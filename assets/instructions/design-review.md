@@ -94,7 +94,7 @@ Required branches — cover every one (or explicitly record "no issue found"):
   without redefinition. A silent redefinition, an HTTP/fetch plan for a
   browser UI, or duplicate coverage of one action is a finding.
 - **Interaction Coverage** — the interaction inventory lives in the owning
-  use-case document (`knowledge/usecases/UC-*.md` §Interactions in knowledge-base mode; `givn/specs/<usecase-id>/usecase.md` otherwise), never in a `.feature` comment
+  use-case document (`givn/specs/<usecase-id>/usecase.md` §Interactions; in knowledge-base mode its Givn-owned index record is `knowledge/usecases/UC-*.md`), never in a `.feature` comment
   block. Every inventory entry must appear as a row in the design's
   Interaction Coverage Matrix; an entry without a matching row is a finding.
 - **Risk** — what is the single most likely way this plan fails during

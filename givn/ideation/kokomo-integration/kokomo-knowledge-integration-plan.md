@@ -1,5 +1,7 @@
 # Plan: Kokomo + Givn mit gemeinsamer Knowledge Base (vaultdb)
 
+> Historischer Entwurf. Die nach dem Review geltenden Entscheidungen (Modell A: Givn-Use-Case-Vertrag kanonisch, Vault haelt nur Indexrecords, keine Realizations, keine Dateipfade, Links nur von Givn nach Kokomo) stehen in `kokomo-knowledge-spike-assumptions.md` unter "Entscheidungen nach dem Review".
+
 ## 1. Zielbild
 
 ```text

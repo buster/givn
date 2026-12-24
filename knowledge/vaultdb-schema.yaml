@@ -1,6 +1,27 @@
 # vaultdb schema for the shared Kokomo/Givn knowledge base.
 # Collection = folder under knowledge/. Record = <ID>-<slug>.md (or legacy <ID>.md).
 collections:
+  vision:
+    description: "Vision records (VIS-*)"
+    folder: vision
+    required: [id, type, title, owner, status]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Vision]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      sources: {type: list}
+      tags: {type: list}
+      goals: {type: list}
+      personas: {type: list}
+  eventstorming:
+    description: "Event Storming inputs and generated artifacts (no records)"
+    folder: eventstorming
+    required: []
+    fields: {}
   personas:
     description: "Persona records (PER-*)"
     folder: personas
@@ -346,7 +367,6 @@ collections:
       uses: {type: list}
       kind: {type: string, enum: [command, policy, read-model, interface]}
       assumed: {type: bool}
-      realized_by: {type: list}
   questions:
     description: "Question records (Q-*)"
     folder: questions
@@ -384,7 +404,7 @@ collections:
       rationale: {type: string}
       options: {type: list}
   usecases:
-    description: "UseCase records (UC-*)"
+    description: "UseCase index records (UC-*) for the Givn use-case contract"
     folder: usecases
     required: [id, type, title, owner, status]
     fields:
@@ -403,7 +423,7 @@ collections:
       scenarios: {type: list}
       delivers: {type: list}
   changes:
-    description: "Change records (CHG-*)"
+    description: "Change index records (CHG-*) for Givn changes"
     folder: changes
     required: [id, type, title, owner, status]
     fields:
@@ -418,25 +438,7 @@ collections:
       tags: {type: list}
       implements: {type: list}
       usecases: {type: list}
-      path: {type: string}
-  realizations:
-    description: "Realization records (REAL-*)"
-    folder: realizations
-    required: [id, type, title, owner, status]
-    fields:
-      id: {type: string}
-      type: {type: string, enum: [Realization]}
-      title: {type: string}
-      description: {type: string}
-      owner: {type: string, enum: [kokomo, givn, shared]}
-      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
-      confidence: {type: string, enum: [confirmed, assumed]}
-      sources: {type: list}
-      tags: {type: list}
-      scenario: {type: wikilink}
-      change: {type: wikilink}
-      feature_file: {type: string}
-      capability: {type: string}
+      change_id: {type: string}
   feedback:
     description: "Feedback records (FB-*)"
     folder: feedback

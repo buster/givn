@@ -11,8 +11,8 @@ For every user-facing question, follow the effective policy from
 
 ## Use-case vocabulary
 
-The selected use-case contract (`knowledge/usecases/UC-*.md` in knowledge-base
-mode; `givn/specs/<usecase-id>/usecase.md` otherwise) is the domain contract
+The selected use-case contract (`givn/specs/<usecase-id>/usecase.md`; in
+knowledge-base mode its Givn-owned index record is `knowledge/usecases/UC-*.md`) is the domain contract
 shared by ideation, proposal, specs, design, implementation, review, and
 archive. Keep its stable ID and exact terms throughout the change. Treat
 confirmed Personas as stakeholder review lenses and Actors as interaction

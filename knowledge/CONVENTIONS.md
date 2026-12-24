@@ -2,7 +2,7 @@
 id: CONVENTIONS
 type: Convention
 title: Knowledge Base Conventions
-description: Shared record format, IDs, ownership, and vaultdb commands for the Kokomo/Givn knowledge base.
+description: Shared record format, IDs, ownership, link direction, and vaultdb commands for the Kokomo/Givn knowledge base.
 owner: shared
 status: approved
 confidence: confirmed
@@ -34,8 +34,15 @@ confidence: assumed
 - Typed relationships are frontmatter fields whose values are `[[ID]]`
   wikilinks. The field name is the relation name; the target record supplies
   the target type. Lists are YAML lists of quoted wikilinks.
-- The record body carries human-readable explanation and examples. Do not
-  restate the same relation as a second authoritative list in prose.
+- The record body carries human-readable explanation and examples. All
+  records except a `Convention` and Givn's `UseCase` and `Change` index
+  records require a non-empty body; the index records carry their relations in
+  frontmatter. Do not fill a body with a placeholder that only repeats the
+  title or a generic sentence.
+- `description` is a real one-sentence description. The generic placeholders
+  from the spike generator (`Command im Prozessmodell.`, `Fachliches Ereignis
+  aus dem Big Picture.`, `Akzeptanzabsicht aus der Feature Story.`, and
+  similar) fail `givn knowledge check`.
 - IDs are globally unique and never reused. The immutable ID lives in the
   frontmatter `id`; the filename is `<ID>-<slug>.md` with a lowercase
   kebab-case slug. A legacy `<ID>.md` filename is accepted.
@@ -46,9 +53,21 @@ confidence: assumed
 - vaultdb resolves wikilinks by the filename stem, so links use
   `[[ID-slug]]` (or legacy `[[ID]]` when the file has no slug), not the bare
   immutable ID when the file carries a slug.
-- Kokomo writes requirement/domain records. Givn writes UseCase, Change,
-  Realization, and Feedback records. Neither tool mutates the other's records;
-  cross-tool changes go through `Feedback`.
+- Records never store file paths into `givn/` (`path`, `feature_file`, and
+  similar fields are rejected). Givn locations move during archive; stable
+  IDs and the Givn change ID are the only cross-references. Use `change_id`
+  for the stable Givn change identifier and let Givn derive file locations.
+
+## Ownership and link direction
+
+Kokomo writes requirement and domain records. Givn writes the `UseCase`
+index, `Change` index, and `Feedback` records. Neither tool mutates the
+other's records; cross-tool change proposals go through `Feedback`.
+
+Links point from Givn-owned records to Kokomo-owned records. A Kokomo-owned
+record never links to a Givn-owned record; `givn knowledge check` rejects
+such an edge. Shared `Question` and `Decision` records may link to Kokomo
+records. Stable IDs are referenced as wikilinks; file paths are not links.
 
 ## Relations (reference)
 
@@ -62,16 +81,18 @@ verified_by: ["[[SC-001.1-01]]"]
 stage: "[[F-001.1]]"
 verifies: ["[[RULE-001]]"]
 uses: ["[[CMD-001]]"]
-realized_by: ["[[REAL-001]]"]
 
-# UseCase
+# UseCase index (Givn-owned; the contract lives in givn/specs/)
 actors: ["[[ACT-001]]"]
+capabilities: ["beispiel-capability"]
 rules: ["[[RULE-001]]"]
 scenarios: ["[[SC-001.1-01]]"]
+delivers: ["[[F-001.1]]"]
 
-# Change / Realization / Feedback
+# Change index / Feedback
 implements: ["[[F-001.1]]"]
 usecases: ["[[UC-001]]"]
+change_id: beispiel-change
 targets: ["[[RULE-001]]"]
 change: "[[CHG-001]]"
 ```
@@ -80,9 +101,12 @@ change: "[[CHG-001]]"
 
 | Collection | Owner | Writer |
 |---|---|---|
-| `personas`, `actors`, `terms`, `definitions`, `subdomains`, `bounded-contexts`, `aggregates`, `context-relationships`, `interfaces`, `processes`, `commands`, `policies`, `events`, `read-models`, `rules`, `goals`, `releases`, `features`, `stages`, `scenarios` | kokomo | Kokomo skills |
+| `vision`, `personas`, `actors`, `terms`, `definitions`, `subdomains`, `bounded-contexts`, `aggregates`, `context-relationships`, `interfaces`, `processes`, `commands`, `policies`, `events`, `read-models`, `rules`, `goals`, `releases`, `features`, `stages`, `scenarios` | kokomo | Kokomo skills |
 | `questions`, `decisions` | shared | both |
-| `usecases`, `changes`, `realizations`, `feedback` | givn | Givn from proposal onward |
+| `usecases`, `changes`, `feedback` | givn | Givn from proposal onward |
+
+`eventstorming/` stores the Event Storming input SVG and generated YAML; it is
+an input folder, not a record collection.
 
 ## Commands
 
@@ -98,20 +122,30 @@ vaultdb --vault knowledge links RULE-001 --folder . --recursive --direction both
 vaultdb --vault knowledge traverse BC-001 --folder . --recursive --depth 2
 
 # Check
+givn knowledge check
 vaultdb --vault knowledge unresolved . --recursive
 vaultdb --vault knowledge schema validate rules
 ```
 
-## Scenario and Gherkin boundary
+## Use-case, scenario, and Gherkin boundary
 
-Kokomo owns `scenarios/SC-*.md` as the scenario catalogue. Givn owns the
-executable `.feature` files under `givn/specs/` and links them through
-`realizations/REAL-*.md`. Kokomo must not maintain a second living Gherkin
-copy in the integrated mode.
+The canonical use-case contract is the Givn document at
+`givn/specs/<usecase-id>/usecase.md`, together with the change delta under
+`givn/changes/<id>/specs/<usecase-id>/usecase.md`. Its `## Interactions`
+inventory is the authority for capabilities and E2E scenarios.
 
-## Migration and demo records
+`knowledge/usecases/UC-*.md` is the Givn-owned index record for that contract.
+It carries only frontmatter relations (`actors`, `capabilities`, `rules`,
+`scenarios`, `delivers`) and no prose copy or file paths. Givn creates or
+updates it from the contract and feature tags; `givn knowledge check` rejects
+a path field and a Kokomo-to-Givn edge.
 
-The records in this vault are spike fixtures for a small Terminbuchung domain.
-They demonstrate the format and query surface; they are not production data.
-Existing Kokomo tables and Givn documents are migrated into records in a
-later step.
+Kokomo owns the scenario catalogue (`knowledge/scenarios/SC-*.md`) with
+stable `SC-*` IDs, acceptance intent, and relations. Givn owns the executable
+`.feature` files under `givn/specs/` and tags each scenario with its `@SC-*`
+ID. There is no `Realization` record and no second living Gherkin copy in
+Kokomo. Traceability from a scenario to its executable file comes from the
+`@SC-*` tags in Givn specs; traceability from a scenario to changes and use
+cases comes from the `UC` and `CHG` index records. Givn changes record their
+stable `change_id`; file locations are derived by Givn, never stored in the
+vault.

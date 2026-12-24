@@ -268,36 +268,7 @@ fn scaffold_kokomo() -> Result<()> {
 /// directories and records are preserved.
 fn scaffold_knowledge_dirs() -> Result<()> {
     let project_root = std::env::current_dir()?;
-    for folder in [
-        "vision",
-        "eventstorming",
-        "personas",
-        "actors",
-        "terms",
-        "definitions",
-        "subdomains",
-        "bounded-contexts",
-        "aggregates",
-        "context-relationships",
-        "interfaces",
-        "processes",
-        "commands",
-        "policies",
-        "events",
-        "read-models",
-        "rules",
-        "goals",
-        "releases",
-        "features",
-        "stages",
-        "scenarios",
-        "questions",
-        "decisions",
-        "usecases",
-        "changes",
-        "realizations",
-        "feedback",
-    ] {
+    for folder in crate::cli::knowledge::KNOWLEDGE_FOLDERS {
         std::fs::create_dir_all(project_root.join("knowledge").join(folder))?;
     }
     let templates = project_root.join("knowledge/.templates");

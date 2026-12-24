@@ -37,7 +37,7 @@ pub struct IdFinding {
 const ADDON_DIR_FLAGS: &[(&str, &str)] = &[("arc42-docs", "arc42")];
 
 /// Policy instruction ids gated by an addon.
-const ADDON_GATED_POLICY_IDS: &[(&str, &str)] = &[("ise", "ise")];
+const ADDON_GATED_POLICY_IDS: &[(&str, &str)] = &[("ise", "ise"), ("knowledge", "knowledge")];
 
 /// Tokens a direction writes instead of a change id.
 const CHANGE_PLACEHOLDERS: [&str; 3] = ["<id>", "<change-id>", "<CHANGE_ID>"];
