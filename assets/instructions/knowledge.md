@@ -93,8 +93,9 @@ stable unique `change_id` values, and (when `vaultdb` is installed) the
 vaultdb schema and unresolved links. `givn skills sync` refreshes
 `knowledge/vaultdb-schema.yaml`, `knowledge/CONVENTIONS.md`,
 `knowledge/.templates/` (creating a missing directory), `kokomo/`, and the
-configured agent-target copies. `givn check` and `givn archive` run the same
-check while the `knowledge` addon is enabled; `givn archive` checks a fresh
+configured agent-target copies. `givn check <artifact>` (for artifact checks
+other than `rules`) and `givn archive` run the same check while the `knowledge`
+addon is enabled; `givn archive` checks a fresh
 change's active delta before mutation and checks the merged permanent corpus
 after the merge without scanning `givn/archive/`. `vaultdb schema validate`
 can return exit code 0 with violations; do not rely on its exit code alone.

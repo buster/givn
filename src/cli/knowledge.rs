@@ -261,9 +261,10 @@ pub fn run_check(json: bool) -> Result<i32> {
     Ok(if report.findings.is_empty() { 0 } else { 1 })
 }
 
-/// Run the full vault contract check as a gate for `givn check` and
-/// `givn archive` while the `knowledge` addon is enabled. The explicit
-/// `givn knowledge check` command keeps the detailed report output.
+/// Run the full vault contract check as a gate for `givn check <artifact>`
+/// (except `rules`) and `givn archive` while the `knowledge` addon is enabled.
+/// The explicit `givn knowledge check` command keeps the detailed report
+/// output.
 pub fn verify_project(project_root: &Path, change: Option<&str>) -> Result<()> {
     let root = project_root.join("knowledge");
     if !root.is_dir() {
@@ -427,8 +428,8 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
             if let Some(previous) = ids.insert(id.clone(), path.clone()) {
                 report.findings.push(format!(
                     "duplicate id `{id}` in {} and {}",
-                    previous.display(),
-                    path.display()
+                    relative_to(root, &previous),
+                    relative_to(root, &path)
                 ));
             }
             let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
@@ -456,8 +457,8 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
             if let Some(previous) = names.insert(stem.to_string(), path.clone()) {
                 report.findings.push(format!(
                     "duplicate record name `{stem}` in {} and {}; wikilinks resolve by filename stem",
-                    previous.display(),
-                    path.display()
+                    relative_to(root, &previous),
+                    relative_to(root, &path)
                 ));
             }
         }
@@ -1493,8 +1494,8 @@ fn format_coverage(map: &BTreeMap<String, BTreeSet<String>>) -> String {
         .join("; ")
 }
 
-fn collect_feature_scenarios(specs: &Path) -> Result<BTreeMap<String, FeatureScenario>> {
-    let mut features = BTreeMap::new();
+fn collect_feature_scenarios(specs: &Path) -> Result<Vec<(String, FeatureScenario)>> {
+    let mut features = Vec::new();
     let mut files = crate::gherkin::parse::collect_feature_files(specs);
     files.sort();
     for file in files {
@@ -1520,14 +1521,14 @@ fn collect_feature_scenarios(specs: &Path) -> Result<BTreeMap<String, FeatureSce
                         .filter(|tag| is_scenario_relation_tag(tag))
                         .cloned()
                         .collect();
-                    features.insert(
+                    features.push((
                         scenario_id.clone(),
                         FeatureScenario {
                             title: title.trim().to_string(),
                             relations,
                             file: file.clone(),
                         },
-                    );
+                    ));
                 }
                 pending_tags.clear();
                 continue;
@@ -1969,6 +1970,14 @@ mod tests {
                 .findings
                 .iter()
                 .any(|f| f.contains("does not match collection"))
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .all(|finding| !finding.contains(&dir.path().display().to_string())),
+            "{:?}",
+            report.findings
         );
     }
 
@@ -2434,7 +2443,7 @@ mod tests {
         write_record(
             project.path(),
             "givn/specs/demo/demo.feature",
-            "Feature: Demo\n\n  @SC-001.1-01 @RULE-001\n  Scenario: Titel\n    Given something\n",
+            "Feature: Demo\n\n  @SC-001.1-01 @RULE-001\n  Scenario: Titel\n    Given something\n\n  @SC-001.1-01 @RULE-001\n  Scenario: Titel zwei\n    Given something else\n",
         );
 
         let mut report = Report::default();
@@ -2444,6 +2453,15 @@ mod tests {
                 finding.contains("feature scenario @SC-001.1-01")
                     && finding.contains("has no knowledge scenario record")
                     && finding.contains("givn/specs/demo/demo.feature")
+            }),
+            "{:?}",
+            report.findings
+        );
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding.contains(
+                    "scenario @SC-001.1-01 is defined more than once within one spec root",
+                ) && finding.contains("givn/specs/demo/demo.feature")
             }),
             "{:?}",
             report.findings
