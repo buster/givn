@@ -70,10 +70,14 @@ unless the project explicitly enables the MCP execute tools.
 
 ## Check before commit
 
-Run `givn knowledge check`. It validates frontmatter, IDs, filename slugs,
-collection types, relation targets, ownership direction, placeholder
-descriptions, required bodies, forbidden path fields, link resolution, and
-(when `vaultdb` is installed) the vaultdb schema and unresolved links. `givn
-check` and `givn archive` run the same check while the `knowledge` addon is
-enabled. `vaultdb schema validate` can return exit code 0 with violations; do
-not rely on its exit code alone.
+Run `givn knowledge check`. It validates frontmatter against the embedded
+schema (required and allowed fields, enums), collection folders, relation
+targets, canonical relation direction, ownership direction, required
+confidence and description, placeholder descriptions, required bodies,
+forbidden path and reverse fields, link resolution, embedded schema,
+convention, template, and Kokomo-suite drift, UseCase and Change index
+consistency with Givn contracts and feature tags (including active change
+deltas), and (when `vaultdb` is installed) the vaultdb schema and unresolved
+links. `givn check` and `givn archive` run the same check while the `knowledge`
+addon is enabled. `vaultdb schema validate` can return exit code 0 with
+violations; do not rely on its exit code alone.

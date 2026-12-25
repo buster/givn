@@ -159,8 +159,9 @@ stable `SC-*` IDs, acceptance intent, and relations. A Stage record
 (`knowledge/stages/F-*.md`) carries the self-contained feature story in its
 body: goal and value, bounded context and language, domain-model excerpt,
 scenarios, interfaces, UX notes, out of scope and assumptions, definition of
-done, and coverage. Gherkin stays in Givn's `.feature` files. The Scenario record body is a
-human-readable acceptance-intention summary for the catalogue; the `.feature`
+done, and coverage. Gherkin stays in Givn's `.feature` files. The Scenario record body is a concise
+human-readable acceptance-intention sentence (not a step transcript) for the
+catalogue; the `.feature`
 file and its tags are the authoritative executable specification. `givn
 knowledge check` validates scenario titles, relations, and tags against the
 Gherkin corpus. Givn owns the executable

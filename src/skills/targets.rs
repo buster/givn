@@ -454,10 +454,8 @@ fn sync_kokomo_skills(project_root: &Path, targets: &[AgentTarget], enabled: boo
         return Ok(());
     }
 
-    if project_root.join("kokomo").is_dir() {
-        crate::cli::addons::refresh_kokomo_assets(project_root)?;
-        crate::cli::addons::refresh_knowledge_contract_assets(project_root)?;
-    }
+    crate::cli::addons::refresh_kokomo_assets(project_root)?;
+    crate::cli::addons::refresh_knowledge_contract_assets(project_root)?;
 
     let kokomo_skills = project_root.join("kokomo").join("skills");
     if !kokomo_skills.is_dir() {

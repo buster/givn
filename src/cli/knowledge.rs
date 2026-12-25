@@ -237,8 +237,8 @@ pub fn run_check(json: bool) -> Result<i32> {
         bail!("knowledge/ not found; run `givn addons enable knowledge` first");
     }
     let mut report = check_vault(&root, true)?;
-    check_embedded_contract(&root, &mut report)?;
-    check_givn_contracts(&project_root, &root, &mut report)?;
+    check_embedded_contract(&project_root, &root, &mut report)?;
+    check_givn_contracts(&project_root, &root, None, &mut report)?;
     if json {
         println!("{}", serde_json::to_string_pretty(&report)?);
     } else {
@@ -264,14 +264,14 @@ pub fn run_check(json: bool) -> Result<i32> {
 /// Run the full vault contract check as a gate for `givn check` and
 /// `givn archive` while the `knowledge` addon is enabled. The explicit
 /// `givn knowledge check` command keeps the detailed report output.
-pub fn verify_project(project_root: &Path) -> Result<()> {
+pub fn verify_project(project_root: &Path, change: Option<&str>) -> Result<()> {
     let root = project_root.join("knowledge");
     if !root.is_dir() {
         bail!("knowledge/ not found; run `givn addons enable knowledge` first");
     }
     let mut report = check_vault(&root, true)?;
-    check_embedded_contract(&root, &mut report)?;
-    check_givn_contracts(project_root, &root, &mut report)?;
+    check_embedded_contract(project_root, &root, &mut report)?;
+    check_givn_contracts(project_root, &root, change, &mut report)?;
     if report.findings.is_empty() {
         println!("  ✓ knowledge base valid: {} record(s)", report.records);
         Ok(())
@@ -747,7 +747,7 @@ fn check_schema_record(
     }
 }
 
-fn check_embedded_contract(root: &Path, report: &mut Report) -> Result<()> {
+fn check_embedded_contract(project_root: &Path, root: &Path, report: &mut Report) -> Result<()> {
     for (relative, asset, label) in [
         (
             "vaultdb-schema.yaml",
@@ -775,6 +775,42 @@ fn check_embedded_contract(root: &Path, report: &mut Report) -> Result<()> {
             ));
         }
     }
+    for name in [
+        "RULE.md",
+        "PERSONA.md",
+        "SCENARIO.md",
+        "USECASE.md",
+        "FEEDBACK.md",
+    ] {
+        let asset = format!("addons/knowledge/templates/{name}");
+        let Some(expected) = crate::config::embedded::Assets::get_str(&asset) else {
+            continue;
+        };
+        let path = root.join(".templates").join(name);
+        let actual = std::fs::read_to_string(&path).unwrap_or_default();
+        if actual != expected {
+            report.findings.push(format!(
+                "knowledge/.templates/{name} differs from the embedded template; run the knowledge addon refresh"
+            ));
+        }
+    }
+    let kokomo_root = project_root.join("kokomo");
+    if kokomo_root.is_dir() {
+        for relative in crate::config::embedded::KokomoAssets::iter() {
+            let relative = relative.as_ref();
+            let Some(file) = crate::config::embedded::KokomoAssets::get(relative) else {
+                continue;
+            };
+            let path = kokomo_root.join(relative);
+            let expected = file.data.as_ref();
+            let actual = std::fs::read(&path).ok();
+            if actual.as_deref() != Some(expected) {
+                report.findings.push(format!(
+                    "kokomo/{relative} differs from the embedded Kokomo suite; run `givn skills sync`"
+                ));
+            }
+        }
+    }
     Ok(())
 }
 
@@ -785,8 +821,31 @@ struct FeatureScenario {
     file: PathBuf,
 }
 
-fn check_givn_contracts(project_root: &Path, root: &Path, report: &mut Report) -> Result<()> {
-    let specs = project_root.join("givn/specs");
+fn check_givn_contracts(
+    project_root: &Path,
+    root: &Path,
+    active_change: Option<&str>,
+    report: &mut Report,
+) -> Result<()> {
+    let mut spec_roots = vec![project_root.join("givn/specs")];
+    let changes_root = project_root.join("givn/changes");
+    if let Some(change) = active_change {
+        let delta = changes_root.join(change).join("specs");
+        if delta.is_dir() {
+            spec_roots.push(delta);
+        }
+    } else if changes_root.is_dir() {
+        let mut deltas = Vec::new();
+        for entry in std::fs::read_dir(&changes_root)? {
+            let entry = entry?;
+            let delta = entry.path().join("specs");
+            if delta.is_dir() {
+                deltas.push(delta);
+            }
+        }
+        deltas.sort();
+        spec_roots.extend(deltas);
+    }
     let mut id_by_stem: BTreeMap<String, String> = BTreeMap::new();
     let mut records: Vec<(PathBuf, serde_yaml_ng::Value)> = Vec::new();
     let mut files = Vec::new();
@@ -808,11 +867,15 @@ fn check_givn_contracts(project_root: &Path, root: &Path, report: &mut Report) -
         records.push((path, frontmatter));
     }
 
-    let features = if specs.is_dir() {
-        collect_feature_scenarios(&specs)?
-    } else {
-        BTreeMap::new()
-    };
+    let mut features = BTreeMap::new();
+    for specs_root in &spec_roots {
+        if !specs_root.is_dir() {
+            continue;
+        }
+        for (id, scenario) in collect_feature_scenarios(specs_root)? {
+            features.insert(id, scenario);
+        }
+    }
 
     for (path, frontmatter) in &records {
         if string_field(frontmatter, "type").as_deref() != Some("UseCase") {
@@ -822,14 +885,18 @@ fn check_givn_contracts(project_root: &Path, root: &Path, report: &mut Report) -
             continue;
         };
         let directory = id.to_ascii_lowercase();
-        let contract_path = specs.join(&directory).join("usecase.md");
+        let contract_path = spec_roots
+            .iter()
+            .rev()
+            .map(|specs_root| specs_root.join(&directory).join("usecase.md"))
+            .find(|candidate| candidate.is_file());
         let source = path.strip_prefix(root).unwrap_or(path).display();
-        if !contract_path.is_file() {
+        let Some(contract_path) = contract_path else {
             report.findings.push(format!(
                 "{source}: canonical use-case contract givn/specs/{directory}/usecase.md is missing"
             ));
             continue;
-        }
+        };
         let contract = std::fs::read_to_string(&contract_path)
             .with_context(|| format!("read {}", contract_path.display()))?;
         let index_actors = linked_ids(frontmatter, "actors", &id_by_stem)
@@ -849,13 +916,26 @@ fn check_givn_contracts(project_root: &Path, root: &Path, report: &mut Report) -
         let contract_actors = extract_prefixed_ids(&contract, "ACT-");
         let contract_rules = extract_prefixed_ids(&contract, "RULE-");
         let contract_capabilities = usecase_capabilities(&contract);
+        let contract_dirs = spec_roots
+            .iter()
+            .map(|specs_root| specs_root.join(&directory))
+            .filter(|directory| directory.is_dir())
+            .collect::<Vec<_>>();
         let contract_scenarios = features
             .iter()
-            .filter(|(_, scenario)| scenario.file.starts_with(contract_path.parent().unwrap()))
+            .filter(|(_, scenario)| {
+                contract_dirs
+                    .iter()
+                    .any(|directory| scenario.file.starts_with(directory))
+            })
             .map(|(id, _)| id.clone())
             .collect::<BTreeSet<_>>();
 
-        let context = format!("givn/specs/{directory}/usecase.md");
+        let context = contract_path
+            .strip_prefix(project_root)
+            .unwrap_or(&contract_path)
+            .display()
+            .to_string();
         compare_sets(
             report,
             &source.to_string(),
@@ -890,6 +970,40 @@ fn check_givn_contracts(project_root: &Path, root: &Path, report: &mut Report) -
         );
     }
 
+    let uc_index_ids = records
+        .iter()
+        .filter(|(_, frontmatter)| string_field(frontmatter, "type").as_deref() == Some("UseCase"))
+        .filter_map(|(_, frontmatter)| string_field(frontmatter, "id"))
+        .collect::<BTreeSet<_>>();
+    for specs_root in &spec_roots {
+        if !specs_root.is_dir() {
+            continue;
+        }
+        let mut entries = std::fs::read_dir(specs_root)?
+            .filter_map(Result::ok)
+            .collect::<Vec<_>>();
+        entries.sort_by_key(|entry| entry.path());
+        for entry in entries {
+            let directory = entry.path();
+            if !directory.is_dir() {
+                continue;
+            }
+            let Some(name) = directory.file_name().and_then(|name| name.to_str()) else {
+                continue;
+            };
+            if !name.starts_with("uc-") || !directory.join("usecase.md").is_file() {
+                continue;
+            }
+            let index_id = name.to_ascii_uppercase();
+            if !uc_index_ids.contains(&index_id) {
+                report.findings.push(format!(
+                    "{}: canonical use-case contract has no knowledge usecase index record `{index_id}`",
+                    directory.join("usecase.md").display()
+                ));
+            }
+        }
+    }
+
     if !features.is_empty() {
         let scenario_ids = records
             .iter()
@@ -908,7 +1022,7 @@ fn check_givn_contracts(project_root: &Path, root: &Path, report: &mut Report) -
             let source = path.strip_prefix(root).unwrap_or(path).display();
             let Some(feature) = features.get(&id) else {
                 report.findings.push(format!(
-                    "{source}: scenario has no @SC-{id} feature tag in givn/specs"
+                    "{source}: scenario has no feature tag @{id} in givn/specs"
                 ));
                 continue;
             };
@@ -938,7 +1052,7 @@ fn check_givn_contracts(project_root: &Path, root: &Path, report: &mut Report) -
                 .collect::<BTreeSet<_>>();
             let context = feature
                 .file
-                .strip_prefix(&specs)
+                .strip_prefix(project_root)
                 .unwrap_or(&feature.file)
                 .display()
                 .to_string();
@@ -974,6 +1088,8 @@ fn check_givn_contracts(project_root: &Path, root: &Path, report: &mut Report) -
         }
     }
 
+    check_stage_contracts(&records, &id_by_stem, root, report)?;
+
     let changes_dir = project_root.join("givn/changes");
     let archive_dir = project_root.join("givn/archive");
     for (path, frontmatter) in &records {
@@ -996,6 +1112,192 @@ fn check_givn_contracts(project_root: &Path, root: &Path, report: &mut Report) -
         }
     }
     Ok(())
+}
+
+fn check_stage_contracts(
+    records: &[(PathBuf, serde_yaml_ng::Value)],
+    id_by_stem: &BTreeMap<String, String>,
+    root: &Path,
+    report: &mut Report,
+) -> Result<()> {
+    let mut stage_scenarios: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut scenario_verifies: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut scenario_uses: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut scenario_bodies: BTreeMap<String, String> = BTreeMap::new();
+    for (path, frontmatter) in records {
+        if string_field(frontmatter, "type").as_deref() != Some("Scenario") {
+            continue;
+        }
+        let Some(id) = string_field(frontmatter, "id") else {
+            continue;
+        };
+        let stages = linked_ids(frontmatter, "stage", id_by_stem);
+        for stage in stages {
+            stage_scenarios.entry(stage).or_default().insert(id.clone());
+        }
+        scenario_verifies.insert(
+            id.clone(),
+            linked_ids(frontmatter, "verifies", id_by_stem)
+                .into_iter()
+                .filter(|target| target.starts_with("RULE-"))
+                .collect(),
+        );
+        scenario_uses.insert(
+            id.clone(),
+            linked_ids(frontmatter, "uses", id_by_stem)
+                .into_iter()
+                .filter(|target| {
+                    ["CMD-", "POL-", "RM-", "IF-"]
+                        .iter()
+                        .any(|prefix| target.starts_with(prefix))
+                })
+                .collect(),
+        );
+        let content = std::fs::read_to_string(path)?;
+        scenario_bodies.insert(id, body_after_frontmatter(&content));
+    }
+
+    for (path, frontmatter) in records {
+        if string_field(frontmatter, "type").as_deref() != Some("Stage") {
+            continue;
+        }
+        let Some(id) = string_field(frontmatter, "id") else {
+            continue;
+        };
+        let source = path.strip_prefix(root).unwrap_or(path).display();
+        let content = std::fs::read_to_string(path)?;
+        let body = body_after_frontmatter(&content);
+        let mut section = "";
+        let mut lines = body.lines().peekable();
+        while let Some(line) = lines.next() {
+            let trimmed = line.trim();
+            if let Some(heading) = trimmed.strip_prefix("## ") {
+                section = match heading {
+                    "Szenarien" => "scenarios",
+                    "Abdeckung" => "coverage",
+                    _ => "",
+                };
+                continue;
+            }
+            if section == "scenarios"
+                && line.starts_with("- [[")
+                && let Some(target) = line
+                    .split("[[")
+                    .nth(1)
+                    .and_then(|rest| rest.split("]]").next())
+                && let Some(scenario_id) =
+                    id_by_stem.get(target.rsplit('/').next().unwrap_or(target))
+            {
+                let expected = scenario_bodies
+                    .get(scenario_id)
+                    .map(|body| format!("  - Akzeptanzintention: {body}"));
+                let actual = lines.peek().map(|line| line.to_string());
+                if expected.as_deref() != actual.as_deref() {
+                    report.findings.push(format!(
+                        "{source}: scenario {scenario_id} acceptance intention differs from its Scenario body"
+                    ));
+                }
+            }
+        }
+
+        let scs = stage_scenarios.get(&id).cloned().unwrap_or_default();
+        let rules = linked_ids(frontmatter, "rules", id_by_stem)
+            .into_iter()
+            .filter(|target| target.starts_with("RULE-"))
+            .collect::<BTreeSet<_>>();
+        let mut expected: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for rule in &rules {
+            let matching = scs
+                .iter()
+                .filter(|scenario| {
+                    scenario_verifies
+                        .get(*scenario)
+                        .is_some_and(|verifies| verifies.contains(rule))
+                })
+                .cloned()
+                .collect();
+            expected.insert(rule.clone(), matching);
+        }
+        let mut elements = BTreeSet::new();
+        for scenario in &scs {
+            if let Some(uses) = scenario_uses.get(scenario) {
+                elements.extend(uses.iter().cloned());
+            }
+        }
+        for element in &elements {
+            let matching = scs
+                .iter()
+                .filter(|scenario| {
+                    scenario_uses
+                        .get(*scenario)
+                        .is_some_and(|uses| uses.contains(element))
+                })
+                .cloned()
+                .collect();
+            expected.insert(element.clone(), matching);
+        }
+
+        let mut actual: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        let mut coverage_section = false;
+        for line in body.lines() {
+            let trimmed = line.trim();
+            if let Some(heading) = trimmed.strip_prefix("## ") {
+                coverage_section = heading == "Abdeckung";
+                continue;
+            }
+            if !coverage_section || !trimmed.starts_with('|') {
+                continue;
+            }
+            let cells = trimmed
+                .trim_matches('|')
+                .split('|')
+                .map(str::trim)
+                .collect::<Vec<_>>();
+            if cells.len() < 2 || cells[0].starts_with("---") || cells[0] == "Element" {
+                continue;
+            }
+            let Some(target) = cells[0]
+                .split("[[")
+                .nth(1)
+                .and_then(|rest| rest.split("]]").next())
+            else {
+                continue;
+            };
+            let stem = target.rsplit('/').next().unwrap_or(target);
+            let Some(element) = id_by_stem.get(stem) else {
+                continue;
+            };
+            let scenarios = cells[1]
+                .split([' ', ','])
+                .filter(|token| token.starts_with("SC-") && token.contains('-'))
+                .map(|token| token.trim_end_matches([',', ';']).to_string())
+                .collect();
+            actual.insert(element.clone(), scenarios);
+        }
+        if actual != expected {
+            report.findings.push(format!(
+                "{source}: stage coverage table differs from scenario relations (expected: {}; actual: {})",
+                format_coverage(&expected),
+                format_coverage(&actual)
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn format_coverage(map: &BTreeMap<String, BTreeSet<String>>) -> String {
+    if map.is_empty() {
+        return "none".to_string();
+    }
+    map.iter()
+        .map(|(element, scenarios)| {
+            format!(
+                "{element} -> {}",
+                scenarios.iter().cloned().collect::<Vec<_>>().join(", ")
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("; ")
 }
 
 fn collect_feature_scenarios(specs: &Path) -> Result<BTreeMap<String, FeatureScenario>> {
@@ -1759,7 +2061,7 @@ mod tests {
         .unwrap();
 
         let mut report = Report::default();
-        check_givn_contracts(project.path(), knowledge, &mut report).unwrap();
+        check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
         assert!(report.findings.is_empty(), "{:?}", report.findings);
 
         std::fs::write(
@@ -1768,12 +2070,74 @@ mod tests {
         )
         .unwrap();
         let mut report = Report::default();
-        check_givn_contracts(project.path(), knowledge, &mut report).unwrap();
+        check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
         assert!(
             report
                 .findings
                 .iter()
                 .any(|f| f.contains("actors differ") && f.contains("ACT-001"))
+        );
+
+        let unreferenced = project.path().join("givn/specs/uc-002");
+        std::fs::create_dir_all(&unreferenced).unwrap();
+        std::fs::write(unreferenced.join("usecase.md"), "# Use case: uc-002\n").unwrap();
+        let mut report = Report::default();
+        check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("no knowledge usecase index record `UC-002`"))
+        );
+    }
+
+    #[test]
+    fn cross_contract_check_reads_active_change_delta() {
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path().join("knowledge");
+        let knowledge = root.as_path();
+        for folder in KNOWLEDGE_FOLDERS {
+            std::fs::create_dir_all(knowledge.join(folder)).unwrap();
+        }
+        write_record(
+            knowledge,
+            "usecases/UC-001.md",
+            "---\nid: UC-001\ntype: UseCase\ntitle: Use Case\nowner: givn\nstatus: approved\ndescription: Index.\nconfidence: assumed\nactors: [\"[[ACT-001]]\"]\ncapabilities: [cap-one]\nrules: [\"[[RULE-001]]\"]\nscenarios: [\"[[SC-001.1-01]]\"]\ndelivers: []\n---\n",
+        );
+        write_record(
+            knowledge,
+            "scenarios/SC-001.1-01.md",
+            "---\nid: SC-001.1-01\ntype: Scenario\ntitle: Titel\nowner: kokomo\nstatus: reviewed\ndescription: Ein Szenario.\nconfidence: assumed\nstage: \"[[F-001.1]]\"\nverifies: [\"[[RULE-001]]\"]\nuses: [\"[[CMD-001]]\"]\nkind: command\nassumed: false\n---\nText.\n",
+        );
+        let delta = project.path().join("givn/changes/demo/specs/uc-001");
+        std::fs::create_dir_all(&delta).unwrap();
+        std::fs::write(
+            delta.join("usecase.md"),
+            "# Use case: uc-001\n\n## Actors\n\n- ACT-001 Actor\n\n## Capabilities\n\n- cap-one\n\n## Rules\n\n- RULE-001\n",
+        )
+        .unwrap();
+        std::fs::write(
+            delta.join("demo.feature"),
+            "Feature: Demo\n\n  @SC-001.1-01 @RULE-001 @CMD-001\n  Scenario: Titel\n    Given something\n",
+        )
+        .unwrap();
+
+        let mut report = Report::default();
+        check_givn_contracts(project.path(), knowledge, Some("demo"), &mut report).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+
+        let mut report = Report::default();
+        check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+
+        std::fs::remove_dir_all(&delta).unwrap();
+        let mut report = Report::default();
+        check_givn_contracts(project.path(), knowledge, Some("demo"), &mut report).unwrap();
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("canonical use-case contract"))
         );
     }
 }
