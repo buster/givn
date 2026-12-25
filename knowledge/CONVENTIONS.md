@@ -172,3 +172,8 @@ Kokomo. Traceability from a scenario to its executable file comes from the
 cases comes from the `UC` and `CHG` index records. Givn changes record their
 stable `change_id`; file locations are derived by Givn, never stored in the
 vault.
+
+The check validates each Stage body's acceptance intention and coverage table
+against the Scenario records. When two active changes define the same use-case
+contract, the check reports the conflict. `givn archive` never scans
+`givn/archive/`; a `change_id` stays valid when the archive is deleted.

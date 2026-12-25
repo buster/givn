@@ -811,6 +811,110 @@ fn check_embedded_contract(project_root: &Path, root: &Path, report: &mut Report
             }
         }
     }
+    if crate::config::overlay::load_effective_at(project_root)
+        .map(|manifest| manifest.addons.knowledge)
+        .unwrap_or(false)
+    {
+        check_kokomo_target_copies(project_root, report)?;
+    }
+    Ok(())
+}
+
+/// Validate the managed Kokomo skill directories copied into the configured
+/// agent targets. Only directories carrying `.givn-kokomo` are managed copies;
+/// a same-named project-owned skill is preserved by sync and skipped here.
+fn check_kokomo_target_copies(project_root: &Path, report: &mut Report) -> Result<()> {
+    let targets = crate::config::overlay::load_skills_targets(project_root)?;
+    let configured = targets.into_iter().collect::<BTreeSet<_>>();
+    let mut embedded_skills: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for relative in crate::config::embedded::KokomoAssets::iter() {
+        let relative = relative.as_ref();
+        let Some(rest) = relative.strip_prefix("skills/") else {
+            continue;
+        };
+        let Some((name, file)) = rest.split_once('/') else {
+            continue;
+        };
+        if name.is_empty() || file.is_empty() {
+            continue;
+        }
+        embedded_skills
+            .entry(name.to_string())
+            .or_default()
+            .push(relative.to_string());
+    }
+    for files in embedded_skills.values_mut() {
+        files.sort();
+    }
+
+    for target in crate::skills::targets::AgentTarget::ALL {
+        if !configured.contains(target.name()) {
+            continue;
+        }
+        let target_dir = project_root.join(target.dir());
+        for (name, files) in &embedded_skills {
+            let dest_dir = target_dir.join("skills").join(name);
+            let marker = dest_dir.join(".givn-kokomo");
+            if dest_dir.exists() && !marker.exists() {
+                continue;
+            }
+            if !dest_dir.exists() {
+                report.findings.push(format!(
+                    "{}/skills/{name} is missing from the Kokomo skill copy; run `givn skills sync`",
+                    target.dir()
+                ));
+                continue;
+            }
+            let mut expected_files = BTreeSet::new();
+            for relative in files {
+                let expected_path = target_dir.join(relative);
+                let expected = crate::config::embedded::KokomoAssets::get(relative)
+                    .map(|file| file.data.into_owned())
+                    .unwrap_or_default();
+                let relative_in_skill = relative
+                    .strip_prefix(&format!("skills/{name}/"))
+                    .unwrap_or(relative);
+                expected_files.insert(relative_in_skill.to_string());
+                let actual = std::fs::read(&expected_path).ok();
+                if actual.as_deref() != Some(expected.as_slice()) {
+                    report.findings.push(format!(
+                        "{} differs from the embedded Kokomo suite; run `givn skills sync`",
+                        relative_to(project_root, &expected_path)
+                    ));
+                }
+            }
+            let mut actual_files = Vec::new();
+            collect_relative_files(&dest_dir, &dest_dir, &mut actual_files)?;
+            for relative in actual_files {
+                if relative == ".givn-kokomo" || expected_files.contains(&relative) {
+                    continue;
+                }
+                let path = dest_dir.join(&relative);
+                report.findings.push(format!(
+                    "{} is not part of the embedded Kokomo skill copy; run `givn skills sync`",
+                    relative_to(project_root, &path)
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn collect_relative_files(dir: &Path, base: &Path, out: &mut Vec<String>) -> Result<()> {
+    for entry in std::fs::read_dir(dir)? {
+        let entry = entry?;
+        let path = entry.path();
+        if path.is_dir() {
+            collect_relative_files(&path, base, out)?;
+        } else if path.is_file() {
+            let relative = path
+                .strip_prefix(base)
+                .unwrap_or(&path)
+                .to_string_lossy()
+                .replace('\\', "/");
+            out.push(relative);
+        }
+    }
     Ok(())
 }
 
@@ -821,30 +925,59 @@ struct FeatureScenario {
     file: PathBuf,
 }
 
+#[derive(Debug)]
+struct SpecRoot {
+    specs: PathBuf,
+    change: Option<String>,
+}
+
+#[derive(Debug)]
+struct ContractCandidate {
+    directory: PathBuf,
+    contract_path: PathBuf,
+    change: Option<String>,
+}
+
+fn relative_to(base: &Path, path: &Path) -> String {
+    path.strip_prefix(base)
+        .unwrap_or(path)
+        .display()
+        .to_string()
+}
+
 fn check_givn_contracts(
     project_root: &Path,
     root: &Path,
     active_change: Option<&str>,
     report: &mut Report,
 ) -> Result<()> {
-    let mut spec_roots = vec![project_root.join("givn/specs")];
+    let mut spec_roots = vec![SpecRoot {
+        specs: project_root.join("givn/specs"),
+        change: None,
+    }];
     let changes_root = project_root.join("givn/changes");
     if let Some(change) = active_change {
-        let delta = changes_root.join(change).join("specs");
-        if delta.is_dir() {
-            spec_roots.push(delta);
+        let specs = changes_root.join(change).join("specs");
+        if specs.is_dir() {
+            spec_roots.push(SpecRoot {
+                specs,
+                change: Some(change.to_string()),
+            });
         }
     } else if changes_root.is_dir() {
-        let mut deltas = Vec::new();
-        for entry in std::fs::read_dir(&changes_root)? {
-            let entry = entry?;
-            let delta = entry.path().join("specs");
-            if delta.is_dir() {
-                deltas.push(delta);
+        let mut entries = std::fs::read_dir(&changes_root)?
+            .filter_map(Result::ok)
+            .collect::<Vec<_>>();
+        entries.sort_by_key(|entry| entry.path());
+        for entry in entries {
+            let specs = entry.path().join("specs");
+            if specs.is_dir() {
+                spec_roots.push(SpecRoot {
+                    specs,
+                    change: Some(entry.file_name().to_string_lossy().into_owned()),
+                });
             }
         }
-        deltas.sort();
-        spec_roots.extend(deltas);
     }
     let mut id_by_stem: BTreeMap<String, String> = BTreeMap::new();
     let mut records: Vec<(PathBuf, serde_yaml_ng::Value)> = Vec::new();
@@ -867,12 +1000,89 @@ fn check_givn_contracts(
         records.push((path, frontmatter));
     }
 
-    let mut features = BTreeMap::new();
-    for specs_root in &spec_roots {
-        if !specs_root.is_dir() {
+    let mut contracts_by_uc: BTreeMap<String, Vec<ContractCandidate>> = BTreeMap::new();
+    for spec_root in &spec_roots {
+        if !spec_root.specs.is_dir() {
             continue;
         }
-        for (id, scenario) in collect_feature_scenarios(specs_root)? {
+        let mut entries = std::fs::read_dir(&spec_root.specs)?
+            .filter_map(Result::ok)
+            .collect::<Vec<_>>();
+        entries.sort_by_key(|entry| entry.path());
+        for entry in entries {
+            let directory = entry.path();
+            if !directory.is_dir() {
+                continue;
+            }
+            let Some(name) = directory.file_name().and_then(|name| name.to_str()) else {
+                continue;
+            };
+            if !name.starts_with("uc-") || !directory.join("usecase.md").is_file() {
+                continue;
+            }
+            contracts_by_uc
+                .entry(name.to_ascii_uppercase())
+                .or_default()
+                .push(ContractCandidate {
+                    contract_path: directory.join("usecase.md"),
+                    directory,
+                    change: spec_root.change.clone(),
+                });
+        }
+    }
+    for (uc_id, candidates) in &contracts_by_uc {
+        let active = candidates
+            .iter()
+            .filter(|candidate| candidate.change.is_some())
+            .collect::<Vec<_>>();
+        if active.len() > 1 {
+            let paths = active
+                .iter()
+                .map(|candidate| {
+                    format!(
+                        "{} (change `{}`)",
+                        relative_to(project_root, &candidate.contract_path),
+                        candidate.change.as_deref().unwrap_or("")
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(", ");
+            report.findings.push(format!(
+                "use-case contract `{uc_id}` is defined by multiple active changes: {paths}; keep one active delta"
+            ));
+        }
+    }
+
+    let mut features: BTreeMap<String, FeatureScenario> = BTreeMap::new();
+    let mut feature_origins: BTreeMap<String, Option<String>> = BTreeMap::new();
+    for spec_root in &spec_roots {
+        if !spec_root.specs.is_dir() {
+            continue;
+        }
+        for (id, scenario) in collect_feature_scenarios(&spec_root.specs)? {
+            if let Some(previous_change) = feature_origins.get(&id).cloned() {
+                match (previous_change.as_deref(), spec_root.change.as_deref()) {
+                    (None, Some(_)) | (Some(_), None) => {
+                        // An active change delta overrides the permanent spec.
+                    }
+                    (previous, current) => {
+                        let context = if previous == current {
+                            "within one spec root"
+                        } else {
+                            "across active changes"
+                        };
+                        let previous_file = features
+                            .get(&id)
+                            .map(|feature| relative_to(project_root, &feature.file))
+                            .unwrap_or_default();
+                        report.findings.push(format!(
+                            "scenario @{id} is defined more than once {context}: {previous_file} and {}",
+                            relative_to(project_root, &scenario.file)
+                        ));
+                    }
+                }
+            }
+            feature_origins.insert(id.clone(), spec_root.change.clone());
             features.insert(id, scenario);
         }
     }
@@ -885,19 +1095,21 @@ fn check_givn_contracts(
             continue;
         };
         let directory = id.to_ascii_lowercase();
-        let contract_path = spec_roots
-            .iter()
-            .rev()
-            .map(|specs_root| specs_root.join(&directory).join("usecase.md"))
-            .find(|candidate| candidate.is_file());
-        let source = path.strip_prefix(root).unwrap_or(path).display();
-        let Some(contract_path) = contract_path else {
+        let source = relative_to(root, path);
+        let Some(candidates) = contracts_by_uc.get(&id.to_ascii_uppercase()) else {
             report.findings.push(format!(
-                "{source}: canonical use-case contract givn/specs/{directory}/usecase.md is missing"
+                "{source}: canonical use-case contract for `{directory}` is missing from the Givn spec corpus"
             ));
             continue;
         };
-        let contract = std::fs::read_to_string(&contract_path)
+        let candidate = candidates
+            .iter()
+            .rev()
+            .find(|candidate| candidate.change.is_some())
+            .or_else(|| candidates.last())
+            .expect("contract candidates are non-empty");
+        let contract_path = &candidate.contract_path;
+        let contract = std::fs::read_to_string(contract_path)
             .with_context(|| format!("read {}", contract_path.display()))?;
         let index_actors = linked_ids(frontmatter, "actors", &id_by_stem)
             .into_iter()
@@ -916,10 +1128,9 @@ fn check_givn_contracts(
         let contract_actors = extract_prefixed_ids(&contract, "ACT-");
         let contract_rules = extract_prefixed_ids(&contract, "RULE-");
         let contract_capabilities = usecase_capabilities(&contract);
-        let contract_dirs = spec_roots
+        let contract_dirs = candidates
             .iter()
-            .map(|specs_root| specs_root.join(&directory))
-            .filter(|directory| directory.is_dir())
+            .map(|candidate| candidate.directory.as_path())
             .collect::<Vec<_>>();
         let contract_scenarios = features
             .iter()
@@ -931,14 +1142,10 @@ fn check_givn_contracts(
             .map(|(id, _)| id.clone())
             .collect::<BTreeSet<_>>();
 
-        let context = contract_path
-            .strip_prefix(project_root)
-            .unwrap_or(&contract_path)
-            .display()
-            .to_string();
+        let context = relative_to(project_root, contract_path);
         compare_sets(
             report,
-            &source.to_string(),
+            &source,
             "actors",
             &index_actors,
             &contract_actors,
@@ -946,7 +1153,7 @@ fn check_givn_contracts(
         );
         compare_sets(
             report,
-            &source.to_string(),
+            &source,
             "rules",
             &index_rules,
             &contract_rules,
@@ -954,7 +1161,7 @@ fn check_givn_contracts(
         );
         compare_sets(
             report,
-            &source.to_string(),
+            &source,
             "capabilities",
             &index_capabilities,
             &contract_capabilities,
@@ -962,7 +1169,7 @@ fn check_givn_contracts(
         );
         compare_sets(
             report,
-            &source.to_string(),
+            &source,
             "scenarios",
             &index_scenarios,
             &contract_scenarios,
@@ -975,32 +1182,15 @@ fn check_givn_contracts(
         .filter(|(_, frontmatter)| string_field(frontmatter, "type").as_deref() == Some("UseCase"))
         .filter_map(|(_, frontmatter)| string_field(frontmatter, "id"))
         .collect::<BTreeSet<_>>();
-    for specs_root in &spec_roots {
-        if !specs_root.is_dir() {
+    for (index_id, candidates) in &contracts_by_uc {
+        if uc_index_ids.contains(index_id) {
             continue;
         }
-        let mut entries = std::fs::read_dir(specs_root)?
-            .filter_map(Result::ok)
-            .collect::<Vec<_>>();
-        entries.sort_by_key(|entry| entry.path());
-        for entry in entries {
-            let directory = entry.path();
-            if !directory.is_dir() {
-                continue;
-            }
-            let Some(name) = directory.file_name().and_then(|name| name.to_str()) else {
-                continue;
-            };
-            if !name.starts_with("uc-") || !directory.join("usecase.md").is_file() {
-                continue;
-            }
-            let index_id = name.to_ascii_uppercase();
-            if !uc_index_ids.contains(&index_id) {
-                report.findings.push(format!(
-                    "{}: canonical use-case contract has no knowledge usecase index record `{index_id}`",
-                    directory.join("usecase.md").display()
-                ));
-            }
+        for candidate in candidates {
+            report.findings.push(format!(
+                "{}: canonical use-case contract has no knowledge usecase index record `{index_id}`",
+                relative_to(project_root, &candidate.contract_path)
+            ));
         }
     }
 
@@ -1019,10 +1209,10 @@ fn check_givn_contracts(
             let Some(id) = string_field(frontmatter, "id") else {
                 continue;
             };
-            let source = path.strip_prefix(root).unwrap_or(path).display();
+            let source = relative_to(root, path);
             let Some(feature) = features.get(&id) else {
                 report.findings.push(format!(
-                    "{source}: scenario has no feature tag @{id} in givn/specs"
+                    "{source}: scenario has no feature tag @{id} in the Givn spec corpus"
                 ));
                 continue;
             };
@@ -1050,15 +1240,10 @@ fn check_givn_contracts(
                 .filter(|tag| !tag.starts_with("RULE-"))
                 .cloned()
                 .collect::<BTreeSet<_>>();
-            let context = feature
-                .file
-                .strip_prefix(project_root)
-                .unwrap_or(&feature.file)
-                .display()
-                .to_string();
+            let context = relative_to(project_root, &feature.file);
             compare_sets(
                 report,
-                &source.to_string(),
+                &source,
                 "verifies",
                 &verifies,
                 &feature_rules,
@@ -1066,7 +1251,7 @@ fn check_givn_contracts(
             );
             compare_sets(
                 report,
-                &source.to_string(),
+                &source,
                 "uses",
                 &uses,
                 &feature_uses,
@@ -1081,8 +1266,12 @@ fn check_givn_contracts(
         }
         for id in features.keys() {
             if !scenario_ids.contains(id) {
+                let context = features
+                    .get(id)
+                    .map(|feature| relative_to(project_root, &feature.file))
+                    .unwrap_or_default();
                 report.findings.push(format!(
-                    "feature scenario @SC-{id} has no knowledge scenario record"
+                    "feature scenario @{id} in {context} has no knowledge scenario record"
                 ));
             }
         }
@@ -1090,19 +1279,23 @@ fn check_givn_contracts(
 
     check_stage_contracts(&records, &id_by_stem, root, report)?;
 
-    let changes_dir = project_root.join("givn/changes");
-    let archive_dir = project_root.join("givn/archive");
+    let mut change_ids: BTreeMap<String, String> = BTreeMap::new();
     for (path, frontmatter) in &records {
         if string_field(frontmatter, "type").as_deref() != Some("Change") {
             continue;
         }
-        let source = path.strip_prefix(root).unwrap_or(path).display();
+        let source = relative_to(root, path);
         match string_field(frontmatter, "change_id") {
             Some(change_id) if !change_id.trim().is_empty() => {
-                if !changes_dir.join(&change_id).is_dir() && !archive_dir.join(&change_id).is_dir()
-                {
+                let change_id = change_id.trim();
+                if let Err(error) = crate::state::validate_id(change_id) {
+                    report
+                        .findings
+                        .push(format!("{source}: invalid `change_id`: {error}"));
+                }
+                if let Some(previous) = change_ids.insert(change_id.to_string(), source.clone()) {
                     report.findings.push(format!(
-                        "{source}: change_id `{change_id}` has no directory under givn/changes or givn/archive"
+                        "{source}: duplicate `change_id` `{change_id}` (also in {previous})"
                     ));
                 }
             }
@@ -2138,6 +2331,443 @@ mod tests {
                 .findings
                 .iter()
                 .any(|f| f.contains("canonical use-case contract"))
+        );
+    }
+
+    fn records_in(root: &Path) -> Vec<(PathBuf, serde_yaml_ng::Value)> {
+        let mut files = Vec::new();
+        collect_markdown(root, &mut files).unwrap();
+        files.sort();
+        files
+            .into_iter()
+            .filter_map(|path| {
+                let content = std::fs::read_to_string(&path).ok()?;
+                let frontmatter = parse_frontmatter(&content).ok()??;
+                Some((path, frontmatter))
+            })
+            .collect()
+    }
+
+    fn write_embedded_contract(root: &Path) {
+        for (relative, asset) in [
+            (
+                "vaultdb-schema.yaml",
+                "addons/knowledge/vaultdb-schema.yaml",
+            ),
+            ("CONVENTIONS.md", "addons/knowledge/CONVENTIONS.md"),
+        ] {
+            let content = crate::config::embedded::Assets::get_str(asset).unwrap();
+            write_record(root, relative, &content);
+        }
+        for name in [
+            "RULE.md",
+            "PERSONA.md",
+            "SCENARIO.md",
+            "USECASE.md",
+            "FEEDBACK.md",
+        ] {
+            let content = crate::config::embedded::Assets::get_str(&format!(
+                "addons/knowledge/templates/{name}"
+            ))
+            .unwrap();
+            write_record(root, &format!(".templates/{name}"), &content);
+        }
+    }
+
+    #[test]
+    fn multiple_active_change_contracts_are_a_conflict() {
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path().join("knowledge");
+        let knowledge = root.as_path();
+        for folder in KNOWLEDGE_FOLDERS {
+            std::fs::create_dir_all(knowledge.join(folder)).unwrap();
+        }
+        write_record(
+            knowledge,
+            "usecases/UC-001.md",
+            "---\nid: UC-001\ntype: UseCase\ntitle: Use Case\nowner: givn\nstatus: approved\ndescription: Index.\nconfidence: assumed\nactors: [\"[[ACT-001]]\"]\ncapabilities: [cap-one]\nrules: [\"[[RULE-001]]\"]\nscenarios: []\ndelivers: []\n---\n",
+        );
+        let contract = "# Use case: uc-001\n\n## Actors\n\n- ACT-001 Actor\n\n## Capabilities\n\n- cap-one\n\n## Rules\n\n- RULE-001\n";
+        for change in ["one", "two"] {
+            write_record(
+                project.path(),
+                &format!("givn/changes/{change}/specs/uc-001/usecase.md"),
+                contract,
+            );
+        }
+
+        let mut report = Report::default();
+        check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding.contains("multiple active changes")
+                    && finding.contains("UC-001")
+                    && finding.contains("givn/changes/one/specs/uc-001/usecase.md")
+                    && finding.contains("givn/changes/two/specs/uc-001/usecase.md")
+            }),
+            "{:?}",
+            report.findings
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .all(|finding| !finding.contains(&project.path().display().to_string())),
+            "{:?}",
+            report.findings
+        );
+
+        std::fs::remove_dir_all(project.path().join("givn/changes/two")).unwrap();
+        let mut report = Report::default();
+        check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+    }
+
+    #[test]
+    fn feature_tag_findings_use_the_corpus_and_one_scenario_prefix() {
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path().join("knowledge");
+        let knowledge = root.as_path();
+        for folder in KNOWLEDGE_FOLDERS {
+            std::fs::create_dir_all(knowledge.join(folder)).unwrap();
+        }
+        write_record(
+            project.path(),
+            "givn/specs/demo/demo.feature",
+            "Feature: Demo\n\n  @SC-001.1-01 @RULE-001\n  Scenario: Titel\n    Given something\n",
+        );
+
+        let mut report = Report::default();
+        check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding.contains("feature scenario @SC-001.1-01")
+                    && finding.contains("has no knowledge scenario record")
+                    && finding.contains("givn/specs/demo/demo.feature")
+            }),
+            "{:?}",
+            report.findings
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .all(|finding| !finding.contains("@SC-SC-")),
+            "{:?}",
+            report.findings
+        );
+
+        write_record(
+            knowledge,
+            "scenarios/SC-001.1-02.md",
+            "---\nid: SC-001.1-02\ntype: Scenario\ntitle: Anderes Szenario\nowner: kokomo\nstatus: reviewed\ndescription: Ein Szenario.\nconfidence: assumed\nstage: \"[[F-001.1]]\"\nverifies: []\nuses: []\nkind: command\nassumed: false\n---\nWenn etwas passiert, dann passiert das.\n",
+        );
+        let mut report = Report::default();
+        check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding
+                    == "scenarios/SC-001.1-02.md: scenario has no feature tag @SC-001.1-02 in the Givn spec corpus"
+            }),
+            "{:?}",
+            report.findings
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .filter(|finding| finding.contains("feature tag @"))
+                .all(|finding| finding.contains("in the Givn spec corpus")),
+            "{:?}",
+            report.findings
+        );
+    }
+
+    #[test]
+    fn canonical_contract_findings_use_relative_paths() {
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path().join("knowledge");
+        let knowledge = root.as_path();
+        for folder in KNOWLEDGE_FOLDERS {
+            std::fs::create_dir_all(knowledge.join(folder)).unwrap();
+        }
+        write_record(
+            project.path(),
+            "givn/specs/uc-002/usecase.md",
+            "# Use case: uc-002\n",
+        );
+
+        let mut report = Report::default();
+        check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding
+                    == "givn/specs/uc-002/usecase.md: canonical use-case contract has no knowledge usecase index record `UC-002`"
+            }),
+            "{:?}",
+            report.findings
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .all(|finding| !finding.contains(&project.path().display().to_string())),
+            "{:?}",
+            report.findings
+        );
+
+        write_record(
+            knowledge,
+            "usecases/UC-001.md",
+            "---\nid: UC-001\ntype: UseCase\ntitle: Use Case\nowner: givn\nstatus: approved\ndescription: Index.\nconfidence: assumed\nactors: []\ncapabilities: []\nrules: []\nscenarios: []\ndelivers: []\n---\n",
+        );
+        let mut report = Report::default();
+        check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding.contains(
+                    "usecases/UC-001.md: canonical use-case contract for `uc-001` is missing from the Givn spec corpus",
+                )
+            }),
+            "{:?}",
+            report.findings
+        );
+    }
+
+    #[test]
+    fn change_ids_do_not_require_active_or_archive_directories() {
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path().join("knowledge");
+        let knowledge = root.as_path();
+        for folder in KNOWLEDGE_FOLDERS {
+            std::fs::create_dir_all(knowledge.join(folder)).unwrap();
+        }
+        write_record(
+            knowledge,
+            "changes/CHG-001.md",
+            "---\nid: CHG-001\ntype: Change\ntitle: Change\nowner: givn\nstatus: approved\ndescription: Ein Change.\nconfidence: assumed\nchange_id: archived-change\n---\n",
+        );
+
+        let mut report = Report::default();
+        check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+    }
+
+    #[test]
+    fn invalid_and_duplicate_change_ids_are_findings() {
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path().join("knowledge");
+        let knowledge = root.as_path();
+        for folder in KNOWLEDGE_FOLDERS {
+            std::fs::create_dir_all(knowledge.join(folder)).unwrap();
+        }
+        for (name, change_id) in [
+            ("CHG-001", "archived-change"),
+            ("CHG-002", "archived-change"),
+            ("CHG-003", "Bad_ID"),
+        ] {
+            write_record(
+                knowledge,
+                &format!("changes/{name}.md"),
+                &format!(
+                    "---\nid: {name}\ntype: Change\ntitle: Change\nowner: givn\nstatus: approved\ndescription: Ein Change.\nconfidence: assumed\nchange_id: {change_id}\n---\n"
+                ),
+            );
+        }
+        write_record(
+            knowledge,
+            "changes/CHG-004.md",
+            "---\nid: CHG-004\ntype: Change\ntitle: Change\nowner: givn\nstatus: approved\ndescription: Ein Change.\nconfidence: assumed\n---\n",
+        );
+
+        let mut report = Report::default();
+        check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
+        assert!(
+            report.findings.iter().any(
+                |finding| finding.contains("invalid `change_id`") && finding.contains("Bad_ID")
+            ),
+            "{:?}",
+            report.findings
+        );
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding.contains("duplicate `change_id` `archived-change`")
+                    && finding.contains("changes/CHG-002.md")
+                    && finding.contains("changes/CHG-001.md")
+            }),
+            "{:?}",
+            report.findings
+        );
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding.contains("changes/CHG-004.md: Change index record has no `change_id`")
+            }),
+            "{:?}",
+            report.findings
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .all(|finding| !finding.contains("has no directory under")),
+            "{:?}",
+            report.findings
+        );
+    }
+
+    #[test]
+    fn stage_contract_checks_acceptance_intention_and_coverage_table() {
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path().join("knowledge");
+        write_record(
+            &root,
+            "scenarios/SC-001.1-01.md",
+            "---\nid: SC-001.1-01\ntype: Scenario\ntitle: Titel\nowner: kokomo\nstatus: reviewed\ndescription: Ein Szenario.\nconfidence: assumed\nstage: \"[[F-001.1]]\"\nverifies: [\"[[RULE-001]]\"]\nuses: [\"[[CMD-001]]\"]\nkind: command\nassumed: false\n---\nWenn etwas passiert, dann passiert das Ergebnis.\n",
+        );
+        let stage_header = "---\nid: F-001.1\ntype: Stage\ntitle: Stufe\nowner: kokomo\nstatus: approved\ndescription: Eine Stufe.\nconfidence: assumed\nfeature: \"[[F-001]]\"\nrelease: \"[[REL-001]]\"\nprocesses: []\nrules: [\"[[RULE-001]]\"]\nsize: S\n---\n";
+        let stage_body = "## Szenarien\n\n- [[SC-001.1-01]] Titel\n  - Akzeptanzintention: Wenn etwas passiert, dann passiert das Ergebnis.\n\n## Abdeckung\n\n| Element | Szenarien | Hinweis |\n|---|---|---|\n| [[RULE-001]] Regel | SC-001.1-01 | verifiziert |\n| [[CMD-001]] Command | SC-001.1-01 | genutzt |\n";
+        write_record(
+            &root,
+            "stages/F-001.1.md",
+            &format!("{stage_header}{stage_body}"),
+        );
+
+        let records = records_in(&root);
+        let mut id_by_stem = BTreeMap::new();
+        for (path, frontmatter) in &records {
+            let stem = path.file_stem().unwrap().to_string_lossy().into_owned();
+            id_by_stem.insert(stem, string_field(frontmatter, "id").unwrap());
+        }
+        id_by_stem.insert("RULE-001".to_string(), "RULE-001".to_string());
+        id_by_stem.insert("CMD-001".to_string(), "CMD-001".to_string());
+
+        let mut report = Report::default();
+        check_stage_contracts(&records, &id_by_stem, &root, &mut report).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+
+        let changed_intention = stage_body.replace(
+            "dann passiert das Ergebnis.",
+            "dann passiert etwas anderes.",
+        );
+        write_record(
+            &root,
+            "stages/F-001.1.md",
+            &format!("{stage_header}{changed_intention}"),
+        );
+        let mut report = Report::default();
+        check_stage_contracts(&records, &id_by_stem, &root, &mut report).unwrap();
+        assert!(
+            report.findings.iter().any(|finding| finding.contains(
+                "scenario SC-001.1-01 acceptance intention differs from its Scenario body"
+            )),
+            "{:?}",
+            report.findings
+        );
+
+        let missing_command =
+            stage_body.replace("| [[CMD-001]] Command | SC-001.1-01 | genutzt |\n", "");
+        write_record(
+            &root,
+            "stages/F-001.1.md",
+            &format!("{stage_header}{missing_command}"),
+        );
+        let mut report = Report::default();
+        check_stage_contracts(&records, &id_by_stem, &root, &mut report).unwrap();
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|finding| finding
+                    .contains("stage coverage table differs from scenario relations")),
+            "{:?}",
+            report.findings
+        );
+    }
+
+    #[test]
+    fn stale_agent_target_kokomo_copy_is_a_finding() {
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path().join("knowledge");
+        write_embedded_contract(&root);
+        write_record(
+            project.path(),
+            "givn/config.yaml",
+            "user-interfaces: [none]\naddons:\n  knowledge: true\nskills:\n  targets: [maki]\n",
+        );
+        let kokomo = project.path().join("kokomo");
+        for relative in crate::config::embedded::KokomoAssets::iter() {
+            let relative = relative.as_ref();
+            let file = crate::config::embedded::KokomoAssets::get(relative).unwrap();
+            let path = kokomo.join(relative);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, file.data.as_ref()).unwrap();
+        }
+        for relative in crate::config::embedded::KokomoAssets::iter() {
+            let relative = relative.as_ref();
+            let Some(rest) = relative.strip_prefix("skills/") else {
+                continue;
+            };
+            let Some((name, _)) = rest.split_once('/') else {
+                continue;
+            };
+            let file = crate::config::embedded::KokomoAssets::get(relative).unwrap();
+            let path = project.path().join(".maki").join(relative);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, file.data.as_ref()).unwrap();
+            let marker = project
+                .path()
+                .join(".maki/skills")
+                .join(name)
+                .join(".givn-kokomo");
+            std::fs::create_dir_all(marker.parent().unwrap()).unwrap();
+            std::fs::write(marker, "managed\n").unwrap();
+        }
+
+        let mut report = Report::default();
+        check_embedded_contract(project.path(), &root, &mut report).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+
+        let stale = project.path().join(".maki/skills/feature-story/SKILL.md");
+        std::fs::write(&stale, "stale\n").unwrap();
+        let mut report = Report::default();
+        check_embedded_contract(project.path(), &root, &mut report).unwrap();
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding.contains(".maki/skills/feature-story/SKILL.md")
+                    && finding.contains("givn skills sync")
+            }),
+            "{:?}",
+            report.findings
+        );
+
+        let expected = crate::config::embedded::KokomoAssets::get("skills/feature-story/SKILL.md")
+            .unwrap()
+            .data
+            .into_owned();
+        std::fs::write(&stale, expected).unwrap();
+        let extra = project.path().join(".maki/skills/feature-story/old.md");
+        std::fs::write(&extra, "old\n").unwrap();
+        let mut report = Report::default();
+        check_embedded_contract(project.path(), &root, &mut report).unwrap();
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding.contains(".maki/skills/feature-story/old.md")
+                    && finding.contains("not part of the embedded Kokomo skill copy")
+            }),
+            "{:?}",
+            report.findings
+        );
+        std::fs::remove_file(&extra).unwrap();
+
+        std::fs::remove_dir_all(project.path().join(".maki/skills/feature-story")).unwrap();
+        let mut report = Report::default();
+        check_embedded_contract(project.path(), &root, &mut report).unwrap();
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding.contains(".maki/skills/feature-story is missing from the Kokomo skill copy")
+            }),
+            "{:?}",
+            report.findings
         );
     }
 }

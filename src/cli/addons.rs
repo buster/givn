@@ -299,24 +299,23 @@ pub(crate) fn refresh_knowledge_contract_assets(project_root: &Path) -> Result<(
         std::fs::write(dest, expected)?;
     }
     let templates = knowledge.join(".templates");
-    if templates.is_dir() {
-        for name in [
-            "RULE.md",
-            "PERSONA.md",
-            "SCENARIO.md",
-            "USECASE.md",
-            "FEEDBACK.md",
-        ] {
-            let asset = format!("addons/knowledge/templates/{name}");
-            let Some(expected) = crate::config::embedded::Assets::get_str(&asset) else {
-                continue;
-            };
-            let dest = templates.join(name);
-            if std::fs::read_to_string(&dest).is_ok_and(|current| current == expected) {
-                continue;
-            }
-            std::fs::write(dest, expected)?;
+    std::fs::create_dir_all(&templates)?;
+    for name in [
+        "RULE.md",
+        "PERSONA.md",
+        "SCENARIO.md",
+        "USECASE.md",
+        "FEEDBACK.md",
+    ] {
+        let asset = format!("addons/knowledge/templates/{name}");
+        let Some(expected) = crate::config::embedded::Assets::get_str(&asset) else {
+            continue;
+        };
+        let dest = templates.join(name);
+        if std::fs::read_to_string(&dest).is_ok_and(|current| current == expected) {
+            continue;
         }
+        std::fs::write(dest, expected)?;
     }
     Ok(())
 }
@@ -1117,6 +1116,48 @@ givn_config_version: \"0.9.9\"
             assert!(
                 crate::config::embedded::Assets::get(key).is_some(),
                 "embedded documentation template missing: {key}"
+            );
+        }
+    }
+
+    #[test]
+    fn knowledge_refresh_creates_missing_templates_and_contract_docs() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        std::fs::create_dir_all(root.join("knowledge")).unwrap();
+
+        refresh_knowledge_contract_assets(root).unwrap();
+
+        for (relative, asset) in [
+            (
+                "knowledge/vaultdb-schema.yaml",
+                "addons/knowledge/vaultdb-schema.yaml",
+            ),
+            (
+                "knowledge/CONVENTIONS.md",
+                "addons/knowledge/CONVENTIONS.md",
+            ),
+        ] {
+            let expected = crate::config::embedded::Assets::get_str(asset).unwrap();
+            assert_eq!(
+                std::fs::read_to_string(root.join(relative)).unwrap(),
+                expected
+            );
+        }
+        for name in [
+            "RULE.md",
+            "PERSONA.md",
+            "SCENARIO.md",
+            "USECASE.md",
+            "FEEDBACK.md",
+        ] {
+            let expected = crate::config::embedded::Assets::get_str(&format!(
+                "addons/knowledge/templates/{name}"
+            ))
+            .unwrap();
+            assert_eq!(
+                std::fs::read_to_string(root.join("knowledge/.templates").join(name)).unwrap(),
+                expected
             );
         }
     }

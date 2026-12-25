@@ -61,6 +61,16 @@ unless the project explicitly enables the MCP execute tools.
   against the contract and feature tags.
 - `knowledge/changes/CHG-*.md` is a Givn-owned index record with relations
   (`implements`, `usecases`) and the stable `change_id`. It stores no path.
+  `change_id` is a unique kebab-case identifier; the check does not require a
+  directory under `givn/changes/` or `givn/archive/`, so deleting archived
+  changes leaves the vault valid. `givn archive` never scans the archive
+  directory.
+- A Stage record (`knowledge/stages/F-*.md`) carries the self-contained feature
+  story body. Its `## Szenarien` acceptance intentions and `## Abdeckung`
+  table must match the Scenario records; `givn knowledge check` validates
+  both.
+- When two active changes define the same use-case contract, the check reports
+  the conflicting contract paths instead of selecting one.
 - Executable `.feature` files live under `givn/specs/`. They carry `@SC-*`
   tags linking them to the Kokomo scenario catalogue; there is no
   `Realization` record and no path field. Kokomo owns the scenario catalogue
@@ -75,9 +85,16 @@ schema (required and allowed fields, enums), collection folders, relation
 targets, canonical relation direction, ownership direction, required
 confidence and description, placeholder descriptions, required bodies,
 forbidden path and reverse fields, link resolution, embedded schema,
-convention, template, and Kokomo-suite drift, UseCase and Change index
-consistency with Givn contracts and feature tags (including active change
-deltas), and (when `vaultdb` is installed) the vaultdb schema and unresolved
-links. `givn check` and `givn archive` run the same check while the `knowledge`
-addon is enabled. `vaultdb schema validate` can return exit code 0 with
-violations; do not rely on its exit code alone.
+convention, and template drift, Kokomo-suite and configured agent-target
+skill-copy drift, UseCase and Change index consistency with Givn contracts
+and feature tags (including active change deltas and conflicts between
+multiple active changes), Stage acceptance intentions and coverage tables,
+stable unique `change_id` values, and (when `vaultdb` is installed) the
+vaultdb schema and unresolved links. `givn skills sync` refreshes
+`knowledge/vaultdb-schema.yaml`, `knowledge/CONVENTIONS.md`,
+`knowledge/.templates/` (creating a missing directory), `kokomo/`, and the
+configured agent-target copies. `givn check` and `givn archive` run the same
+check while the `knowledge` addon is enabled; `givn archive` checks a fresh
+change's active delta before mutation and checks the merged permanent corpus
+after the merge without scanning `givn/archive/`. `vaultdb schema validate`
+can return exit code 0 with violations; do not rely on its exit code alone.
