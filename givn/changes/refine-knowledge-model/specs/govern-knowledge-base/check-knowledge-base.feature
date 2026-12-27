@@ -302,6 +302,20 @@ Feature: check-knowledge-base
       ---
       Der Prozess bestätigt eine Buchung.
       """
+    And a knowledge record at "knowledge/processes/PROC-003.md" with:
+      """
+      ---
+      id: PROC-003
+      type: Process
+      title: Buchung benachrichtigen
+      description: Ablauf der Buchungsbenachrichtigung.
+      owner: kokomo
+      status: reviewed
+      confidence: confirmed
+      context: "[[BC-001]]"
+      ---
+      Der Prozess benachrichtigt über eine Buchung.
+      """
     And a knowledge record at "knowledge/commands/CMD-001.md" with:
       """
       ---
@@ -318,9 +332,42 @@ Feature: check-knowledge-base
       ---
       Der Befehl wird von der Kundin ausgelöst.
       """
+    And a knowledge record at "knowledge/policies/POL-001.md" with:
+      """
+      ---
+      id: POL-001
+      type: Policy
+      title: Buchung bestätigen
+      description: Nach der Buchung wird eine Bestätigung erzeugt.
+      owner: kokomo
+      status: reviewed
+      confidence: assumed
+      process: "[[PROC-003]]"
+      trigger: ["[[EV-001]]"]
+      result: ["[[CMD-001]]"]
+      ---
+      Die Policy reagiert auf das Ereignis Termin gebucht.
+      """
+    And a knowledge record at "knowledge/acceptance-criteria/AC-001.md" with:
+      """
+      ---
+      id: AC-001
+      type: AcceptanceCriterion
+      title: Freier Termin wird gebucht
+      description: Die Kundin bucht einen freien Termin erfolgreich.
+      owner: kokomo
+      status: reviewed
+      confidence: confirmed
+      story: "[[ST-001]]"
+      verifies: ["[[RULE-001]]"]
+      uses: ["[[CMD-001]]", "[[POL-001]]"]
+      ---
+      Eine Kundin bucht einen freien Termin.
+      """
     When the user runs `givn knowledge check`
     Then the command exits non-zero
     And stdout contains "PROC-002"
+    And stdout contains "PROC-003"
 
   @givn.added
   Scenario: A story body with a wikilink is rejected
@@ -352,6 +399,67 @@ Feature: check-knowledge-base
   @givn.added
   Scenario: A story body copying another record's text is rejected
     Given a knowledge-enabled project with a valid knowledge vault
+    And a knowledge record at "knowledge/questions/Q-001.md" with:
+      """
+      ---
+      id: Q-001
+      type: Question
+      title: Dürfen Kundinnen einen Termin mehrfach verschieben?
+      description: Offene Frage zur Verschiebung von Terminen.
+      owner: shared
+      status: open
+      confidence: assumed
+      assumption: Mehrfache Verschiebung ist erlaubt.
+      answer: Der Kunde darf einen Termin mehrfach verschieben.
+      ---
+      Die Frage betrifft die Verschiebung von Terminen.
+      """
+    And a knowledge record at "knowledge/questions/Q-002.md" with:
+      """
+      ---
+      id: Q-002
+      type: Question
+      title: Wird der Termin bestätigt?
+      description: Kurze offene Frage zur Bestätigung.
+      owner: shared
+      status: open
+      confidence: assumed
+      assumption: Kurz
+      ---
+      Die Frage betrifft die Bestätigung.
+      """
+    And a knowledge record at "knowledge/context-relationships/CM-001.md" with:
+      """
+      ---
+      id: CM-001
+      type: ContextRelationship
+      title: Selbstbeziehung
+      description: Interne Beziehung der Terminverwaltung.
+      owner: kokomo
+      status: reviewed
+      confidence: confirmed
+      upstream: "[[BC-001]]"
+      downstream: "[[BC-001]]"
+      pattern: conformist
+      ---
+      Die Terminverwaltung bezieht sich auf sich selbst.
+      """
+    And a knowledge record at "knowledge/interfaces/IF-001.md" with:
+      """
+      ---
+      id: IF-001
+      type: ContextInterface
+      title: Zahlungsstatus melden
+      description: Schnittstelle zwischen Terminverwaltung und Zahlungsanbieter.
+      owner: kokomo
+      status: reviewed
+      confidence: confirmed
+      relationship: "[[CM-001]]"
+      kind: async
+      subject: Zahlungsstatus
+      ---
+      Die Schnittstelle überträgt Zahlungsstatusmeldungen asynchron.
+      """
     And a knowledge record at "knowledge/stories/ST-001.md" with:
       """
       ---
@@ -370,11 +478,23 @@ Feature: check-knowledge-base
       ## Ziel und Wert
 
       Termine reservieren und verwalten
+
+      Mehrfache Verschiebung ist erlaubt.
+
+      Der Kunde darf einen Termin mehrfach verschieben.
+
+      Kurz
+
+      Zahlungsstatus
       """
     When the user runs `givn knowledge check`
     Then the command exits non-zero
     And stdout contains "copies"
     And stdout contains "BC-001"
+    And stdout contains "`Q-001` assumption"
+    And stdout contains "`Q-001` answer"
+    And stdout contains "`IF-001` subject"
+    And stdout does not contain "`Q-002`"
 
   @givn.added
   Scenario: An obsolete usecases collection record is rejected
