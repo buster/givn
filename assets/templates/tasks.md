@@ -49,9 +49,15 @@ runner rejects an unimplemented step before any scenario work.
 
 ## Domain Constraints
 
+{{#if addons.knowledge}}
+> Record the owning `usecase.md` and the design constraints the implementer
+> needs. Guarantees, rules, and confirmed Persona constraints stay in their
+> owning documents and are not copied verbatim.
+{{else}}
 > Record the owning `usecase.md` and the design constraints the implementer
 > needs. Guarantees, rules, confirmed Persona constraints, and ideation
 > decisions stay in their owning documents and are not copied verbatim.
+{{/if}}
 
 | Scenario / capability | Owning `usecase.md` | Design constraints |
 |---|---|---|

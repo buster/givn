@@ -11,10 +11,14 @@ For every user-facing question, follow the effective policy from
 
 ## Use-case vocabulary
 
-The selected use-case contract (`givn/specs/<usecase-id>/usecase.md`; in
-knowledge-base mode its Givn-owned index record is `knowledge/usecases/UC-*.md`) is the domain contract
-shared by ideation, proposal, specs, design, implementation, review, and
-archive. Keep its stable ID and exact terms throughout the change. Treat
+The selected use-case contract (`givn/specs/<usecase-id>/usecase.md`) is the
+domain contract shared by
+{{#if addons.knowledge}}
+Kokomo discovery, proposal, specs, design, implementation, review, and archive.
+{{else}}
+ideation, proposal, specs, design, implementation, review, and archive.
+{{/if}}
+Keep its stable ID and exact terms throughout the change. Treat
 confirmed Personas as stakeholder review lenses and Actors as interaction
 roles; do not collapse the two or invent either one.
 
@@ -24,10 +28,10 @@ roles; do not collapse the two or invent either one.
 In knowledge-base mode the sole vocabulary and structural authority is the
 shared vault under `knowledge/` (see `givn instructions knowledge`). Read and
 update `terms/TERM-*.md`, `personas/PER-*.md`, `actors/ACT-*.md`, and the
-domain collection records through vaultdb. Do not create editable
-`docs/glossary.md` or `docs/domain-model.md` copies; any documentation view
-derived from the vault is generated and read-only. Givn references Kokomo
-records by `[[ID]]` and never edits Kokomo-owned records directly.
+domain collection records through vaultdb. Do not create editable copies of the
+vault records; any documentation view derived from the vault is generated and
+read-only. Givn references Kokomo records by `[[ID]]` and never edits
+Kokomo-owned records directly.
 {{else}}
 Two durable documents have separate owners:
 
@@ -83,8 +87,12 @@ diagram or table.
   agreed terms. On disagreement, flag and resolve it here; do not leave spec
   and code diverging.
 - **Update the glossary inline.** Capture a resolved term immediately, before
-  moving on. Do not batch it to the end. In knowledge-base mode update
-  `knowledge/terms/TERM-*.md`; otherwise update `docs/glossary.md`.
+  moving on. Do not batch it to the end.
+{{#if addons.knowledge}}
+  Update `knowledge/terms/TERM-*.md`.
+{{else}}
+  Update `docs/glossary.md`.
+{{/if}}
 
 ## Document lifecycle
 
@@ -165,9 +173,13 @@ may name the term and link to that owner. It does not become a second home for
 aggregates, boundaries, or lifecycle events.
 {{/if}}
 
-A term may become `confirmed` in `knowledge/terms/TERM-*.md` in knowledge-base
-mode, or in the legacy term record (`domain-terms.md` in `givn-ideation`),
-only when all three exist:
+{{#if addons.knowledge}}
+A term may become `confirmed` in `knowledge/terms/TERM-*.md` only when all
+three exist:
+{{else}}
+A term may become `confirmed` in the legacy term record
+(`domain-terms.md` in `givn-ideation`) only when all three exist:
+{{/if}}
 
 1. **Genus + differentia** - "a `<Term>` is a `<kind>` that `<distinguishes
    it>`". Example: "a Component interface is the callable surface at which one
@@ -221,13 +233,19 @@ copying them. Do not describe the givn change lifecycle as a domain lifecycle.
 ## Review maintenance
 
 Review and design-review check the owners, not a duplicate model:
-vocabulary against the term records (`knowledge/terms/TERM-*.md` in
-knowledge-base mode; `docs/glossary.md` otherwise), structure against the
-structural owner (`knowledge/` domain records in knowledge-base mode;
-`docs/domain-model.md` otherwise), and behaviour against the governing use-case
-contract and specifications. Ask whether the change altered structure. If it
-did, update the model and review the rendered view; if it did not, leave the
-model unchanged.
+{{#if addons.knowledge}}
+vocabulary against the term records (`knowledge/terms/TERM-*.md`), structure
+against the structural owner (`knowledge/` domain records), and behaviour
+against the governing use-case contract and specifications. Ask whether the
+change altered structure. If it did, update the model and review the rendered
+view; if it did not, leave the model unchanged.
+{{else}}
+vocabulary against the term records (`docs/glossary.md`), structure against the
+structural owner (`docs/domain-model.md`), and behaviour against the governing
+use-case contract and specifications. Ask whether the change altered structure.
+If it did, update the model and review the rendered view; if it did not, leave
+the model unchanged.
+{{/if}}
 
 ## Rules
 

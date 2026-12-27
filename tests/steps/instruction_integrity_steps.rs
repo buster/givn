@@ -3583,13 +3583,13 @@ fn startup_guidance_names_start(world: &mut GivnWorld) {
 }
 
 #[then(
-    "the startup guidance makes Kokomo and a Givn change the default for behavior, UI, and spec changes"
+    "the startup guidance makes ideation and a Givn change the default for behavior, UI, and spec changes"
 )]
-fn startup_guidance_defaults_to_kokomo_and_change(world: &mut GivnWorld) {
+fn startup_guidance_defaults_to_ideation_and_change(world: &mut GivnWorld) {
     let output = cli_stdout(world);
     for phrase in [
         "Default path for changes",
-        "Kokomo discovery",
+        "ideation",
         "Givn change",
         "small local corrections",
     ] {

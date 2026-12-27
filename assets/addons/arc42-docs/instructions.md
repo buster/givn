@@ -203,7 +203,11 @@ does not by itself qualify an ADR.
 | 9 | Architecture decisions (tradeoffs, ADRs) | 09 architecture-decisions |
 | 10 | New quality scenarios | 10 quality-requirements |
 | 11 | New risks or technical debt (an actionable, unresolved downside recorded against a new ADR in chapter 09) | 11 risks-and-technical-debt |
-| 12 | New domain terms | `docs/glossary.md` (chapter 12 links; in knowledge-base mode `knowledge/terms/TERM-*.md`, which also carries data fields and value ranges) |
+{{#if addons.knowledge}}
+| 12 | New domain terms | `knowledge/terms/TERM-*.md`, which also carries data fields and value ranges (chapter 12 links) |
+{{else}}
+| 12 | New domain terms | `docs/glossary.md` (chapter 12 links) |
+{{/if}}
 
 
 {{#if addons.knowledge}}

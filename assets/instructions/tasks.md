@@ -11,18 +11,29 @@ record TDD order, RED proofs, or test-first evidence in the task list.
   before tasks are written. Never write tasks around a missing or skipped
   design-review.
 - **Interaction coverage pre-flight.** Cross-check the interaction inventory in
-  each owning use-case document (`givn/specs/<usecase-id>/usecase.md` §Interactions; in knowledge-base mode its Givn-owned index record is `knowledge/usecases/UC-*.md`; never a
-  `.feature` comment block) against the design's Interaction Coverage Matrix.
+  each owning use-case document (`givn/specs/<usecase-id>/usecase.md`
+  §Interactions; never a `.feature` comment block) against the design's
+  Interaction Coverage Matrix.
   Every inventory entry needs a matrix row *and* an existing `@e2e` scenario.
   Any gap is a finding: report it before writing tasks. Never write task
   entries for `@e2e` scenarios that do not exist yet.
 
 ## Setup task (first task, always)
 
-Before writing scenario tasks, read the owning use-case contract (`givn/specs/<usecase-id>/usecase.md`; in knowledge-base mode its Givn-owned index record is `knowledge/usecases/UC-*.md`), its guarantees and
-rules, confirmed Persona references, and any ideation seed. The use-case
-document stays the authoritative context: each scenario task names its owning
-the contract instead of copying the guarantees or rules verbatim.
+{{#if addons.knowledge}}
+Before writing scenario tasks, read the owning use-case contract
+(`givn/specs/<usecase-id>/usecase.md`) and its generated index record
+(`knowledge/usecases/UC-*.md`), its guarantees and rules, and confirmed Persona
+references. The use-case document stays the authoritative context: each
+scenario task names its owning the contract instead of copying the guarantees
+or rules verbatim.
+{{else}}
+Before writing scenario tasks, read the owning use-case contract
+(`givn/specs/<usecase-id>/usecase.md`), its guarantees and rules, confirmed
+Persona references, and any ideation seed. The use-case document stays the
+authoritative context: each scenario task names its owning the contract instead
+of copying the guarantees or rules verbatim.
+{{/if}}
 
 - Install/configure the Gherkin runner from design.md. It MUST execute
   `.feature` files under `givn/specs/` and the change's `specs/`; a bare

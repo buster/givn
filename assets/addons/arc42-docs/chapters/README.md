@@ -16,7 +16,7 @@ Maintained by the `arc42-docs` givn artifact — updated with each change via `g
 | 9 | [Architecture Decisions](09-architecture-decisions.md) | ADR register/index; individual ADRs are in [`adr/README.md`](adr/README.md) |
 | 10 | [Quality Requirements](10-quality-requirements.md) | Measurable quality scenarios |
 | 11 | [Risks and Technical Debt](11-risks-and-technical-debt.md) | Known risks and debt |
-| 12 | [Glossary](12-glossary.md) | Links to the glossary authority (`docs/glossary.md` and, in knowledge-base mode, the knowledge vault) |
+| 12 | [Glossary](12-glossary.md) | Links to the glossary authority |
 
 ## ADR Storage
 

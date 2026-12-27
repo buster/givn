@@ -170,8 +170,8 @@ stubs. Run these checks before trusting any other artifact:
     update `design.md`, re-run design-review, and reassess affected arc42
     chapters before sign-off.
 12. **Interaction coverage verification.** Read the owning
-    `givn/specs/<usecase-id>/usecase.md` `## Interactions` inventory (in knowledge-base mode its Givn-owned index record is
-    `knowledge/usecases/UC-*.md`; never a `.feature` comment). Confirm the design's Interaction Coverage Matrix has
+    `givn/specs/<usecase-id>/usecase.md` `## Interactions` inventory (never a
+    `.feature` comment). Confirm the design's Interaction Coverage Matrix has
     one row per entry and no extras; confirm each row has an `@e2e` scenario
     with a clearly matching title; grep the e2e step file(s) for the promised
     driving mechanism (browser driver and action, or the declared HTTP client).
@@ -286,15 +286,29 @@ continue with the coverage classification.
 {{#if addons.domain_modeling}}
 ## Ubiquitous language conformance
 
+{{#if addons.knowledge}}
 Before sign-off, confirm that specs, design, and code reuse the durable
-glossary's exact terms; the ubiquitous language is used consistently everywhere and recorded in the authoritative glossary (`knowledge/terms/TERM-*.md` in knowledge-base mode; `docs/glossary.md` otherwise). Every term
-the glossary does not hold, or any inconsistent reuse, is a finding: fix the
+glossary's exact terms; the ubiquitous language is used consistently everywhere
+and recorded in the authoritative glossary (`knowledge/terms/TERM-*.md`). Every
+term the glossary does not hold, or any inconsistent reuse, is a finding: fix
+the artifact and record the term in the authoritative glossary.
+
+Check the structural model at its owner (`knowledge/` domain records). Assess
+the structural impact: if the change altered the structure or an included
+explanatory view, confirm the rendered diagram and boundaries/relationships
+tables match the implementation. If not, leave the model unchanged; a no-op document edit is not evidence of maintenance.
+{{else}}
+Before sign-off, confirm that specs, design, and code reuse the durable
+glossary's exact terms; the ubiquitous language is used consistently everywhere
+and recorded in the authoritative glossary (`docs/glossary.md`). Every term the
+glossary does not hold, or any inconsistent reuse, is a finding: fix the
 artifact and record the term in the authoritative glossary.
 
-Check the structural model at its owner (`knowledge/` domain records in knowledge-base mode; `docs/domain-model.md` otherwise). Assess the
+Check the structural model at its owner (`docs/domain-model.md`). Assess the
 structural impact: if the change altered the structure or an included
 explanatory view, confirm the rendered diagram and boundaries/relationships
 tables match the implementation. If not, leave the model unchanged; a no-op document edit is not evidence of maintenance.
+{{/if}}
 
 Do not write `REVIEW: PASS` while a language or structural finding remains.
 When a term, schema, or governing rule changes, sweep README, glossary, ADRs,
@@ -364,12 +378,21 @@ A deferral of a mandatory check without a recorded operator decision fails the r
 
 ## Use-case and Persona conformance
 
-Read the owning use-case contract (`givn/specs/<usecase-id>/usecase.md`; in knowledge-base mode its Givn-owned index record is `knowledge/usecases/UC-*.md`), the proposal's use-case context, and any ideation
-seed. Confirm the implementation preserves guarantees, rules, typed
-relationships, capability ownership, and confirmed Persona-relevant outcomes.
-Actors remain interaction roles; Persona biographies remain review context.
-Record migration-ledger evidence where applicable. Do not sign off invented or
-silently promoted Personas.
+{{#if addons.knowledge}}
+Read the owning use-case contract (`givn/specs/<usecase-id>/usecase.md`) and the
+proposal's use-case context. Confirm the implementation preserves guarantees,
+rules, typed relationships, capability ownership, and confirmed
+Persona-relevant outcomes. Actors remain interaction roles; Persona biographies
+remain review context. Record migration-ledger evidence where applicable. Do
+not sign off invented or silently promoted Personas.
+{{else}}
+Read the owning use-case contract (`givn/specs/<usecase-id>/usecase.md`), the
+proposal's use-case context, and any ideation seed. Confirm the implementation
+preserves guarantees, rules, typed relationships, capability ownership, and
+confirmed Persona-relevant outcomes. Actors remain interaction roles; Persona
+biographies remain review context. Record migration-ledger evidence where
+applicable. Do not sign off invented or silently promoted Personas.
+{{/if}}
 
 Record the Persona review for every confirmed Persona; when none is confirmed,
 record the reason. A visual design contract for a rendered interface requires at least one confirmed Persona; `Interface: none` is exempt from the `PERSONAS:` gate. A

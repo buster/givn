@@ -1,10 +1,18 @@
 # Instruction: start
 
 Investigate the problem, question, or improvement and recommend a proportionate
-next step. The default is to investigate. For any behavior, UI/design-contract,
-specification, or domain-knowledge change, the default path is Kokomo discovery
-when the model or requirements are missing or change, followed by a Givn change.
-Only small local corrections with no such impact may be done directly.
+next step. The default is to investigate.
+{{#if addons.knowledge}}
+For any behavior, UI/design-contract, specification, or domain-knowledge change,
+the default path is Kokomo discovery when the model or requirements are missing
+or change, followed by a Givn change. Only small local corrections with no such
+impact may be done directly.
+{{else}}
+For any behavior, UI/design-contract, specification, or domain-knowledge change,
+the default path is ideation when the model or requirements are missing or
+change, followed by a Givn change. Only small local corrections with no such
+impact may be done directly.
+{{/if}}
 
 **This is a routing conversation, not a workflow.** It creates no workflow artifacts: no change directory, topic state, use case, proposal, specification, design, task list, or archive record. It makes no application changes. Once the
 user authorizes a destination, hand off; work performed there is not an
@@ -20,8 +28,7 @@ This project uses the shared knowledge base at `knowledge/` through vaultdb.
 Kokomo owns discovery and requirements; Givn starts at `givn-propose`. For new
 or unclassified domain work, route to the Kokomo discovery skills under
 `kokomo/skills/` (process-modelling, ubiquitous-language, context-mapping,
-feature-map, feature-story) and then to `givn-propose`. Do not route to
-`givn-ideation`; it is not installed in this mode. Read
+feature-map, feature-story) and then to `givn-propose`. Read
 `givn instructions knowledge` and `knowledge/CONVENTIONS.md` before writing.
 {{/if}}
 
@@ -45,11 +52,18 @@ change are distinct outcomes. Both are explicit.
 
 **Default for changes:** adding or changing behavior, a UI or visual design
 contract, a specification, or domain knowledge is never direct work, however
-small the code diff looks. Route through Kokomo discovery when the model,
-rules, or scenarios are missing or change, then through a Givn change
-(`givn new <change-id>` -> propose -> spec -> design -> tasks -> implement ->
-review -> archive). Direct work is the exception for tiny local corrections
-that leave behavior and contracts unchanged.
+small the code diff looks.
+{{#if addons.knowledge}}
+Route through Kokomo discovery when the model, rules, or scenarios are missing
+or change, then through a Givn change (`givn new <change-id>` -> propose -> spec
+-> design -> tasks -> implement -> review -> archive).
+{{else}}
+Route through ideation when the model, rules, or scenarios are missing or
+change, then through a Givn change (`givn new <change-id>` -> propose -> spec
+-> design -> tasks -> implement -> review -> archive).
+{{/if}}
+Direct work is the exception for tiny local corrections that leave behavior and
+contracts unchanged.
 
 ## Proportionality, not a size threshold
 
@@ -63,10 +77,17 @@ review, and preserving useful implementation evidence.
 Costs: artifact production and maintenance, review effort, latency, and agent
 usage, time, and money.
 
+{{#if addons.knowledge}}
+Kokomo discovery is not a penalty for vagueness. A vague request can become a
+clear, bounded correction after inspecting the code. Kokomo discovery is
+triggered by a domain model that does not exist yet and that a change would
+otherwise invent inline, not by how polished the initial request is.
+{{else}}
 Ideation is not a penalty for vagueness. A vague request can become a clear,
 bounded correction after inspecting the code. Ideation is triggered by a domain
 model that does not exist yet and that a change would otherwise invent inline,
 not by how polished the initial request is.
+{{/if}}
 
 Propose does not require every requirement or design decision to be settled
 beforehand; developing these is part of its responsibility. It does require a
@@ -74,8 +95,12 @@ capability area that is already modelled, because the model is what its
 specification develops against.
 
 When both outcomes look plausible, route on whether the domain model exists, not
-on which outcome is easier to start. Absent model: ideation. Present model with
-unspecified behavior: propose.
+on which outcome is easier to start.
+{{#if addons.knowledge}}
+Absent model: Kokomo discovery. Present model with unspecified behavior: propose.
+{{else}}
+Absent model: ideation. Present model with unspecified behavior: propose.
+{{/if}}
 
 A label is not an exemption. A one-line permissions fix may warrant
 substantially more scrutiny than a larger documentation correction. A small
@@ -101,8 +126,13 @@ project rules. For direct work:
   justify taking this path.
 - Remember that authorization to edit is not authorization to commit, push,
   archive, or perform unrelated work.
+{{#if addons.knowledge}}
 - Stop and route to a Givn change (and Kokomo discovery when needed) if the work
   grows behavior, UI/design-contract, or spec scope.
+{{else}}
+- Stop and route to a Givn change (and ideation when needed) if the work grows
+  behavior, UI/design-contract, or spec scope.
+{{/if}}
 
 If investigation exposes disputed behavior, consequential scope, or domain
 uncertainty, report that evidence and recommend reconsidering the path. Do not
@@ -118,8 +148,13 @@ Example recommendation:
 > handling. I recommend a direct fix with a regression test, without creating a
 > Givn change.
 
+{{#if addons.knowledge}}
+An ordinary request to discuss is not authorization to create a formal change,
+persist Kokomo state, or implement a direct fix. An explicit request such as
+{{else}}
 An ordinary request to discuss is not authorization to create a formal change,
 persist ideation state, or implement a direct fix. An explicit request such as
+{{/if}}
 "discuss this, then create the proposal" can authorize the stated continuation
 without a redundant handoff confirmation. It does not authorize unrelated
 actions or waive questions about genuinely unresolved consequential decisions.
@@ -153,7 +188,7 @@ guessing.
 {{#if addons.knowledge}}
    - New or unclassified work: use start. When no use case covers the capability
      area, route to the Kokomo discovery skills under `kokomo/skills/` and then
-     to `givn-propose`; do not enter `givn-ideation`.
+     to `givn-propose`.
    - Explicit, applicable Kokomo discovery or proposal request: enter that skill
      directly.
 {{else}}

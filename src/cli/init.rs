@@ -266,8 +266,16 @@ pub fn run(
     println!(
         "  1. In your selected agent, load givn-start and describe the problem, question, or improvement."
     );
+    let knowledge = crate::config::overlay::load_effective()
+        .map(|manifest| manifest.addons.knowledge)
+        .unwrap_or(false);
+    let outcome = if knowledge {
+        "Kokomo discovery"
+    } else {
+        "ideation"
+    };
     println!(
-        "     It recommends answer only, direct work, ideation, or a formal change, without creating artifacts."
+        "     It recommends answer only, direct work, {outcome}, or a formal change, without creating artifacts."
     );
     println!(
         "  2. For a change whose goal and scope are already clear, run `givn new <change-id>` directly."

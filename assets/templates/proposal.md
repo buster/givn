@@ -9,13 +9,23 @@
 
 ## Use-Case Context
 
+{{#if addons.knowledge}}
+> Optional. When this change belongs to an existing permanent contract, record
+> the stable use-case ID and confirmed Persona IDs. Do not copy Persona
+> biographies into the proposal.
+{{else}}
 > Optional. When this change comes from ideation or an existing permanent
 > contract, record the stable use-case ID, source topic, and confirmed Persona
 > IDs. Do not copy Persona biographies into the proposal.
+{{/if}}
 
 - Use-case ID: <usecase-id or none>
+{{#if addons.knowledge}}
+- Kokomo story and acceptance criterion IDs: <ST-* / AC-* IDs or none>
+{{else}}
 - Ideation topic: <topic-id or none>
 - Seed path: <givn/ideation/<topic-id>/changes/<uc-id>.md or none>
+{{/if}}
 - Confirmed Personas: <persona-id>, or none — <reason + operator confirmation>
 
 ## Review Context

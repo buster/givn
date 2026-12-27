@@ -1,4 +1,4 @@
-use crate::config::overlay::load_effective;
+use crate::config::overlay::{load_effective, load_effective_at};
 use crate::skills::render::{
     SkillContext, default_skill_names, manifest_addon_enabled, render_template,
     resolve_skill_template,
@@ -259,21 +259,8 @@ pub fn sync(project_root: &Path) -> Result<()> {
     let targets = configured_targets(project_root)?;
 
     let addons = addon_flags(&manifest);
-    let domain_skill = domain_modeling_present(&manifest);
     let knowledge = manifest.addons.knowledge;
-    let kokomo_available = project_root.join("kokomo/skills").is_dir();
-    let mut skill_names = default_skill_names();
-    if domain_skill {
-        skill_names.push("givn-domain-modeling");
-    }
-    if knowledge && kokomo_available {
-        // Kokomo takes over discovery and requirements; Givn continues from
-        // proposal. The ideation skill is not offered in this mode.
-        skill_names.retain(|name| *name != "givn-ideation");
-    }
-    if !knowledge {
-        skill_names.retain(|name| *name != "givn-knowledge");
-    }
+    let skill_names = resolved_skill_names(&manifest);
 
     // Render and write each skill to the configured targets.
     let ctx = SkillContext {
@@ -347,6 +334,23 @@ fn domain_modeling_present(manifest: &crate::config::manifest::Manifest) -> bool
     manifest.addons.domain_modeling
 }
 
+/// The Givn skills active for the project's addon configuration. The knowledge
+/// addon replaces Givn ideation with the Kokomo discovery skills; without it,
+/// the knowledge skill is not offered. The two modes never share a discovery
+/// skill in the same configuration.
+fn resolved_skill_names(manifest: &crate::config::manifest::Manifest) -> Vec<&'static str> {
+    let mut names = default_skill_names();
+    if domain_modeling_present(manifest) {
+        names.push("givn-domain-modeling");
+    }
+    if manifest.addons.knowledge {
+        names.retain(|name| *name != "givn-ideation");
+    } else {
+        names.retain(|name| *name != "givn-knowledge");
+    }
+    names
+}
+
 /// Build the addon-name/enabled map passed into the template renderer.
 fn addon_flags(manifest: &crate::config::manifest::Manifest) -> Vec<(&'static str, bool)> {
     crate::skills::render::KNOWN_ADDON_KEYS
@@ -409,8 +413,7 @@ fn reconcile_addon_artifacts(
             }
         }
     }
-    let kokomo_available = project_root.join("kokomo/skills").is_dir();
-    if manifest.addons.knowledge && kokomo_available {
+    if manifest.addons.knowledge {
         // The Kokomo mode replaces Givn ideation. Remove only recognizable
         // generated copies; a project-authored ideation override is preserved.
         for target in targets {
@@ -688,20 +691,14 @@ fn reconcile_legacy_commands(project_root: &Path, targets: &[AgentTarget]) -> Re
 /// configuration. The upgrade migration uses this list as its Git staging
 /// allowlist; it must never stage an entire generated directory.
 pub fn managed_generated_paths(project_root: &Path) -> Result<Vec<std::path::PathBuf>> {
-    let manifest = load_effective()?;
+    let manifest = load_effective_at(project_root)?;
     let targets = configured_targets(project_root)?;
     let mut paths = vec![
         project_root.join("AGENTS.md"),
         project_root.join(".githooks/commit-msg"),
     ];
 
-    let mut skill_names = default_skill_names();
-    if domain_modeling_present(&manifest) {
-        skill_names.push("givn-domain-modeling");
-    }
-    if !manifest.addons.knowledge {
-        skill_names.retain(|name| *name != "givn-knowledge");
-    }
+    let skill_names = resolved_skill_names(&manifest);
 
     for target in &targets {
         for name in &skill_names {
@@ -1567,6 +1564,66 @@ mod tests {
         std::fs::write(dest.join(KOKOMO_MARKER), "managed\n").unwrap();
         sync_kokomo_skills(root, &[AgentTarget::Opencode], false).unwrap();
         assert!(!dest.exists());
+    }
+
+    #[test]
+    fn knowledge_addon_exclusively_selects_the_discovery_skill_family() {
+        let mut manifest = crate::config::manifest::Manifest::load_embedded().unwrap();
+        assert!(!manifest.addons.knowledge);
+        let names = resolved_skill_names(&manifest);
+        assert!(names.contains(&"givn-ideation"));
+        assert!(!names.contains(&"givn-knowledge"));
+
+        manifest.addons.knowledge = true;
+        let names = resolved_skill_names(&manifest);
+        assert!(!names.contains(&"givn-ideation"));
+        assert!(names.contains(&"givn-knowledge"));
+    }
+
+    #[test]
+    fn knowledge_mode_removes_generated_ideation_skill_without_kokomo_assets() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let ideation = root.join(".opencode/skills/givn-ideation");
+        std::fs::create_dir_all(&ideation).unwrap();
+        std::fs::write(
+            ideation.join("SKILL.md"),
+            "---\nname: givn-ideation\ndescription: fixture\n---\n\nThe rules for this step are served by `givn instructions ideation` — load the instruction and follow it.\n",
+        )
+        .unwrap();
+        let mut manifest = crate::config::manifest::Manifest::load_embedded().unwrap();
+        manifest.addons.knowledge = true;
+
+        reconcile_addon_artifacts(root, &manifest, &[AgentTarget::Opencode]).unwrap();
+        assert!(
+            !ideation.exists(),
+            "knowledge mode must remove the generated ideation skill even when kokomo/skills is absent"
+        );
+    }
+
+    #[test]
+    fn managed_generated_paths_follow_the_active_discovery_mode() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("givn")).unwrap();
+        let config = "givn_config_version: \"1.2.0\"\naddons:\n  knowledge: true\nskills:\n  targets: [opencode]\n";
+        std::fs::write(root.join("givn/config.yaml"), config).unwrap();
+
+        let paths = managed_generated_paths(root).unwrap();
+        assert!(
+            !paths.contains(&root.join(".opencode/skills/givn-ideation/SKILL.md")),
+            "knowledge mode must not stage the ideation skill: {paths:?}"
+        );
+        assert!(
+            paths.contains(&root.join(".opencode/skills/givn-knowledge/SKILL.md")),
+            "knowledge mode must stage the knowledge skill: {paths:?}"
+        );
+
+        let config = config.replace("knowledge: true", "knowledge: false");
+        std::fs::write(root.join("givn/config.yaml"), config).unwrap();
+        let paths = managed_generated_paths(root).unwrap();
+        assert!(paths.contains(&root.join(".opencode/skills/givn-ideation/SKILL.md")));
+        assert!(!paths.contains(&root.join(".opencode/skills/givn-knowledge/SKILL.md")));
     }
 
     #[test]

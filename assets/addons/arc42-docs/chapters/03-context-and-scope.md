@@ -15,9 +15,7 @@
 
 ## Bounded contexts
 
-<!-- List every bounded context from the authoritative domain model: in
-     knowledge-base mode every record under `knowledge/bounded-contexts/`,
-     otherwise the bounded-context section of `docs/domain-model.md`. Keep the
+<!-- List every bounded context from the authoritative domain model. Keep the
      authoritative record as the source of truth and link it here. -->
 
 | ID | Bounded context | Kind | Subdomain | Responsibility | Authoritative record |
@@ -26,9 +24,8 @@
 
 ## Context map
 
-<!-- Show upstream/downstream relationships and interfaces. In knowledge-base
-     mode derive this view from `knowledge/context-relationships/` and
-     `knowledge/interfaces/`; keep the diagram consistent with those records. -->
+<!-- Show upstream/downstream relationships and interfaces from the authoritative
+     domain model; keep the diagram consistent with those records. -->
 
 ```mermaid
 [Mermaid diagram of the context map, e.g. flowchart LR]

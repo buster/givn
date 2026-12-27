@@ -94,7 +94,7 @@ Required branches — cover every one (or explicitly record "no issue found"):
   without redefinition. A silent redefinition, an HTTP/fetch plan for a
   browser UI, or duplicate coverage of one action is a finding.
 - **Interaction Coverage** — the interaction inventory lives in the owning
-  use-case document (`givn/specs/<usecase-id>/usecase.md` §Interactions; in knowledge-base mode its Givn-owned index record is `knowledge/usecases/UC-*.md`), never in a `.feature` comment
+  use-case document (`givn/specs/<usecase-id>/usecase.md` §Interactions), never in a `.feature` comment
   block. Every inventory entry must appear as a row in the design's
   Interaction Coverage Matrix; an entry without a matching row is a finding.
 - **Risk** — what is the single most likely way this plan fails during
@@ -237,8 +237,13 @@ Required branches — cover every one (or explicitly record "no issue found"):
   missing row, as a finding.
 {{/if}}
 {{#if addons.domain_modeling}}
-- **Ubiquitous language** — confirm that the ubiquitous language is used consistently and recorded in the authoritative glossary (`knowledge/terms/TERM-*.md` in knowledge-base mode; `docs/glossary.md` otherwise) before sign-off. If the design introduces a term the glossary does not hold, or reuses an existing term inconsistently, raise it as a question — do not sign off.
-- **Structural model** — confirm the structural owner (`knowledge/` domain records in knowledge-base mode; `docs/domain-model.md` otherwise) reflects the design's boundaries and relationships, and that this change assessed its structural impact. A no-op document edit is not evidence of maintenance.
+{{#if addons.knowledge}}
+- **Ubiquitous language** — confirm that the ubiquitous language is used consistently and recorded in the authoritative glossary (`knowledge/terms/TERM-*.md`) before sign-off. If the design introduces a term the glossary does not hold, or reuses an existing term inconsistently, raise it as a question — do not sign off.
+- **Structural model** — confirm the structural owner (`knowledge/` domain records) reflects the design's boundaries and relationships, and that this change assessed its structural impact. A no-op document edit is not evidence of maintenance.
+{{else}}
+- **Ubiquitous language** — confirm that the ubiquitous language is used consistently and recorded in the authoritative glossary (`docs/glossary.md`) before sign-off. If the design introduces a term the glossary does not hold, or reuses an existing term inconsistently, raise it as a question — do not sign off.
+- **Structural model** — confirm the structural owner (`docs/domain-model.md`) reflects the design's boundaries and relationships, and that this change assessed its structural impact. A no-op document edit is not evidence of maintenance.
+{{/if}}
 {{/if}}
 
 If a question can be answered by exploring the existing codebase, explore it

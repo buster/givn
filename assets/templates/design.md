@@ -46,9 +46,15 @@
 
 ## Use-Case Traceability
 
+{{#if addons.knowledge}}
+> Owning use-case ID: <usecase-id or none>
+> Kokomo story and acceptance criterion IDs: <ST-* / AC-* IDs or none>
+> Confirmed Persona IDs: <ids or none>
+{{else}}
 > Owning use-case ID: <usecase-id or none>
 > Ideation source: <topic-id or none>
 > Confirmed Persona IDs: <ids or none>
+{{/if}}
 >
 > Map the use-case guarantees, rules, events, capability ownership, and Persona
 > impact to technical decisions and E2E evidence. Actors remain distinct from
@@ -79,13 +85,23 @@
 
 ## Decisions
 
+{{#if addons.knowledge}}
+> The ledger resolving the proposal's open questions. One entry per question
+> ID; every `D<n>` either appears here or is explicitly carried with a named
+> owner.
+{{else}}
 > The ledger resolving the proposal's open questions. One entry per question
 > ID; every `D<n>` either appears here or is explicitly carried with a named
 > owner. A question that originated in an ideation seed records the seed
 > reference beside the ledger ID.
+{{/if}}
 
 - Decides D1: <decision> — <where it is realized>
+{{#if addons.knowledge}}
+- Carried D2: <why it stays open> — owner: <who>, decided in: <artifact>
+{{else}}
 - Carried D2 (seed Q5): <why it stays open> — owner: <who>, decided in: <artifact>
+{{/if}}
 
 ## Step Definitions
 

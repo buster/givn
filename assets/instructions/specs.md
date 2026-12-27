@@ -50,8 +50,7 @@ Feature: My Capability
   to write, run `givn spec route --change <id>` and fill the rows in before
   proceeding. Never invent a capability name from prose.
 - **Preserve the owning use case.** Read the owning
-  `givn/specs/<usecase-id>/usecase.md` (in knowledge-base mode its Givn-owned
-  index record is `knowledge/usecases/UC-*.md`) and preserve its goal,
+  `givn/specs/<usecase-id>/usecase.md` and preserve its goal,
   guarantees, rules, typed relationships, Persona references, and capability
   interaction inventory. Gherkin names domain actors and observable actions;
   it never embeds Persona biographies.
@@ -95,7 +94,8 @@ What counts as "the real interface" depends on the system type:
 | **Library / SDK** | Public API surface called from real consumer code | Every public function or method a consumer invokes. |
 | **Message/event bus** | Real producer/consumer against running services | Every message type consumed, every side-effect-producing message published. |
 
-Record the inventory in the owning use-case contract (`givn/specs/<usecase-id>/usecase.md`; in knowledge-base mode its Givn-owned index record is `knowledge/usecases/UC-*.md`), under the
+Record the inventory in the owning use-case contract
+(`givn/specs/<usecase-id>/usecase.md`), under the
 `## Interactions` capability-aware table. Every row names the capability, the
 consumer action, and exactly one matching E2E scenario:
 
@@ -109,7 +109,8 @@ consumer action, and exactly one matching E2E scenario:
 
 The use-case document is the durable home of the inventory: it is never merged
 into a `.feature` file, so it survives the archive merge. When authoring a
-delta for an existing capability, read the owning use-case contract (`givn/specs/<usecase-id>/usecase.md`; in knowledge-base mode its Givn-owned index record is `knowledge/usecases/UC-*.md`); when
+delta for an existing capability, read the owning use-case contract
+(`givn/specs/<usecase-id>/usecase.md`); when
 the change introduces a `NEW in <usecase-id>` capability (per the proposal's
 Capability Routing table), create or update that use-case document as part of
 the change. A reusable fragment keeps its own document and its interactions

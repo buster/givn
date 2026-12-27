@@ -384,6 +384,17 @@ fn scaffold_document_at(
 
     let content = crate::config::embedded::Assets::get_str(asset_key)
         .ok_or_else(|| anyhow::anyhow!("embedded {label} template missing: {asset_key}"))?;
+    let manifest = crate::config::overlay::load_effective_at(project_root)?;
+    let addons: Vec<(&str, bool)> = crate::skills::render::KNOWN_ADDON_KEYS
+        .iter()
+        .map(|key| {
+            (
+                *key,
+                crate::skills::render::manifest_addon_enabled(&manifest, key),
+            )
+        })
+        .collect();
+    let content = crate::skills::render::render_conditionals(&content, &addons)?;
     if let Some(parent) = dest.parent() {
         std::fs::create_dir_all(parent)?;
     }
@@ -1163,6 +1174,20 @@ givn_config_version: \"0.9.9\"
             std::fs::read_to_string(docs.join("glossary.md")).unwrap(),
             "# Project glossary\n"
         );
+    }
+
+    #[test]
+    fn glossary_scaffold_template_is_mode_specific() {
+        let template = crate::config::embedded::Assets::get_str("templates/glossary.md").unwrap();
+        let knowledge =
+            crate::skills::render::render_conditionals(&template, &[("knowledge", true)]).unwrap();
+        let ideation =
+            crate::skills::render::render_conditionals(&template, &[("knowledge", false)]).unwrap();
+        assert!(knowledge.contains("knowledge/terms/TERM-*.md"));
+        assert!(!knowledge.contains("sole vocabulary authority"));
+        assert!(ideation.contains("sole vocabulary authority"));
+        assert!(ideation.contains("| Term | Definition |"));
+        assert!(!ideation.contains("knowledge/terms"));
     }
 
     #[test]

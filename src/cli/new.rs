@@ -75,6 +75,16 @@ pub fn run(id: &str, skip: &[String]) -> Result<()> {
 
     if !skip_set.contains("proposal") {
         let proposal = crate::config::cascade::resolve_template("proposal", "proposal.md")?;
+        let addons: Vec<(&str, bool)> = crate::skills::render::KNOWN_ADDON_KEYS
+            .iter()
+            .map(|key| {
+                (
+                    *key,
+                    crate::skills::render::manifest_addon_enabled(&manifest, key),
+                )
+            })
+            .collect();
+        let proposal = crate::skills::render::render_conditionals(&proposal, &addons)?;
         let proposal_path = change_dir.join("proposal.md");
         std::fs::write(&proposal_path, proposal)?;
         println!("Created change '{id}'");

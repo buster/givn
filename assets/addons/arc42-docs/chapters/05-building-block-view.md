@@ -19,9 +19,8 @@
 ## Bounded context mapping
 
 <!-- When the system has bounded contexts, map each building block to its
-     bounded context IDs. In knowledge-base mode link the authoritative records
-     under `knowledge/bounded-contexts/`; keep the context descriptions in
-     chapter 03 and do not duplicate them here. -->
+     bounded context IDs. Keep the context descriptions in chapter 03 and link
+     the authoritative records instead of duplicating them here. -->
 
 | Building block | Bounded context(s) |
 |---|---|

@@ -24,15 +24,32 @@ language that a non-technical stakeholder can read and validate.
   in `design.md` MUST execute them via a Gherkin/Cucumber runner — never a
   parallel hand-maintained test file. Keep this in mind: every behaviour you
   describe here must be expressible as a runnable Gherkin scenario.
+{{#if addons.knowledge}}
+- **Use-case context.** When a change has a permanent use-case ID, read its
+  use-case contract (`givn/specs/<usecase-id>/usecase.md`) and its generated
+  index record (`knowledge/usecases/UC-*.md`), and record the ID and confirmed
+  affected Persona IDs. Never invent or auto-promote Personas; do not copy
+  Persona biographies into the proposal.
+{{else}}
 - **Use-case context.** When a change has a permanent use-case ID or an
-  ideation change seed, read its use-case contract (`givn/specs/<usecase-id>/usecase.md`; in knowledge-base mode its Givn-owned index record is `knowledge/usecases/UC-*.md`) and record the ID, source topic,
-  and confirmed affected Persona IDs. Never invent or auto-promote Personas;
-  do not copy Persona biographies into the proposal.
+  ideation change seed, read its use-case contract
+  (`givn/specs/<usecase-id>/usecase.md`) and record the ID, source topic, and
+  confirmed affected Persona IDs. Never invent or auto-promote Personas; do not
+  copy Persona biographies into the proposal.
+{{/if}}
 - **Review kind (required).** Record `Review kind: self-review` (the default)
   or `Review kind: independent` in the proposal. Independence is requested at
   proposal time and the recorded kind is authoritative after a restart. A
   major change records its reason. If the major-change classification is
   ambiguous, ask the user one question; never infer it silently.
+{{#if addons.knowledge}}
+- **Question status.** When the proposal references open Kokomo questions,
+  record each status in the proposal before specs: **answered** with its
+  source, **carried** with an owner and the artifact that will decide it, or
+  **out of scope** with a reason. A question without a recorded status blocks
+  the specs step. "Resolved in `design.md`" alone is not a status. A statement
+  qualified `(open: Q<N>)` names a question that must receive its status here.
+{{else}}
 - **Seed stamping.** When the change originates from an ideation change seed,
   record the seed path in the proposal's Use-Case Context and set the seed's
   status line to `Status: proposed by <change-id>`. The seed's original text
@@ -44,6 +61,7 @@ language that a non-technical stakeholder can read and validate.
   without a recorded status blocks the specs step; the same structure is
   advisory without an ideation source. "Resolved in `design.md`" alone is not a status. A statement qualified `(open: Q<N>)` names a question that must
   receive its status here.
+{{/if}}
   Classify each open question with `givn instructions architecture-principles`;
   a Component interface is not an open question — it follows the consumer use
   case.

@@ -42,6 +42,17 @@ fn resident_rules(tasks: &str) -> Result<&str> {
 pub fn apply(project_root: &std::path::Path) -> Result<()> {
     let hint = crate::config::embedded::Assets::get_str("agents-project-hint.md")
         .ok_or_else(|| anyhow::anyhow!("embedded agents-project-hint.md not found"))?;
+    let manifest = crate::config::overlay::load_effective_at(project_root)?;
+    let addons: Vec<(&str, bool)> = crate::skills::render::KNOWN_ADDON_KEYS
+        .iter()
+        .map(|key| {
+            (
+                *key,
+                crate::skills::render::manifest_addon_enabled(&manifest, key),
+            )
+        })
+        .collect();
+    let hint = crate::skills::render::render_conditionals(&hint, &addons)?;
     let tasks = crate::config::embedded::Assets::get_str("instructions/tasks.md")
         .ok_or_else(|| anyhow::anyhow!("embedded instructions/tasks.md not found"))?;
     let resident = resident_rules(&tasks)?;

@@ -3694,23 +3694,28 @@ mod tests {
         assert!(enabled.contains("knowledge/bounded-contexts/"));
         assert!(enabled.contains("knowledge/terms/TERM-*.md"));
         assert!(!disabled.contains("knowledge/bounded-contexts/"));
+        assert!(!disabled.contains("knowledge/terms/TERM-*.md"));
+        assert!(disabled.contains("docs/glossary.md"));
 
         let chapter3 = crate::config::embedded::Assets::get_str(
             "addons/arc42-docs/chapters/03-context-and-scope.md",
         )
         .unwrap();
         assert!(chapter3.contains("## Bounded contexts"));
-        assert!(chapter3.contains("knowledge/bounded-contexts/"));
+        assert!(!chapter3.contains("knowledge-base mode"));
+        assert!(!chapter3.contains("knowledge/bounded-contexts/"));
         let chapter5 = crate::config::embedded::Assets::get_str(
             "addons/arc42-docs/chapters/05-building-block-view.md",
         )
         .unwrap();
-        assert!(chapter5.contains("knowledge/bounded-contexts/"));
+        assert!(!chapter5.contains("knowledge-base mode"));
+        assert!(!chapter5.contains("knowledge/bounded-contexts/"));
         let chapter12 =
             crate::config::embedded::Assets::get_str("addons/arc42-docs/chapters/12-glossary.md")
                 .unwrap();
         assert!(chapter12.contains("../glossary.md"));
-        assert!(chapter12.contains("knowledge/terms/TERM-*.md"));
+        assert!(!chapter12.contains("knowledge-base mode"));
+        assert!(!chapter12.contains("knowledge/terms/TERM-*.md"));
         assert!(!chapter12.contains("knowledge/definitions"));
         assert!(!chapter12.contains("DEF-*"));
     }

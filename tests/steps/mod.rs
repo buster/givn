@@ -55,6 +55,7 @@ pub mod ise_config_health_steps;
 pub mod ise_config_steps;
 #[allow(dead_code)]
 pub mod ise_worktree_support;
+pub mod knowledge_ideation_isolation_steps;
 #[allow(dead_code)]
 pub mod llm_attribution_e2e_steps;
 #[allow(dead_code)]
@@ -1015,11 +1016,23 @@ fn equals_builtin_template(world: &mut GivnWorld, rel: String) {
         .env
         .as_ref()
         .expect("a project root is required first");
-    let actual = std::fs::read(env.path(&rel)).expect("read proposal.md");
-    let expected = include_bytes!("../../assets/templates/proposal.md");
+    let actual = std::fs::read_to_string(env.path(&rel)).expect("read proposal.md");
+    let template = include_str!("../../assets/templates/proposal.md");
+    let manifest =
+        givn::config::overlay::load_effective_at(&env.root()).expect("load the fixture manifest");
+    let addons: Vec<(&str, bool)> = givn::skills::render::KNOWN_ADDON_KEYS
+        .iter()
+        .map(|key| {
+            (
+                *key,
+                givn::skills::render::manifest_addon_enabled(&manifest, key),
+            )
+        })
+        .collect();
+    let expected = givn::skills::render::render_conditionals(template, &addons)
+        .expect("render the built-in proposal template");
     assert_eq!(
-        actual.as_slice(),
-        expected.as_slice(),
+        actual, expected,
         "proposal.md does not equal the built-in template",
     );
 }

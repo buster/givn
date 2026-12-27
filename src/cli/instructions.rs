@@ -916,8 +916,13 @@ fn report_no_active_changes(
             println!();
         }
         if unproven.is_empty() {
+            let outcome = if knowledge_mode() {
+                "Kokomo discovery"
+            } else {
+                "ideation"
+            };
             println!(
-                "Next: for new or unclassified work, load the `givn-start` skill (OMP: `/skill:givn-start`) to classify the work (answer, small direct correction, Kokomo discovery, or Givn change)."
+                "Next: for new or unclassified work, load the `givn-start` skill (OMP: `/skill:givn-start`) to classify the work (answer, small direct correction, {outcome}, or Givn change)."
             );
             println!(
                 "For a change whose goal and scope are already clear, `{next_command}` remains the direct alternative."
@@ -1165,11 +1170,10 @@ fn generic_overview() -> String {
         return "givn — from Given to done. This project uses the shared Kokomo/Givn \
  knowledge base at `knowledge/` through vaultdb and works from proposal onward: \
  the `.feature` file is the executable specification, and the owning use case \
- contract lives in `givn/specs/<usecase-id>/usecase.md`. In knowledge-base \
- mode its Givn-owned index record is `knowledge/usecases/UC-*.md` (generated \
+ contract lives in `givn/specs/<usecase-id>/usecase.md`. Its Givn-owned \
+ index record is `knowledge/usecases/UC-*.md` (generated \
  by `givn knowledge sync`; relations only, no prose copy). Use the Kokomo discovery skills \
- under `kokomo/skills/` for ideation and requirements; `givn-ideation` is not \
- available in this mode. Workflow: propose → spec → design → design-review → \
+ under `kokomo/skills/` for discovery and requirements. Workflow: propose → spec → design → design-review → \
  tasks → implement → review → archive. Consult confirmed Personas as review \
  lenses, not as Gherkin actors. Run `givn status` or `givn status --change <id>` \
  for a full checklist view, or `givn instructions <artifact>` for that artifact's \
@@ -1210,7 +1214,7 @@ fn generic_overview() -> String {
  automatically. A reported next step applies when continuing that change; it \
  does not authorize unrelated work. Default path for changes: new or changed \
  behavior, UI or visual design contracts, specs, or domain knowledge goes \
- through discovery when the domain model is missing or changes, and through a \
+ through ideation when the domain model is missing or changes, and through a \
  Givn change before editing code, specs, or design artifacts; direct work is \
  reserved for small local corrections with no behavior, UI/design-contract, or \
  spec impact. For new or unclassified work, load `givn-start` to classify the \
@@ -1309,6 +1313,13 @@ mod tests {
 
         let summary = capability_summary(capability_state(&dir), false);
         assert!(summary.contains("ideation is the default start"));
+    }
+
+    #[test]
+    fn capability_summary_names_kokomo_discovery_in_knowledge_mode() {
+        let summary = capability_summary((0, 0), true);
+        assert!(summary.contains("Kokomo discovery is the default start"));
+        assert!(!summary.contains("ideation"));
     }
 
     #[test]

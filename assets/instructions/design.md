@@ -48,11 +48,15 @@ version-control, build, and cache directories; a durable definition outside
 
 Add a `## Decisions` section resolving the proposal's open questions. Every
 `D<n>` either appears there as `Decides D<n>: <decision> — <where it is
-realized>`, or is explicitly carried with a named owner. A question that
-originated in an ideation seed records the seed reference beside the ledger
-ID (`Decides D2 (seed Q5): …`), so the question-to-decision link is readable
-from the proposal and the design alone. An unresolved, unrecorded `D<n>` is a
-design-review finding.
+realized>`, or is explicitly carried with a named owner.
+{{#if addons.knowledge}}
+An unresolved, unrecorded `D<n>` is a design-review finding.
+{{else}}
+A question that originated in an ideation seed records the seed reference
+beside the ledger ID (`Decides D2 (seed Q5): …`), so the question-to-decision
+link is readable from the proposal and the design alone. An unresolved,
+unrecorded `D<n>` is a design-review finding.
+{{/if}}
 
 {{#if addons.ise}}
 ### Ise rebuild decision in the Decisions ledger
@@ -102,10 +106,19 @@ answer, why switching is cheap, and its owner in the Decisions ledger.
 
 ## Use-case traceability
 
-Read the selected use-case contract (`givn/specs/<usecase-id>/usecase.md`; in knowledge-base mode its Givn-owned index record is `knowledge/usecases/UC-*.md`) and relevant ideation change seed. Add a table
+{{#if addons.knowledge}}
+Read the selected use-case contract (`givn/specs/<usecase-id>/usecase.md`) and
+its generated index record (`knowledge/usecases/UC-*.md`). Add a table
 mapping use-case guarantees, rules, events, capability ownership, and confirmed
 Persona impact to technical decisions and E2E evidence. Keep Actors in Gherkin
 distinct from Personas, which are stakeholder review lenses.
+{{else}}
+Read the selected use-case contract (`givn/specs/<usecase-id>/usecase.md`) and
+relevant ideation change seed. Add a table
+mapping use-case guarantees, rules, events, capability ownership, and confirmed
+Persona impact to technical decisions and E2E evidence. Keep Actors in Gherkin
+distinct from Personas, which are stakeholder review lenses.
+{{/if}}
 
 Record the persona impact for every user-visible capability: a rendered interface or CLI text output.
 A visual design contract for a rendered interface requires at least one confirmed Persona in the review. `Interface: none` is exempt from the `PERSONAS:` review gate: a change with visible user or CLI text output names relevant Personas when they inform design decisions, but it records no artificial `PERSONAS:` entry.

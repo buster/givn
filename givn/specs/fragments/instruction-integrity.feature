@@ -212,7 +212,7 @@ Feature: Instruction and skill guidance remains complete and machine-readable
     And  the bootstrap owns that obligation independently of optional addons and named skills
     And  the policy is loaded once per context and reloaded if lost
     And  the startup guidance says to load givn-start for new or unclassified work
-    And  the startup guidance makes Kokomo and a Givn change the default for behavior, UI, and spec changes
+    And  the startup guidance makes ideation and a Givn change the default for behavior, UI, and spec changes
     And  the startup guidance names givn new as the direct alternative
     And  the terminal startup output recommends givn-start and the direct change command
     And  the terminal transcript is captured for this scenario
@@ -617,3 +617,34 @@ Feature: Instruction and skill guidance remains complete and machine-readable
     Then  the command succeeds
     And  the ejected design template contains "## External contracts and test doubles (mandatory)"
     And  the ejected design template contains "| External boundary | Contract source | Operations and fields | Domain mapping | Test-double enforcement |"
+
+  @instruction-integrity
+  Scenario: Knowledge mode serves and installs only Kokomo discovery guidance
+    Given  a Givn project with the knowledge addon enabled and every agent target selected
+    When  the author synchronizes the selected guidance through the Givn CLI
+    Then  every selected target holds the knowledge skill and every Kokomo discovery skill
+    And  no selected target holds the ideation skill
+    And  the knowledge-mode served instructions contain no ideation guidance
+    And  the knowledge-mode served instructions carry the Kokomo discovery requirements
+    And  the knowledge-mode startup guidance names Kokomo discovery and no ideation
+    And  requesting the ideation instructions through the Givn CLI is refused with the Kokomo discovery route
+    And  the knowledge-mode project hint and proposal scaffold name the knowledge mode
+
+  @instruction-integrity
+  Scenario: Ideation mode serves and installs only the legacy ideation guidance
+    Given  a Givn project with the knowledge addon disabled and every agent target selected
+    When  the author synchronizes the selected guidance through the Givn CLI
+    Then  every selected target holds the ideation skill
+    And  no selected target holds the knowledge skill or any Kokomo discovery skill
+    And  the ideation-mode served instructions contain no Kokomo knowledge guidance
+    And  the ideation-mode served instructions carry the ideation discovery requirements
+    And  the ideation-mode startup guidance names ideation and no Kokomo discovery
+    And  requesting the knowledge instructions through the Givn CLI fails without a knowledge-mode route
+    And  the ideation-mode project hint and proposal scaffold name the ideation mode
+
+  @instruction-integrity
+  Scenario: Disabling the knowledge addon restores the ideation skill set
+    Given  a Givn project with the knowledge addon enabled and every agent target selected
+    When  the user runs `givn addons disable knowledge`
+    Then  every selected target holds the ideation skill
+    And  no selected target holds the knowledge skill or any Kokomo discovery skill
