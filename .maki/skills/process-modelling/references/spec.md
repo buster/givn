@@ -5,7 +5,7 @@ Beteiligte: Requirements Engineer (RE, Sparringspartner und Freigeber) + KI-Skil
 
 ## 1. Ziel
 
-Aus dem Big-Picture-Event-Storming (vom RE nach Miro übertragen) entsteht im Dialog zwischen RE und KI ein **Prozessmodell**: Prozesse, Commands, Policies, Regelwerke, Definitionen, Read Models, Akteure, Bounded-Context-Kandidaten, Schnittstellen und Daten.
+Aus dem Big-Picture-Event-Storming (vom RE nach Miro übertragen) entsteht im Dialog zwischen RE und KI ein **Prozessmodell**: Prozesse, Commands, Policies, Regelwerke, Begriffe mit Datenfeldern und Wertebereichen (`Term`), Read Models, Akteure, Bounded-Context-Kandidaten, Schnittstellen und Daten.
 
 Die KI ist **Interviewer**, nicht Generator. Sie stellt gezielte Rückfragen, schlägt Annahmen vor und strukturiert. Der RE entscheidet.
 
@@ -16,7 +16,7 @@ Die KI ist **Interviewer**, nicht Generator. Sie stellt gezielte Rückfragen, sc
 In Scope:
 - Eingang: Big Picture als **SVG-Export aus Miro** (Frame exportieren) plus Product Vision. PDF, CSV und Fotos sind nicht Teil des Workflows (keine Farbe, keine Pfeile). Workshop-Notizen sind optional und werden nicht erwartet.
 - Mechanische Umwandlung SVG → YAML durch `scripts/svg_to_es.py`, danach Plausibilitätscheck im Dialog
-- Lückeninventur und Ausspezifizieren von Definitionen und Regelwerken
+- Lückeninventur und Ausspezifizieren von Begriffen, Datenfeldern/Wertebereichen und Regelwerken
 - Dialogische Runden 1 bis 5
 - Persistenz des Stands als Markdown/YAML in der Knowledge DB
 - Pause/Fortsetzen, Status je Artefakt, offene Kundenfragen
@@ -25,49 +25,57 @@ Nicht in Scope (spätere Iterationen):
 - Weitere Eingangsformate (draw.io, PDF, CSV)
 - KI-Unterstützung im Workshop selbst
 - Rückkopplung aus dem SWE-Prozess
-- Schritte 4 bis 8 (Glossar, Context Map, Features, Roadmap, BDD) werden separat spezifiziert
+- Schritte 4 bis 8 (`Term`-Records, Context Map, Epics, Roadmap/Milestones, BDD) werden separat spezifiziert
 
 ## 3. Knowledge-DB-Struktur (Ausschnitt für Schritt 3)
 
 ```
 knowledge/
-  vision/                      (aus Schritt 1, Eingang)
+  vision/VIS-*.md             Vision-Record aus dem Workshop (Eingang)
   eventstorming/
     <board>.svg                Eingang, SVG-Export aus Miro (vom RE)
     big-picture.yaml           erzeugt aus dem SVG (nie von Hand pflegen)
-    events.md                  bereinigte Eventliste (nach Runde 1)
-  domain/
-    process-model.md           Prozesse mit Ablauf, Commands, Policies
-    actors.md
-    read-models.md
-    bc-candidates.md           BC-Kandidaten mit Begründung
-    interfaces.md              Schnittstellen zwischen BCs und zu Fremdsystemen
-    rules.md                   Regelwerke (RULE) mit Auslöser, Bedingung, Ergebnis, Ausnahmen, Zuständigem
-    definitions.md             Begriffe, Zustände, Datenfelder (DEF), Eingang für Schritt 4
-  open-questions.md            Offene Punkte mit Adressat (RE / Kunde)
-  _state/
-    process-modelling.yaml     Dialogzustand: Runde, Fortschritt, Entscheidungen
+  processes/PROC-*.md         Prozesse mit Ablauf, `trigger` (nur Start-Events), Commands, Policies
+  commands/CMD-*.md
+  policies/POL-*.md
+  events/EV-*.md              Events mit `data`-Verweisen nur auf `Term`-Records
+  actors/ACT-*.md
+  read-models/RM-*.md         `users` nur `Actor`-Records
+  rules/RULE-*.md             Regelwerke mit Auslöser, Bedingung, Ergebnis, Ausnahmen, Zuständigem
+  terms/TERM-*.md             Begriffe, Definitionen, Datenfelder und Wertebereiche
+  bounded-contexts/BC-*.md    BC-Kandidaten mit Begründung (`kind: internal|external`)
+  aggregates/AGG-*.md         Aggregate als Invarianten-Träger je Kontext (Runde 5)
+  interfaces/IF-*.md          Schnittstellen zwischen BCs und zu Fremdsystemen
+  questions/Q-*.md            Offene Punkte mit Adressat (RE / Kunde)
+  decisions/DEC-*.md          Getroffene Entscheidungen (`resolves`, shared)
+  evidence/EVID-*.md          Kundenantworten und Belege (`supports`, shared)
+  kokomo/state/process-modelling.yaml  Dialogzustand: Runde, Fortschritt, Entscheidungen
 ```
 
-### Frontmatter-Konvention (alle Artefakte)
+### Record-Konvention (alle Records)
 
 ```yaml
-id: PROC-003            # stabile ID, Präfix je Typ
-status: draft           # draft | reviewed | approved | blocked
-source: [EV-014, Q-007] # Quelle: Board-Event, Frage, RE-Antwort
+id: PROC-003
+type: Process
+title: Beispielprozess
+description: Ein Satz, der den Record erklärt.
+owner: kokomo
+status: draft           # draft | reviewed | approved | deprecated
 confidence: assumed     # confirmed | assumed
-links: [BC-002, ACT-001]
+context: "[[BC-002]]"
+trigger: ["[[EV-014]]"]
+commands: ["[[CMD-004]]"]
 ```
 
-ID-Präfixe: `EV` Event, `CMD` Command, `POL` Policy, `RM` Read Model, `ACT` Akteur, `PROC` Prozess, `RULE` Regel, `DEF` Definition, `BC` Bounded-Context-Kandidat, `IF` Interface, `Q` offene Frage, `HS` Hotspot.
+ID-Präfixe: `EV` Event, `CMD` Command, `POL` Policy, `RM` ReadModel, `ACT` Actor, `PROC` Process, `RULE` Rule, `TERM` Term (Begriff, Definition, Datenfelder und Wertebereiche), `BC` BoundedContext, `AGG` Aggregate, `IF` ContextInterface, `Q` Question, `DEC` Decision, `EVID` Evidence, `HS` Hotspot (nur Board/Dialog). `Definition`-Records entfallen; Datenfelder und Wertebereiche gehören zum `Term`, wobei `states` Lebenszyklus-Zustände und `value_range` nur ein Format oder einen Wertebereich trägt. `Process.trigger` ist eine Liste von Start-`Event`-Wikilinks; `Event.data` verweist nur auf `Term`; `ReadModel.users` nur auf `Actor`. `Policy.trigger` nennt nur `Event`, `Policy.result` nur `Command`; `Command.context` und `Event.context` entsprechen `Process.context`.
 
-Regel: Alles, was nicht vom RE bestätigt ist, bleibt `confidence: assumed`. Alles, was auf eine Kundenantwort wartet, hat `status: blocked` und einen Eintrag in `open-questions.md`.
+Regel: Alles, was nicht vom RE bestätigt ist, bleibt `confidence: assumed`. Zu offenen Kundenfragen entsteht ein `Question`-Record (`knowledge/questions/Q-*.md`); betroffene Records bleiben `confidence: assumed`.
 
 ## 4. Dialogablauf
 
 ### Start
 
-1. KI liest `_state/process-modelling.yaml` (falls vorhanden) und `eventstorming/*.svg`.
+1. KI liest `kokomo/state/process-modelling.yaml` (falls vorhanden) und `eventstorming/*.svg`.
 2. Neuer Start: KI wandelt das SVG per Skript in `big-picture.yaml`, prüft die Plausibilität (isolierte Events, fehlende Akteure, Textfehler), legt die Frageschlange an und fasst das Board in max. 10 Zeilen zusammen. Der RE korrigiert. Fortsetzung: KI nennt Runde, Stand und offene Punkte.
 3. Der RE wählt Runde oder bestätigt den Vorschlag.
 
@@ -75,22 +83,22 @@ Regel: Alles, was nicht vom RE bestätigt ist, bleibt `confidence: assumed`. All
 
 - **Frage für Frage:** Pro Nachricht genau eine Frage. Keine Fragenlisten.
 - **Rückfragen einzeln und sofort:** Eine unklare oder unvollständige Antwort führt zu einer einzelnen Rückfrage, bevor das nächste Thema beginnt. Höchstens 2 Rückfragen je Thema, danach Annahme (`assumed`) und bei Bedarf `Q`.
-- **Frageschlange:** Die KI führt die Themen einer Runde intern in `_state/` (nach Wirkung sortiert, höchstens etwa 10 je Runde). Der RE sieht nur Fokus und Fortschritt ("Thema 3 von ca. 9"). Eine Antwort darf mehrere Themen erledigen.
+- **Frageschlange:** Die KI führt die Themen einer Runde intern in `kokomo/state/` (nach Wirkung sortiert, höchstens etwa 10 je Runde). Der RE sieht nur Fokus und Fortschritt ("Thema 3 von ca. 9"). Eine Antwort darf mehrere Themen erledigen.
 - Jede Frage nennt **Anlass** (welches Event/Artefakt), **Vorschlag der KI** als Default und höchstens 3 **Antwortoptionen**. Der RE kann mit "ok" den Vorschlag übernehmen. Steuerkommandos: `ok`, `weiter`/`später`, `Kunde fragen`, `zurück`, `pause`, `Stand`.
 - Antwort "weiß ich nicht / Kunde fragen" erzeugt einen `Q`-Eintrag mit Adressat Kunde, Annahme und betroffenen Artefakten. Die Arbeit läuft mit der Annahme weiter.
 - Am Rundenende: Zusammenfassung des Stands, Diff zu den Artefakten, Freigabe durch den RE (`reviewed` oder `approved`).
-- Die KI schreibt nur nach Rundenabschluss oder auf ausdrückliche Bitte in die Knowledge DB. Zwischenstand liegt in `_state/`.
+- Die KI schreibt nur nach Rundenabschluss oder auf ausdrückliche Bitte in die Knowledge DB. Zwischenstand liegt in `kokomo/state/`.
 - Die KI erfindet keine Fachlichkeit. Vorschläge sind als Vorschlag gekennzeichnet.
 
 ### Runden
 
 | Runde | Fokus | Output | Typische Prüfung durch die KI |
 |---|---|---|---|
-| 1 Verstehen und Lückeninventur | Eingang prüfen, Überblick, Lücken, Reihenfolge | Bereinigte Eventliste, Prozessabschnitte, Liste offener Definitionen und Regelbedarfe | Isolierte Events, fehlende Zwischenschritte, doppelte/ähnliche Events, Events nicht in Vergangenheitsform, undefinierte Begriffe, angedeutete Regelwerke |
-| 2 Akteure und Auslöser | Wer löst aus, was reagiert | `actors.md`, Zuordnung Event ↔ Akteur/System | Events ohne Auslöser, manuell vs. automatisch, externe Systeme |
-| 3 Commands, Policies und Regelwerke | Ursache und Folge, Regeln ausspezifizieren | Commands und Policies je Prozess, `rules.md` | Reaktionen auf Fehler-/Ausnahmeevents, implizite Regeln ("immer wenn ..."), Regelcheck (Auslöser, Bedingung, Ergebnis, Ausnahmen, Zuständiger, Beispiel) |
-| 4 Read Models, Daten und Definitionen | Informationsbedarf bei Entscheidungen, Datenfelder, Begriffe | `read-models.md`, `definitions.md`, Daten je Command | Entscheidungen ohne Datengrundlage, Daten ohne Herkunft, undefinierte Datenfelder |
-| 5 Cluster und Grenzen | Aggregates, BC-Kandidaten, Interfaces | `bc-candidates.md`, `interfaces.md` | Begriffe mit mehreren Bedeutungen, Änderungsgründe, Teamzuständigkeiten, Kopplung |
+| 1 Verstehen und Lückeninventur | Eingang prüfen, Überblick, Lücken, Reihenfolge | Bereinigte Event-Records, Prozessabschnitte, Liste offener Begriffe und Regelbedarfe | Isolierte Events, fehlende Zwischenschritte, doppelte/ähnliche Events, Events nicht in Vergangenheitsform, undefinierte Begriffe, angedeutete Regelwerke |
+| 2 Akteure und Auslöser | Wer löst aus, was reagiert | `actors/ACT-*.md`, Zuordnung Event ↔ Akteur/System | Events ohne Auslöser, manuell vs. automatisch, externe Systeme |
+| 3 Commands, Policies und Regelwerke | Ursache und Folge, Regeln ausspezifizieren | Command- und Policy-Records je Prozess (`commands/`, `policies/`), `rules/RULE-*.md` | Reaktionen auf Fehler-/Ausnahmeevents, implizite Regeln ("immer wenn ..."), Regelcheck (Auslöser, Bedingung, Ergebnis, Ausnahmen, Zuständiger, Beispiel) |
+| 4 Read Models, Daten und Begriffe | Informationsbedarf bei Entscheidungen, Datenfelder und Wertebereiche, Begriffe | `read-models/RM-*.md`, `terms/TERM-*.md`, Daten je Command | Entscheidungen ohne Datengrundlage, Daten ohne Herkunft, undefinierte Datenfelder |
+| 5 Cluster und Grenzen | Aggregates, BC-Kandidaten, Interfaces | `aggregates/AGG-*.md`, `bounded-contexts/BC-*.md`, `interfaces/IF-*.md` | Begriffe mit mehreren Bedeutungen, Änderungsgründe, Teamzuständigkeiten, Kopplung |
 
 Runden dürfen wiederholt werden. Spätere Runden können Änderungen an früheren auslösen. Die KI weist dann auf die betroffenen Artefakte hin und setzt sie auf `draft`.
 
@@ -112,21 +120,22 @@ Diese Liste ist ein Startpunkt und wird beim Test mit dem Beispielprojekt ergän
 
 ## 6. Pause, Fortsetzen, Blockaden
 
-- Der Dialogzustand liegt in `_state/process-modelling.yaml` (aktuelle Runde, beantwortete und offene Fragen, getroffene Entscheidungen mit Zeitstempel).
+- Der Dialogzustand liegt in `kokomo/state/process-modelling.yaml` (aktuelle Runde, beantwortete und offene Fragen, getroffene Entscheidungen mit Zeitstempel).
 - Der Skill kann jederzeit unterbrochen werden. Beim Wiederaufruf liest er den Zustand und meldet: "Du warst in Runde 3, 4 Fragen offen, 2 Punkte warten auf den Kunden".
 - Eine Runde gilt als **abgeschlossen**, wenn der RE sie freigibt. Offene Kundenfragen blockieren die Runde nicht, wenn eine Annahme vorliegt. Betroffene Artefakte behalten `confidence: assumed`.
-- Auf Wunsch erzeugt der Skill aus `open-questions.md` eine **Fragenliste für den Kunden** (kurz, verständlich, ohne DDD-Jargon, mit Kontext je Frage).
+- Auf Wunsch erzeugt der Skill aus den `Question`-Records (`knowledge/questions/Q-*.md`) eine **Fragenliste für den Kunden** (kurz, verständlich, ohne DDD-Jargon, mit Kontext je Frage).
 
 ## 7. Definition of Done für Schritt 3
 
 - Alle Events aus dem Big Picture sind einem Prozess, einem Akteur oder System und einer Reihenfolge zugeordnet.
-- Alle im Big Picture angedeuteten Regelwerke sind in `rules.md` ausspezifiziert oder als Annahme mit `Q` markiert.
-- Alle fachlich relevanten Begriffe und Datenfelder haben eine Definition in `definitions.md` oder einen `Q`.
-- Zu jedem Prozess existieren Commands und Policies, soweit fachlich relevant.
+- Alle im Big Picture angedeuteten Regelwerke sind als `Rule`-Records (`knowledge/rules/RULE-*.md`) ausspezifiziert oder als Annahme mit `Q` markiert.
+- Alle fachlich relevanten Begriffe, Datenfelder und Wertebereiche sind in `Term`-Records (`knowledge/terms/TERM-*.md`) festgehalten oder mit einem `Q` erfasst.
+- Zu jedem Prozess existieren Commands und Policies, soweit fachlich relevant. Jedes Aggregat hat einen `Aggregate`-Record (`knowledge/aggregates/AGG-*.md`).
+- Getroffene Entscheidungen stehen als `Decision`-Records (`knowledge/decisions/DEC-*.md`); verknüpfte `Question`-Records sind `answered`. Belege aus Kundenantworten oder Workshops stehen als `Evidence`-Records (`knowledge/evidence/EVID-*.md`).
 - Entscheidungsrelevante Read Models sind benannt.
 - BC-Kandidaten haben eine Begründung und mindestens eine genannte Alternative.
 - Schnittstellen zwischen BCs sind benannt (Art und Richtung noch ohne Context-Map-Muster, das folgt in Schritt 5).
-- Alle offenen Kundenfragen sind in `open-questions.md` mit Annahme erfasst.
+- Alle offenen Kundenfragen sind als `Question`-Records (`knowledge/questions/Q-*.md`) mit Annahme erfasst.
 - Der RE hat die Artefakte freigegeben (`reviewed` oder `approved`).
 
 ## 8. Offene Punkte (beim Test mit dem Beispielprojekt klären)

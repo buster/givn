@@ -59,13 +59,21 @@ Feature: My Capability
 - **Shared knowledge base mode.** The canonical use-case contract is the Givn
   document at `givn/specs/<usecase-id>/usecase.md` (or the change delta under
   `givn/changes/<id>/specs/<usecase-id>/usecase.md`); keep the Interaction
-  Inventory there. Update the Givn-owned index record
-  `knowledge/usecases/UC-*.md` with relations only (`actors`, `capabilities`,
-  `rules`, `scenarios`, `delivers`), no prose copy and no file paths. Write
-  `.feature` files under `givn/specs/` as usual and tag each scenario with its
-  `@SC-*` ID from `knowledge/scenarios/`; there is no `Realization` record.
-  Link Kokomo IDs from Givn records only; Kokomo records never point to Givn
-  records. Run `givn knowledge check` before finishing.
+  Inventory there. Do not hand-edit `knowledge/usecases/UC-*.md`: run
+  `givn knowledge sync` after changing the contract or feature tags; it
+  regenerates the index relations (`actors`, `capabilities`, `rules`,
+  `acceptance_criteria`, `delivers`) from the contract, the `@AC-*` tags, and
+  `AC.story`, with an empty body and no file paths. Write `.feature` files
+  under `givn/specs/` as usual and tag each scenario only with its `@AC-*`
+  ID from `knowledge/acceptance-criteria/`; several Gherkin scenarios may
+  share one `@AC-*` ID, and relation tags (`@RULE-*`, `@CMD-*`, `@POL-*`,
+  `@RM-*`, `@IF-*`) are rejected because `AC.verifies` and `AC.uses` are the
+  sole source of the acceptance criterion's rule and model relations. There is
+  no `Realization` record. Link Kokomo IDs from Givn records only; Kokomo
+  records never point to Givn records. When Kokomo requirements are missing or
+  wrong, write a Givn-owned `Feedback` record (`knowledge/feedback/FB-*.md`)
+  instead of editing Kokomo records. Run `givn knowledge sync` after spec
+  changes and `givn knowledge check` before finishing.
 {{/if}}
 
 ## User Interaction Inventory (mandatory, before writing any scenario)

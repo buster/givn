@@ -203,7 +203,7 @@ does not by itself qualify an ADR.
 | 9 | Architecture decisions (tradeoffs, ADRs) | 09 architecture-decisions |
 | 10 | New quality scenarios | 10 quality-requirements |
 | 11 | New risks or technical debt (an actionable, unresolved downside recorded against a new ADR in chapter 09) | 11 risks-and-technical-debt |
-| 12 | New domain terms | `docs/glossary.md` (chapter 12 links; in knowledge-base mode `knowledge/terms/TERM-*.md` and `knowledge/definitions/DEF-*.md`) |
+| 12 | New domain terms | `docs/glossary.md` (chapter 12 links; in knowledge-base mode `knowledge/terms/TERM-*.md`, which also carries data fields and value ranges) |
 
 
 {{#if addons.knowledge}}
@@ -226,10 +226,10 @@ editable domain model.
   bounded context IDs where relevant.** Keep the bounded-context description in
   chapter 03 and the linked `knowledge/bounded-contexts/` records.
 - **Chapter 12 `12-glossary.md` links to the authoritative vocabulary records**
-  under `knowledge/terms/TERM-*.md` and `knowledge/definitions/DEF-*.md`;
-  `docs/glossary.md` is a pointer to that vault.
+  under `knowledge/terms/TERM-*.md` (terms also carry data fields and value
+  ranges); `docs/glossary.md` is a pointer to that vault.
 - **Chapters 01, 02, and 10 may reference stable vault IDs** (`VIS-*`, `GOAL-*`,
-  `PER-*`, `SC-*`) instead of copying their text; chapter 02 records the
+  `PER-*`, `AC-*`) instead of copying their text; chapter 02 records the
   knowledge vault as the requirements authority and `givn knowledge check` as
   a constraint.
 - When a bounded context, context relationship, interface, or term changes,

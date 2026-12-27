@@ -21,7 +21,6 @@ pub(crate) const KNOWLEDGE_FOLDERS: &[&str] = &[
     "personas",
     "actors",
     "terms",
-    "definitions",
     "subdomains",
     "bounded-contexts",
     "aggregates",
@@ -34,10 +33,10 @@ pub(crate) const KNOWLEDGE_FOLDERS: &[&str] = &[
     "read-models",
     "rules",
     "goals",
-    "releases",
-    "features",
-    "stages",
-    "scenarios",
+    "milestones",
+    "epics",
+    "stories",
+    "acceptance-criteria",
     "questions",
     "decisions",
     "evidence",
@@ -46,12 +45,29 @@ pub(crate) const KNOWLEDGE_FOLDERS: &[&str] = &[
     "feedback",
 ];
 
-const KOKOMO_TYPES: &[&str] = &[
+/// Template files owned by the embedded knowledge contract. Scaffolding,
+/// refresh, and drift checks read this one list.
+pub(crate) const KNOWLEDGE_TEMPLATES: &[&str] = &[
+    "RULE.md",
+    "PERSONA.md",
+    "ACCEPTANCE_CRITERION.md",
+    "USECASE.md",
+    "FEEDBACK.md",
+    "EVIDENCE.md",
+    "VISION.md",
+    "GOAL.md",
+    "AGGREGATE.md",
+    "DECISION.md",
+];
+
+/// Kokomo and shared record types that may be referenced from
+/// `Question.affects` and `Evidence.supports`. Givn-owned index records stay
+/// out because shared records never link to Givn records.
+const DOMAIN_RECORD_TYPES: &[&str] = &[
     "Vision",
     "Persona",
     "Actor",
     "Term",
-    "Definition",
     "Subdomain",
     "BoundedContext",
     "Aggregate",
@@ -64,10 +80,36 @@ const KOKOMO_TYPES: &[&str] = &[
     "ReadModel",
     "Rule",
     "Goal",
-    "Release",
-    "Feature",
-    "Stage",
-    "Scenario",
+    "Milestone",
+    "Epic",
+    "Story",
+    "AcceptanceCriterion",
+    "Question",
+    "Decision",
+    "Evidence",
+];
+
+const KOKOMO_TYPES: &[&str] = &[
+    "Vision",
+    "Persona",
+    "Actor",
+    "Term",
+    "Subdomain",
+    "BoundedContext",
+    "Aggregate",
+    "ContextRelationship",
+    "ContextInterface",
+    "Process",
+    "Command",
+    "Policy",
+    "Event",
+    "ReadModel",
+    "Rule",
+    "Goal",
+    "Milestone",
+    "Epic",
+    "Story",
+    "AcceptanceCriterion",
 ];
 
 const GIVN_TYPES: &[&str] = &["UseCase", "Change", "Feedback"];
@@ -78,7 +120,6 @@ const EXPECTED_FOLDER_TYPES: &[(&str, &str)] = &[
     ("personas", "Persona"),
     ("actors", "Actor"),
     ("terms", "Term"),
-    ("definitions", "Definition"),
     ("subdomains", "Subdomain"),
     ("bounded-contexts", "BoundedContext"),
     ("aggregates", "Aggregate"),
@@ -91,10 +132,10 @@ const EXPECTED_FOLDER_TYPES: &[(&str, &str)] = &[
     ("read-models", "ReadModel"),
     ("rules", "Rule"),
     ("goals", "Goal"),
-    ("releases", "Release"),
-    ("features", "Feature"),
-    ("stages", "Stage"),
-    ("scenarios", "Scenario"),
+    ("milestones", "Milestone"),
+    ("epics", "Epic"),
+    ("stories", "Story"),
+    ("acceptance-criteria", "AcceptanceCriterion"),
     ("questions", "Question"),
     ("decisions", "Decision"),
     ("evidence", "Evidence"),
@@ -108,7 +149,6 @@ const EXPECTED_PREFIXES: &[(&str, &str)] = &[
     ("Persona", "PER-"),
     ("Actor", "ACT-"),
     ("Term", "TERM-"),
-    ("Definition", "DEF-"),
     ("Subdomain", "SD-"),
     ("BoundedContext", "BC-"),
     ("Aggregate", "AGG-"),
@@ -121,10 +161,10 @@ const EXPECTED_PREFIXES: &[(&str, &str)] = &[
     ("ReadModel", "RM-"),
     ("Rule", "RULE-"),
     ("Goal", "GOAL-"),
-    ("Release", "REL-"),
-    ("Feature", "F-"),
-    ("Stage", "F-"),
-    ("Scenario", "SC-"),
+    ("Milestone", "MS-"),
+    ("Epic", "EP-"),
+    ("Story", "ST-"),
+    ("AcceptanceCriterion", "AC-"),
     ("Question", "Q-"),
     ("Decision", "DEC-"),
     ("Evidence", "EVID-"),
@@ -138,75 +178,48 @@ const EXPECTED_PREFIXES: &[(&str, &str)] = &[
 const RELATION_TARGETS: &[(&str, &[&str])] = &[
     ("context", &["BoundedContext"]),
     ("constrains", &["Command", "Aggregate", "Rule"]),
-    ("stage", &["Stage"]),
+    ("story", &["Story"]),
     ("verifies", &["Rule"]),
     (
         "uses",
         &["Command", "Policy", "ReadModel", "ContextInterface"],
     ),
-    ("feature", &["Feature"]),
-    ("release", &["Release"]),
+    ("epic", &["Epic"]),
+    ("milestone", &["Milestone"]),
     ("processes", &["Process"]),
     ("rules", &["Rule"]),
-    ("scenarios", &["Scenario"]),
+    ("acceptance_criteria", &["AcceptanceCriterion"]),
     ("actor", &["Actor"]),
     ("upstream", &["BoundedContext"]),
     ("downstream", &["BoundedContext"]),
-    ("from", &["BoundedContext"]),
-    ("to", &["BoundedContext"]),
     ("subdomain", &["Subdomain"]),
-    ("interfaces", &["ContextInterface"]),
+    ("relationship", &["ContextRelationship"]),
     ("commands", &["Command"]),
     ("policies", &["Policy"]),
     ("goals", &["Goal"]),
     ("resolves", &["Question"]),
-    (
-        "affects",
-        &[
-            "Term",
-            "Rule",
-            "Persona",
-            "Actor",
-            "BoundedContext",
-            "Feature",
-            "Stage",
-        ],
-    ),
+    ("affects", DOMAIN_RECORD_TYPES),
     ("usecases", &["UseCase"]),
-    ("implements", &["Stage", "Feature"]),
+    ("implements", &["Story"]),
     ("change", &["Change"]),
-    ("delivers", &["Stage", "Feature"]),
+    ("delivers", &["Story"]),
     ("targets", &[]),
     ("see_also", &[]),
-    ("data", &["Definition", "Term"]),
+    ("data", &["Term"]),
     ("next", &["Event"]),
-    ("trigger", &["Event", "Command"]),
-    ("result", &["Event", "Command"]),
-    (
-        "supports",
-        &[
-            "Vision",
-            "Goal",
-            "Persona",
-            "Actor",
-            "Term",
-            "Definition",
-            "BoundedContext",
-            "Rule",
-            "Feature",
-            "Stage",
-            "Scenario",
-            "Question",
-            "Decision",
-        ],
-    ),
+    ("trigger", &["Event"]),
+    ("result", &["Command"]),
+    ("supports", DOMAIN_RECORD_TYPES),
+    ("users", &["Actor"]),
 ];
 
 /// Typed relation fields that accept only a YAML list of wikilinks.
 const WIKILINK_LIST_RELATIONS: &[(&str, &[&str])] = &[
-    ("Policy", &["trigger", "result"]),
+    ("Policy", &["trigger", "result", "rules"]),
+    ("Process", &["trigger", "commands", "policies"]),
     ("Event", &["data", "next"]),
     ("Evidence", &["supports"]),
+    ("Story", &["processes", "rules"]),
 ];
 
 /// Index records that carry their relations in frontmatter and may have an
@@ -223,13 +236,13 @@ const FORBIDDEN_REVERSE_FIELDS: &[(&str, &[&str])] = &[
     ("Rule", &["verified_by"]),
     (
         "BoundedContext",
-        &["aggregates", "rules", "processes", "interfaces"],
+        &["aggregates", "rules", "processes", "relationships"],
     ),
     ("Command", &["rules"]),
     ("Aggregate", &["rules"]),
-    ("Stage", &["scenarios"]),
-    ("Feature", &["stages"]),
-    ("Release", &["stages"]),
+    ("Story", &["acceptance_criteria"]),
+    ("Epic", &["stories"]),
+    ("Milestone", &["stories"]),
     ("Process", &["events"]),
     ("Subdomain", &["contexts"]),
 ];
@@ -389,26 +402,7 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
         let id = string_field(&frontmatter, "id");
         let typ = string_field(&frontmatter, "type");
         let owner = string_field(&frontmatter, "owner");
-        let status = string_field(&frontmatter, "status");
         let confidence = string_field(&frontmatter, "confidence");
-        let description = string_field(&frontmatter, "description");
-        let title = string_field(&frontmatter, "title");
-        for (field, value) in [
-            ("id", id.as_deref()),
-            ("type", typ.as_deref()),
-            ("title", title.as_deref()),
-            ("description", description.as_deref()),
-            ("owner", owner.as_deref()),
-            ("status", status.as_deref()),
-            ("confidence", confidence.as_deref()),
-        ] {
-            if value.is_none_or(str::is_empty) {
-                report.findings.push(format!(
-                    "{}: required frontmatter field `{field}` is missing or empty",
-                    relative.display()
-                ));
-            }
-        }
 
         let folder = path
             .parent()
@@ -496,6 +490,16 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
         {
             report.findings.push(format!(
                 "{}: missing explanatory body for type `{typ}`",
+                relative.display()
+            ));
+        }
+
+        if let Some(typ) = &typ
+            && matches!(typ.as_str(), "UseCase" | "Change")
+            && !body_after_frontmatter(&content).is_empty()
+        {
+            report.findings.push(format!(
+                "{}: index record `{typ}` must keep its body empty; relations live in frontmatter",
                 relative.display()
             ));
         }
@@ -607,6 +611,20 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
         }
     }
 
+    let mut id_by_stem: BTreeMap<String, String> = BTreeMap::new();
+    let mut records_by_id: BTreeMap<String, (&serde_yaml_ng::Value, PathBuf)> = BTreeMap::new();
+    for (path, _, frontmatter) in &parsed {
+        if let Some(frontmatter) = frontmatter
+            && let (Some(id), Some(stem)) = (
+                string_field(frontmatter, "id"),
+                path.file_stem().and_then(|s| s.to_str()),
+            )
+        {
+            id_by_stem.insert(stem.to_string(), id.clone());
+            records_by_id.insert(id, (frontmatter, path.clone()));
+        }
+    }
+
     // Only Givn-owned records may link to Givn-owned records. Kokomo records
     // link to Kokomo and shared records; shared records may link to Kokomo.
     for (path, content, frontmatter) in &parsed {
@@ -678,6 +696,273 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
         }
     }
 
+    // Semantic relation checks: context consistency, planning consistency,
+    // lifecycle consistency, body hygiene, and title collisions.
+    let mut process_contexts: BTreeMap<String, String> = BTreeMap::new();
+    let mut command_processes: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut policy_processes: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for (process_id, (process_fm, _)) in &records_by_id {
+        if string_field(process_fm, "type").as_deref() != Some("Process") {
+            continue;
+        }
+        if let Some(context) = single_wikilink_id(process_fm, "context", &id_by_stem) {
+            process_contexts.insert(process_id.clone(), context);
+        }
+        for command_id in linked_ids(process_fm, "commands", &id_by_stem) {
+            command_processes
+                .entry(command_id)
+                .or_default()
+                .insert(process_id.clone());
+        }
+        for policy_id in linked_ids(process_fm, "policies", &id_by_stem) {
+            policy_processes
+                .entry(policy_id)
+                .or_default()
+                .insert(process_id.clone());
+        }
+    }
+    for (story_id, story_ac_ids) in acceptance_criteria_by_story(&records_by_id, &id_by_stem) {
+        let Some((story_fm, story_path)) = records_by_id.get(&story_id) else {
+            continue;
+        };
+        let mut expected_rules = BTreeSet::new();
+        let mut expected_processes = BTreeSet::new();
+        for ac_id in story_ac_ids {
+            let Some((ac_fm, _)) = records_by_id.get(&ac_id) else {
+                continue;
+            };
+            expected_rules.extend(
+                linked_ids(ac_fm, "verifies", &id_by_stem)
+                    .into_iter()
+                    .filter(|id| id.starts_with("RULE-")),
+            );
+            for use_id in linked_ids(ac_fm, "uses", &id_by_stem) {
+                if use_id.starts_with("CMD-") {
+                    if let Some(processes) = command_processes.get(&use_id) {
+                        expected_processes.extend(processes.iter().cloned());
+                    }
+                } else if use_id.starts_with("POL-")
+                    && let Some(processes) = policy_processes.get(&use_id)
+                {
+                    expected_processes.extend(processes.iter().cloned());
+                }
+            }
+        }
+        let actual_rules = linked_ids(story_fm, "rules", &id_by_stem)
+            .into_iter()
+            .filter(|id| id.starts_with("RULE-"))
+            .collect::<BTreeSet<_>>();
+        let actual_processes = linked_ids(story_fm, "processes", &id_by_stem)
+            .into_iter()
+            .filter(|id| id.starts_with("PROC-"))
+            .collect::<BTreeSet<_>>();
+        let source = relative_to(root, story_path);
+        compare_sets(
+            &mut report,
+            &source,
+            "rules",
+            &actual_rules,
+            &expected_rules,
+            &format!("acceptance criteria of `{story_id}`"),
+        );
+        compare_sets(
+            &mut report,
+            &source,
+            "processes",
+            &actual_processes,
+            &expected_processes,
+            &format!("acceptance criteria of `{story_id}`"),
+        );
+    }
+
+    let mut model_titles: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (record_id, (frontmatter, _)) in &records_by_id {
+        if matches!(
+            string_field(frontmatter, "type").as_deref(),
+            Some("Process" | "Command" | "Event")
+        ) && let Some(title) = string_field(frontmatter, "title")
+        {
+            model_titles
+                .entry(title)
+                .or_default()
+                .push(record_id.clone());
+        }
+    }
+
+    for (path, content, frontmatter) in &parsed {
+        let Some(frontmatter) = frontmatter else {
+            continue;
+        };
+        let Some(typ) = string_field(frontmatter, "type") else {
+            continue;
+        };
+        let source = relative_to(root, path);
+        let body = body_after_frontmatter(content);
+        match typ.as_str() {
+            "BoundedContext" => {
+                let kind = string_field(frontmatter, "kind");
+                let has_subdomain =
+                    single_wikilink_id(frontmatter, "subdomain", &id_by_stem).is_some();
+                if kind.as_deref() == Some("internal") && !has_subdomain {
+                    report.findings.push(format!(
+                        "{source}: internal bounded context requires `subdomain`"
+                    ));
+                }
+                if kind.as_deref() == Some("external") && has_subdomain {
+                    report.findings.push(format!(
+                        "{source}: external bounded context must not link a `subdomain`"
+                    ));
+                }
+            }
+            "Term" => {
+                if let Some(value_range) = string_field(frontmatter, "value_range") {
+                    let repeated: Vec<String> = frontmatter
+                        .get("states")
+                        .and_then(serde_yaml_ng::Value::as_sequence)
+                        .map(|states| {
+                            states
+                                .iter()
+                                .filter_map(serde_yaml_ng::Value::as_str)
+                                .filter(|state| {
+                                    !state.trim().is_empty() && contains_word(&value_range, state)
+                                })
+                                .map(str::to_string)
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    if !repeated.is_empty() {
+                        report.findings.push(format!(
+                            "{source}: `value_range` repeats lifecycle state(s) {}; list states only in `states`",
+                            repeated.join(", ")
+                        ));
+                    }
+                }
+            }
+            "Decision" => {
+                let decision_id =
+                    string_field(frontmatter, "id").unwrap_or_else(|| "<unknown>".to_string());
+                for question_id in linked_ids(frontmatter, "resolves", &id_by_stem) {
+                    if let Some((question_fm, _)) = records_by_id.get(&question_id)
+                        && string_field(question_fm, "type").as_deref() == Some("Question")
+                        && string_field(question_fm, "status").as_deref() == Some("open")
+                    {
+                        report.findings.push(format!(
+                            "{source}: Question `{question_id}` is resolved by `{decision_id}` but still has status `open`; set it to `answered`"
+                        ));
+                    }
+                }
+            }
+            "Epic" => {
+                if let Some(title) = string_field(frontmatter, "title")
+                    && let Some(collisions) = model_titles.get(&title)
+                {
+                    report.findings.push(format!(
+                        "{source}: Epic title `{title}` duplicates model record title ({}); name the epic as a user-outcome bracket",
+                        collisions.join(", ")
+                    ));
+                }
+            }
+            "Story" | "Vision" => {
+                let mut frontmatter_links = BTreeSet::new();
+                collect_frontmatter_link_targets(frontmatter, &mut frontmatter_links);
+                let repeated: BTreeSet<String> = extract_wikilinks(&body)
+                    .into_iter()
+                    .filter_map(|target| {
+                        let resolved = normalize_link_target(&target).to_string();
+                        frontmatter_links.contains(&resolved).then_some(resolved)
+                    })
+                    .collect();
+                if !repeated.is_empty() {
+                    report.findings.push(format!(
+                        "{source}: body repeats frontmatter link(s) {}; link once in frontmatter",
+                        repeated
+                            .iter()
+                            .map(|target| format!("[[{target}]]"))
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    ));
+                }
+                if typ == "Story" {
+                    let mut copied = BTreeSet::new();
+                    for rule_id in linked_ids(frontmatter, "rules", &id_by_stem) {
+                        let Some((rule_fm, _)) = records_by_id.get(&rule_id) else {
+                            continue;
+                        };
+                        for text in [
+                            string_field(rule_fm, "title"),
+                            string_field(rule_fm, "description"),
+                        ]
+                        .into_iter()
+                        .flatten()
+                        {
+                            let trimmed = text.trim();
+                            if trimmed.len() >= 4
+                                && body.contains(trimmed)
+                                && copied.insert((rule_id.clone(), trimmed.to_string()))
+                            {
+                                report.findings.push(format!(
+                                    "{source}: Story body copies `Rule` `{rule_id}` text (`{trimmed}`); keep rule text in the Rule record"
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    // Validate Command.context and Event.context against their Process.context.
+    for (process_id, (process_fm, _)) in &records_by_id {
+        if string_field(process_fm, "type").as_deref() != Some("Process") {
+            continue;
+        }
+        let Some(process_context) = single_wikilink_id(process_fm, "context", &id_by_stem) else {
+            continue;
+        };
+        for command_id in linked_ids(process_fm, "commands", &id_by_stem) {
+            let Some((command_fm, command_path)) = records_by_id.get(&command_id) else {
+                continue;
+            };
+            if string_field(command_fm, "type").as_deref() != Some("Command") {
+                continue;
+            }
+            match single_wikilink_id(command_fm, "context", &id_by_stem) {
+                Some(context) if context == process_context => {}
+                Some(context) => report.findings.push(format!(
+                    "{}: Command `{command_id}` context `{context}` differs from process `{process_id}` context `{process_context}`",
+                    relative_to(root, command_path)
+                )),
+                None => report.findings.push(format!(
+                    "{}: Command `{command_id}` in process `{process_id}` has no `context` matching `{process_context}`",
+                    relative_to(root, command_path)
+                )),
+            }
+        }
+    }
+    for (event_id, (event_fm, event_path)) in &records_by_id {
+        if string_field(event_fm, "type").as_deref() != Some("Event") {
+            continue;
+        }
+        let Some(process_id) = single_wikilink_id(event_fm, "process", &id_by_stem) else {
+            continue;
+        };
+        let Some(process_context) = process_contexts.get(&process_id) else {
+            continue;
+        };
+        match single_wikilink_id(event_fm, "context", &id_by_stem) {
+            Some(context) if context == *process_context => {}
+            Some(context) => report.findings.push(format!(
+                "{}: Event `{event_id}` context `{context}` differs from process `{process_id}` context `{process_context}`",
+                relative_to(root, event_path)
+            )),
+            None => report.findings.push(format!(
+                "{}: Event `{event_id}` in process `{process_id}` has no `context` matching `{process_context}`",
+                relative_to(root, event_path)
+            )),
+        }
+    }
+
     // vaultdb resolves wikilinks by the target record's filename stem, also
     // when it is path-qualified. The immutable `id` in frontmatter is not a
     // link target when the file carries a slug.
@@ -709,6 +994,16 @@ const ROOT_CONVENTION_FIELDS: &[&str] = &[
     "status",
     "confidence",
     "tags",
+];
+
+const ROOT_CONVENTION_REQUIRED: &[&str] = &[
+    "id",
+    "type",
+    "title",
+    "description",
+    "owner",
+    "status",
+    "confidence",
 ];
 
 fn check_schema_record(
@@ -758,38 +1053,39 @@ fn check_schema_record(
             }
         }
     }
+    let required_fields: Vec<String> = if folder.is_empty() {
+        ROOT_CONVENTION_REQUIRED
+            .iter()
+            .map(|field| field.to_string())
+            .collect()
+    } else {
+        collection
+            .and_then(|spec| spec.get("required"))
+            .and_then(serde_yaml_ng::Value::as_sequence)
+            .map(|required| {
+                required
+                    .iter()
+                    .filter_map(serde_yaml_ng::Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    for field in required_fields {
+        let missing = match frontmatter.get(&field) {
+            None => true,
+            Some(value) => value.is_null() || value.as_str().is_some_and(str::is_empty),
+        };
+        if missing {
+            report.findings.push(format!(
+                "{}: required frontmatter field `{field}` is missing or empty",
+                relative.display()
+            ));
+        }
+    }
     let Some(spec) = collection else {
         return;
     };
-    if let Some(required) = spec
-        .get("required")
-        .and_then(serde_yaml_ng::Value::as_sequence)
-    {
-        for item in required {
-            let Some(field) = item.as_str() else {
-                continue;
-            };
-            if [
-                "id",
-                "type",
-                "title",
-                "description",
-                "owner",
-                "status",
-                "confidence",
-            ]
-            .contains(&field)
-            {
-                continue;
-            }
-            if frontmatter.get(field).is_none() {
-                report.findings.push(format!(
-                    "{}: required schema field `{field}` is missing",
-                    relative.display()
-                ));
-            }
-        }
-    }
     if let Some(fields) = spec
         .get("fields")
         .and_then(serde_yaml_ng::Value::as_mapping)
@@ -852,14 +1148,7 @@ fn check_embedded_contract(project_root: &Path, root: &Path, report: &mut Report
             ));
         }
     }
-    for name in [
-        "RULE.md",
-        "PERSONA.md",
-        "SCENARIO.md",
-        "USECASE.md",
-        "FEEDBACK.md",
-        "EVIDENCE.md",
-    ] {
+    for name in KNOWLEDGE_TEMPLATES {
         let asset = format!("addons/knowledge/templates/{name}");
         let Some(expected) = crate::config::embedded::Assets::get_str(&asset) else {
             continue;
@@ -997,10 +1286,30 @@ fn collect_relative_files(dir: &Path, base: &Path, out: &mut Vec<String>) -> Res
 }
 
 #[derive(Debug)]
-struct FeatureScenario {
-    title: String,
-    relations: BTreeSet<String>,
+struct ParsedScenario {
+    name: String,
+    tags: BTreeSet<String>,
+}
+
+#[derive(Debug)]
+struct ParsedFeature {
     file: PathBuf,
+    scenarios: Vec<ParsedScenario>,
+}
+
+#[derive(Debug, Default)]
+struct UsecaseIndexFields {
+    actors: BTreeSet<String>,
+    capabilities: BTreeSet<String>,
+    rules: BTreeSet<String>,
+    acceptance_criteria: BTreeSet<String>,
+    delivers: BTreeSet<String>,
+}
+
+#[derive(Debug, Default)]
+struct SyncReport {
+    written: Vec<PathBuf>,
+    unchanged: usize,
 }
 
 #[derive(Debug)]
@@ -1015,6 +1324,8 @@ struct ContractCandidate {
     contract_path: PathBuf,
     change: Option<String>,
 }
+
+type ContractCandidates = BTreeMap<String, Vec<ContractCandidate>>;
 
 fn relative_to(base: &Path, path: &Path) -> String {
     path.strip_prefix(base)
@@ -1104,12 +1415,10 @@ fn contains_id_token(content: &str, id: &str) -> bool {
     })
 }
 
-fn check_givn_contracts(
+fn discover_contracts(
     project_root: &Path,
-    root: &Path,
     active_change: Option<&str>,
-    report: &mut Report,
-) -> Result<()> {
+) -> Result<(Vec<SpecRoot>, ContractCandidates)> {
     let mut spec_roots = vec![SpecRoot {
         specs: project_root.join("givn/specs"),
         change: None,
@@ -1138,28 +1447,7 @@ fn check_givn_contracts(
             }
         }
     }
-    let mut id_by_stem: BTreeMap<String, String> = BTreeMap::new();
-    let mut records: Vec<(PathBuf, serde_yaml_ng::Value)> = Vec::new();
-    let mut files = Vec::new();
-    collect_markdown(root, &mut files)?;
-    files.sort();
-    for path in files {
-        let Ok(content) = std::fs::read_to_string(&path) else {
-            continue;
-        };
-        let Some(frontmatter) = parse_frontmatter(&content)? else {
-            continue;
-        };
-        if let (Some(id), Some(stem)) = (
-            string_field(&frontmatter, "id"),
-            path.file_stem().and_then(|s| s.to_str()),
-        ) {
-            id_by_stem.insert(stem.to_string(), id);
-        }
-        records.push((path, frontmatter));
-    }
-
-    let mut contracts_by_uc: BTreeMap<String, Vec<ContractCandidate>> = BTreeMap::new();
+    let mut contracts_by_uc: ContractCandidates = BTreeMap::new();
     for spec_root in &spec_roots {
         if !spec_root.specs.is_dir() {
             continue;
@@ -1189,6 +1477,127 @@ fn check_givn_contracts(
                 });
         }
     }
+    Ok((spec_roots, contracts_by_uc))
+}
+
+fn collect_parsed_features(
+    project_root: &Path,
+    specs: &Path,
+    report: &mut Report,
+) -> Result<Vec<ParsedFeature>> {
+    let mut files = crate::gherkin::parse::collect_feature_files(specs);
+    files.sort();
+    let mut out = Vec::new();
+    for file in files {
+        let text =
+            std::fs::read_to_string(&file).with_context(|| format!("read {}", file.display()))?;
+        match gherkin::Feature::parse(&text, gherkin::GherkinEnv::default()) {
+            Ok(feature) => {
+                let scenarios = feature
+                    .scenarios
+                    .iter()
+                    .map(|scenario| ParsedScenario {
+                        name: scenario.name.clone(),
+                        tags: scenario
+                            .tags
+                            .iter()
+                            .map(|tag| tag.trim_start_matches('@').to_string())
+                            .collect(),
+                    })
+                    .collect();
+                out.push(ParsedFeature { file, scenarios });
+            }
+            Err(error) => report.findings.push(format!(
+                "{}: failed to parse feature: {error}",
+                relative_to(project_root, &file)
+            )),
+        }
+    }
+    Ok(out)
+}
+
+fn collect_acceptance_tags(features: &[ParsedFeature]) -> BTreeMap<String, BTreeSet<PathBuf>> {
+    let mut acceptance_tags: BTreeMap<String, BTreeSet<PathBuf>> = BTreeMap::new();
+    for feature in features {
+        for scenario in &feature.scenarios {
+            for tag in scenario.tags.iter().filter(|tag| tag.starts_with("AC-")) {
+                acceptance_tags
+                    .entry(tag.clone())
+                    .or_default()
+                    .insert(feature.file.clone());
+            }
+        }
+    }
+    acceptance_tags
+}
+
+fn collect_e2e_titles_by_file(features: &[ParsedFeature]) -> BTreeMap<PathBuf, BTreeSet<String>> {
+    let mut out: BTreeMap<PathBuf, BTreeSet<String>> = BTreeMap::new();
+    for feature in features {
+        let titles = out.entry(feature.file.clone()).or_default();
+        for scenario in &feature.scenarios {
+            if scenario.tags.contains("e2e") {
+                titles.insert(scenario.name.clone());
+            }
+        }
+    }
+    out
+}
+
+fn derive_usecase_index_fields(
+    document: &crate::gherkin::usecase_md::UsecaseDoc,
+    contract_dirs: &[PathBuf],
+    acceptance_tags: &BTreeMap<String, BTreeSet<PathBuf>>,
+    ac_stories: &BTreeMap<String, BTreeSet<String>>,
+) -> UsecaseIndexFields {
+    let actors = document
+        .actors
+        .iter()
+        .flat_map(|actor| extract_prefixed_ids(actor, "ACT-"))
+        .collect();
+    let rules = document
+        .rules
+        .iter()
+        .flat_map(|rule| extract_prefixed_ids(rule, "RULE-"))
+        .collect();
+    let capabilities = document
+        .interactions
+        .iter()
+        .map(|interaction| interaction.capability.clone())
+        .collect();
+    let acceptance_criteria: BTreeSet<String> = acceptance_tags
+        .iter()
+        .filter(|(_, files)| {
+            files.iter().any(|file| {
+                contract_dirs
+                    .iter()
+                    .any(|directory| file.starts_with(directory))
+            })
+        })
+        .map(|(id, _)| id.clone())
+        .collect();
+    let mut delivers = BTreeSet::new();
+    for ac_id in &acceptance_criteria {
+        if let Some(stories) = ac_stories.get(ac_id) {
+            delivers.extend(stories.iter().cloned());
+        }
+    }
+    UsecaseIndexFields {
+        actors,
+        capabilities,
+        rules,
+        acceptance_criteria,
+        delivers,
+    }
+}
+
+fn check_givn_contracts(
+    project_root: &Path,
+    root: &Path,
+    active_change: Option<&str>,
+    report: &mut Report,
+) -> Result<()> {
+    let (spec_roots, contracts_by_uc) = discover_contracts(project_root, active_change)?;
     for (uc_id, candidates) in &contracts_by_uc {
         let active = candidates
             .iter()
@@ -1212,37 +1621,135 @@ fn check_givn_contracts(
         }
     }
 
-    let mut features: BTreeMap<String, FeatureScenario> = BTreeMap::new();
-    let mut feature_origins: BTreeMap<String, Option<String>> = BTreeMap::new();
+    let mut features = Vec::new();
     for spec_root in &spec_roots {
-        if !spec_root.specs.is_dir() {
-            continue;
+        if spec_root.specs.is_dir() {
+            features.extend(collect_parsed_features(
+                project_root,
+                &spec_root.specs,
+                report,
+            )?);
         }
-        for (id, scenario) in collect_feature_scenarios(&spec_root.specs)? {
-            if let Some(previous_change) = feature_origins.get(&id).cloned() {
-                match (previous_change.as_deref(), spec_root.change.as_deref()) {
-                    (None, Some(_)) | (Some(_), None) => {
-                        // An active change delta overrides the permanent spec.
-                    }
-                    (previous, current) => {
-                        let context = if previous == current {
-                            "within one spec root"
-                        } else {
-                            "across active changes"
-                        };
-                        let previous_file = features
-                            .get(&id)
-                            .map(|feature| relative_to(project_root, &feature.file))
-                            .unwrap_or_default();
-                        report.findings.push(format!(
-                            "scenario @{id} is defined more than once {context}: {previous_file} and {}",
-                            relative_to(project_root, &scenario.file)
-                        ));
-                    }
+    }
+    for feature in &features {
+        for scenario in &feature.scenarios {
+            for tag in &scenario.tags {
+                if is_scenario_relation_tag(tag) {
+                    report.findings.push(format!(
+                        "{}: scenario `{}` carries relation tag `@{tag}`; Gherkin scenarios carry only `@AC-*` tags and relations live in the AcceptanceCriterion record",
+                        relative_to(project_root, &feature.file),
+                        scenario.name
+                    ));
                 }
             }
-            feature_origins.insert(id.clone(), spec_root.change.clone());
-            features.insert(id, scenario);
+        }
+    }
+    let acceptance_tags = collect_acceptance_tags(&features);
+    let e2e_titles_by_file = collect_e2e_titles_by_file(&features);
+
+    let mut id_by_stem: BTreeMap<String, String> = BTreeMap::new();
+    let mut records: Vec<(PathBuf, serde_yaml_ng::Value)> = Vec::new();
+    let mut files = Vec::new();
+    collect_markdown(root, &mut files)?;
+    files.sort();
+    for path in files {
+        let Ok(content) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let Some(frontmatter) = parse_frontmatter(&content)? else {
+            continue;
+        };
+        if let (Some(id), Some(stem)) = (
+            string_field(&frontmatter, "id"),
+            path.file_stem().and_then(|s| s.to_str()),
+        ) {
+            id_by_stem.insert(stem.to_string(), id);
+        }
+        records.push((path, frontmatter));
+    }
+    let mut ac_stories: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for (_, frontmatter) in &records {
+        if string_field(frontmatter, "type").as_deref() != Some("AcceptanceCriterion") {
+            continue;
+        }
+        let Some(ac_id) = string_field(frontmatter, "id") else {
+            continue;
+        };
+        let stories = linked_ids(frontmatter, "story", &id_by_stem)
+            .into_iter()
+            .filter(|id| id.starts_with("ST-"))
+            .collect::<BTreeSet<_>>();
+        ac_stories.insert(ac_id, stories);
+    }
+
+    let mut parsed_docs: BTreeMap<PathBuf, crate::gherkin::usecase_md::UsecaseDoc> =
+        BTreeMap::new();
+    for candidates in contracts_by_uc.values() {
+        let contract_dirs = candidates
+            .iter()
+            .map(|candidate| candidate.directory.clone())
+            .collect::<Vec<_>>();
+        for candidate in candidates {
+            let contract_path = &candidate.contract_path;
+            let relative = relative_to(project_root, contract_path);
+            let text = std::fs::read_to_string(contract_path)
+                .with_context(|| format!("read {}", contract_path.display()))?;
+            let document = match crate::gherkin::usecase_md::parse_usecase_md(&text) {
+                Ok(document) => document,
+                Err(error) => {
+                    report
+                        .findings
+                        .push(format!("{relative}: invalid use-case contract: {error}"));
+                    continue;
+                }
+            };
+            let interaction_capabilities: BTreeSet<String> = document
+                .interactions
+                .iter()
+                .map(|interaction| interaction.capability.clone())
+                .collect();
+            let declared_capabilities: BTreeSet<String> =
+                document.capabilities.iter().cloned().collect();
+            compare_sets(
+                report,
+                &relative,
+                "capabilities",
+                &declared_capabilities,
+                &interaction_capabilities,
+                "the `## Interactions` inventory",
+            );
+            for capability in &interaction_capabilities {
+                let expected: BTreeSet<String> = document
+                    .interactions
+                    .iter()
+                    .filter(|interaction| &interaction.capability == capability)
+                    .map(|interaction| interaction.e2e_scenario.clone())
+                    .collect();
+                let mut found = false;
+                let mut actual = BTreeSet::new();
+                for directory in &contract_dirs {
+                    let feature_path = directory.join(format!("{capability}.feature"));
+                    if let Some(titles) = e2e_titles_by_file.get(&feature_path) {
+                        found = true;
+                        actual.extend(titles.iter().cloned());
+                    }
+                }
+                if !found {
+                    report.findings.push(format!(
+                        "{relative}: capability `{capability}` has no feature file `{capability}.feature` in the use-case directory"
+                    ));
+                    continue;
+                }
+                compare_sets(
+                    report,
+                    &relative,
+                    &format!("e2e scenarios for capability `{capability}`"),
+                    &actual,
+                    &expected,
+                    "the `## Interactions` inventory",
+                );
+            }
+            parsed_docs.insert(contract_path.clone(), document);
         }
     }
 
@@ -1268,8 +1775,15 @@ fn check_givn_contracts(
             .or_else(|| candidates.last())
             .expect("contract candidates are non-empty");
         let contract_path = &candidate.contract_path;
-        let contract = std::fs::read_to_string(contract_path)
-            .with_context(|| format!("read {}", contract_path.display()))?;
+        let Some(document) = parsed_docs.get(contract_path) else {
+            continue;
+        };
+        let contract_dirs = candidates
+            .iter()
+            .map(|candidate| candidate.directory.clone())
+            .collect::<Vec<_>>();
+        let expected =
+            derive_usecase_index_fields(document, &contract_dirs, &acceptance_tags, &ac_stories);
         let index_actors = linked_ids(frontmatter, "actors", &id_by_stem)
             .into_iter()
             .filter(|id| id.starts_with("ACT-"))
@@ -1279,35 +1793,21 @@ fn check_givn_contracts(
             .filter(|id| id.starts_with("RULE-"))
             .collect::<BTreeSet<_>>();
         let index_capabilities = string_list_field(frontmatter, "capabilities");
-        let index_scenarios = linked_ids(frontmatter, "scenarios", &id_by_stem)
+        let index_acceptance_criteria = linked_ids(frontmatter, "acceptance_criteria", &id_by_stem)
             .into_iter()
-            .filter(|id| id.starts_with("SC-"))
+            .filter(|id| id.starts_with("AC-"))
             .collect::<BTreeSet<_>>();
-
-        let contract_actors = extract_prefixed_ids(&contract, "ACT-");
-        let contract_rules = extract_prefixed_ids(&contract, "RULE-");
-        let contract_capabilities = usecase_capabilities(&contract);
-        let contract_dirs = candidates
-            .iter()
-            .map(|candidate| candidate.directory.as_path())
-            .collect::<Vec<_>>();
-        let contract_scenarios = features
-            .iter()
-            .filter(|(_, scenario)| {
-                contract_dirs
-                    .iter()
-                    .any(|directory| scenario.file.starts_with(directory))
-            })
-            .map(|(id, _)| id.clone())
+        let index_delivers = linked_ids(frontmatter, "delivers", &id_by_stem)
+            .into_iter()
+            .filter(|id| id.starts_with("ST-"))
             .collect::<BTreeSet<_>>();
-
         let context = relative_to(project_root, contract_path);
         compare_sets(
             report,
             &source,
             "actors",
             &index_actors,
-            &contract_actors,
+            &expected.actors,
             &context,
         );
         compare_sets(
@@ -1315,7 +1815,7 @@ fn check_givn_contracts(
             &source,
             "rules",
             &index_rules,
-            &contract_rules,
+            &expected.rules,
             &context,
         );
         compare_sets(
@@ -1323,15 +1823,23 @@ fn check_givn_contracts(
             &source,
             "capabilities",
             &index_capabilities,
-            &contract_capabilities,
+            &expected.capabilities,
             &context,
         );
         compare_sets(
             report,
             &source,
-            "scenarios",
-            &index_scenarios,
-            &contract_scenarios,
+            "acceptance_criteria",
+            &index_acceptance_criteria,
+            &expected.acceptance_criteria,
+            &context,
+        );
+        compare_sets(
+            report,
+            &source,
+            "delivers",
+            &index_delivers,
+            &expected.delivers,
             &context,
         );
     }
@@ -1353,90 +1861,42 @@ fn check_givn_contracts(
         }
     }
 
-    if !features.is_empty() {
-        let scenario_ids = records
+    if !acceptance_tags.is_empty() {
+        let acceptance_criterion_ids = records
             .iter()
             .filter(|(_, frontmatter)| {
-                string_field(frontmatter, "type").as_deref() == Some("Scenario")
+                string_field(frontmatter, "type").as_deref() == Some("AcceptanceCriterion")
             })
             .filter_map(|(_, frontmatter)| string_field(frontmatter, "id"))
             .collect::<BTreeSet<_>>();
         for (path, frontmatter) in &records {
-            if string_field(frontmatter, "type").as_deref() != Some("Scenario") {
+            if string_field(frontmatter, "type").as_deref() != Some("AcceptanceCriterion") {
                 continue;
             }
             let Some(id) = string_field(frontmatter, "id") else {
                 continue;
             };
             let source = relative_to(root, path);
-            let Some(feature) = features.get(&id) else {
+            if !acceptance_tags.contains_key(&id) {
                 report.findings.push(format!(
-                    "{source}: scenario has no feature tag @{id} in the Givn spec corpus"
-                ));
-                continue;
-            };
-            let verifies = linked_ids(frontmatter, "verifies", &id_by_stem)
-                .into_iter()
-                .filter(|target| target.starts_with("RULE-"))
-                .collect::<BTreeSet<_>>();
-            let uses = linked_ids(frontmatter, "uses", &id_by_stem)
-                .into_iter()
-                .filter(|target| {
-                    ["CMD-", "POL-", "RM-", "IF-"]
-                        .iter()
-                        .any(|prefix| target.starts_with(prefix))
-                })
-                .collect::<BTreeSet<_>>();
-            let feature_rules = feature
-                .relations
-                .iter()
-                .filter(|tag| tag.starts_with("RULE-"))
-                .cloned()
-                .collect::<BTreeSet<_>>();
-            let feature_uses = feature
-                .relations
-                .iter()
-                .filter(|tag| !tag.starts_with("RULE-"))
-                .cloned()
-                .collect::<BTreeSet<_>>();
-            let context = relative_to(project_root, &feature.file);
-            compare_sets(
-                report,
-                &source,
-                "verifies",
-                &verifies,
-                &feature_rules,
-                &format!("feature {context}"),
-            );
-            compare_sets(
-                report,
-                &source,
-                "uses",
-                &uses,
-                &feature_uses,
-                &format!("feature {context}"),
-            );
-            if feature.title != string_field(frontmatter, "title").unwrap_or_default() {
-                report.findings.push(format!(
-                    "{source}: title differs from feature {context}: `{}`",
-                    feature.title
+                    "{source}: acceptance criterion has no Gherkin scenario tagged @{id} in the Givn spec corpus"
                 ));
             }
         }
-        for id in features.keys() {
-            if !scenario_ids.contains(id) {
-                let context = features
-                    .get(id)
-                    .map(|feature| relative_to(project_root, &feature.file))
-                    .unwrap_or_default();
-                report.findings.push(format!(
-                    "feature scenario @{id} in {context} has no knowledge scenario record"
-                ));
+        for (id, files) in &acceptance_tags {
+            if acceptance_criterion_ids.contains(id) {
+                continue;
             }
+            let context = files
+                .iter()
+                .map(|file| relative_to(project_root, file))
+                .collect::<Vec<_>>()
+                .join(", ");
+            report.findings.push(format!(
+                "feature scenario @{id} in {context} has no knowledge acceptance criterion record"
+            ));
         }
     }
-
-    check_stage_contracts(&records, &id_by_stem, root, report)?;
 
     let mut change_ids: BTreeMap<String, String> = BTreeMap::new();
     for (path, frontmatter) in &records {
@@ -1444,265 +1904,400 @@ fn check_givn_contracts(
             continue;
         }
         let source = relative_to(root, path);
-        match string_field(frontmatter, "change_id") {
-            Some(change_id) if !change_id.trim().is_empty() => {
-                let change_id = change_id.trim();
-                if let Err(error) = crate::state::validate_id(change_id) {
-                    report
-                        .findings
-                        .push(format!("{source}: invalid `change_id`: {error}"));
-                }
-                if let Some(previous) = change_ids.insert(change_id.to_string(), source.clone()) {
-                    report.findings.push(format!(
-                        "{source}: duplicate `change_id` `{change_id}` (also in {previous})"
-                    ));
-                }
+        if let Some(change_id) = string_field(frontmatter, "change_id")
+            && !change_id.trim().is_empty()
+        {
+            let change_id = change_id.trim();
+            if let Err(error) = crate::state::validate_id(change_id) {
+                report
+                    .findings
+                    .push(format!("{source}: invalid `change_id`: {error}"));
             }
-            _ => report
-                .findings
-                .push(format!("{source}: Change index record has no `change_id`")),
+            if let Some(previous) = change_ids.insert(change_id.to_string(), source.clone()) {
+                report.findings.push(format!(
+                    "{source}: duplicate `change_id` `{change_id}` (also in {previous})"
+                ));
+            }
         }
     }
     Ok(())
 }
 
-fn check_stage_contracts(
-    records: &[(PathBuf, serde_yaml_ng::Value)],
-    id_by_stem: &BTreeMap<String, String>,
-    root: &Path,
-    report: &mut Report,
-) -> Result<()> {
-    let mut stage_scenarios: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    let mut scenario_verifies: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    let mut scenario_uses: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    let mut scenario_bodies: BTreeMap<String, String> = BTreeMap::new();
-    for (path, frontmatter) in records {
-        if string_field(frontmatter, "type").as_deref() != Some("Scenario") {
-            continue;
+/// Execute `givn knowledge sync`: regenerate the Givn-owned UseCase index
+/// records from the canonical use-case contracts, the `@AC-*` feature tags,
+/// and the AcceptanceCriterion story links.
+pub fn run_sync() -> Result<()> {
+    let project_root = std::env::current_dir()?;
+    let root = project_root.join("knowledge");
+    if !root.is_dir() {
+        bail!("knowledge/ not found; run `givn addons enable knowledge` first");
+    }
+    let report = sync_knowledge(&project_root, &root)?;
+    for path in &report.written {
+        println!("  updated {}", relative_to(&project_root, path));
+    }
+    if report.written.is_empty() {
+        println!(
+            "knowledge sync: {} use-case index record(s) unchanged",
+            report.unchanged
+        );
+    } else {
+        println!(
+            "knowledge sync: {} updated, {} unchanged",
+            report.written.len(),
+            report.unchanged
+        );
+    }
+    Ok(())
+}
+
+fn sync_knowledge(project_root: &Path, root: &Path) -> Result<SyncReport> {
+    let (spec_roots, contracts_by_uc) = discover_contracts(project_root, None)?;
+    let mut parse_report = Report::default();
+    let mut features = Vec::new();
+    for spec_root in &spec_roots {
+        if spec_root.specs.is_dir() {
+            features.extend(collect_parsed_features(
+                project_root,
+                &spec_root.specs,
+                &mut parse_report,
+            )?);
         }
+    }
+    if !parse_report.findings.is_empty() {
+        bail!(
+            "knowledge sync cannot read the Givn spec corpus:\n{}",
+            parse_report.findings.join("\n")
+        );
+    }
+    let acceptance_tags = collect_acceptance_tags(&features);
+
+    let mut vault_records: Vec<(PathBuf, serde_yaml_ng::Value)> = Vec::new();
+    let mut files = Vec::new();
+    collect_markdown(root, &mut files)?;
+    files.sort();
+    for path in files {
+        let Ok(content) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let Some(frontmatter) = parse_frontmatter(&content)? else {
+            continue;
+        };
+        vault_records.push((path, frontmatter));
+    }
+    let mut id_by_stem: BTreeMap<String, String> = BTreeMap::new();
+    let mut stem_by_id: BTreeMap<String, String> = BTreeMap::new();
+    for (path, frontmatter) in &vault_records {
+        if let (Some(id), Some(stem)) = (
+            string_field(frontmatter, "id"),
+            path.file_stem().and_then(|s| s.to_str()),
+        ) {
+            id_by_stem.insert(stem.to_string(), id.clone());
+            stem_by_id.insert(id, stem.to_string());
+        }
+    }
+    let mut ac_stories: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut usecase_records: BTreeMap<String, Vec<(PathBuf, serde_yaml_ng::Value)>> =
+        BTreeMap::new();
+    for (path, frontmatter) in &vault_records {
         let Some(id) = string_field(frontmatter, "id") else {
             continue;
         };
-        let stages = linked_ids(frontmatter, "stage", id_by_stem);
-        for stage in stages {
-            stage_scenarios.entry(stage).or_default().insert(id.clone());
+        match string_field(frontmatter, "type").as_deref() {
+            Some("AcceptanceCriterion") => {
+                let stories = linked_ids(frontmatter, "story", &id_by_stem)
+                    .into_iter()
+                    .filter(|id| id.starts_with("ST-"))
+                    .collect::<BTreeSet<_>>();
+                ac_stories.insert(id, stories);
+            }
+            Some("UseCase") => {
+                usecase_records
+                    .entry(id)
+                    .or_default()
+                    .push((path.clone(), frontmatter.clone()));
+            }
+            _ => {}
         }
-        scenario_verifies.insert(
-            id.clone(),
-            linked_ids(frontmatter, "verifies", id_by_stem)
-                .into_iter()
-                .filter(|target| target.starts_with("RULE-"))
-                .collect(),
-        );
-        scenario_uses.insert(
-            id.clone(),
-            linked_ids(frontmatter, "uses", id_by_stem)
-                .into_iter()
-                .filter(|target| {
-                    ["CMD-", "POL-", "RM-", "IF-"]
-                        .iter()
-                        .any(|prefix| target.starts_with(prefix))
-                })
-                .collect(),
-        );
-        let content = std::fs::read_to_string(path)?;
-        scenario_bodies.insert(id, body_after_frontmatter(&content));
     }
 
-    for (path, frontmatter) in records {
-        if string_field(frontmatter, "type").as_deref() != Some("Stage") {
+    let mut plans: Vec<(PathBuf, String)> = Vec::new();
+    let mut unchanged = 0usize;
+    let mut errors: Vec<String> = Vec::new();
+    for (uc_id, candidates) in &contracts_by_uc {
+        let active = candidates
+            .iter()
+            .filter(|candidate| candidate.change.is_some())
+            .collect::<Vec<_>>();
+        if active.len() > 1 {
+            let paths = active
+                .iter()
+                .map(|candidate| relative_to(project_root, &candidate.contract_path))
+                .collect::<Vec<_>>()
+                .join(", ");
+            errors.push(format!(
+                "use-case contract `{uc_id}` is defined by multiple active changes: {paths}"
+            ));
             continue;
         }
-        let Some(id) = string_field(frontmatter, "id") else {
-            continue;
+        let candidate = candidates
+            .iter()
+            .rev()
+            .find(|candidate| candidate.change.is_some())
+            .or_else(|| candidates.last())
+            .expect("contract candidates are non-empty");
+        let text = match std::fs::read_to_string(&candidate.contract_path) {
+            Ok(text) => text,
+            Err(error) => {
+                errors.push(format!(
+                    "{}: cannot read: {error}",
+                    relative_to(project_root, &candidate.contract_path)
+                ));
+                continue;
+            }
         };
-        let source = path.strip_prefix(root).unwrap_or(path).display();
-        let content = std::fs::read_to_string(path)?;
-        let body = body_after_frontmatter(&content);
-        let mut section = "";
-        let mut lines = body.lines().peekable();
-        while let Some(line) = lines.next() {
-            let trimmed = line.trim();
-            if let Some(heading) = trimmed.strip_prefix("## ") {
-                section = match heading {
-                    "Szenarien" => "scenarios",
-                    "Abdeckung" => "coverage",
-                    _ => "",
-                };
+        let document = match crate::gherkin::usecase_md::parse_usecase_md(&text) {
+            Ok(document) => document,
+            Err(error) => {
+                errors.push(format!(
+                    "{}: invalid use-case contract: {error}",
+                    relative_to(project_root, &candidate.contract_path)
+                ));
                 continue;
             }
-            if section == "scenarios"
-                && line.starts_with("- [[")
-                && let Some(target) = line
-                    .split("[[")
-                    .nth(1)
-                    .and_then(|rest| rest.split("]]").next())
-                && let Some(scenario_id) =
-                    id_by_stem.get(target.rsplit('/').next().unwrap_or(target))
-            {
-                let expected = scenario_bodies
-                    .get(scenario_id)
-                    .map(|body| format!("  - Akzeptanzintention: {body}"));
-                let actual = lines.peek().map(|line| line.to_string());
-                if expected.as_deref() != actual.as_deref() {
-                    report.findings.push(format!(
-                        "{source}: scenario {scenario_id} acceptance intention differs from its Scenario body"
-                    ));
-                }
-            }
+        };
+        let contract_dirs = candidates
+            .iter()
+            .map(|candidate| candidate.directory.clone())
+            .collect::<Vec<_>>();
+        let expected =
+            derive_usecase_index_fields(&document, &contract_dirs, &acceptance_tags, &ac_stories);
+        let existing = usecase_records.get(uc_id);
+        if existing.is_some_and(|records| records.len() > 1) {
+            errors.push(format!(
+                "use-case index `{uc_id}` exists more than once in knowledge/usecases"
+            ));
+            continue;
         }
-
-        let scs = stage_scenarios.get(&id).cloned().unwrap_or_default();
-        let rules = linked_ids(frontmatter, "rules", id_by_stem)
-            .into_iter()
-            .filter(|target| target.starts_with("RULE-"))
-            .collect::<BTreeSet<_>>();
-        let mut expected: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-        for rule in &rules {
-            let matching = scs
-                .iter()
-                .filter(|scenario| {
-                    scenario_verifies
-                        .get(*scenario)
-                        .is_some_and(|verifies| verifies.contains(rule))
-                })
-                .cloned()
-                .collect();
-            expected.insert(rule.clone(), matching);
+        let (path, existing_frontmatter) = match existing.and_then(|records| records.first()) {
+            Some((path, frontmatter)) => (path.clone(), Some(frontmatter)),
+            None => (root.join("usecases").join(format!("{uc_id}.md")), None),
+        };
+        let title = existing_frontmatter
+            .and_then(|frontmatter| string_field(frontmatter, "title"))
+            .unwrap_or_else(|| default_usecase_title(uc_id, &candidate.directory));
+        let description = existing_frontmatter
+            .and_then(|frontmatter| string_field(frontmatter, "description"))
+            .unwrap_or_else(|| "Givn index record for the use-case contract.".to_string());
+        let status = existing_frontmatter
+            .and_then(|frontmatter| string_field(frontmatter, "status"))
+            .unwrap_or_else(|| "approved".to_string());
+        let confidence = existing_frontmatter
+            .and_then(|frontmatter| string_field(frontmatter, "confidence"))
+            .unwrap_or_else(|| "assumed".to_string());
+        let content = render_usecase_index(
+            uc_id,
+            &title,
+            &description,
+            &status,
+            &confidence,
+            &expected,
+            &stem_by_id,
+        )?;
+        let current = std::fs::read_to_string(&path).ok();
+        if current.as_deref() == Some(content.as_str()) {
+            unchanged += 1;
+        } else {
+            plans.push((path, content));
         }
-        let mut elements = BTreeSet::new();
-        for scenario in &scs {
-            if let Some(uses) = scenario_uses.get(scenario) {
-                elements.extend(uses.iter().cloned());
-            }
+    }
+    for (uc_id, records) in &usecase_records {
+        if contracts_by_uc.contains_key(uc_id) {
+            continue;
         }
-        for element in &elements {
-            let matching = scs
-                .iter()
-                .filter(|scenario| {
-                    scenario_uses
-                        .get(*scenario)
-                        .is_some_and(|uses| uses.contains(element))
-                })
-                .cloned()
-                .collect();
-            expected.insert(element.clone(), matching);
-        }
-
-        let mut actual: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-        let mut coverage_section = false;
-        for line in body.lines() {
-            let trimmed = line.trim();
-            if let Some(heading) = trimmed.strip_prefix("## ") {
-                coverage_section = heading == "Abdeckung";
-                continue;
-            }
-            if !coverage_section || !trimmed.starts_with('|') {
-                continue;
-            }
-            let cells = trimmed
-                .trim_matches('|')
-                .split('|')
-                .map(str::trim)
-                .collect::<Vec<_>>();
-            if cells.len() < 2 || cells[0].starts_with("---") || cells[0] == "Element" {
-                continue;
-            }
-            let Some(target) = cells[0]
-                .split("[[")
-                .nth(1)
-                .and_then(|rest| rest.split("]]").next())
-            else {
-                continue;
-            };
-            let stem = target.rsplit('/').next().unwrap_or(target);
-            let Some(element) = id_by_stem.get(stem) else {
-                continue;
-            };
-            let scenarios = cells[1]
-                .split([' ', ','])
-                .filter(|token| token.starts_with("SC-") && token.contains('-'))
-                .map(|token| token.trim_end_matches([',', ';']).to_string())
-                .collect();
-            actual.insert(element.clone(), scenarios);
-        }
-        if actual != expected {
-            report.findings.push(format!(
-                "{source}: stage coverage table differs from scenario relations (expected: {}; actual: {})",
-                format_coverage(&expected),
-                format_coverage(&actual)
+        for (path, _) in records {
+            errors.push(format!(
+                "{}: use-case index record has no canonical use-case contract `{uc_id}`",
+                relative_to(project_root, path)
             ));
         }
     }
-    Ok(())
-}
-
-fn format_coverage(map: &BTreeMap<String, BTreeSet<String>>) -> String {
-    if map.is_empty() {
-        return "none".to_string();
+    if !errors.is_empty() {
+        bail!("knowledge sync failed:\n{}", errors.join("\n"));
     }
-    map.iter()
-        .map(|(element, scenarios)| {
-            format!(
-                "{element} -> {}",
-                scenarios.iter().cloned().collect::<Vec<_>>().join(", ")
-            )
-        })
-        .collect::<Vec<_>>()
-        .join("; ")
-}
-
-fn collect_feature_scenarios(specs: &Path) -> Result<Vec<(String, FeatureScenario)>> {
-    let mut features = Vec::new();
-    let mut files = crate::gherkin::parse::collect_feature_files(specs);
-    files.sort();
-    for file in files {
-        let text =
-            std::fs::read_to_string(&file).with_context(|| format!("read {}", file.display()))?;
-        let mut pending_tags: Vec<String> = Vec::new();
-        for line in text.lines() {
-            let trimmed = line.trim();
-            if trimmed.starts_with('@') {
-                pending_tags = trimmed
-                    .split_whitespace()
-                    .map(|tag| tag.trim_start_matches('@').to_string())
-                    .collect();
-                continue;
-            }
-            let title = trimmed
-                .strip_prefix("Scenario:")
-                .or_else(|| trimmed.strip_prefix("Scenario Outline:"));
-            if let Some(title) = title {
-                if let Some(scenario_id) = pending_tags.iter().find(|tag| tag.starts_with("SC-")) {
-                    let relations = pending_tags
-                        .iter()
-                        .filter(|tag| is_scenario_relation_tag(tag))
-                        .cloned()
-                        .collect();
-                    features.push((
-                        scenario_id.clone(),
-                        FeatureScenario {
-                            title: title.trim().to_string(),
-                            relations,
-                            file: file.clone(),
-                        },
-                    ));
-                }
-                pending_tags.clear();
-                continue;
-            }
-            if trimmed.starts_with("Feature:") {
-                pending_tags.clear();
-            }
+    let mut report = SyncReport {
+        written: Vec::new(),
+        unchanged,
+    };
+    for (path, content) in plans {
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
         }
+        std::fs::write(&path, content).with_context(|| format!("write {}", path.display()))?;
+        report.written.push(path);
     }
-    Ok(features)
+    Ok(report)
+}
+
+fn default_usecase_title(uc_id: &str, directory: &Path) -> String {
+    let name = directory
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("");
+    let lowercase_id = uc_id.to_ascii_lowercase();
+    let slug = name
+        .strip_prefix(&lowercase_id)
+        .and_then(|rest| rest.strip_prefix('-'))
+        .unwrap_or("");
+    if slug.is_empty() {
+        return uc_id.to_string();
+    }
+    let text = slug.replace('-', " ");
+    let mut chars = text.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+        None => uc_id.to_string(),
+    }
+}
+
+fn render_usecase_index(
+    id: &str,
+    title: &str,
+    description: &str,
+    status: &str,
+    confidence: &str,
+    fields: &UsecaseIndexFields,
+    stem_by_id: &BTreeMap<String, String>,
+) -> Result<String> {
+    let mut out = String::new();
+    out.push_str("---\n");
+    out.push_str(&format!("id: {id}\n"));
+    out.push_str("type: UseCase\n");
+    out.push_str(&format!("title: {}\n", yaml_scalar(title)?));
+    out.push_str(&format!("description: {}\n", yaml_scalar(description)?));
+    out.push_str("owner: givn\n");
+    out.push_str(&format!("status: {status}\n"));
+    out.push_str(&format!("confidence: {confidence}\n"));
+    write_index_link_list(&mut out, "actors", &fields.actors, stem_by_id);
+    write_index_scalar_list(&mut out, "capabilities", &fields.capabilities)?;
+    write_index_link_list(&mut out, "rules", &fields.rules, stem_by_id);
+    write_index_link_list(
+        &mut out,
+        "acceptance_criteria",
+        &fields.acceptance_criteria,
+        stem_by_id,
+    );
+    write_index_link_list(&mut out, "delivers", &fields.delivers, stem_by_id);
+    out.push_str("---\n");
+    Ok(out)
+}
+
+fn yaml_scalar(value: &str) -> Result<String> {
+    let rendered = serde_yaml_ng::to_string(value)?;
+    Ok(rendered.trim_end_matches('\n').to_string())
+}
+
+fn write_index_link_list(
+    out: &mut String,
+    field: &str,
+    values: &BTreeSet<String>,
+    stem_by_id: &BTreeMap<String, String>,
+) {
+    if values.is_empty() {
+        out.push_str(&format!("{field}: []\n"));
+        return;
+    }
+    out.push_str(&format!("{field}:\n"));
+    for id in values {
+        let stem = stem_by_id
+            .get(id)
+            .map(String::as_str)
+            .unwrap_or(id.as_str());
+        out.push_str(&format!("- '[[{stem}]]'\n"));
+    }
+}
+
+fn write_index_scalar_list(out: &mut String, field: &str, values: &BTreeSet<String>) -> Result<()> {
+    if values.is_empty() {
+        out.push_str(&format!("{field}: []\n"));
+        return Ok(());
+    }
+    out.push_str(&format!("{field}:\n"));
+    for value in values {
+        out.push_str(&format!("- {}\n", yaml_scalar(value)?));
+    }
+    Ok(())
 }
 
 fn is_scenario_relation_tag(tag: &str) -> bool {
     ["RULE-", "CMD-", "POL-", "RM-", "IF-"]
         .iter()
         .any(|prefix| tag.starts_with(prefix))
+}
+
+fn single_wikilink_id(
+    frontmatter: &serde_yaml_ng::Value,
+    field: &str,
+    id_by_stem: &BTreeMap<String, String>,
+) -> Option<String> {
+    linked_ids(frontmatter, field, id_by_stem)
+        .into_iter()
+        .next()
+}
+
+fn normalize_link_target(raw: &str) -> &str {
+    raw.rsplit('/').next().unwrap_or(raw)
+}
+
+fn contains_word(haystack: &str, needle: &str) -> bool {
+    let haystack = haystack.to_lowercase();
+    let needle = needle.trim().to_lowercase();
+    if needle.is_empty() {
+        return false;
+    }
+    haystack.match_indices(&needle).any(|(start, _)| {
+        let before = haystack[..start].chars().next_back();
+        let after = haystack[start + needle.len()..].chars().next();
+        !before.is_some_and(|ch| ch.is_alphanumeric())
+            && !after.is_some_and(|ch| ch.is_alphanumeric())
+    })
+}
+
+fn collect_frontmatter_link_targets(value: &serde_yaml_ng::Value, out: &mut BTreeSet<String>) {
+    match value {
+        serde_yaml_ng::Value::String(text) => {
+            for target in extract_wikilinks(text) {
+                out.insert(normalize_link_target(&target).to_string());
+            }
+        }
+        serde_yaml_ng::Value::Sequence(sequence) => {
+            for item in sequence {
+                collect_frontmatter_link_targets(item, out);
+            }
+        }
+        serde_yaml_ng::Value::Mapping(mapping) => {
+            for value in mapping.values() {
+                collect_frontmatter_link_targets(value, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn acceptance_criteria_by_story(
+    records_by_id: &BTreeMap<String, (&serde_yaml_ng::Value, PathBuf)>,
+    id_by_stem: &BTreeMap<String, String>,
+) -> BTreeMap<String, Vec<String>> {
+    let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (ac_id, (frontmatter, _)) in records_by_id {
+        if string_field(frontmatter, "type").as_deref() != Some("AcceptanceCriterion") {
+            continue;
+        }
+        if let Some(story_id) = single_wikilink_id(frontmatter, "story", id_by_stem) {
+            out.entry(story_id).or_default().push(ac_id.clone());
+        }
+    }
+    out
 }
 
 fn linked_ids(
@@ -1774,32 +2369,6 @@ fn extract_prefixed_ids(text: &str, prefix: &str) -> BTreeSet<String> {
             .collect();
         if before_ok && !digits.is_empty() {
             out.insert(format!("{prefix}{digits}"));
-        }
-    }
-    out
-}
-
-fn usecase_capabilities(text: &str) -> BTreeSet<String> {
-    let mut out = BTreeSet::new();
-    let mut inside = false;
-    for line in text.lines() {
-        let trimmed = line.trim();
-        if let Some(heading) = trimmed.strip_prefix("## ") {
-            inside = heading.trim().eq_ignore_ascii_case("Capabilities");
-            continue;
-        }
-        if !inside {
-            continue;
-        }
-        if let Some(item) = trimmed.strip_prefix("- ") {
-            let capability = item
-                .split_whitespace()
-                .next()
-                .unwrap_or("")
-                .trim_matches('`');
-            if !capability.is_empty() && !capability.eq_ignore_ascii_case("none") {
-                out.insert(capability.to_string());
-            }
         }
     }
     out
@@ -2062,6 +2631,43 @@ mod tests {
         write_record(root, "vaultdb-schema.yaml", "collections: {}\n");
     }
 
+    fn usecase_contract(
+        usecase: &str,
+        actors: &[&str],
+        rules: &[&str],
+        capabilities: &[&str],
+        interactions: &[(&str, &str, &str)],
+    ) -> String {
+        let level = if capabilities.is_empty() { "+" } else { "!" };
+        let bullets = |values: &[&str]| {
+            if values.is_empty() {
+                "- none".to_string()
+            } else {
+                values
+                    .iter()
+                    .map(|value| format!("- {value}"))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            }
+        };
+        let interactions = if interactions.is_empty() {
+            "- none".to_string()
+        } else {
+            let mut table =
+                String::from("| Capability | Consumer action | E2E scenario |\n|---|---|---|\n");
+            for (capability, action, scenario) in interactions {
+                table.push_str(&format!("| {capability} | {action} | {scenario} |\n"));
+            }
+            table.trim_end().to_string()
+        };
+        format!(
+            "# Use case: {usecase}\n\n## Level\n\n{level}\n\n## Actors\n\n{actors}\n\n## Goal\n\nGoal text.\n\n## Trigger\n\nTrigger text.\n\n## Preconditions\n\n- Precondition.\n\n## Main flow\n\n1. Actor acts.\n\n## Extensions\n\n- none\n\n## Rules\n\n{rules}\n\n## Examples\n\n- Example.\n\n## Minimal guarantee\n\nMinimal guarantee.\n\n## Success guarantee\n\nSuccess guarantee.\n\n## Personas\n\n- none\n\n## Capabilities\n\n{capabilities}\n\n## Interactions\n\n{interactions}\n\n## Includes\n\n- none\n\n## Extends\n\n- none\n\n## Out of scope\n\nNothing.\n\n## Diagram\n\n```mermaid\nflowchart LR\n  A --> B\n```\n",
+            actors = bullets(actors),
+            rules = bullets(rules),
+            capabilities = bullets(capabilities),
+        )
+    }
+
     #[test]
     fn valid_record_and_link_pass() {
         let dir = tempfile::tempdir().unwrap();
@@ -2073,12 +2679,17 @@ mod tests {
         );
         write_record(
             dir.path(),
+            "subdomains/SD-001.md",
+            "---\nid: SD-001\ntype: Subdomain\ntitle: Terminbuchung\nowner: kokomo\nstatus: draft\ndescription: Kernbereich Terminbuchung.\nconfidence: assumed\nkind: core\n---\nbody\n",
+        );
+        write_record(
+            dir.path(),
             "bounded-contexts/BC-001.md",
-            "---\nid: BC-001\ntype: BoundedContext\ntitle: Termine\nowner: kokomo\nstatus: draft\ndescription: Termine verwalten.\nconfidence: assumed\nkind: internal\n---\nbody\n",
+            "---\nid: BC-001\ntype: BoundedContext\ntitle: Termine\nowner: kokomo\nstatus: draft\ndescription: Termine verwalten.\nconfidence: assumed\nkind: internal\nsubdomain: \"[[SD-001]]\"\n---\nbody\n",
         );
         let report = check_vault(dir.path(), false).unwrap();
         assert!(report.findings.is_empty(), "{:?}", report.findings);
-        assert_eq!(report.records, 3);
+        assert_eq!(report.records, 4);
     }
 
     #[test]
@@ -2400,23 +3011,29 @@ mod tests {
         write_record(
             knowledge,
             "usecases/UC-001.md",
-            "---\nid: UC-001\ntype: UseCase\ntitle: Use Case\nowner: givn\nstatus: approved\ndescription: Index.\nconfidence: assumed\nactors: [\"[[ACT-001]]\"]\ncapabilities: [cap-one]\nrules: [\"[[RULE-001]]\"]\nscenarios: [\"[[SC-001.1-01]]\"]\ndelivers: []\n---\n",
+            "---\nid: UC-001\ntype: UseCase\ntitle: Use Case\nowner: givn\nstatus: approved\ndescription: Index.\nconfidence: assumed\nactors: [\"[[ACT-001]]\"]\ncapabilities: [cap-one]\nrules: [\"[[RULE-001]]\"]\nacceptance_criteria: [\"[[AC-001]]\"]\ndelivers: [\"[[ST-001]]\"]\n---\n",
         );
         write_record(
             knowledge,
-            "scenarios/SC-001.1-01.md",
-            "---\nid: SC-001.1-01\ntype: Scenario\ntitle: Titel\nowner: kokomo\nstatus: reviewed\ndescription: Ein Szenario.\nconfidence: assumed\nstage: \"[[F-001.1]]\"\nverifies: [\"[[RULE-001]]\"]\nuses: [\"[[CMD-001]]\"]\nkind: command\nassumed: false\n---\nText.\n",
+            "acceptance-criteria/AC-001.md",
+            "---\nid: AC-001\ntype: AcceptanceCriterion\ntitle: Titel\nowner: kokomo\nstatus: reviewed\ndescription: Ein Akzeptanzkriterium.\nconfidence: assumed\nstory: \"[[ST-001]]\"\nverifies: [\"[[RULE-001]]\"]\nuses: [\"[[CMD-001]]\"]\n---\nText.\n",
         );
         let contract_dir = project.path().join("givn/specs/uc-001");
         std::fs::create_dir_all(&contract_dir).unwrap();
         std::fs::write(
             contract_dir.join("usecase.md"),
-            "# Use case: uc-001\n\n## Actors\n\n- ACT-001 Actor\n\n## Capabilities\n\n- cap-one\n\n## Rules\n\n- RULE-001\n",
+            usecase_contract(
+                "uc-001",
+                &["ACT-001 Actor"],
+                &["RULE-001"],
+                &["cap-one"],
+                &[("cap-one", "do something", "Titel")],
+            ),
         )
         .unwrap();
         std::fs::write(
-            contract_dir.join("demo.feature"),
-            "Feature: Demo\n\n  @SC-001.1-01 @RULE-001 @CMD-001\n  Scenario: Titel\n    Given something\n",
+            contract_dir.join("cap-one.feature"),
+            "Feature: Demo\n\n  @AC-001 @e2e\n  Scenario: Titel\n    Given something\n",
         )
         .unwrap();
 
@@ -2426,7 +3043,13 @@ mod tests {
 
         std::fs::write(
             contract_dir.join("usecase.md"),
-            "# Use case: uc-001\n\n## Actors\n\n- ACT-002 Actor\n\n## Capabilities\n\n- cap-one\n\n## Rules\n\n- RULE-001\n",
+            usecase_contract(
+                "uc-001",
+                &["ACT-002 Actor"],
+                &["RULE-001"],
+                &["cap-one"],
+                &[("cap-one", "do something", "Titel")],
+            ),
         )
         .unwrap();
         let mut report = Report::default();
@@ -2440,7 +3063,11 @@ mod tests {
 
         let unreferenced = project.path().join("givn/specs/uc-002");
         std::fs::create_dir_all(&unreferenced).unwrap();
-        std::fs::write(unreferenced.join("usecase.md"), "# Use case: uc-002\n").unwrap();
+        std::fs::write(
+            unreferenced.join("usecase.md"),
+            usecase_contract("uc-002", &["ACT-001 Actor"], &["RULE-001"], &[], &[]),
+        )
+        .unwrap();
         let mut report = Report::default();
         check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
         assert!(
@@ -2462,23 +3089,26 @@ mod tests {
         write_record(
             knowledge,
             "usecases/UC-001.md",
-            "---\nid: UC-001\ntype: UseCase\ntitle: Use Case\nowner: givn\nstatus: approved\ndescription: Index.\nconfidence: assumed\nactors: [\"[[ACT-001]]\"]\ncapabilities: [cap-one]\nrules: [\"[[RULE-001]]\"]\nscenarios: [\"[[SC-001.1-01]]\"]\ndelivers: []\n---\n",
+            "---\nid: UC-001\ntype: UseCase\ntitle: Use Case\nowner: givn\nstatus: approved\ndescription: Index.\nconfidence: assumed\nactors: [\"[[ACT-001]]\"]\ncapabilities: [cap-one]\nrules: [\"[[RULE-001]]\"]\nacceptance_criteria: [\"[[AC-001]]\"]\ndelivers: [\"[[ST-001]]\"]\n---\n",
         );
         write_record(
             knowledge,
-            "scenarios/SC-001.1-01.md",
-            "---\nid: SC-001.1-01\ntype: Scenario\ntitle: Titel\nowner: kokomo\nstatus: reviewed\ndescription: Ein Szenario.\nconfidence: assumed\nstage: \"[[F-001.1]]\"\nverifies: [\"[[RULE-001]]\"]\nuses: [\"[[CMD-001]]\"]\nkind: command\nassumed: false\n---\nText.\n",
+            "acceptance-criteria/AC-001.md",
+            "---\nid: AC-001\ntype: AcceptanceCriterion\ntitle: Titel\nowner: kokomo\nstatus: reviewed\ndescription: Ein Akzeptanzkriterium.\nconfidence: assumed\nstory: \"[[ST-001]]\"\nverifies: [\"[[RULE-001]]\"]\nuses: [\"[[CMD-001]]\"]\n---\nText.\n",
         );
         let delta = project.path().join("givn/changes/demo/specs/uc-001");
         std::fs::create_dir_all(&delta).unwrap();
+        let contract = usecase_contract(
+            "uc-001",
+            &["ACT-001 Actor"],
+            &["RULE-001"],
+            &["cap-one"],
+            &[("cap-one", "do something", "Titel")],
+        );
+        std::fs::write(delta.join("usecase.md"), &contract).unwrap();
         std::fs::write(
-            delta.join("usecase.md"),
-            "# Use case: uc-001\n\n## Actors\n\n- ACT-001 Actor\n\n## Capabilities\n\n- cap-one\n\n## Rules\n\n- RULE-001\n",
-        )
-        .unwrap();
-        std::fs::write(
-            delta.join("demo.feature"),
-            "Feature: Demo\n\n  @SC-001.1-01 @RULE-001 @CMD-001\n  Scenario: Titel\n    Given something\n",
+            delta.join("cap-one.feature"),
+            "Feature: Demo\n\n  @AC-001 @e2e\n  Scenario: Titel\n    Given something\n",
         )
         .unwrap();
 
@@ -2501,20 +3131,6 @@ mod tests {
         );
     }
 
-    fn records_in(root: &Path) -> Vec<(PathBuf, serde_yaml_ng::Value)> {
-        let mut files = Vec::new();
-        collect_markdown(root, &mut files).unwrap();
-        files.sort();
-        files
-            .into_iter()
-            .filter_map(|path| {
-                let content = std::fs::read_to_string(&path).ok()?;
-                let frontmatter = parse_frontmatter(&content).ok()??;
-                Some((path, frontmatter))
-            })
-            .collect()
-    }
-
     fn write_embedded_contract(root: &Path) {
         for (relative, asset) in [
             (
@@ -2526,14 +3142,7 @@ mod tests {
             let content = crate::config::embedded::Assets::get_str(asset).unwrap();
             write_record(root, relative, &content);
         }
-        for name in [
-            "RULE.md",
-            "PERSONA.md",
-            "SCENARIO.md",
-            "USECASE.md",
-            "FEEDBACK.md",
-            "EVIDENCE.md",
-        ] {
+        for name in KNOWLEDGE_TEMPLATES {
             let content = crate::config::embedded::Assets::get_str(&format!(
                 "addons/knowledge/templates/{name}"
             ))
@@ -2553,14 +3162,14 @@ mod tests {
         write_record(
             knowledge,
             "usecases/UC-001.md",
-            "---\nid: UC-001\ntype: UseCase\ntitle: Use Case\nowner: givn\nstatus: approved\ndescription: Index.\nconfidence: assumed\nactors: [\"[[ACT-001]]\"]\ncapabilities: [cap-one]\nrules: [\"[[RULE-001]]\"]\nscenarios: []\ndelivers: []\n---\n",
+            "---\nid: UC-001\ntype: UseCase\ntitle: Use Case\nowner: givn\nstatus: approved\ndescription: Index.\nconfidence: assumed\nactors: [\"[[ACT-001]]\"]\ncapabilities: []\nrules: [\"[[RULE-001]]\"]\nacceptance_criteria: []\ndelivers: []\n---\n",
         );
-        let contract = "# Use case: uc-001\n\n## Actors\n\n- ACT-001 Actor\n\n## Capabilities\n\n- cap-one\n\n## Rules\n\n- RULE-001\n";
+        let contract = usecase_contract("uc-001", &["ACT-001 Actor"], &["RULE-001"], &[], &[]);
         for change in ["one", "two"] {
             write_record(
                 project.path(),
                 &format!("givn/changes/{change}/specs/uc-001/usecase.md"),
-                contract,
+                &contract,
             );
         }
 
@@ -2592,7 +3201,7 @@ mod tests {
     }
 
     #[test]
-    fn feature_tag_findings_use_the_corpus_and_one_scenario_prefix() {
+    fn acceptance_criterion_tags_allow_multiple_scenarios_and_require_records() {
         let project = tempfile::tempdir().unwrap();
         let root = project.path().join("knowledge");
         let knowledge = root.as_path();
@@ -2602,49 +3211,49 @@ mod tests {
         write_record(
             project.path(),
             "givn/specs/demo/demo.feature",
-            "Feature: Demo\n\n  @SC-001.1-01 @RULE-001\n  Scenario: Titel\n    Given something\n\n  @SC-001.1-01 @RULE-001\n  Scenario: Titel zwei\n    Given something else\n",
+            "Feature: Demo\n\n  @AC-001\n  Scenario: Titel\n    Given something\n\n  @AC-001\n  Scenario: Titel zwei\n    Given something else\n\n  Scenario: Ohne Tag\n    Given something untagged\n",
         );
 
         let mut report = Report::default();
         check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
         assert!(
             report.findings.iter().any(|finding| {
-                finding.contains("feature scenario @SC-001.1-01")
-                    && finding.contains("has no knowledge scenario record")
+                finding.contains("feature scenario @AC-001")
+                    && finding.contains("has no knowledge acceptance criterion record")
                     && finding.contains("givn/specs/demo/demo.feature")
             }),
             "{:?}",
             report.findings
         );
         assert!(
-            report.findings.iter().any(|finding| {
-                finding.contains(
-                    "scenario @SC-001.1-01 is defined more than once within one spec root",
-                ) && finding.contains("givn/specs/demo/demo.feature")
-            }),
-            "{:?}",
-            report.findings
-        );
-        assert!(
             report
                 .findings
                 .iter()
-                .all(|finding| !finding.contains("@SC-SC-")),
+                .all(|finding| !finding.contains("defined more than once")),
             "{:?}",
             report.findings
         );
 
         write_record(
             knowledge,
-            "scenarios/SC-001.1-02.md",
-            "---\nid: SC-001.1-02\ntype: Scenario\ntitle: Anderes Szenario\nowner: kokomo\nstatus: reviewed\ndescription: Ein Szenario.\nconfidence: assumed\nstage: \"[[F-001.1]]\"\nverifies: []\nuses: []\nkind: command\nassumed: false\n---\nWenn etwas passiert, dann passiert das.\n",
+            "acceptance-criteria/AC-001.md",
+            "---\nid: AC-001\ntype: AcceptanceCriterion\ntitle: Titel\nowner: kokomo\nstatus: reviewed\ndescription: Ein Akzeptanzkriterium.\nconfidence: assumed\nstory: \"[[ST-001]]\"\nverifies: [\"[[RULE-001]]\"]\nuses: [\"[[CMD-001]]\"]\n---\nText.\n",
+        );
+        let mut report = Report::default();
+        check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+
+        write_record(
+            knowledge,
+            "acceptance-criteria/AC-002.md",
+            "---\nid: AC-002\ntype: AcceptanceCriterion\ntitle: Anderes Kriterium\nowner: kokomo\nstatus: reviewed\ndescription: Ein anderes Akzeptanzkriterium.\nconfidence: assumed\nstory: \"[[ST-001]]\"\nverifies: []\nuses: []\n---\nWenn etwas passiert, dann passiert das.\n",
         );
         let mut report = Report::default();
         check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
         assert!(
             report.findings.iter().any(|finding| {
                 finding
-                    == "scenarios/SC-001.1-02.md: scenario has no feature tag @SC-001.1-02 in the Givn spec corpus"
+                    == "acceptance-criteria/AC-002.md: acceptance criterion has no Gherkin scenario tagged @AC-002 in the Givn spec corpus"
             }),
             "{:?}",
             report.findings
@@ -2653,8 +3262,7 @@ mod tests {
             report
                 .findings
                 .iter()
-                .filter(|finding| finding.contains("feature tag @"))
-                .all(|finding| finding.contains("in the Givn spec corpus")),
+                .all(|finding| !finding.contains("@AC-AC-")),
             "{:?}",
             report.findings
         );
@@ -2671,7 +3279,7 @@ mod tests {
         write_record(
             project.path(),
             "givn/specs/uc-002/usecase.md",
-            "# Use case: uc-002\n",
+            &usecase_contract("uc-002", &["ACT-001 Actor"], &["RULE-001"], &[], &[]),
         );
 
         let mut report = Report::default();
@@ -2696,7 +3304,7 @@ mod tests {
         write_record(
             knowledge,
             "usecases/UC-001.md",
-            "---\nid: UC-001\ntype: UseCase\ntitle: Use Case\nowner: givn\nstatus: approved\ndescription: Index.\nconfidence: assumed\nactors: []\ncapabilities: []\nrules: []\nscenarios: []\ndelivers: []\n---\n",
+            "---\nid: UC-001\ntype: UseCase\ntitle: Use Case\nowner: givn\nstatus: approved\ndescription: Index.\nconfidence: assumed\nactors: []\ncapabilities: []\nrules: []\nacceptance_criteria: []\ndelivers: []\n---\n",
         );
         let mut report = Report::default();
         check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
@@ -2776,13 +3384,6 @@ mod tests {
             report.findings
         );
         assert!(
-            report.findings.iter().any(|finding| {
-                finding.contains("changes/CHG-004.md: Change index record has no `change_id`")
-            }),
-            "{:?}",
-            report.findings
-        );
-        assert!(
             report
                 .findings
                 .iter()
@@ -2793,69 +3394,60 @@ mod tests {
     }
 
     #[test]
-    fn stage_contract_checks_acceptance_intention_and_coverage_table() {
-        let project = tempfile::tempdir().unwrap();
-        let root = project.path().join("knowledge");
+    fn change_id_is_required_by_the_schema() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
         write_record(
-            &root,
-            "scenarios/SC-001.1-01.md",
-            "---\nid: SC-001.1-01\ntype: Scenario\ntitle: Titel\nowner: kokomo\nstatus: reviewed\ndescription: Ein Szenario.\nconfidence: assumed\nstage: \"[[F-001.1]]\"\nverifies: [\"[[RULE-001]]\"]\nuses: [\"[[CMD-001]]\"]\nkind: command\nassumed: false\n---\nWenn etwas passiert, dann passiert das Ergebnis.\n",
+            dir.path(),
+            "changes/CHG-004.md",
+            "---\nid: CHG-004\ntype: Change\ntitle: Change\nowner: givn\nstatus: approved\ndescription: Ein Change.\nconfidence: assumed\n---\n",
         );
-        let stage_header = "---\nid: F-001.1\ntype: Stage\ntitle: Stufe\nowner: kokomo\nstatus: approved\ndescription: Eine Stufe.\nconfidence: assumed\nfeature: \"[[F-001]]\"\nrelease: \"[[REL-001]]\"\nprocesses: []\nrules: [\"[[RULE-001]]\"]\nsize: S\n---\n";
-        let stage_body = "## Szenarien\n\n- [[SC-001.1-01]] Titel\n  - Akzeptanzintention: Wenn etwas passiert, dann passiert das Ergebnis.\n\n## Abdeckung\n\n| Element | Szenarien | Hinweis |\n|---|---|---|\n| [[RULE-001]] Regel | SC-001.1-01 | verifiziert |\n| [[CMD-001]] Command | SC-001.1-01 | genutzt |\n";
-        write_record(
-            &root,
-            "stages/F-001.1.md",
-            &format!("{stage_header}{stage_body}"),
-        );
-
-        let records = records_in(&root);
-        let mut id_by_stem = BTreeMap::new();
-        for (path, frontmatter) in &records {
-            let stem = path.file_stem().unwrap().to_string_lossy().into_owned();
-            id_by_stem.insert(stem, string_field(frontmatter, "id").unwrap());
-        }
-        id_by_stem.insert("RULE-001".to_string(), "RULE-001".to_string());
-        id_by_stem.insert("CMD-001".to_string(), "CMD-001".to_string());
-
-        let mut report = Report::default();
-        check_stage_contracts(&records, &id_by_stem, &root, &mut report).unwrap();
-        assert!(report.findings.is_empty(), "{:?}", report.findings);
-
-        let changed_intention = stage_body.replace(
-            "dann passiert das Ergebnis.",
-            "dann passiert etwas anderes.",
-        );
-        write_record(
-            &root,
-            "stages/F-001.1.md",
-            &format!("{stage_header}{changed_intention}"),
-        );
-        let mut report = Report::default();
-        check_stage_contracts(&records, &id_by_stem, &root, &mut report).unwrap();
-        assert!(
-            report.findings.iter().any(|finding| finding.contains(
-                "scenario SC-001.1-01 acceptance intention differs from its Scenario body"
-            )),
-            "{:?}",
-            report.findings
-        );
-
-        let missing_command =
-            stage_body.replace("| [[CMD-001]] Command | SC-001.1-01 | genutzt |\n", "");
-        write_record(
-            &root,
-            "stages/F-001.1.md",
-            &format!("{stage_header}{missing_command}"),
-        );
-        let mut report = Report::default();
-        check_stage_contracts(&records, &id_by_stem, &root, &mut report).unwrap();
+        let report = check_vault(dir.path(), false).unwrap();
         assert!(
             report
                 .findings
                 .iter()
-                .any(|finding| finding
-                    .contains("stage coverage table differs from scenario relations")),
+                .any(|finding| finding.contains("required frontmatter field `change_id`")),
+            "{:?}",
+            report.findings
+        );
+    }
+
+    #[test]
+    fn gherkin_relation_tags_are_rejected_and_ac_relations_are_independent() {
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path().join("knowledge");
+        let knowledge = root.as_path();
+        for folder in KNOWLEDGE_FOLDERS {
+            std::fs::create_dir_all(knowledge.join(folder)).unwrap();
+        }
+        write_record(
+            knowledge,
+            "acceptance-criteria/AC-001.md",
+            "---\nid: AC-001\ntype: AcceptanceCriterion\ntitle: Freier Termin wird gebucht\nowner: kokomo\nstatus: reviewed\ndescription: Die Kundin bucht einen freien Termin erfolgreich.\nconfidence: assumed\nstory: \"[[ST-001]]\"\nverifies: [\"[[RULE-001]]\"]\nuses: [\"[[CMD-001]]\", \"[[IF-001]]\"]\n---\nText.\n",
+        );
+        write_record(
+            project.path(),
+            "givn/specs/uc-001/demo.feature",
+            "Feature: Demo\n\n  @AC-001 @e2e\n  Scenario: Erster Weg\n    Given something\n\n  @AC-001\n  Scenario: Zweiter Weg\n    Given something else\n",
+        );
+
+        let mut report = Report::default();
+        check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+
+        write_record(
+            project.path(),
+            "givn/specs/uc-001/demo.feature",
+            "Feature: Demo\n\n  @AC-001 @RULE-001 @e2e\n  Scenario: Erster Weg\n    Given something\n",
+        );
+        let mut report = Report::default();
+        check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding.contains("carries relation tag `@RULE-001`")
+                    && finding.contains("only `@AC-*` tags")
+            }),
             "{:?}",
             report.findings
         );
@@ -2974,7 +3566,7 @@ mod tests {
         write_record(
             dir.path(),
             "policies/POL-001.md",
-            "---\nid: POL-001\ntype: Policy\ntitle: Termin bestätigen\ndescription: Nach Buchung bestätigen.\nowner: kokomo\nstatus: reviewed\nconfidence: assumed\ntrigger: [\"[[EV-001]]\"]\nresult: [\"[[CMD-001]]\", \"[[EV-002]]\"]\n---\nBeschreibung.\n",
+            "---\nid: POL-001\ntype: Policy\ntitle: Termin bestätigen\ndescription: Nach Buchung bestätigen.\nowner: kokomo\nstatus: reviewed\nconfidence: assumed\ntrigger: [\"[[EV-001]]\"]\nresult: [\"[[CMD-001]]\"]\n---\nBeschreibung.\n",
         );
         write_record(
             dir.path(),
@@ -3003,7 +3595,7 @@ mod tests {
         write_record(
             dir.path(),
             "evidence/EVID-001.md",
-            "---\nid: EVID-001\ntype: Evidence\ntitle: Kundenantwort\ndescription: Kunde bestätigt die Annahme.\nowner: shared\nstatus: reviewed\nconfidence: assumed\nkind: customer_answer\nsupports: [\"[[EV-001]]\"]\n---\nBeschreibung.\n",
+            "---\nid: EVID-001\ntype: Evidence\ntitle: Kundenantwort\ndescription: Kunde bestätigt die Annahme.\nowner: shared\nstatus: reviewed\nconfidence: assumed\nkind: customer_answer\nsupports: [\"[[CONVENTIONS]]\"]\n---\nBeschreibung.\n",
         );
         let report = check_vault(dir.path(), false).unwrap();
         assert!(
@@ -3018,7 +3610,16 @@ mod tests {
             report
                 .findings
                 .iter()
-                .any(|f| f.contains("relation `data`") && f.contains("allowed: Definition, Term")),
+                .any(|f| f.contains("relation `data`") && f.contains("allowed: Term")),
+            "{:?}",
+            report.findings
+        );
+        assert!(
+            report.findings.iter().any(|f| {
+                f.contains("relation `result`")
+                    && f.contains("allowed: Command")
+                    && f.contains("EV-002")
+            }),
             "{:?}",
             report.findings
         );
@@ -3110,7 +3711,8 @@ mod tests {
                 .unwrap();
         assert!(chapter12.contains("../glossary.md"));
         assert!(chapter12.contains("knowledge/terms/TERM-*.md"));
-        assert!(chapter12.contains("knowledge/definitions/DEF-*.md"));
+        assert!(!chapter12.contains("knowledge/definitions"));
+        assert!(!chapter12.contains("DEF-*"));
     }
 
     #[test]
@@ -3145,5 +3747,856 @@ mod tests {
             .collect();
         assert!(kinds.contains(&"customer_answer"));
         assert!(kinds.contains(&"workshop"));
+    }
+
+    #[test]
+    fn embedded_schema_models_the_renamed_and_cleaned_collections() {
+        let schema =
+            crate::config::embedded::Assets::get_str("addons/knowledge/vaultdb-schema.yaml")
+                .unwrap();
+        let parsed: serde_yaml_ng::Value = serde_yaml_ng::from_str(&schema).unwrap();
+        let collections = &parsed["collections"];
+        for removed in ["definitions", "releases", "features", "stages", "scenarios"] {
+            assert!(
+                collections.get(removed).is_none(),
+                "removed collection {removed}"
+            );
+        }
+        assert_eq!(
+            collections["acceptance-criteria"]["folder"].as_str(),
+            Some("acceptance-criteria")
+        );
+        assert_eq!(collections["epics"]["folder"].as_str(), Some("epics"));
+        assert_eq!(collections["stories"]["folder"].as_str(), Some("stories"));
+        assert_eq!(
+            collections["milestones"]["folder"].as_str(),
+            Some("milestones")
+        );
+        assert!(collections["stories"]["fields"].get("epic").is_some());
+        assert!(collections["stories"]["fields"].get("milestone").is_some());
+        assert!(
+            collections["acceptance-criteria"]["fields"]
+                .get("kind")
+                .is_none()
+        );
+        assert!(
+            collections["acceptance-criteria"]["fields"]
+                .get("assumed")
+                .is_none()
+        );
+        assert_eq!(
+            collections["subdomains"]["fields"]["kind"]["enum"]
+                .as_sequence()
+                .unwrap()
+                .iter()
+                .filter_map(serde_yaml_ng::Value::as_str)
+                .collect::<Vec<_>>(),
+            vec!["core", "supporting", "generic"]
+        );
+        assert_eq!(
+            collections["bounded-contexts"]["fields"]["kind"]["enum"]
+                .as_sequence()
+                .unwrap()
+                .iter()
+                .filter_map(serde_yaml_ng::Value::as_str)
+                .collect::<Vec<_>>(),
+            vec!["internal", "external"]
+        );
+        assert!(
+            collections["interfaces"]["required"]
+                .as_sequence()
+                .unwrap()
+                .iter()
+                .any(|field| field.as_str() == Some("relationship"))
+        );
+        assert!(collections["interfaces"]["fields"].get("from").is_none());
+        assert!(collections["interfaces"]["fields"].get("to").is_none());
+        assert!(
+            collections["context-relationships"]["fields"]
+                .get("interfaces")
+                .is_none()
+        );
+        assert!(collections["goals"]["fields"].get("vision").is_none());
+        assert!(collections["personas"]["fields"].get("actors").is_none());
+        assert!(collections["actors"]["fields"].get("tasks").is_none());
+        assert_eq!(
+            collections["processes"]["fields"]["trigger"]["type"].as_str(),
+            Some("list")
+        );
+        for (name, collection) in collections.as_mapping().unwrap() {
+            let name = name.as_str().unwrap();
+            if name == "eventstorming" {
+                continue;
+            }
+            let required = collection["required"]
+                .as_sequence()
+                .unwrap()
+                .iter()
+                .filter_map(serde_yaml_ng::Value::as_str)
+                .collect::<Vec<_>>();
+            assert!(
+                required.contains(&"description"),
+                "collection {name} must require description"
+            );
+        }
+        assert!(
+            collections["personas"]["fields"]
+                .get("represents")
+                .is_none()
+        );
+        assert_eq!(
+            collections["goals"]["fields"]["metric"]["type"].as_str(),
+            Some("string")
+        );
+        let patterns: Vec<&str> = collections["context-relationships"]["fields"]["pattern"]["enum"]
+            .as_sequence()
+            .unwrap()
+            .iter()
+            .filter_map(serde_yaml_ng::Value::as_str)
+            .collect();
+        assert_eq!(
+            patterns,
+            vec![
+                "partnership",
+                "shared_kernel",
+                "customer_supplier",
+                "conformist",
+                "anticorruption_layer",
+                "open_host_service",
+                "published_language",
+                "separate_ways"
+            ]
+        );
+        assert!(
+            collections["changes"]["required"]
+                .as_sequence()
+                .unwrap()
+                .iter()
+                .any(|field| field.as_str() == Some("change_id"))
+        );
+    }
+
+    #[test]
+    fn story_rules_and_processes_are_checked_against_acceptance_criteria() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        write_record(
+            dir.path(),
+            "subdomains/SD-001.md",
+            "---\nid: SD-001\ntype: Subdomain\ntitle: Terminbuchung\nowner: kokomo\nstatus: reviewed\ndescription: Kernbereich.\nconfidence: assumed\nkind: core\n---\nBody.\n",
+        );
+        write_record(
+            dir.path(),
+            "bounded-contexts/BC-001.md",
+            "---\nid: BC-001\ntype: BoundedContext\ntitle: Terminverwaltung\nowner: kokomo\nstatus: reviewed\ndescription: Verwaltet Termine.\nconfidence: assumed\nkind: internal\nsubdomain: \"[[SD-001]]\"\n---\nBody.\n",
+        );
+        write_record(
+            dir.path(),
+            "rules/RULE-001.md",
+            "---\nid: RULE-001\ntype: Rule\ntitle: Regel eins\nowner: kokomo\nstatus: reviewed\ndescription: Eine Regel.\nconfidence: assumed\ncontext: \"[[BC-001]]\"\n---\nRegeltext.\n",
+        );
+        write_record(
+            dir.path(),
+            "commands/CMD-001.md",
+            "---\nid: CMD-001\ntype: Command\ntitle: Termin buchen\nowner: kokomo\nstatus: reviewed\ndescription: Termin buchen.\nconfidence: assumed\ncontext: \"[[BC-001]]\"\n---\nBody.\n",
+        );
+        write_record(
+            dir.path(),
+            "policies/POL-001.md",
+            "---\nid: POL-001\ntype: Policy\ntitle: Buchung bestätigen\nowner: kokomo\nstatus: reviewed\ndescription: Bestätigt die Buchung.\nconfidence: assumed\n---\nBody.\n",
+        );
+        write_record(
+            dir.path(),
+            "processes/PROC-001.md",
+            "---\nid: PROC-001\ntype: Process\ntitle: Termin buchen\nowner: kokomo\nstatus: reviewed\ndescription: Ablauf der Buchung.\nconfidence: assumed\ncontext: \"[[BC-001]]\"\ncommands: [\"[[CMD-001]]\"]\npolicies: [\"[[POL-001]]\"]\n---\nBody.\n",
+        );
+        write_record(
+            dir.path(),
+            "acceptance-criteria/AC-001.md",
+            "---\nid: AC-001\ntype: AcceptanceCriterion\ntitle: Freier Termin wird gebucht\nowner: kokomo\nstatus: reviewed\ndescription: Die Kundin bucht einen freien Termin.\nconfidence: assumed\nstory: \"[[ST-001]]\"\nverifies: [\"[[RULE-001]]\"]\nuses: [\"[[CMD-001]]\"]\n---\nText.\n",
+        );
+        write_record(
+            dir.path(),
+            "stories/ST-001.md",
+            "---\nid: ST-001\ntype: Story\ntitle: Einfache Terminbuchung\nowner: kokomo\nstatus: reviewed\ndescription: Erste Story.\nconfidence: assumed\nrules: [\"[[RULE-001]]\"]\nprocesses: [\"[[PROC-001]]\"]\nsize: S\n---\nDie Story beschreibt das Verhalten.\n",
+        );
+
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+
+        write_record(
+            dir.path(),
+            "stories/ST-001.md",
+            "---\nid: ST-001\ntype: Story\ntitle: Einfache Terminbuchung\nowner: kokomo\nstatus: reviewed\ndescription: Erste Story.\nconfidence: assumed\nrules: []\nprocesses: []\nsize: S\n---\nDie Story beschreibt das Verhalten.\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding.contains("rules differ from acceptance criteria of `ST-001`")
+                    && finding.contains("missing: RULE-001")
+            }),
+            "{:?}",
+            report.findings
+        );
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding.contains("processes differ from acceptance criteria of `ST-001`")
+                    && finding.contains("missing: PROC-001")
+            }),
+            "{:?}",
+            report.findings
+        );
+    }
+
+    #[test]
+    fn command_and_event_context_must_match_process_context() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        for (sd, bc) in [("SD-001", "BC-001"), ("SD-002", "BC-002")] {
+            write_record(
+                dir.path(),
+                &format!("subdomains/{sd}.md"),
+                &format!(
+                    "---\nid: {sd}\ntype: Subdomain\ntitle: Bereich {sd}\nowner: kokomo\nstatus: reviewed\ndescription: Bereich.\nconfidence: assumed\nkind: core\n---\nBody.\n"
+                ),
+            );
+            write_record(
+                dir.path(),
+                &format!("bounded-contexts/{bc}.md"),
+                &format!(
+                    "---\nid: {bc}\ntype: BoundedContext\ntitle: Kontext {bc}\nowner: kokomo\nstatus: reviewed\ndescription: Kontext.\nconfidence: assumed\nkind: internal\nsubdomain: \"[[{sd}]]\"\n---\nBody.\n"
+                ),
+            );
+        }
+        write_record(
+            dir.path(),
+            "processes/PROC-001.md",
+            "---\nid: PROC-001\ntype: Process\ntitle: Termin buchen\nowner: kokomo\nstatus: reviewed\ndescription: Ablauf.\nconfidence: assumed\ncontext: \"[[BC-001]]\"\ncommands: [\"[[CMD-001]]\"]\n---\nBody.\n",
+        );
+        write_record(
+            dir.path(),
+            "commands/CMD-001.md",
+            "---\nid: CMD-001\ntype: Command\ntitle: Termin buchen\nowner: kokomo\nstatus: reviewed\ndescription: Termin buchen.\nconfidence: assumed\ncontext: \"[[BC-002]]\"\n---\nBody.\n",
+        );
+        write_record(
+            dir.path(),
+            "events/EV-001.md",
+            "---\nid: EV-001\ntype: Event\ntitle: Termin gebucht\nowner: kokomo\nstatus: reviewed\ndescription: Termin gebucht.\nconfidence: assumed\nprocess: \"[[PROC-001]]\"\ncontext: \"[[BC-002]]\"\n---\nBody.\n",
+        );
+
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding.contains("Command `CMD-001` context `BC-002` differs from process `PROC-001` context `BC-001`")
+            }),
+            "{:?}",
+            report.findings
+        );
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding.contains("Event `EV-001` context `BC-002` differs from process `PROC-001` context `BC-001`")
+            }),
+            "{:?}",
+            report.findings
+        );
+
+        for (relative, content) in [
+            (
+                "commands/CMD-001.md",
+                "---\nid: CMD-001\ntype: Command\ntitle: Termin buchen\nowner: kokomo\nstatus: reviewed\ndescription: Termin buchen.\nconfidence: assumed\ncontext: \"[[BC-001]]\"\n---\nBody.\n",
+            ),
+            (
+                "events/EV-001.md",
+                "---\nid: EV-001\ntype: Event\ntitle: Termin gebucht\nowner: kokomo\nstatus: reviewed\ndescription: Termin gebucht.\nconfidence: assumed\nprocess: \"[[PROC-001]]\"\ncontext: \"[[BC-001]]\"\n---\nBody.\n",
+            ),
+        ] {
+            write_record(dir.path(), relative, content);
+        }
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+    }
+
+    #[test]
+    fn subdomain_is_required_for_internal_and_forbidden_for_external_context() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        write_record(
+            dir.path(),
+            "subdomains/SD-001.md",
+            "---\nid: SD-001\ntype: Subdomain\ntitle: Terminbuchung\nowner: kokomo\nstatus: reviewed\ndescription: Kernbereich.\nconfidence: assumed\nkind: core\n---\nBody.\n",
+        );
+        write_record(
+            dir.path(),
+            "bounded-contexts/BC-001.md",
+            "---\nid: BC-001\ntype: BoundedContext\ntitle: Terminverwaltung\nowner: kokomo\nstatus: reviewed\ndescription: Verwaltet Termine.\nconfidence: assumed\nkind: internal\n---\nBody.\n",
+        );
+        write_record(
+            dir.path(),
+            "bounded-contexts/BC-090.md",
+            "---\nid: BC-090\ntype: BoundedContext\ntitle: Zahlungsanbieter\nowner: kokomo\nstatus: reviewed\ndescription: Externer Dienst.\nconfidence: assumed\nkind: external\nsubdomain: \"[[SD-001]]\"\n---\nBody.\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|finding| finding.contains("internal bounded context requires `subdomain`")),
+            "{:?}",
+            report.findings
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|finding| finding
+                    .contains("external bounded context must not link a `subdomain`")),
+            "{:?}",
+            report.findings
+        );
+
+        write_record(
+            dir.path(),
+            "bounded-contexts/BC-001.md",
+            "---\nid: BC-001\ntype: BoundedContext\ntitle: Terminverwaltung\nowner: kokomo\nstatus: reviewed\ndescription: Verwaltet Termine.\nconfidence: assumed\nkind: internal\nsubdomain: \"[[SD-001]]\"\n---\nBody.\n",
+        );
+        write_record(
+            dir.path(),
+            "bounded-contexts/BC-090.md",
+            "---\nid: BC-090\ntype: BoundedContext\ntitle: Zahlungsanbieter\nowner: kokomo\nstatus: reviewed\ndescription: Externer Dienst.\nconfidence: assumed\nkind: external\n---\nBody.\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+    }
+
+    #[test]
+    fn term_value_range_must_not_repeat_lifecycle_states() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        write_record(
+            dir.path(),
+            "terms/TERM-001.md",
+            "---\nid: TERM-001\ntype: Term\ntitle: Termin\nowner: kokomo\nstatus: reviewed\ndescription: Ein Termin.\nconfidence: assumed\nstates: [\"frei\", \"gebucht\"]\nvalue_range: \"frei, gebucht\"\n---\nBody.\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|finding| finding.contains("`value_range` repeats lifecycle state")),
+            "{:?}",
+            report.findings
+        );
+        write_record(
+            dir.path(),
+            "terms/TERM-001.md",
+            "---\nid: TERM-001\ntype: Term\ntitle: Termin\nowner: kokomo\nstatus: reviewed\ndescription: Ein Termin.\nconfidence: assumed\nstates: [\"frei\", \"gebucht\"]\nvalue_range: \"1..5\"\n---\nBody.\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+    }
+
+    #[test]
+    fn decision_resolves_requires_answered_question() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        write_record(
+            dir.path(),
+            "questions/Q-001.md",
+            "---\nid: Q-001\ntype: Question\ntitle: Darf ein Termin mehrfach verschoben werden?\nowner: shared\nstatus: open\ndescription: Offene Frage.\nconfidence: assumed\n---\nBody.\n",
+        );
+        write_record(
+            dir.path(),
+            "decisions/DEC-001.md",
+            "---\nid: DEC-001\ntype: Decision\ntitle: Verschiebung später\nowner: shared\nstatus: approved\ndescription: Die Verschiebung folgt später.\nconfidence: confirmed\nresolves: [\"[[Q-001]]\"]\n---\nBody.\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding.contains(
+                    "Question `Q-001` is resolved by `DEC-001` but still has status `open`",
+                )
+            }),
+            "{:?}",
+            report.findings
+        );
+        write_record(
+            dir.path(),
+            "questions/Q-001.md",
+            "---\nid: Q-001\ntype: Question\ntitle: Darf ein Termin mehrfach verschoben werden?\nowner: shared\nstatus: answered\ndescription: Offene Frage.\nconfidence: assumed\n---\nBody.\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+    }
+
+    #[test]
+    fn epic_title_copying_a_model_record_is_a_finding() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        write_record(
+            dir.path(),
+            "processes/PROC-001.md",
+            "---\nid: PROC-001\ntype: Process\ntitle: Termin buchen\nowner: kokomo\nstatus: reviewed\ndescription: Ablauf.\nconfidence: assumed\n---\nBody.\n",
+        );
+        write_record(
+            dir.path(),
+            "epics/EP-001.md",
+            "---\nid: EP-001\ntype: Epic\ntitle: Termin buchen\nowner: kokomo\nstatus: reviewed\ndescription: Epic.\nconfidence: assumed\n---\nBody.\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding
+                    .contains("Epic title `Termin buchen` duplicates model record title (PROC-001)")
+            }),
+            "{:?}",
+            report.findings
+        );
+        write_record(
+            dir.path(),
+            "epics/EP-001.md",
+            "---\nid: EP-001\ntype: Epic\ntitle: Kundinnen buchen Termine\nowner: kokomo\nstatus: reviewed\ndescription: Epic.\nconfidence: assumed\n---\nBody.\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+    }
+
+    #[test]
+    fn story_and_vision_bodies_do_not_repeat_frontmatter_links_or_copy_rule_text() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        write_record(
+            dir.path(),
+            "goals/GOAL-001.md",
+            "---\nid: GOAL-001\ntype: Goal\ntitle: Zuverlässig buchen\nowner: kokomo\nstatus: reviewed\ndescription: Termine zuverlässig reservieren.\nconfidence: assumed\n---\nBody.\n",
+        );
+        write_record(
+            dir.path(),
+            "vision/VIS-001.md",
+            "---\nid: VIS-001\ntype: Vision\ntitle: Terminbuchung\nowner: kokomo\nstatus: approved\ndescription: Vision der Terminbuchung.\nconfidence: assumed\ngoals: [\"[[GOAL-001]]\"]\n---\nDie Vision beschreibt [[GOAL-001]].\n",
+        );
+        write_record(
+            dir.path(),
+            "rules/RULE-001.md",
+            "---\nid: RULE-001\ntype: Rule\ntitle: Regel eins\nowner: kokomo\nstatus: reviewed\ndescription: Eine Regel.\nconfidence: assumed\n---\nRegeltext.\n",
+        );
+        write_record(
+            dir.path(),
+            "stories/ST-001.md",
+            "---\nid: ST-001\ntype: Story\ntitle: Einfache Buchung\nowner: kokomo\nstatus: reviewed\ndescription: Erste Story.\nconfidence: assumed\nrules: [\"[[RULE-001]]\"]\nsize: S\n---\n[[RULE-001]] Regel eins: Eine Regel.\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|finding| finding.contains("body repeats frontmatter link")
+                    && finding.contains("GOAL-001")),
+            "{:?}",
+            report.findings
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|finding| finding.contains("body repeats frontmatter link")
+                    && finding.contains("RULE-001")),
+            "{:?}",
+            report.findings
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|finding| { finding.contains("Story body copies `Rule` `RULE-001` text") }),
+            "{:?}",
+            report.findings
+        );
+
+        write_record(
+            dir.path(),
+            "vision/VIS-001.md",
+            "---\nid: VIS-001\ntype: Vision\ntitle: Terminbuchung\nowner: kokomo\nstatus: approved\ndescription: Vision der Terminbuchung.\nconfidence: assumed\ngoals: [\"[[GOAL-001]]\"]\n---\nDie Vision beschreibt das Ziel.\n",
+        );
+        write_record(
+            dir.path(),
+            "stories/ST-001.md",
+            "---\nid: ST-001\ntype: Story\ntitle: Einfache Buchung\nowner: kokomo\nstatus: reviewed\ndescription: Erste Story.\nconfidence: assumed\nrules: [\"[[RULE-001]]\"]\nsize: S\n---\nDie Story beschreibt das Verhalten.\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+    }
+
+    #[test]
+    fn question_affects_and_evidence_supports_accept_domain_types() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        write_record(
+            dir.path(),
+            "subdomains/SD-001.md",
+            "---\nid: SD-001\ntype: Subdomain\ntitle: Terminbuchung\nowner: kokomo\nstatus: reviewed\ndescription: Kernbereich.\nconfidence: assumed\nkind: core\n---\nBody.\n",
+        );
+        write_record(
+            dir.path(),
+            "bounded-contexts/BC-001.md",
+            "---\nid: BC-001\ntype: BoundedContext\ntitle: Terminverwaltung\nowner: kokomo\nstatus: reviewed\ndescription: Verwaltet Termine.\nconfidence: assumed\nkind: internal\nsubdomain: \"[[SD-001]]\"\n---\nBody.\n",
+        );
+        write_record(
+            dir.path(),
+            "context-relationships/CM-001.md",
+            "---\nid: CM-001\ntype: ContextRelationship\ntitle: Selbstbeziehung\nowner: kokomo\nstatus: reviewed\ndescription: Interne Beziehung.\nconfidence: assumed\nupstream: \"[[BC-001]]\"\ndownstream: \"[[BC-001]]\"\npattern: conformist\n---\nBody.\n",
+        );
+        write_record(
+            dir.path(),
+            "commands/CMD-001.md",
+            "---\nid: CMD-001\ntype: Command\ntitle: Termin buchen\nowner: kokomo\nstatus: reviewed\ndescription: Termin buchen.\nconfidence: assumed\ncontext: \"[[BC-001]]\"\n---\nBody.\n",
+        );
+        write_record(
+            dir.path(),
+            "policies/POL-001.md",
+            "---\nid: POL-001\ntype: Policy\ntitle: Buchung bestätigen\nowner: kokomo\nstatus: reviewed\ndescription: Bestätigt die Buchung.\nconfidence: assumed\n---\nBody.\n",
+        );
+        write_record(
+            dir.path(),
+            "processes/PROC-001.md",
+            "---\nid: PROC-001\ntype: Process\ntitle: Termin buchen\nowner: kokomo\nstatus: reviewed\ndescription: Ablauf.\nconfidence: assumed\ncontext: \"[[BC-001]]\"\ncommands: [\"[[CMD-001]]\"]\npolicies: [\"[[POL-001]]\"]\n---\nBody.\n",
+        );
+        write_record(
+            dir.path(),
+            "acceptance-criteria/AC-001.md",
+            "---\nid: AC-001\ntype: AcceptanceCriterion\ntitle: Freier Termin wird gebucht\nowner: kokomo\nstatus: reviewed\ndescription: Die Kundin bucht einen freien Termin.\nconfidence: assumed\n---\nText.\n",
+        );
+        write_record(
+            dir.path(),
+            "questions/Q-001.md",
+            "---\nid: Q-001\ntype: Question\ntitle: Frage\nowner: shared\nstatus: open\ndescription: Eine Frage.\nconfidence: assumed\naffects: [\"[[CMD-001]]\", \"[[POL-001]]\", \"[[SD-001]]\", \"[[CM-001]]\", \"[[AC-001]]\"]\n---\nBody.\n",
+        );
+        write_record(
+            dir.path(),
+            "evidence/EVID-001.md",
+            "---\nid: EVID-001\ntype: Evidence\ntitle: Kundenantwort\nowner: shared\nstatus: reviewed\ndescription: Kunde bestätigt die Annahme.\nconfidence: assumed\nkind: customer_answer\nsupports: [\"[[CMD-001]]\", \"[[POL-001]]\", \"[[PROC-001]]\"]\n---\nBody.\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+    }
+
+    #[test]
+    fn interaction_inventory_is_validated_against_feature_files() {
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path().join("knowledge");
+        let knowledge = root.as_path();
+        for folder in KNOWLEDGE_FOLDERS {
+            std::fs::create_dir_all(knowledge.join(folder)).unwrap();
+        }
+        write_record(
+            knowledge,
+            "acceptance-criteria/AC-001.md",
+            "---\nid: AC-001\ntype: AcceptanceCriterion\ntitle: Titel\nowner: kokomo\nstatus: reviewed\ndescription: Ein Akzeptanzkriterium.\nconfidence: assumed\nstory: \"[[ST-001]]\"\nverifies: []\nuses: []\n---\nText.\n",
+        );
+        write_record(
+            knowledge,
+            "usecases/UC-001.md",
+            "---\nid: UC-001\ntype: UseCase\ntitle: Use Case\nowner: givn\nstatus: approved\ndescription: Index.\nconfidence: assumed\nactors:\n- '[[ACT-001]]'\ncapabilities:\n- cap-one\nrules:\n- '[[RULE-001]]'\nacceptance_criteria:\n- '[[AC-001]]'\ndelivers:\n- '[[ST-001]]'\n---\n",
+        );
+        let contract_dir = project.path().join("givn/specs/uc-001");
+        std::fs::create_dir_all(&contract_dir).unwrap();
+        std::fs::write(
+            contract_dir.join("usecase.md"),
+            usecase_contract(
+                "uc-001",
+                &["ACT-001 Actor"],
+                &["RULE-001"],
+                &["cap-one"],
+                &[("cap-one", "do it", "Titel")],
+            ),
+        )
+        .unwrap();
+        std::fs::write(
+            contract_dir.join("cap-one.feature"),
+            "Feature: Demo\n\n  @AC-001 @e2e\n  Scenario: Titel\n    Given something\n",
+        )
+        .unwrap();
+
+        let mut report = Report::default();
+        check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+
+        std::fs::write(
+            contract_dir.join("usecase.md"),
+            usecase_contract(
+                "uc-001",
+                &["ACT-001 Actor"],
+                &["RULE-001"],
+                &["cap-one"],
+                &[("cap-one", "do it", "Anderer Titel")],
+            ),
+        )
+        .unwrap();
+        let mut report = Report::default();
+        check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding.contains("e2e scenarios for capability `cap-one`")
+                    && finding.contains("Anderer Titel")
+                    && finding.contains("Titel")
+            }),
+            "{:?}",
+            report.findings
+        );
+
+        std::fs::write(
+            contract_dir.join("usecase.md"),
+            usecase_contract(
+                "uc-001",
+                &["ACT-001 Actor"],
+                &["RULE-001"],
+                &["cap-one", "cap-two"],
+                &[("cap-one", "do it", "Titel")],
+            ),
+        )
+        .unwrap();
+        let mut report = Report::default();
+        check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding.contains("capabilities differ from the `## Interactions` inventory")
+                    && finding.contains("extra: cap-two")
+            }),
+            "{:?}",
+            report.findings
+        );
+
+        std::fs::write(
+            contract_dir.join("usecase.md"),
+            usecase_contract(
+                "uc-001",
+                &["ACT-001 Actor"],
+                &["RULE-001"],
+                &["cap-one", "cap-two"],
+                &[
+                    ("cap-one", "do it", "Titel"),
+                    ("cap-two", "do more", "Zweiter Titel"),
+                ],
+            ),
+        )
+        .unwrap();
+        let mut report = Report::default();
+        check_givn_contracts(project.path(), knowledge, None, &mut report).unwrap();
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding.contains("capability `cap-two` has no feature file `cap-two.feature`")
+            }),
+            "{:?}",
+            report.findings
+        );
+    }
+
+    #[test]
+    fn sync_generates_usecase_index_and_check_detects_drift() {
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path().join("knowledge");
+        let knowledge = root.as_path();
+        for folder in KNOWLEDGE_FOLDERS {
+            std::fs::create_dir_all(knowledge.join(folder)).unwrap();
+        }
+        write_record(
+            knowledge,
+            "actors/ACT-001-sender.md",
+            "---\nid: ACT-001\ntype: Actor\ntitle: Sender\nowner: kokomo\nstatus: reviewed\ndescription: Sendet Meldungen.\nconfidence: assumed\nactor_type: role\n---\nBody.\n",
+        );
+        write_record(
+            knowledge,
+            "rules/RULE-001-regel.md",
+            "---\nid: RULE-001\ntype: Rule\ntitle: Regel eins\nowner: kokomo\nstatus: reviewed\ndescription: Eine Regel.\nconfidence: assumed\n---\nRegeltext.\n",
+        );
+        write_record(
+            knowledge,
+            "stories/ST-001-story.md",
+            "---\nid: ST-001\ntype: Story\ntitle: Story eins\nowner: kokomo\nstatus: reviewed\ndescription: Eine Story.\nconfidence: assumed\n---\nBody.\n",
+        );
+        write_record(
+            knowledge,
+            "acceptance-criteria/AC-001-kriterium.md",
+            "---\nid: AC-001\ntype: AcceptanceCriterion\ntitle: Kriterium eins\nowner: kokomo\nstatus: reviewed\ndescription: Ein Kriterium.\nconfidence: assumed\nstory: \"[[ST-001-story]]\"\nverifies: []\nuses: []\n---\nText.\n",
+        );
+        let contract_dir = project.path().join("givn/specs/uc-001");
+        std::fs::create_dir_all(&contract_dir).unwrap();
+        std::fs::write(
+            contract_dir.join("usecase.md"),
+            usecase_contract(
+                "uc-001",
+                &["ACT-001 Sender"],
+                &["RULE-001"],
+                &["cap-one"],
+                &[("cap-one", "do it", "Titel")],
+            ),
+        )
+        .unwrap();
+        std::fs::write(
+            contract_dir.join("cap-one.feature"),
+            "Feature: Demo\n\n  @AC-001 @e2e\n  Scenario: Titel\n    Given something\n",
+        )
+        .unwrap();
+
+        let report = sync_knowledge(project.path(), knowledge).unwrap();
+        assert_eq!(report.written.len(), 1, "{:?}", report.written);
+        assert_eq!(report.unchanged, 0);
+        let index_path = knowledge.join("usecases/UC-001.md");
+        assert_eq!(report.written[0], index_path);
+        let content = std::fs::read_to_string(&index_path).unwrap();
+        assert!(content.contains("id: UC-001"), "{content}");
+        assert!(
+            content.contains("actors:\n- '[[ACT-001-sender]]'"),
+            "{content}"
+        );
+        assert!(content.contains("capabilities:\n- cap-one"), "{content}");
+        assert!(
+            content.contains("rules:\n- '[[RULE-001-regel]]'"),
+            "{content}"
+        );
+        assert!(
+            content.contains("acceptance_criteria:\n- '[[AC-001-kriterium]]'"),
+            "{content}"
+        );
+        assert!(
+            content.contains("delivers:\n- '[[ST-001-story]]'"),
+            "{content}"
+        );
+        assert!(content.ends_with("---\n"), "{content}");
+
+        let report = sync_knowledge(project.path(), knowledge).unwrap();
+        assert!(report.written.is_empty());
+        assert_eq!(report.unchanged, 1);
+
+        let mut check = Report::default();
+        check_givn_contracts(project.path(), knowledge, None, &mut check).unwrap();
+        assert!(check.findings.is_empty(), "{:?}", check.findings);
+
+        let custom = content
+            .replace("title: UC-001", "title: Mein Use Case")
+            .replace("status: approved", "status: draft");
+        std::fs::write(&index_path, &custom).unwrap();
+        let report = sync_knowledge(project.path(), knowledge).unwrap();
+        assert!(report.written.is_empty());
+        assert_eq!(report.unchanged, 1);
+
+        let drifted = custom.replace("- cap-one", "- other");
+        std::fs::write(&index_path, &drifted).unwrap();
+        let mut check = Report::default();
+        check_givn_contracts(project.path(), knowledge, None, &mut check).unwrap();
+        assert!(
+            check.findings.iter().any(|finding| {
+                finding.contains("capabilities differ from givn/specs/uc-001/usecase.md")
+                    && finding.contains("missing: cap-one")
+                    && finding.contains("extra: other")
+            }),
+            "{:?}",
+            check.findings
+        );
+        let report = sync_knowledge(project.path(), knowledge).unwrap();
+        assert_eq!(report.written.len(), 1);
+        let restored = std::fs::read_to_string(&index_path).unwrap();
+        assert!(restored.contains("title: Mein Use Case"), "{restored}");
+        assert!(restored.contains("status: draft"), "{restored}");
+        assert!(restored.contains("- cap-one"), "{restored}");
+    }
+
+    #[test]
+    fn context_relationship_pattern_must_be_one_of_the_enum_values() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        write_record(
+            dir.path(),
+            "subdomains/SD-001.md",
+            "---\nid: SD-001\ntype: Subdomain\ntitle: Bereich\nowner: kokomo\nstatus: reviewed\ndescription: Bereich.\nconfidence: assumed\nkind: core\n---\nBody.\n",
+        );
+        for bc in ["BC-001", "BC-002"] {
+            write_record(
+                dir.path(),
+                &format!("bounded-contexts/{bc}.md"),
+                &format!(
+                    "---\nid: {bc}\ntype: BoundedContext\ntitle: Kontext {bc}\nowner: kokomo\nstatus: reviewed\ndescription: Kontext.\nconfidence: assumed\nkind: internal\nsubdomain: \"[[SD-001]]\"\n---\nBody.\n"
+                ),
+            );
+        }
+        write_record(
+            dir.path(),
+            "context-relationships/CM-001.md",
+            "---\nid: CM-001\ntype: ContextRelationship\ntitle: Beziehung\nowner: kokomo\nstatus: reviewed\ndescription: Beziehung.\nconfidence: assumed\nupstream: \"[[BC-001]]\"\ndownstream: \"[[BC-002]]\"\npattern: conformist\n---\nBody.\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+        write_record(
+            dir.path(),
+            "context-relationships/CM-001.md",
+            "---\nid: CM-001\ntype: ContextRelationship\ntitle: Beziehung\nowner: kokomo\nstatus: reviewed\ndescription: Beziehung.\nconfidence: assumed\nupstream: \"[[BC-001]]\"\ndownstream: \"[[BC-002]]\"\npattern: OHS/PL\n---\nBody.\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|finding| finding.contains("field `pattern` value `OHS/PL` must be one of")),
+            "{:?}",
+            report.findings
+        );
+    }
+
+    #[test]
+    fn process_trigger_only_accepts_events() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        write_record(
+            dir.path(),
+            "commands/CMD-001.md",
+            "---\nid: CMD-001\ntype: Command\ntitle: Termin buchen\nowner: kokomo\nstatus: reviewed\ndescription: Termin buchen.\nconfidence: assumed\n---\nBody.\n",
+        );
+        write_record(
+            dir.path(),
+            "processes/PROC-001.md",
+            "---\nid: PROC-001\ntype: Process\ntitle: Termin buchen\nowner: kokomo\nstatus: reviewed\ndescription: Ablauf.\nconfidence: assumed\ntrigger: [\"[[CMD-001]]\"]\ncommands: [\"[[CMD-001]]\"]\n---\nBody.\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding.contains(
+                    "relation `trigger` points to `CMD-001` of type `Command` (allowed: Event)",
+                )
+            }),
+            "{:?}",
+            report.findings
+        );
+    }
+
+    #[test]
+    fn use_case_and_change_index_bodies_stay_empty() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        write_record(
+            dir.path(),
+            "usecases/UC-001.md",
+            "---\nid: UC-001\ntype: UseCase\ntitle: Use Case\nowner: givn\nstatus: approved\ndescription: Index.\nconfidence: assumed\n---\nProsa im Index.\n",
+        );
+        write_record(
+            dir.path(),
+            "changes/CHG-001.md",
+            "---\nid: CHG-001\ntype: Change\ntitle: Change\nowner: givn\nstatus: approved\ndescription: Index.\nconfidence: assumed\nchange_id: demo\n---\nChange-ID: demo, setzt MS-001 um.\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|finding| finding.contains("index record `UseCase` must keep its body empty")),
+            "{:?}",
+            report.findings
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|finding| finding.contains("index record `Change` must keep its body empty")),
+            "{:?}",
+            report.findings
+        );
     }
 }

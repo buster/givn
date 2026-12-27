@@ -12,7 +12,8 @@ Projekt-Repo im **DDD Discovery Workflow**. Hier liegen ausschließlich Projektd
 - Keine Fachlichkeit erfinden. Nicht Bestätigtes bekommt `confidence: assumed`.
 - Nichts raten, wenn der Eingang unleserlich ist: nachfragen.
 - Fragen an den Kunden: `knowledge/questions/Q-*.md` mit Annahme, Arbeit läuft weiter.
-- Sprache: Fachbegriffe der Domäne auf Deutsch, Strukturbegriffe englisch (Event, Command, Policy, Aggregate, Bounded Context, Feature).
+- Sprache: Fachbegriffe der Domäne auf Deutsch, Strukturbegriffe englisch (Event, Command, Policy, Aggregate, Bounded Context, Epic, Story, AcceptanceCriterion, Milestone).
+- Knowledge-Records: `epics/EP-*.md` (`Epic`, früher Feature), `stories/ST-*.md` (`Story`, früher Ausbaustufe/Stage), `acceptance-criteria/AC-*.md` (`AcceptanceCriterion`, flache IDs), `milestones/MS-*.md` (`Milestone`, früher Release); Gherkin-Szenarien tragen `@AC-*`-Tags.
 - Ab Schritt 4 sind die Begriffs-Records `knowledge/terms/TERM-*.md` verbindlich. Jeder Skill prüft vor dem Schreiben die Sprache (Skill `ubiquitous-language`, Sprachwächter): Eindeutiges wird korrigiert und protokolliert, bei Konflikten wird nachgefragt.
 - Dialogzustand und Entwürfe liegen unter `kokomo/state/`, nicht im Vault.
 - Issues und Commits nur auf ausdrückliche Bitte des RE.
@@ -44,11 +45,11 @@ Besonderheiten (Quellen, Formate, Sprache): _noch auszufüllen_
 | 3 | Process Modelling | offen | |
 | 4 | Ubiquitous Language | offen | |
 | 5 | Context Map | offen | |
-| 6 | Features (high level) | offen | |
-| 7 | Roadmap / MVP | offen | |
+| 6 | Epics (high level) | offen | |
+| 7 | Roadmap / MVP (Milestones) | offen | |
 
-**Spezifikationsabschnitt** (eigener Skill `feature-story`, eigene Session, je Session eine bis drei Ausbaustufen mit Stapelfreigabe):
+**Spezifikationsabschnitt** (eigener Skill `feature-story`, eigene Session, je Session eine bis drei Stories mit Stapelfreigabe):
 
-| Stufe | Release | Story-Status | Anmerkung |
+| Story | Milestone | Story-Status | Anmerkung |
 |---|---|---|---|
-| noch keine Stufe spezifiziert | | | |
+| noch keine Story spezifiziert | | | |

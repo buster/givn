@@ -1,6 +1,6 @@
 # Heuristiken für Rückfragen (Schritt 3)
 
-Nutze diese Heuristiken, um aus dem aktuellen Stand Themen für die **Frageschlange** zu bilden (sortiert nach Wirkung auf Modell und BC-Grenzen). Im Dialog wird immer nur **eine** Frage gestellt (siehe Formulierungsregeln unten). Das Big Picture ist eine grobe Skizze: Rechne mit Lücken, fehlenden Definitionen und nur angedeuteten Regelwerken.
+Nutze diese Heuristiken, um aus dem aktuellen Stand Themen für die **Frageschlange** zu bilden (sortiert nach Wirkung auf Modell und BC-Grenzen). Im Dialog wird immer nur **eine** Frage gestellt (siehe Formulierungsregeln unten). Das Big Picture ist eine grobe Skizze: Rechne mit Lücken, fehlenden Begriffsklärungen und nur angedeuteten Regelwerken.
 
 ## Runde 1: Verstehen
 
@@ -12,7 +12,7 @@ Nutze diese Heuristiken, um aus dem aktuellen Stand Themen für die **Frageschla
 | Reihenfolge | Parallel oder sequenziell unklar | "Passieren EV-005 und EV-006 nacheinander oder unabhängig?" |
 | Hotspot | Offene Frage auf dem Board | "HS-002: Wer entscheidet bei Streitfall? Wurde das im Workshop geklärt?" |
 | Eingang unsicher | Isoliertes Event ohne Pfeil, Wortumbruch-Fehler, unsichere Bereichszuordnung (Hinweise des SVG-Skripts) | "EV-040 hat keinen Pfeil. Gehört es hinter EV-012, oder steht es für sich?" |
-| Definition fehlt | Begriff, Zustand oder Datenfeld ohne Bedeutung | "Was genau heißt *aktiv* bei einem Vertrag? Vorschlag: Vertrag läuft und ist nicht gekündigt." |
+| `Term` fehlt | Begriff, Zustand oder Datenfeld ohne Bedeutung | "Was genau heißt *aktiv* bei einem Vertrag? Vorschlag: Vertrag läuft und ist nicht gekündigt." |
 | Regelwerk angedeutet | Event oder Sticky setzt eine Berechnung, Prüfung oder Auswahl voraus, die nirgends beschrieben ist | "EV-014 *Konflikt erkannt*: Nach welcher Regel wird ein Konflikt erkannt und wer löst ihn auf?" |
 
 ## Runde 2: Akteure und Auslöser

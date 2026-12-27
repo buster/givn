@@ -10,4 +10,4 @@ stakeholder_type: customer
 role: Rolle
 ---
 
-Stable core, running record und topic stances nach `assets/templates/persona.md`.
+Rolle, Ziele und Erwartungen der Persona in Fachsprache. Keine Persona-Biografie als Gherkin-Akteur; `Actor.represents` verweist auf die Persona.

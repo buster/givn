@@ -51,12 +51,16 @@ $content = Get-Content $claudeMd -Raw -Encoding UTF8
 $content = $content.Replace('{{PROJECT_NAME}}', $Name).Replace('{{WORKFLOW_VERSION}}', $version).Replace('{{DATE}}', $date)
 [System.IO.File]::WriteAllText($claudeMd, $content, (New-Object System.Text.UTF8Encoding($false)))
 
-# 3. Knowledge-DB-Gerüst
-foreach ($dir in 'vision', 'eventstorming', 'domain', '_state') {
+# 3. Knowledge-DB-Gerüst (Record-Sammlungen des gemeinsamen Vaults)
+$knowledgeDirs = 'vision', 'eventstorming', 'personas', 'actors', 'terms', 'bounded-contexts', 'subdomains', 'aggregates', 'context-relationships', 'interfaces', 'processes', 'commands', 'policies', 'events', 'read-models', 'rules', 'goals', 'milestones', 'epics', 'stories', 'acceptance-criteria', 'questions', 'decisions', 'evidence', 'usecases', 'changes', 'feedback'
+foreach ($dir in $knowledgeDirs) {
     $path = Join-Path (Join-Path $target 'knowledge') $dir
     New-Item -ItemType Directory -Path $path -Force | Out-Null
     New-Item -ItemType File -Path (Join-Path $path '.gitkeep') -Force | Out-Null
 }
+$statePath = Join-Path (Join-Path $target 'kokomo') 'state'
+New-Item -ItemType Directory -Path $statePath -Force | Out-Null
+New-Item -ItemType File -Path (Join-Path $statePath '.gitkeep') -Force | Out-Null
 
 # 4. Skills per Junction einbinden
 $claudeDir = Join-Path $target '.claude'

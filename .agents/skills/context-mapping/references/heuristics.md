@@ -6,14 +6,14 @@ Nutze diese Heuristiken, um aus dem Eingang Themen für die **Frageschlange** zu
 
 **Quellen**, in dieser Reihenfolge:
 
-1. `domain/bc-candidates.md` (Kandidaten, Begründung, Alternative)
-2. `domain/interfaces.md` (Gegenstand und Art je Schnittstelle)
-3. `glossary.md` (Kontextfeld, Homonyme, Entsprechungen zwischen Kontexten)
-4. `domain/process-model.md`, `rules.md`, `read-models.md`, `actors.md` (Fremdsysteme, Regeln über Grenzen)
+1. `bounded-contexts/BC-*.md` (Kandidaten, Begründung, Alternative)
+2. `interfaces/IF-*.md` (Gegenstand und Art je Schnittstelle)
+3. `terms/TERM-*.md` (Kontextfeld, Homonyme, Entsprechungen zwischen Kontexten)
+4. `processes/PROC-*.md`, `commands/CMD-*.md`, `policies/POL-*.md`, `events/EV-*.md`, `rules/RULE-*.md`, `read-models/RM-*.md`, `actors/ACT-*.md` (Fremdsysteme, Regeln über Grenzen)
 5. `vision/` (Ziele, Differenzierung, Erweiterungen, Scope-Grenzen)
-6. `open-questions.md` und Entscheidungen in `_state/` der Vorschritte
+6. `questions/Q-*.md` und Entscheidungen in `kokomo/state/` der Vorschritte
 
-Je Kontextpaar mit Schnittstelle festhalten: Schnittstellen (IDs), Aufrufrichtung, Datenflussrichtung, vermutete Upstream-Richtung, Übersetzungsbedarf (verschiedene Begriffe für dasselbe Ding im Glossar).
+Je Kontextpaar mit Schnittstelle festhalten: Schnittstellen (IDs), Aufrufrichtung, Datenflussrichtung, vermutete Upstream-Richtung, Übersetzungsbedarf (verschiedene Begriffe für dasselbe Ding in den `Term`-Records).
 
 ## Runde 1: Kontexte bestätigen
 
@@ -21,12 +21,12 @@ Je Kontextpaar mit Schnittstelle festhalten: Schnittstellen (IDs), Aufrufrichtun
 |---|---|---|
 | Offene Alternative | Kandidat mit Alternative ohne Entscheidung des RE | "BC-002 und BC-003 könnten ein Kontext sein (Alternative aus Schritt 3). Getrennt lassen? Vorschlag: ja, weil eigene Sprache (TERM-010 vs. TERM-014)." |
 | Bestätigung | Kandidat mit Entscheidung, ohne Befund | Sammelvorschlag: "BC-001, BC-004 übernehme ich unverändert als Bounded Context. Passt das?" |
-| Homonym über Grenze passt | Glossar trennt ein Wort in zwei Kontexte, die zwei BCs entsprechen | kein Thema, bestätigt die Grenze |
-| Homonym im selben Kontext | Glossar trennt ein Wort, beide Bedeutungen im selben BC | "*Kunde* hat in BC-002 zwei Bedeutungen. Ist BC-002 zu groß? Vorschlag: ..." |
-| Kontext ohne eigene Sprache | Kein Glossarbegriff hat diesen Kontext | "BC-005 hat keinen eigenen Begriff. Eigener Kontext oder Teil von BC-004?" |
+| Homonym über Grenze passt | `Term`-Records trennen ein Wort in zwei Kontexte, die zwei BCs entsprechen | kein Thema, bestätigt die Grenze |
+| Homonym im selben Kontext | `Term`-Records trennen ein Wort, beide Bedeutungen im selben BC | "*Kunde* hat in BC-002 zwei Bedeutungen. Ist BC-002 zu groß? Vorschlag: ..." |
+| Kontext ohne eigene Sprache | Kein `Term` hat diesen Kontext | "BC-005 hat keinen eigenen Begriff. Eigener Kontext oder Teil von BC-004?" |
 | Zu großer Kontext | Viele Prozesse, mehrere unabhängige Aggregates, Regeln ohne gemeinsame Begriffe | "BC-003 enthält 6 Prozesse und 3 Aggregates ohne gemeinsame Regel. Teilen entlang ...?" |
 | Zu kleiner Kontext | Ein Aggregate ohne eigene Regeln, nur gelesen, ändert sich nie allein | "BC-006 hat nur Stammdaten ohne eigene Regel. Zu BC-004 legen?" |
-| Fremdsystem fehlt | Externes System in `interfaces.md` oder `actors.md` ohne Kontext | Sammelvorschlag: "Externe Kontexte: Zahlungsdienst, Altsystem ERP. Passt das?" |
+| Fremdsystem fehlt | Externes System in einem `IF`- oder `ACT`-Record ohne Kontext | Sammelvorschlag: "Externe Kontexte: Zahlungsdienst, Altsystem ERP. Passt das?" |
 | Zuständigkeit | Team oder Organisationseinheit für einen Kontext bekannt (Vision, Kunde) | nur fragen, wenn Hinweise da sind: "Wird BC-003 vom selben Team gebaut wie BC-002? Vorschlag: unbekannt, Annahme ein Team." |
 
 Folgen einer Grenzänderung immer als Übersicht zeigen: verschobene Events, Regeln, Read Models, Schnittstellen, betroffene `TERM`-Kontexte.
@@ -40,7 +40,7 @@ Folgen einer Grenzänderung immer als Übersicht zeigen: verschobene Events, Reg
 | Unterscheidet es das Produkt vom Wettbewerb (Vision: Nutzen, Differenzierung)? | ja | nein | nein |
 | Ist die Fachlogik komplex (viele Regeln, Ausnahmen, Berechnungen)? | meist ja | eher nein | egal |
 | Gibt es das als Standard, Produkt oder Dienst zu kaufen? | nein | nein, zu speziell | ja |
-| Konsequenz | eigene Entwicklung, höchste Sorgfalt bei Features und Specs, zuerst in die Roadmap | eigene Entwicklung, einfach halten | Standardlösung oder Zukauf prüfen |
+| Konsequenz | eigene Entwicklung, höchste Sorgfalt bei Epics und Specs, zuerst in die Roadmap | eigene Entwicklung, einfach halten | Standardlösung oder Zukauf prüfen |
 
 | Heuristik | Signal | Beispielfrage |
 |---|---|---|
@@ -72,7 +72,9 @@ Subdomänen gehören zum **Problemraum** (was die Fachseite tut), Bounded Contex
 | **Anti-Corruption Layer** | D | Fremdes, unpassendes oder instabiles Modell (Fremd-, Altsystem, Internetquelle), Downstream übersetzt in seine Sprache | Nicht überall: Lohnt sich bei Core-Kontexten und fremden Modellen |
 | **Open Host Service** | U | Upstream hat mehrere Abnehmer und bietet eine allgemeine, stabile Schnittstelle an | Nur bei mehreren Abnehmern oder geplanter Öffnung |
 | **Published Language** | U (oft mit OHS) | Ausgetauschtes Modell ist dokumentiert und versioniert (Standardformat, veröffentlichte Events) | |
-| **Separate Ways** | beidseitig | Integration lohnt nicht, Kontexte lösen ihr Problem getrennt | Dann gibt es keine Schnittstelle, `interfaces.md` prüfen |
+| **Separate Ways** | beidseitig | Integration lohnt nicht, Kontexte lösen ihr Problem getrennt | Dann gibt es keine Schnittstelle, `IF`-Records prüfen |
+
+Das gewählte Muster steht als **ein Enum-Wert** in `CM.pattern` (`partnership`, `shared_kernel`, `customer_supplier`, `conformist`, `anticorruption_layer`, `open_host_service`, `published_language`, `separate_ways`); die Richtung steht in `upstream`/`downstream`. Eine Kombination wie Open Host Service mit Published Language wird über `open_host_service` geführt und im Body begründet.
 
 ### Fragen je Beziehung
 
@@ -84,7 +86,7 @@ Subdomänen gehören zum **Problemraum** (was die Fachseite tut), Bounded Contex
 | Core als Conformist | Core-Kontext übernimmt fremdes Modell | "BC-002 (Core) übernimmt das Modell von BC-004. Bewusst? Vorschlag: ja, nur Lesen des Namens, Risiko gering." |
 | Rein lesend, eindeutig | Downstream liest wenige Daten, keine Übersetzung | Sammelvorschlag: "IF-002, IF-007: Conformist zum Upstream. Passt das?" |
 | Mehrere Abnehmer | Ein Kontext wird von drei oder mehr Kontexten gelesen | "BC-001 wird von BC-002 und BC-003 gelesen. Gemeinsame Schnittstelle (Open Host Service)? Vorschlag: ..." |
-| Übersetzungsbedarf | Glossar hat verschiedene Begriffe für dasselbe Ding in zwei Kontexten (Beziehungsfeld "entspricht") | Begründung für ACL oder Customer/Supplier mit Übersetzung beim Downstream |
+| Übersetzungsbedarf | `Term`-Records haben verschiedene Begriffe für dasselbe Ding in zwei Kontexten (Beziehungsfeld "entspricht") | Begründung für ACL oder Customer/Supplier mit Übersetzung beim Downstream |
 | Team unbekannt | Muster hängt von Teambeziehung ab | Annahme "ein Team" bzw. "abgestimmte Planung", `assumed`, bei Bedarf `Q` an den Kunden ohne Jargon: "Werden Planung und Aufgaben vom selben Team entwickelt?" |
 
 ## Runde 4: Verankern
@@ -93,7 +95,7 @@ Subdomänen gehören zum **Problemraum** (was die Fachseite tut), Bounded Contex
 |---|---|---|
 | Abdeckung Schnittstellen | `IF` ohne `CM` | "IF-006 gehört zu keiner Beziehung. Zu CM-003?" |
 | Abdeckung Kontexte | BC ohne SD oder ohne Beziehung | "BC-004 hat keine Beziehung. Bewusst isoliert?" |
-| Diagramm vs. Tabelle | Kante oder Muster im Diagramm abweichend | selbst korrigieren aus der Tabelle (Tabelle ist führend), im Bericht nennen |
+| Diagramm vs. Tabelle | Kante oder Muster im Diagramm weicht von den `CM`-Records ab | selbst korrigieren aus den `CM`-Records, im Bericht nennen |
 | Folgeänderungen | Grenzänderung aus Runde 1 noch nicht in Schritt-3-Artefakten | Übersicht der Fundstellen mit Bestätigungsfrage |
 
 ## Formulierungsregeln
@@ -110,6 +112,6 @@ Subdomänen gehören zum **Problemraum** (was die Fachseite tut), Bounded Contex
 - `flowchart LR`, ein Knoten je Bounded Context: `BC001["BC-001 Bestellwesen<br/>Core"]`.
 - Externe Kontexte gestrichelt umrandet (`classDef extern stroke-dasharray: 5 5`).
 - Einordnung als Klasse: `core` (kräftig), `supporting` (normal), `generic` (blass). Farben neutral, in hellem und dunklem Theme lesbar.
-- Kante **vom Upstream zum Downstream**, Beschriftung `CM-001 · U: OHS/PL · D: ACL`. Beidseitige Muster als ungerichtete Kante `---` mit `CM-002 · Partnership`.
+- Kante **vom Upstream zum Downstream**, Beschriftung `CM-001 · open_host_service` (Enum-Wert). Beidseitige Muster als ungerichtete Kante `---` mit `CM-002 · partnership`.
 - Annahmen (`assumed`) als gestrichelte Kante `-.->`.
-- Das Diagramm wird aus der Beziehungstabelle erzeugt und nie von Hand gepflegt. Bei Abweichung gilt die Tabelle.
+- Das Diagramm wird aus den `CM`-Records erzeugt und nie von Hand gepflegt. Bei Abweichung gelten die `CM`-Records.

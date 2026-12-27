@@ -6,24 +6,24 @@ Nutze diese Heuristiken, um aus der Begriffsernte Themen für die **Frageschlang
 
 **Quellen**, in dieser Reihenfolge:
 
-1. `domain/definitions.md` (DEF, bereits definiert)
-2. `eventstorming/events.md`, `domain/process-model.md` (Substantive in Events und Commands)
-3. `domain/actors.md`, `domain/read-models.md`, `domain/rules.md`
-4. `domain/bc-candidates.md`, `domain/interfaces.md`
+1. `terms/TERM-*.md` (bereits definierte Begriffe, Datenfelder und Wertebereiche)
+2. `events/EV-*.md`, `processes/PROC-*.md`, `commands/CMD-*.md`, `policies/POL-*.md` (Substantive in Events und Commands)
+3. `actors/ACT-*.md`, `read-models/RM-*.md`, `rules/RULE-*.md`
+4. `bounded-contexts/BC-*.md`, `interfaces/IF-*.md`
 5. `vision/` (Kundensprache, wichtig für den Vorzugsbegriff)
-6. `open-questions.md` (Antworten des Kunden)
+6. `questions/Q-*.md` (Antworten des Kunden)
 
 **Kandidat ist**, was fachliche Bedeutung trägt: Dinge (Antrag, Vertrag), Rollen (Sachbearbeiter), Zustände (genehmigt, aktiv), Zeit- und Mengenbegriffe mit Regelbezug (Frist, Pflegegrad), fachliche Vorgänge (Begutachtung).
 
-**Kein Kandidat:** Strukturbegriffe (Event, Command, Policy, Read Model, Aggregate, Bounded Context, Feature), allgemeine Wörter ohne fachliche Prägung (Liste, Nummer, Datum), technische Begriffe (Datenbank, API, Server).
+**Kein Kandidat:** Strukturbegriffe (Event, Command, Policy, Read Model, Aggregate, Bounded Context, Epic, Story, AcceptanceCriterion, Milestone), allgemeine Wörter ohne fachliche Prägung (Liste, Nummer, Datum), technische Begriffe (Datenbank, API, Server).
 
-Je Kandidat festhalten: Begriff, Varianten, Fundstellen (IDs), Kontext(e) der Fundstellen, vorhandene DEF.
+Je Kandidat festhalten: Begriff, Varianten, Fundstellen (IDs), Kontext(e) der Fundstellen, vorhandene `Term`-/Datenfeld-Angaben.
 
 ## Runde 1: Ernte und Zuschnitt
 
 | Heuristik | Signal | Beispielfrage |
 |---|---|---|
-| Aufnahme unklar | Wort zwischen Fach- und Allgemeinsprache | "Gehört *Termin* ins Glossar? Er steuert in RULE-004 die Frist. Vorschlag: ja." |
+| Aufnahme unklar | Wort zwischen Fach- und Allgemeinsprache | "Gehört *Termin* in einen `Term`-Record? Er steuert in RULE-004 die Frist. Vorschlag: ja." |
 | Varianten | Gleicher Wortstamm, verschiedene Schreibweise | Sammelvorschlag: "*Pflege-Antrag*, *Pflegeantrag*, *Antrag auf Pflege* → *Pflegeantrag*. Passt das?" |
 | Zusammengesetzte Begriffe | Kompositum mit eigenem Grundbegriff | "Brauchen *Erstantrag* und *Folgeantrag* eigene Einträge, oder genügt *Antrag* mit Art?" |
 
@@ -39,7 +39,7 @@ Je Kandidat festhalten: Begriff, Varianten, Fundstellen (IDs), Kontext(e) der Fu
 | Rolle vs. Person | Rolle und Organisationseinheit vermischt | "Ist *Pflegekasse* eine Rolle im Prozess oder die Organisation? Vorschlag: Organisation, Rolle ist *Sachbearbeiter*." |
 | Englisch-deutsch gemischt | Fachbegriff mal englisch, mal deutsch | "*Case* und *Fall*: Fachbegriff ist *Fall*, englisch nur als Code-Name?" |
 
-Folge eines Homonyms: Prüfe gegen `bc-candidates.md`. Liegen die Bedeutungen im selben BC-Kandidaten, ist das ein Hinweis, dass der BC zu groß ist. Nenne das als eigene Frage.
+Folge eines Homonyms: Prüfe gegen die `BoundedContext`-Records (`knowledge/bounded-contexts/BC-*.md`). Liegen die Bedeutungen im selben BC-Kandidaten, ist das ein Hinweis, dass der BC zu groß ist. Nenne das als eigene Frage.
 
 ## Runde 3: Definitionen
 
@@ -57,8 +57,8 @@ Frage fehlende Bestandteile **einzeln** nach und überspringe, was bekannt ist.
 
 | Heuristik | Signal | Beispielfrage |
 |---|---|---|
-| DEF übernehmen | DEF aus Schritt 3 vorhanden | Sammelvorschlag: "Diese 6 Definitionen übernehme ich aus definitions.md unverändert. Passt das?" |
-| Definition fehlt | Begriff ohne DEF | "Was ist ein *Bescheid*? Vorschlag: schriftliche Entscheidung der Pflegekasse über einen Pflegeantrag." |
+| `Term`/Datenfeld übernehmen | Angabe aus Schritt 3 vorhanden | Sammelvorschlag: "Diese 6 Begriffe und Datenfelder übernehme ich aus den `Term`-Records unverändert. Passt das?" |
+| Definition fehlt | Begriff ohne `Term`-Record | "Was ist ein *Bescheid*? Vorschlag: schriftliche Entscheidung der Pflegekasse über einen Pflegeantrag." |
 | Abgrenzung fehlt | Ähnlicher Begriff existiert | "Worin unterscheidet sich *Bescheid* von *Mitteilung*?" |
 | Zirkulär | Definition enthält den Begriff | "Die Definition von *Fall* benutzt *Fall*. Vorschlag: ..." |
 | Lebenszyklus | Ding mit Zustandsevents | "Ein Antrag ist *eingereicht*, *in Begutachtung*, *entschieden*. Fehlt ein Zustand?" |
@@ -70,7 +70,7 @@ Frage fehlende Bestandteile **einzeln** nach und überspringe, was bekannt ist.
 | Code-Name | Begriff wird in Code und Specs gebraucht | Sammelvorschlag: "*Pflegeantrag* → careApplication, *Bescheid* → decisionNotice ... Passt das?" |
 | Übersetzungsproblem | Kein gutes englisches Wort | "Für *Pflegegrad* gibt es kein Standardwort. Vorschlag: *pflegegrad* unübersetzt als Code-Name." |
 | Benennungsregel | Event oder Command verletzt die Sprachregeln | "EV-021 heißt *Antrag prüfen*. Als Event: *Antrag geprüft*?" |
-| Rückschreiben | Entscheidung betrifft viele Fundstellen | Übersicht "process-model.md 7×, rules.md 3×" mit Bestätigungsfrage |
+| Rückschreiben | Entscheidung betrifft viele Fundstellen | Übersicht "Prozess-Records 7×, Rule-Records 3×" mit Bestätigungsfrage |
 | Abdeckung | Begriff in Events/Commands ohne `TERM` | "*Widerspruch* (EV-030) hat keinen Eintrag. Aufnehmen? Vorschlag: ja, Definition ..." |
 
 Code-Namen: ein englisches Wort oder eine kurze Wortgruppe, fachlich treffend, eindeutig über das Projekt. Keine Schreibweise (Casing) festlegen. Bei Homonymen verschiedene Code-Namen.

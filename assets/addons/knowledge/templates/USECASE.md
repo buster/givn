@@ -9,8 +9,6 @@ confidence: assumed
 actors: []
 capabilities: []
 rules: []
-scenarios: []
+acceptance_criteria: []
 delivers: []
 ---
-
-Givn-owned index record. The canonical contract is the Givn use-case document for this ID; this record carries relations only.

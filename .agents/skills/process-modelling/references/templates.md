@@ -1,122 +1,338 @@
 # Vorlagen für die Knowledge DB (Schritt 3)
 
-Alle Dateien liegen unter `knowledge/`. Frontmatter bei jedem Artefakt, bei Sammeldateien pro Eintrag als Tabellenzeile oder Abschnitt mit eigener ID.
+Alle Records liegen unter `knowledge/`, der Dialogzustand unter `kokomo/state/`. Jeder Record trägt `id`, `type`, `title`, `description`, `owner`, `status`, `confidence` und typisierte Beziehungen als `[[Ziel-ID]]`-Wikilinks. Es gibt keine konsolidierten Sammeldateien und keine `Definition`-Records: Datenfelder und Wertebereiche gehören zum `Term`.
 
-## Frontmatter-Konvention
+## Record-Konvention
 
 ```yaml
 id: PROC-003
-status: draft            # draft | reviewed | approved | blocked
-source: [EV-014, Q-007]  # Board-Event, Frage, RE-Antwort
+type: Process
+title: Beispielprozess
+description: Ein Satz, der den Record erklärt.
+owner: kokomo
+status: draft            # draft | reviewed | approved | deprecated
 confidence: assumed      # confirmed | assumed
-links: [BC-002, ACT-001]
-```
-
-## eventstorming/events.md
-
-```markdown
-# Events (Big Picture)
-
-Quelle: `big-picture.yaml` (erzeugt aus dem Miro-SVG-Export vom <Datum>), bereinigt im Dialog.
-
-| ID | Event | Akteur/System | Abschnitt | Vorgänger → Nachfolger | Status | Anmerkung |
-|---|---|---|---|---|---|---|
-| EV-001 | Bestellung aufgegeben | Kunde | Bestellung | – → EV-002 | draft | |
-
-## Hotspots
-
-| ID | Hotspot | Kontext | Bezug |
-|---|---|---|---|
-| HS-001 | Wer entscheidet im Streitfall? | Vertrieb sagt X, Lager sagt Y | EV-012 |
+context: "[[BC-002]]"
+trigger: ["[[EV-014]]"]      # nur Start-Events
+commands: ["[[CMD-004]]"]
+policies: ["[[POL-002]]"]
 ```
 
 ## eventstorming/big-picture.yaml
 
-Vom Skript `scripts/svg_to_es.py` aus dem SVG-Export erzeugt (Events, Akteure, Systeme, Daten, Bereiche, Zeilen, `next` aus den Pfeilen). Nicht von Hand ändern, bei Bedarf neu erzeugen.
+Vom Skript `scripts/svg_to_es.py` aus dem SVG-Export erzeugt (Events, Akteure, Systeme, Daten, Bereiche, Zeilen, `next` aus den Pfeilen). Nicht von Hand ändern, bei Bedarf neu erzeugen. `knowledge/eventstorming/` ist ein Eingangsordner, keine Record-Sammlung.
 
-## domain/process-model.md
+## events/EV-<nr>-<slug>.md
+
+```markdown
+---
+id: EV-001
+type: Event
+title: Bestellung aufgegeben
+description: Eine Bestellung wurde vom Kunden aufgegeben.
+owner: kokomo
+status: draft
+confidence: assumed
+context: "[[BC-001]]"
+process: "[[PROC-001]]"
+data: ["[[TERM-001]]"]      # nur Term-Wikilinks
+next: ["[[EV-002]]"]
+---
+Fachliche Erläuterung; Grundlage aus dem Big Picture (z. B. Board-Event, Q-003).
+```
+
+## commands/CMD-<nr>-<slug>.md
+
+`context` trägt denselben Bounded Context wie der zugehörige Prozess.
+
+```markdown
+---
+id: CMD-001
+type: Command
+title: Bestellung aufgeben
+description: Kunde gibt eine Bestellung auf.
+owner: kokomo
+status: draft
+confidence: assumed
+actor: "[[ACT-001]]"
+context: "[[BC-001]]"
+produces: ["[[EV-001]]"]
+---
+Fachliche Erläuterung, Auslöser und Voraussetzungen.
+```
+
+## policies/POL-<nr>-<slug>.md
+
+`trigger` nennt nur `Event`-Records, `result` nur `Command`-Records.
+
+```markdown
+---
+id: POL-001
+type: Policy
+title: Bei Bestellung Zahlung anfordern
+description: Nach Bestellung wird die Zahlung automatisch angefordert.
+owner: kokomo
+status: draft
+confidence: assumed
+trigger: ["[[EV-001]]"]
+result: ["[[CMD-002]]"]
+rules: ["[[RULE-001]]"]
+---
+Fachliche Erläuterung der Reaktion und ihrer Bedingungen.
+```
+
+## aggregates/AGG-<nr>-<slug>.md
+
+Runde 5: ein `Aggregate`-Record je Konsistenzgrenze. Die Regeln stehen in den `Rule`-Records (`Rule.constrains`), nicht als Textkopie im Aggregate-Body.
+
+```markdown
+---
+id: AGG-001
+type: Aggregate
+title: Bestellung
+description: Einheitliche Konsistenzgrenze für Positionen und Status einer Bestellung.
+owner: kokomo
+status: draft
+confidence: assumed
+context: "[[BC-001]]"
+---
+Konsistenzgrenze mit Wurzel, enthaltenen Entitäten und den Invarianten, die sie zusammenhält. Die Regeltexte stehen in den verlinkten `Rule`-Records.
+```
+
+## processes/PROC-<nr>-<slug>.md
 
 ```markdown
 ---
 id: PROC-001
+type: Process
+title: Bestellung abwickeln
+description: Ablauf von der Bestellung bis zur Zahlung.
+owner: kokomo
 status: draft
-source: [EV-001, EV-002, Runde 3]
 confidence: assumed
-links: [BC-001]
+context: "[[BC-001]]"
+trigger: ["[[EV-014]]"]       # nur Start-Events; leer, wenn ein Command den Prozess startet
+commands: ["[[CMD-001]]"]
+policies: ["[[POL-001]]"]
 ---
 # PROC-001 Bestellung abwickeln
 
-**Auslöser:** ACT-001 Kunde
 **Ziel:** Bestellung ist bestätigt und bezahlt
 
 | Schritt | Command | Event | Policy / Regel | Akteur |
 |---|---|---|---|---|
-| 1 | CMD-001 Bestellung aufgeben | EV-001 Bestellung aufgegeben | POL-001 Bei Bestellung Zahlung anfordern | ACT-001 |
+| 1 | [[CMD-001]] Bestellung aufgeben | [[EV-001]] Bestellung aufgegeben | [[POL-001]] Bei Bestellung Zahlung anfordern | [[ACT-001]] |
 
-**Ausnahmen:** EV-020 Zahlung fehlgeschlagen → POL-004 ...
-**Offene Punkte:** Q-003
+**Ausnahmen:** [[EV-020]] Zahlung fehlgeschlagen → [[POL-004]] ...
+**Offene Punkte:** [[Q-003]]
+Grundlage (Board-Event, RE-Antwort): EV-001, Q-003.
 ```
 
-## domain/actors.md
+## actors/ACT-<nr>-<slug>.md
 
-| ID | Akteur | Typ (Rolle / System / extern) | Aufgaben | Quelle | Status |
-|---|---|---|---|---|---|
-
-## domain/read-models.md
-
-| ID | Read Model | Nutzer | Entscheidung, die es stützt | Daten (Herkunft) | Status |
-|---|---|---|---|---|---|
-
-## domain/bc-candidates.md
+`Actor.tasks` entfällt; fachliche Aufgaben stehen höchstens im Body.
 
 ```markdown
-## BC-001 Bestellwesen (Kandidat)
-
-- **Verantwortung:** ...
-- **Enthaltene Prozesse/Events:** PROC-001, EV-001 ...
-- **Begründung:** (Sprache, Änderungsgründe, Zuständigkeit)
-- **Alternative:** Zusammen mit BC-002 als ein Kontext. Dagegen: ...
-- **Status / Confidence:** draft / assumed
+---
+id: ACT-001
+type: Actor
+title: Kunde
+description: Menschliche Rolle, die Bestellungen aufgibt.
+owner: kokomo
+status: draft
+confidence: assumed
+actor_type: role          # role | system | external
+represents: "[[PER-001]]"
+---
+Fachliche Aufgaben und Zuständigkeiten in Prosa.
 ```
 
-## domain/interfaces.md
+## read-models/RM-<nr>-<slug>.md
 
-| ID | Von BC | Nach BC / System | Gegenstand (Events/Daten) | Art (synchron/asynchron, bekannt?) | Status |
-|---|---|---|---|---|---|
-
-Das Beziehungsmuster der Context Map wird erst in Schritt 5 ergänzt.
-
-## domain/rules.md
+`users` verweist nur auf `Actor`-Records.
 
 ```markdown
-## RULE-001 Freigabegrenze
+---
+id: RM-001
+type: ReadModel
+title: Bestellübersicht
+description: Zeigt offene Bestellungen für die Sachbearbeitung.
+owner: kokomo
+status: draft
+confidence: assumed
+users: ["[[ACT-001]]"]       # nur Actor-Wikilinks
+source_events: ["[[EV-001]]"]
+---
+Inhalt, Entscheidung, die das Read Model stützt, und Datenherkunft.
+```
 
-- **Auslöser:** CMD-004 Auftrag freigeben
+## bounded-contexts/BC-<nr>-<slug>.md (Kandidat nach Schritt 3)
+
+```markdown
+---
+id: BC-001
+type: BoundedContext
+title: Bestellwesen
+description: Kandidat für den Kontext rund um Bestellungen.
+owner: kokomo
+status: draft
+confidence: assumed
+kind: internal            # internal | external
+---
+## Verantwortung
+
+...
+
+## Enthaltene Prozesse/Events
+
+[[PROC-001]], [[EV-001]] ...
+
+## Begründung
+
+(Sprache, Änderungsgründe, Zuständigkeit)
+
+## Alternative
+
+Zusammen mit BC-002 als ein Kontext. Dagegen: ...
+```
+
+## interfaces/IF-<nr>-<slug>.md
+
+Im Vault ist `relationship: "[[CM-*]]"` Pflicht; bis Schritt 5 bleibt die Schnittstelle Entwurf in `kokomo/state/` oder trägt einen Vermerk. Ein `from`/`to` gibt es nicht.
+
+```markdown
+---
+id: IF-001
+type: ContextInterface
+title: Auftragsdaten lesen
+description: Schnittstelle zwischen Bestellwesen und Versand.
+owner: kokomo
+status: draft
+confidence: assumed
+kind: sync                # sync | async
+subject: Auftragsdaten
+# relationship: "[[CM-001]]"  # wird in Schritt 5 gesetzt
+---
+Schnittstelle zwischen den betroffenen Kontexten. `ContextInterface` führt kein `from`/`to`; ab Schritt 5 ergänzt der Skill `context-mapping` die Beziehung mit `relationship: "[[CM-*]]"`.
+```
+
+## rules/RULE-<nr>-<slug>.md
+
+```markdown
+---
+id: RULE-001
+type: Rule
+title: Freigabegrenze
+description: Aufträge über dem Grenzwert benötigen eine zweite Freigabe.
+owner: kokomo
+status: draft
+confidence: assumed
+context: "[[BC-001]]"
+constrains: ["[[CMD-004]]"]
+---
+- **Auslöser:** [[CMD-004]] Auftrag freigeben
 - **Bedingung:** Auftragswert über Grenzwert
 - **Ergebnis:** Zweite Freigabe durch Teamleiter nötig
-- **Ausnahmen / Konflikte:** Bestandskunden? (Q-001)
-- **Zuständiger:** ACT-003 Teamleiter pflegt die Grenze
+- **Ausnahmen / Konflikte:** Bestandskunden? ([[Q-001]])
+- **Zuständiger:** [[ACT-003]] Teamleiter pflegt die Grenze
 - **Beispiel:** Auftrag über 6.000 EUR geht an den Teamleiter
-- **Quelle / Status / Confidence:** [EV-014, Q-001] / draft / assumed
+- **Grundlage:** [[EV-014]], [[Q-001]] / draft / assumed
 ```
 
-## domain/definitions.md
+## terms/TERM-<nr>-<slug>.md
 
-| ID | Begriff / Zustand / Datenfeld | Definition | Gilt für (BC/Prozess) | Quelle | Confidence |
-|---|---|---|---|---|---|
-| DEF-001 | aktiv (Vertrag) | Vertrag läuft und ist nicht gekündigt | PROC-002 | RE, Runde 4 | assumed |
-
-Nach Schritt 4 verweisen Begriffe auf das Glossar (`→ TERM-001`), Datenfelder bleiben hier.
-
-## open-questions.md
+`Definition`-Records entfallen. Begriffe, Zustände, Datenfelder und Wertebereiche werden als `Term` geführt; Definitionen aus Schritt 4 verweisen nicht mehr auf eine separate `definitions`-Sammlung. `states` führt Lebenszyklus-Zustände, `value_range` nur ein Werteformat oder einen Wertebereich (z. B. `1..5`); Zustandsnamen stehen nicht zusätzlich in `value_range`.
 
 ```markdown
-| ID | Frage | Adressat (RE / Kunde) | Annahme | Betrifft | Status (offen / beantwortet) | Antwort |
-|---|---|---|---|---|---|---|
-| Q-001 | Gilt die Freigabegrenze auch für Bestandskunden? | Kunde | Ja, einheitlich 5.000 EUR | CMD-004, POL-002 | offen | |
+---
+id: TERM-001
+type: Term
+title: Aktiv (Vertrag)
+description: Vertrag läuft und ist nicht gekündigt.
+owner: kokomo
+status: draft
+confidence: assumed
+anti_terms: ["laufend"]
+code_name: activeContract
+context: "[[BC-001]]"
+states: ["aktiv", "ruhend", "gekündigt"]
+see_also: []
+---
+## Definition
+
+Vertrag läuft und ist nicht gekündigt.
+
+## Datenfelder und Wertebereiche
+
+| Datenfeld | Typ / Wertebereich | Pflicht | Hinweis |
+|---|---|---|---|
+| Vertragsstatus | aktiv, ruhend, gekündigt | ja | Zustandswerte siehe `states` |
+| Pflegegrad | Ganzzahl 1 bis 5 | nein | Datenfeld mit Wertebereich (z. B. `value_range: "1..5"`) |
+
+Grundlage: RE Runde 4, [[Q-001]].
 ```
 
-## _state/process-modelling.yaml
+## questions/Q-<nr>-<slug>.md
+
+```markdown
+---
+id: Q-001
+type: Question
+title: Gilt die Freigabegrenze auch für Bestandskunden?
+description: Offene Frage zur Freigabegrenze.
+owner: shared
+status: open             # open | answered | blocked
+confidence: assumed
+addressee: customer      # RE | customer
+assumption: Ja, einheitlich 5.000 EUR.
+affects: ["[[CMD-004]]", "[[POL-002]]"]
+---
+Frage an den Kunden, kurz und ohne DDD-Jargon.
+```
+
+## decisions/DEC-<nr>-<slug>.md
+
+Jede vom RE getroffene Entscheidung wird als `Decision`-Record festgehalten (owner `shared`); die verknüpfte `Question` geht auf `status: answered`.
+
+```markdown
+---
+id: DEC-001
+type: Decision
+title: Freigabegrenze gilt auch für Bestandskunden
+description: Die Freigabegrenze wird einheitlich für alle Kunden angewandt.
+owner: shared
+status: approved
+confidence: confirmed
+resolves: ["[[Q-001]]"]
+context: "[[BC-001]]"
+rationale: Einheitliche Regel, geringerer Schulungsaufwand.
+options: ["einheitlich 5.000 EUR", "differenziert nach Kundengruppe"]
+---
+Kurze Begründung und Folgen für die betroffenen Records.
+```
+
+## evidence/EVID-<nr>-<slug>.md
+
+Kundenantworten, Workshop-Notizen, Interviews, Dokumente und Beobachtungen werden als `Evidence`-Record abgelegt (owner `shared`); `supports` nennt die belegten Records.
+
+```markdown
+---
+id: EVID-001
+type: Evidence
+title: Kunde bestätigt einheitliche Freigabegrenze
+description: Kundenantwort zur offenen Frage der Freigabegrenze.
+owner: shared
+status: reviewed
+confidence: confirmed
+kind: customer_answer
+reference: Kunde, E-Mail vom 2026-12-23
+captured_at: 2026-12-23
+supports: ["[[Q-001]]", "[[RULE-001]]"]
+---
+Kurzfassung der Antwort und ihre Bedeutung für die verknüpften Records.
+```
+
+## kokomo/state/process-modelling.yaml
 
 ```yaml
 runde: 3

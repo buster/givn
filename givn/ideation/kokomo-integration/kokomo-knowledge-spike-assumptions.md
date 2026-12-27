@@ -187,6 +187,44 @@ Kokomo-Kopien anhand der Markerdatei `.givn-kokomo` entfernt und
 - **Abgelehnt:** Eine zweite Pflege der Use-Case-Erzählung im Vault oder
   Dateipfade im Vault. Beides erzeugt Drift mit den Givn-Gates.
 
+## Entscheidungen zur Modellschärfung (2026-12-27)
+
+Die Vorschläge aus der Kokomotest-Prüfung wurden Punkt für Punkt entschieden.
+Das Paket wird direkt auf diesem Spike-Branch umgesetzt (kein formaler
+Givn-Change).
+
+- **Unbesetzte Record-Typen:** `Decision` (`DEC-*`), `Evidence` (`EVID-*`),
+  `Feedback` (`FB-*`) und `Aggregate` (`AGG-*`) bleiben im Schema und bekommen
+  feste Schreiber-Skills, Templates und Validator-Regeln. `Vision` und
+  `Persona` werden als Schritt-1-Records mit Templates geführt.
+- **Redundante Relationen:** `Policy.result` verweist nur auf `Command`,
+  `Process.trigger` nur auf Start-`Event`s. `Command.context`/`Event.context`
+  und `Story.rules`/`Story.processes` bleiben und werden per
+  `givn knowledge check` gegen `Process.context` bzw. `AC.verifies`/`AC.uses`
+  geprüft. `Story`- und `Vision`-Bodies wiederholen keine Frontmatter-Links und
+  kopieren keine `Rule`-Texte.
+- **Struktur-Wrapper:** `ContextInterface`, `Subdomain` und `Epic` bleiben
+  eigene Records. `ContextRelationship.pattern` wird zum Enum,
+  `BoundedContext.kind: internal` erfordert `subdomain`,
+  `BoundedContext.kind: external` verbietet es, und `Epic`-Titel sind fachliche
+  Nutzenklammern, keine Kopien von `Process`-/`Command`-/`Event`-Titeln.
+- **Grenze Kokomo -> Givn:** Gherkin-Szenarien tragen nur noch `@AC-*`;
+  `AC.verifies`/`AC.uses` sind die alleinige Quelle der Modellrelationen. Das
+  neue Kommando `givn knowledge sync` erzeugt `knowledge/usecases/UC-*.md`
+  deterministisch aus `usecase.md`, den `@AC-*`-Tags und `AC.story`.
+  `givn knowledge check` prüft den Index auf Aktualität und validiert die
+  `## Interactions`-Tabelle samt E2E-Szenariotiteln.
+- **`Change` und `Milestone`:** `Change` hat kein `milestone`-Feld; die
+  Zuordnung läuft über `implements -> Story.milestone`. `Change`-Bodies
+  tragen keine Prosa. `change_id` ist im Schema ein Pflichtfeld.
+- **Defekt-Fixes:** `Question.affects` und `Evidence.supports` erlauben alle
+  fachlichen Record-Typen, `description` steht in allen `required`-Listen des
+  Schemas, `Persona.represents` entfällt, `Goal.metric` ergänzt das optionale
+  Erfolgsmaß, `Term.value_range` (Format/Wertebereich) und `Term.states`
+  (Lebenszyklus) werden semantisch getrennt und der Validator meldet
+  wiederholte Zustände in `value_range`. Ein `Decision.resolves` setzt die
+  verknüpfte `Question` auf `answered`.
+
 ## Offene Folgeschritte
 
 1. Bestehende Givn-Bestandsdokumente nach `knowledge/` migrieren;

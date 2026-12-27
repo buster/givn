@@ -1587,7 +1587,7 @@ mod tests {
         crate::cli::addons::refresh_knowledge_contract_assets(root).unwrap();
         let project_skill =
             std::fs::read_to_string(root.join("kokomo/skills/feature-story/SKILL.md")).unwrap();
-        assert!(project_skill.contains("@SC-*"));
+        assert!(project_skill.contains("@AC-*"));
         assert!(!project_skill.contains("sources"));
         assert!(!project_skill.contains("Realization"));
         assert!(
@@ -1603,7 +1603,7 @@ mod tests {
         sync_kokomo_skills(root, &[AgentTarget::Maki], true).unwrap();
         let target = root.join(".maki/skills/feature-story/SKILL.md");
         let target_text = std::fs::read_to_string(&target).unwrap();
-        assert!(target_text.contains("@SC-*"));
+        assert!(target_text.contains("@AC-*"));
         assert!(!target_text.contains("sources"));
         assert!(!target_text.contains("Realization"));
         assert!(

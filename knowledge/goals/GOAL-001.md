@@ -6,6 +6,6 @@ description: Kundinnen können Termine zuverlässig reservieren.
 owner: kokomo
 status: reviewed
 confidence: confirmed
-vision: Terminbuchung soll einfach und verbindlich sein.
+metric: Doppelbuchungsrate unter 1 %
 ---
 Das Ziel misst sich an erfolgreichen Buchungen ohne Doppelbelegung.

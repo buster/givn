@@ -1,6 +1,6 @@
 # DDD Discovery Workflow
 
-Ein KI-unterstützter, wiederverwendbarer Workflow für die Vorphase der Softwareentwicklung. Aus Product Vision und Event Storming entstehen nach Domain-Driven Design **Feature Stories mit BDD-Specs** (Gherkin) und eine wachsende **Knowledge DB** (Markdown/YAML im Git-Repo).
+Ein KI-unterstützter, wiederverwendbarer Workflow für die Vorphase der Softwareentwicklung. Aus Product Vision und Event Storming entstehen nach Domain-Driven Design **Feature Stories mit BDD-Specs** (Gherkin) und eine wachsende **Knowledge DB** (Records im gemeinsamen vaultdb-Vault `knowledge/`).
 
 Der Workflow ist ein **MVP** und wird an Beispielprojekten getestet und verfeinert. Dieses Repo enthält **keine Projekt- oder Kundendaten**.
 
@@ -12,12 +12,19 @@ Dieses Verzeichnis ist die angepasste Kokomo-Suite für die gemeinsame
 
 - Alle Projektdaten liegen im Projekt-`knowledge/` und werden über
   `vaultdb --vault knowledge ...` gelesen und geschrieben.
-- Ein Wissensobjekt ist ein Record `<ID>.md` mit YAML-Frontmatter und
+- Ein Wissensobjekt ist ein Record `<ID>-<slug>.md` mit YAML-Frontmatter und
   typisierten Beziehungen als `[[Ziel-ID]]`-Wikilinks. Konsolidierte
   Sammeldateien werden im integrierten Modus nicht mehr gepflegt.
 - Dialogzustand und Entwürfe liegen unter `kokomo/state/`, nicht im Vault.
-- Kokomo liefert den Szenario-Katalog (`SC-*`). Givn besitzt die ausführbaren
-  `.feature`-Dateien unter `givn/specs/`.
+- Kokomo liefert den Akzeptanzkriterien-Katalog (`AC-*`,
+  `AcceptanceCriterion`). Givn besitzt die ausführbaren `.feature`-Dateien
+  unter `givn/specs/`; jedes Gherkin-Szenario trägt seinen `@AC-*`-Tag,
+  mehrere Szenarien dürfen denselben Tag tragen.
+- Die Knowledge-Records heißen `Epic` (`EP-*`, früher `Feature`) und `Story`
+  (`ST-*`, früher `Stage`/Ausbaustufe); Roadmap-Inkremente sind `Milestone`
+  (`MS-*`, früher `Release`); `Definition`-Records entfallen, Datenfelder und
+  Wertebereiche stehen am `Term` (`TERM-*`). Die Workflow-Namen und
+  Skill-Ordner (`feature-map`, `feature-story`, „Feature Map“) bleiben.
 
 ## Inhalt
 

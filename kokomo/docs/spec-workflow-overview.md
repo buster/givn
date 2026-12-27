@@ -5,19 +5,19 @@ Status: Entwurf (MVP). Schritt 3 steht in [Spezifikation Schritt 3](../skills/pr
 ## 0. Gemeinsame Prinzipien
 
 - **RE = Sparringspartner und Freigeber.** Die KI schlägt vor, hinterfragt, strukturiert. Der RE gibt frei.
-- **Knowledge DB = Markdown/YAML im Git-Repo.** Stabile IDs, Frontmatter mit `status`, `confidence`, `source`, `links`.
-- **Status:** `draft → reviewed → approved`, zusätzlich `blocked` bei offener Kundenfrage.
+- **Knowledge DB = gemeinsamer vaultdb-Vault `knowledge/`.** Record-Dateien `<ID>-<slug>.md` mit stabilem `id`, `type`, `title`, `description`, `owner`, `status`, `confidence` und typisierten Relationen als `[[Ziel-ID]]`-Wikilinks.
+- **Status:** `draft → reviewed → approved → deprecated`.
 - **Confidence:** `confirmed` (RE/Kunde bestätigt) oder `assumed` (KI-Vorschlag oder Annahme).
-- **Kundenfragen** gehen nach `open-questions.md` (Adressat, Annahme, betroffene Artefakte). Die Arbeit läuft mit Annahme weiter.
-- **Dialog statt Dump:** Skills stellen **genau eine Frage pro Nachricht** mit Default-Vorschlag. Rückfragen zu einer Antwort kommen ebenfalls einzeln und sofort (höchstens 2 je Thema, danach Annahme). Die Frageschlange liegt intern in `_state/`, nicht im Chat.
+- **Kundenfragen** gehen in `Question`-Records (`knowledge/questions/Q-*.md`) mit Adressat, Annahme und betroffenen Records. Die Arbeit läuft mit Annahme weiter.
+- **Dialog statt Dump:** Skills stellen **genau eine Frage pro Nachricht** mit Default-Vorschlag. Rückfragen zu einer Antwort kommen ebenfalls einzeln und sofort (höchstens 2 je Thema, danach Annahme). Die Frageschlange liegt intern in `kokomo/state/`, nicht im Chat.
 - **IDs immer mit Inhalt (v0.7.1):** Nennt ein Skill IDs aus der Knowledge DB, zeigt er ihren Inhalt mit (Tabelle `Bezüge` mit ID und Inhalt vor der Frage, bei einer ID in Klammern), damit der RE nicht nachschlagen muss.
-- **Zustand in Dateien**, nicht im Chat (`_state/<skill>.yaml`), damit Pause und Fortsetzen funktionieren.
-- **Sprache:** Mix. Fachbegriffe der Domäne in der Sprache des Kunden (Deutsch), Strukturbegriffe englisch (Event, Command, Policy, Aggregate, Bounded Context, Feature, Given/When/Then).
-- **Traceability:** Vision-Ziel → Feature → Command/Event → Szenario ist über IDs verlinkt.
+- **Zustand in Dateien**, nicht im Chat (`kokomo/state/<skill>.yaml`), damit Pause und Fortsetzen funktionieren.
+- **Sprache:** Mix. Fachbegriffe der Domäne in der Sprache des Kunden (Deutsch), Strukturbegriffe englisch (Event, Command, Policy, Aggregate, Bounded Context, Epic, Story, AcceptanceCriterion, Milestone, Given/When/Then).
+- **Traceability:** Vision-Ziel → Epic (`EP-*`) → Story (`ST-*`) → AcceptanceCriterion (`AC-*`) → Command/Event ist über IDs verlinkt; Givn-Gherkin-Szenarien tragen `@AC-*`-Tags.
 - **Querschnitt:** Der Domain-Critic und der Consistency-Checker (siehe Abschnitt 9) können nach jedem Schritt aufgerufen werden.
-- **Sprachprüfung:** Ab Schritt 4 prüft jeder Skill seinen Entwurf vor der Freigabefrage gegen das Glossar (Sprachwächter, Skill `ubiquitous-language`, Modus B). Neue Skills übernehmen dafür den Abschnitt "Sprachprüfung" wörtlich.
+- **Sprachprüfung:** Ab Schritt 4 prüft jeder Skill seinen Entwurf vor der Freigabefrage gegen die `Term`-Records (`knowledge/terms/TERM-*.md`; Sprachwächter, Skill `ubiquitous-language`, Modus B). Neue Skills übernehmen dafür den Abschnitt "Sprachprüfung" wörtlich.
 
-ID-Präfixe: `VIS` Visionselement, `GOAL` Ziel, `PER` Persona, `EV`, `CMD`, `POL`, `RM`, `ACT`, `PROC`, `BC`, `IF`, `TERM` Glossarbegriff, `SD` Subdomain, `CM` Context-Map-Beziehung, `F` Feature, `F-xxx.n` Ausbaustufe, `REL` Release (`REL-001` = MVP), `SC` Szenario, `Q` offene Frage, `HS` Hotspot.
+ID-Präfixe: `VIS` Visionselement, `GOAL` Ziel, `PER` Persona, `EV`, `CMD`, `POL`, `RM`, `ACT`, `PROC`, `BC`, `AGG` Aggregate, `IF`, `TERM` Begriff (inklusive Datenfelder und Wertebereiche; `Definition`-Records entfallen), `SD` Subdomain, `CM` Context-Map-Beziehung, `EP` Epic, `ST` Story (flach, z. B. `ST-001`), `MS` Milestone (`MS-001` = MVP; der Begriff Release bleibt ausgelieferten Produktversionen vorbehalten), `AC` AcceptanceCriterion (flat, e.g. `AC-001`), `Q` Question, `DEC` Decision, `EVID` Evidence, `UC` UseCase index, `CHG` Change index, `FB` Feedback, `HS` Hotspot. Die Workflow- und Skillnamen `feature-map`, `feature-story`, Feature Map und Feature Story bleiben; die Knowledge-Records heißen `Epic`, `Story`, `AcceptanceCriterion` und `Milestone`.
 
 ## 1. Product Vision Workshop → Product Vision
 
@@ -26,9 +26,9 @@ ID-Präfixe: `VIS` Visionselement, `GOAL` Ziel, `PER` Persona, `EV`, `CMD`, `POL
 **Ziel:** Gemeinsames Verständnis von Zielen, Nutzern, Nutzen und Abgrenzung.
 
 **Input:** Kundenbriefing, vorhandene Dokumente.
-**Output:** `vision/vision.md` mit:
+**Output:** `knowledge/vision/VIS-*.md` (Workshop-Record aus dem Template `VISION.md`) mit:
 - Vision Statement (Zielgruppe, Bedürfnis, Produkt, Nutzen, Differenzierung)
-- Ziele (`GOAL-xxx`) mit Erfolgsmaß, soweit bekannt
+- Ziele (`GOAL-xxx`) mit Erfolgsmaß (`Goal.metric`), soweit bekannt
 - Zielgruppen und Personas (`PER-xxx`), grob
 - Scope-Grenzen (was ist ausdrücklich nicht Teil)
 - Annahmen und Risiken
@@ -54,14 +54,14 @@ ID-Präfixe: `VIS` Visionselement, `GOAL` Ziel, `PER` Persona, `EV`, `CMD`, `POL
 
 Siehe [Spezifikation Schritt 3](../skills/process-modelling/references/spec.md). Prototyp: Skill `process-modelling`.
 
-## 4. Definition of Ubiquitous Language → Glossar
+## 4. Definition of Ubiquitous Language → `Term`-Records
 
 Siehe [Spezifikation Schritt 4](../skills/ubiquitous-language/references/spec.md). Skill: `ubiquitous-language` mit zwei Modi.
 
-- **Modus A Definieren (Schritt 4):** Begriffsernte aus Schritt 3 und Vision, Konflikte (Synonyme, Homonyme, unscharfe Begriffe), Definitionen, Code-Namen, Rückschreiben in die Artefakte. Output: `knowledge/glossary.md` (ein Glossar, Kontext je Begriff, Homonyme als getrennte Einträge). Ab dann ist das Glossar führend für Begriffe, `definitions.md` behält nur Datenfelder.
-- **Modus B Sprachwächter (ab Schritt 4, querschnittlich):** Jeder Skill prüft seinen Entwurf vor der Freigabefrage gegen das Glossar (`references/language-check.md`). Eindeutiges (verbotene Synonyme, Schreibvarianten, Umbenennungen) wird selbständig korrigiert und protokolliert, Konflikte und Unsicherheiten führen zu Rückfragen.
+- **Modus A Definieren (Schritt 4):** Begriffsernte aus Schritt 3 und Vision, Konflikte (Synonyme, Homonyme, unscharfe Begriffe), Definitionen, Code-Namen, Rückschreiben in die Artefakte. Output: `Term`-Records (`knowledge/terms/TERM-*.md`, Kontext je Begriff, Homonyme als getrennte Einträge). Ab dann sind die `Term`-Records führend für Begriffe, Definitionen sowie Datenfelder und Wertebereiche; `Definition`-Records entfallen.
+- **Modus B Sprachwächter (ab Schritt 4, querschnittlich):** Jeder Skill prüft seinen Entwurf vor der Freigabefrage gegen die `Term`-Records (`references/language-check.md`). Eindeutiges (verbotene Synonyme, Schreibvarianten, Umbenennungen) wird selbständig korrigiert und protokolliert, Konflikte und Unsicherheiten führen zu Rückfragen.
 
-**Gate:** Jeder Fachbegriff in Events/Commands/Read Models hat einen Glossareintrag oder eine bewusste Ausnahme. Konflikte sind entschieden oder als `Q` erfasst.
+**Gate:** Jeder Fachbegriff in Events/Commands/Read Models hat einen `Term`-Record oder eine bewusste Ausnahme. Konflikte sind entschieden oder als `Q` erfasst.
 
 **Rückkopplung:** Neue Konflikte können BC-Grenzen aus Schritt 3 ändern. Betroffene Artefakte gehen auf `draft`.
 
@@ -72,63 +72,63 @@ Siehe [Spezifikation Schritt 5](../skills/context-mapping/references/spec.md). S
 - **Runde 1 Kontexte bestätigen:** BC-Kandidaten werden Bounded Contexts, offene Alternativen werden entschieden, Fremdsysteme werden externe Kontexte.
 - **Runde 2 Subdomänen:** Einordnung Core / Supporting / Generic mit Begründung (Differenzierung, Komplexität, als Standard erhältlich), Zuordnung zu den Kontexten.
 - **Runde 3 Beziehungen und Muster:** je Kontextpaar Upstream/Downstream (wessen Modell gilt, nicht wer aufruft) und Muster (Partnership, Shared Kernel, Customer/Supplier, Conformist, Anti-Corruption Layer, Open Host Service, Published Language, Separate Ways). Muster, die von unbekannten Teambeziehungen abhängen, bleiben Annahme.
-- **Runde 4 Verankern:** `context-map.md` (Mermaid-Diagramm plus Beziehungstabelle `CM`), `domain/subdomains.md` (`SD`), eine Datei je Bounded Context in `domain/bounded-contexts/` (löst `bc-candidates.md` ab), Spalte "Beziehung (CM)" in `interfaces.md`.
+- **Runde 4 Verankern:** `ContextRelationship`-Records (`knowledge/context-relationships/CM-*.md`; Mermaid-Diagramm und Beziehungstabelle werden daraus erzeugt), `Subdomain`-Records (`knowledge/subdomains/SD-*.md`, `kind: core|supporting|generic`), ein `BoundedContext`-Record je Kontext (`knowledge/bounded-contexts/BC-*.md`, `kind: internal|external`) und `ContextInterface`-Records (`knowledge/interfaces/IF-*.md`) mit `relationship: [[CM-*]]` statt `from`/`to`.
 
-**Gate:** Jeder BC ist einer Subdomäne zugeordnet. Jede Schnittstelle hat eine Beziehung mit Muster. Core-Subdomänen sind benannt (Input für die Roadmap). Diagramm und Tabelle stimmen überein, Sprachprüfung ohne offene Befunde.
+**Gate:** Jeder BC ist einer Subdomäne zugeordnet. Jede Schnittstelle hat eine Beziehung mit Muster. Core-Subdomänen sind benannt (Input für die Roadmap). Die generierte Context-Map-Sicht stimmt mit den `CM`-Records überein, Sprachprüfung ohne offene Befunde.
 
-**Rückkopplung:** Grenzänderungen in Runde 1 setzen betroffene Artefakte aus Schritt 3 auf `draft`. Glossarkontexte werden über die Sprachprüfung angepasst.
+**Rückkopplung:** Grenzänderungen in Runde 1 setzen betroffene Artefakte aus Schritt 3 auf `draft`. Term-Kontexte werden über die Sprachprüfung angepasst.
 
-## 6. Extract Features und 7. Roadmap / Planning → Feature Map und Roadmap
+## 6. Extract Epics und 7. Roadmap / Planning → Feature Map und Roadmap
 
 Beide Schritte laufen in einem Skill (`feature-map`, Entscheidung RE 2026-11-27). Vollständige Spezifikation: [Spezifikation Schritte 6 und 7](../skills/feature-map/references/spec.md).
 
 **Kurzfassung:**
-- **Features** high level, je ein Nutzerwert in genau einem Bounded Context, mit Strategie aus der Subdomänen-Art: Core selbst bauen und vertiefen, Supporting einfach halten, Generic zukaufen oder integrieren, für frühe Stufen Übergangslösung möglich.
-- **Ausbaustufen** je Feature (`F-001.1`, iterativ) und **Releases** über alle Features (`REL-001` = MVP, inkrementell).
-- **Feature Map** analog zum Story Mapping: Backbone (Prozesse in Nutzerreihenfolge) × Releases. Das MVP ist ein durchgängiger Walking Skeleton mit mindestens einer Core-Stufe.
-- **Die Ausbaustufe ist die Einheit der Feature Story** im nachfolgenden Spezifikationsabschnitt (Schritt 8, eigener Skill). Die Größenregel (ein KI-Agent setzt sie in einem Arbeitsgang um) gilt für die Stufe.
-- Artefakte: `roadmap/roadmap.md`, `roadmap/feature-map.md`, `features/F-<nr>-<kurzname>/F-<nr>-<kurzname>.md` (ein Ordner je Feature).
+- **Epics** high level (`EP-*`), je ein Nutzerwert in genau einem Bounded Context, mit Strategie aus der Subdomänen-Art: Core selbst bauen und vertiefen, Supporting einfach halten, Generic zukaufen oder integrieren, für frühe Stories Übergangslösung möglich.
+- **Stories** je Epic (`ST-*`, flache IDs z. B. `ST-001`, iterativ) und **Milestones** über alle Epics (`MS-001` = MVP, inkrementell). Der Begriff Release bleibt ausgelieferten Produktversionen vorbehalten.
+- **Feature Map** analog zum Story Mapping: Backbone (Prozesse in Nutzerreihenfolge) × Milestones. Das MVP ist ein durchgängiger Walking Skeleton mit mindestens einer Core-Story.
+- **Die Story ist die Einheit der Feature Story** im nachfolgenden Spezifikationsabschnitt (Schritt 8, eigener Skill). Die Größenregel (ein KI-Agent setzt sie in einem Arbeitsgang um) gilt für die Story.
+- Artefakte: `Epic`-Records (`knowledge/epics/EP-*.md`), `Story`-Records (`knowledge/stories/ST-*.md`, mit `epic: [[EP-*]]` und `milestone: [[MS-*]]`), `Milestone`-Records (`knowledge/milestones/MS-*.md`), `Goal`-Records (`knowledge/goals/GOAL-*.md`); die Feature Map ist eine generierte Sicht.
 
-## 8. BDD → ACs → Feature Description (low level)
+## 8. BDD → ACs → Story-Beschreibung (low level)
 
-**Skill:** `feature-story` (v0.7.0), Spezifikation siehe [Spezifikation Feature Story](../skills/feature-story/references/spec.md). Eigener Workflowabschnitt nach der Discovery-Phase (Schritte 1 bis 7), startet in einer neuen Session. Läuft je Release, **je Session eine Ausbaustufe** (bei leichter Session bis zu drei) in der Reihenfolge der Feature Map, in 3 Runden mit **Stapelfreigabe**: Entscheidungsvorlage (Lücken und Detail), Szenarienkatalog, Gate und Freigabe. Der RE gibt jede Runde pauschal oder mit Ausnahmen frei (`ok außer E4`), nur Weichenstellungen werden einzeln gefragt.
+**Skill:** `feature-story` (v0.7.0), Spezifikation siehe [Spezifikation Feature Story](../skills/feature-story/references/spec.md). Eigener Workflowabschnitt nach der Discovery-Phase (Schritte 1 bis 7), startet in einer neuen Session. Läuft je Milestone, **je Session eine Story** (bei leichter Session bis zu drei) in der Reihenfolge der Feature Map, in 3 Runden mit **Stapelfreigabe**: Entscheidungsvorlage (Lücken und Detail), Akzeptanzkriterien-Katalog, Gate und Freigabe. Der RE gibt jede Runde pauschal oder mit Ausnahmen frei (`ok außer E4`), nur Weichenstellungen werden einzeln gefragt.
 
-**Ziel:** Selbsttragende Feature Story mit BDD-Specs **je Ausbaustufe**, die ein KI-Agent im SWE ohne Rückfragen umsetzen kann.
+**Ziel:** Selbsttragende Feature Story mit BDD-Specs **je Story** (`ST-*`, früher Ausbaustufe), die ein KI-Agent im SWE ohne Rückfragen umsetzen kann.
 
-**Input:** Feature und Ausbaustufe aus der Feature Map, Prozessmodell, Glossar, Context Map, Read Models.
+**Input:** Epic und Story aus der Feature Map (`EP-*`, `ST-*`), Prozessmodell, `Term`-Records, Context Map, Read Models.
 
-**Output:** je Stufe eine Feature Story im Ordner des Features (`features/F-xxx-<kurzname>/`) mit:
+**Output:** je Story ein `Story`-Record (`knowledge/stories/ST-*.md`) mit Akzeptanzkriterien (`AcceptanceCriterion`, `knowledge/acceptance-criteria/AC-*.md`):
 1. **Ziel und Wert** (Rückbezug auf Vision)
-2. **BC und Sprache:** relevante Glossarbegriffe (IDs)
+2. **BC und Sprache:** relevante Begriffe (`TERM-*`)
 3. **Domänenmodell-Ausschnitt:** Commands, Events, Policies, Aggregates, Read Models mit Regeln und Invarianten
-4. **BDD-Szenarien** (`SC-<Stufe>-<lfd>`, z. B. `SC-004.1-03`) in **Gherkin** (entschieden 2026-11-27), abgelegt als **Markdown mit Gherkin-Blöcken**, eine Datei je Stufe im Ordner des Features (entschieden 2026-11-29)
-5. **Schnittstellen** zu anderen BCs laut Context Map
+4. **Akzeptanzkriterien** (`AC-*`, flache IDs, z. B. `AC-001`) als Akzeptanzintention; die ausführbaren **Gherkin-Szenarien** liegen in Givn unter `givn/specs/`, tragen nur `@AC-*`-Tags und dürfen mehrere denselben AC-Tag tragen; AC-Titel müssen nicht mit Gherkin-Titeln übereinstimmen. Relations-Tags (`@RULE-*`, `@CMD-*`, `@POL-*`, `@RM-*`, `@IF-*`) sind unzulässig; `AC.verifies` und `AC.uses` sind die alleinige Quelle der Modellrelationen. Der Story-Body verlinkt nur die ACs und dupliziert weder Akzeptanzintentionen noch eine Abdeckungstabelle noch `Rule`-Titel oder Regeltexte; keine zweite Gherkin-Kopie im Vault.
+5. **Schnittstellen** zu anderen BCs laut Context Map (`IF.relationship` → `CM-*`)
 6. **UX-Hinweise**
 7. **Out of Scope, offene Annahmen**
 8. **Definition of Done**
 
-**Szenarienableitung (Systematik):**
+**Ableitung von AcceptanceCriteria und Gherkin-Szenarien (Systematik):**
 - Pro Command: Happy Path, Verletzung je Invariante, Berechtigung, Pflichtfelder
 - Pro Policy: Auslöser, Ergebnis, Fehlerfall
 - Pro Read Model: Inhalt, leerer Zustand, Berechtigung
 - Pro Schnittstelle: Erfolg, Fehler, Nichtverfügbarkeit
-- Szenarien nutzen nur Glossarbegriffe. Keine Implementierungsdetails.
+- Szenarien nutzen nur `Term`-Begriffe. Keine Implementierungsdetails.
 - Sorgfalt nach Subdomänen-Art: Core alle Invarianten und Varianten, Supporting Happy Path und wichtige Regeln, Generic Integrationsszenarien.
 
-**Dialog:** KI erzeugt Szenarien-Vorschlag, markiert Annahmen. RE reviewt, die KI prüft Abdeckung gegen Commands, Policies und Invarianten.
+**Dialog:** KI erzeugt Akzeptanzkriterien- und Szenarienvorschlag, markiert Annahmen. RE reviewt, die KI prüft Abdeckung gegen Commands, Policies und Invarianten.
 
 **Gate (Feature Story ready):**
-- Jede Invariante und jeder Command hat mindestens ein Szenario.
-- Alle Begriffe stammen aus dem Glossar (Sprachprüfung ohne offene Befunde).
-- Keine offenen `Q` mit Status `blocked` für dieses Feature (oder ausdrücklich als Annahme akzeptiert).
+- Jede Invariante und jeder Command hat mindestens ein Akzeptanzkriterium bzw. Gherkin-Szenario.
+- Alle Begriffe stammen aus den `Term`-Records (Sprachprüfung ohne offene Befunde).
+- Keine offenen `Q` mit Status `blocked` für diese Story (oder ausdrücklich als Annahme akzeptiert).
 - Der RE hat `approved` gesetzt.
 
 ## 9. Querschnittliche Agenten
 
 - **Domain-Critic:** Adversarialer Reviewer. Sucht Widersprüche, Lücken, Sprachkonflikte, versteckte Annahmen, zu große BCs. Gibt Findings mit Verweis auf Artefakt-IDs.
-- **Sprachwächter:** Teil des Skills `ubiquitous-language` (Modus B), bereits umgesetzt. Prüft Begriffe gegen das Glossar, korrigiert Eindeutiges, fragt bei Konflikten.
-- **Consistency-Checker:** Prüft Links, IDs, Status und Abdeckung (Event → Feature, Command → Szenario). Die Sprache prüft der Sprachwächter. Meldet Artefakte, die von `draft`/`blocked` Vorgängern abhängen.
-- **Workshop-Facilitator:** Erzeugt Fragenlisten für den Kunden aus `open-questions.md` und Workshop-Ablaufpläne für Schritt 1 und für Folgetermine.
+- **Sprachwächter:** Teil des Skills `ubiquitous-language` (Modus B), bereits umgesetzt. Prüft Begriffe gegen die `Term`-Records, korrigiert Eindeutiges, fragt bei Konflikten.
+- **Consistency-Checker:** Prüft Links, IDs, Status und Abdeckung (Event → Epic, Command → AcceptanceCriterion). Die Sprache prüft der Sprachwächter. Meldet Artefakte, die von `draft`/`blocked` Vorgängern abhängen.
+- **Workshop-Facilitator:** Erzeugt Fragenlisten für den Kunden aus den `Question`-Records (`knowledge/questions/Q-*.md`) und Workshop-Ablaufpläne für Schritt 1 und für Folgetermine.
 
 Im MVP werden diese als Prompt-Vorlagen in den Skills geführt und später zu eigenen Agenten ausgebaut.
 
@@ -149,8 +149,8 @@ Reihenfolge: Wir bauen die Skills in der Reihenfolge, in der wir sie mit dem Bei
 ## 11. Offene Punkte (beim Test klären)
 
 - Genauigkeit des SVG-Skripts gegen weitere Boards (Wortumbruch, Bereichszuordnung)
-- Ablage der Gherkin-Szenarien (`.feature` oder Markdown) und Konsumenten
-- Größenregeln für Ausbaustufen: Passen die Warnsignale in der Praxis?
+- Ablage der Gherkin-Szenarien: entschieden (Givn `.feature`-Dateien mit `@AC-*`-Tags, keine zweite Kopie im Vault); offen bleiben Konsumenten und Exportfragen
+- Größenregeln für Stories: Passen die Warnsignale in der Praxis?
 - Braucht Runde 5 (BC-Grenzen) einen Folge-Workshop mit dem Kunden?
 - Wie viel UX gehört in die Feature Story (Skizzen, Wireframes, nur Text)?
 - Wie viel Template-Struktur vertragen die Dateien, bevor sie dem RE zu schwer werden?

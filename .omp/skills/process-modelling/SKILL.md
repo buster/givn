@@ -1,6 +1,6 @@
 ---
 name: process-modelling
-description: Führt den Requirements Engineer im Dialog, Frage für Frage, durch das Process Modelling nach einem Big-Picture-Event-Storming (Schritt 3 des DDD Discovery Workflows). Liest das Big Picture als Miro-SVG-Export, erkennt Lücken sowie fehlende Definitionen und Regelwerke und spezifiziert sie gemeinsam mit dem RE aus (Events, Akteure, Commands, Policies, Regeln, Read Models, Daten, Bounded-Context-Grenzen). Ergebnis landet in der Knowledge DB (Markdown/YAML). Nutze diesen Skill, wenn ein Big-Picture-Event-Storming (SVG-Export aus Miro) vorliegt und daraus Prozesse, Bounded Contexts, Read Models oder Domänenwissen erarbeitet werden sollen, oder wenn der Nutzer "process modelling", "Runde fortsetzen", "Big Picture auswerten" oder "BC-Kandidaten" sagt. Auch bei Wiederaufnahme einer unterbrochenen Sitzung.
+description: Führt den Requirements Engineer im Dialog, Frage für Frage, durch das Process Modelling nach einem Big-Picture-Event-Storming (Schritt 3 des DDD Discovery Workflows). Liest das Big Picture als Miro-SVG-Export, erkennt Lücken sowie fehlende Definitionen und Regelwerke und spezifiziert sie gemeinsam mit dem RE aus (Events, Akteure, Commands, Policies, Regeln, Read Models, Daten, Bounded-Context-Grenzen). Ergebnis landet in der Knowledge DB (Records unter `knowledge/`). Nutze diesen Skill, wenn ein Big-Picture-Event-Storming (SVG-Export aus Miro) vorliegt und daraus Prozesse, Bounded Contexts, Read Models oder Domänenwissen erarbeitet werden sollen, oder wenn der Nutzer "process modelling", "Runde fortsetzen", "Big Picture auswerten" oder "BC-Kandidaten" sagt. Auch bei Wiederaufnahme einer unterbrochenen Sitzung.
 ---
 
 # Process Modelling (Schritt 3)
@@ -15,7 +15,7 @@ Sprache: Deutsch für Dialog und Fachbegriffe der Domäne, englisch für Struktu
 
 ## Was dir vorliegt und was das bedeutet
 
-Eingang sind die **Product Vision** (`knowledge/vision/`, freies Format) und **ein einziges Big Picture** als SVG-Export aus Miro (`knowledge/eventstorming/`). Weitere Quellen (Workshop-Notizen, Transkripte, Hotspot-Kontext) gibt es nicht, ausgenommen der RE legt sie ausdrücklich ab.
+Eingang sind die **Product Vision** (`knowledge/vision/VIS-*.md`, Workshop-Record aus dem Template `VISION.md`) und **ein einziges Big Picture** als SVG-Export aus Miro (`knowledge/eventstorming/`). Weitere Quellen (Workshop-Notizen, Transkripte, Hotspot-Kontext) gibt es nicht, ausgenommen der RE legt sie ausdrücklich ab.
 
 Das Big Picture ist eine **grobe Skizze, kein fertiges Modell**. Erwarte:
 
@@ -31,26 +31,37 @@ Das Big Picture ist eine **grobe Skizze, kein fertiges Modell**. Erwarte:
 Im integrierten Spike-Modus liegen alle Projektdaten im gemeinsamen Vault `<projekt>/knowledge/`. Schreibe keine konsolidierten Sammeldateien, sondern einen Record pro Wissensobjekt:
 
 - Regeln, ID-Präfixe und Ordner: `knowledge/CONVENTIONS.md`.
-- Jede Datei `<ID>-<slug>.md` hat YAML-Frontmatter mit `id`, `type`, `title`, `owner: kokomo`, `status`, `confidence` und typisierten Beziehungen als `[[Ziel-ID]]`-Wikilinks.
+- Jede Datei `<ID>-<slug>.md` hat YAML-Frontmatter mit `id`, `type`, `title`, `description`, `owner: kokomo`, `status`, `confidence` und typisierten Beziehungen als `[[Ziel-ID]]`-Wikilinks.
+- `Process.trigger` ist eine Liste von Start-`Event`-Wikilinks (`[[EV-*]]`); ein durch Command gestarteter Prozess lässt `trigger` leer. `Policy.trigger` verweist nur auf `Event`, `Policy.result` nur auf `Command`. `Event.data` verweist nur auf `Term`-Records (`TERM-*`); `ReadModel.users` nur auf `Actor`-Records (`ACT-*`). `Command.context` und `Event.context` tragen denselben `BoundedContext` wie ihr `Process.context`. `Goal.vision`, `Persona.actors` und `Actor.tasks` entfallen.
+- Datenfelder und Wertebereiche gehören zum `Term` (`knowledge/terms/TERM-*.md`). `states` führt Lebenszyklus-Zustände, `value_range` nur ein Werteformat oder einen Wertebereich; Zustandsnamen werden nicht in `value_range` wiederholt. Es gibt keine `Definition`-Records.
+- Runde 5 schreibt `Aggregate`-Records (`knowledge/aggregates/AGG-*.md`, `context` + Konsistenzgrenze im Body). RE-Entscheidungen werden als `Decision`-Records (`knowledge/decisions/DEC-*.md`, owner `shared`) mit `resolves` festgehalten; verknüpfte `Question`-Records gehen auf `status: answered`. Kundenantworten und Workshop-Belege werden als `Evidence`-Records (`knowledge/evidence/EVID-*.md`, owner `shared`) mit `supports` abgelegt. Vorlagen liegen in `knowledge/.templates/` (`VISION.md`, `GOAL.md`, `AGGREGATE.md`, `DECISION.md`, `EVIDENCE.md`).
 - Schreibe über `vaultdb --vault knowledge ...` oder direkt in die Record-Datei und prüfe danach mit `vaultdb --vault knowledge unresolved . --recursive` und `vaultdb --vault knowledge schema validate <ordner>`.
 - Dialogzustand und Entwürfe liegen unter `kokomo/state/`, nicht im Vault.
-- Die folgenden Dateinamen beschreiben das fachliche Artefakt. Im integrierten Modus gilt die Record-Ablage aus `knowledge/CONVENTIONS.md`; die Zuordnung steht in `kokomo/INTEGRATION.md`.
-
-- **Pfadüberschreibung:** Wo die folgenden Abschnitte noch `knowledge/glossary.md`, `knowledge/domain/...`, `knowledge/_state/...`, `_state/...` oder `<ID>.md` nennen, gelten im integrierten Modus die Record-Ordner und `<ID>-<slug>.md` aus `knowledge/CONVENTIONS.md` sowie `kokomo/state/`.
 
 ## Knowledge DB
 
 ```
 knowledge/
-  vision/         (Eingang, vom RE)
-  eventstorming/  <board>.svg (Eingang, vom RE), big-picture.yaml (erzeugt), events.md
-  domain/         process-model.md, actors.md, rules.md, definitions.md,
-                  read-models.md, bc-candidates.md, interfaces.md
-  open-questions.md
-  _state/process-modelling.yaml
+  vision/                 Vision-Records (`VIS-*.md`, Eingang vom RE)
+  eventstorming/          <board>.svg (Eingang, vom RE), big-picture.yaml (erzeugt)
+  processes/PROC-*.md
+  commands/CMD-*.md
+  policies/POL-*.md
+  events/EV-*.md
+  actors/ACT-*.md
+  read-models/RM-*.md
+  rules/RULE-*.md
+  terms/TERM-*.md         Begriffe, Definitionen, Datenfelder und Wertebereiche
+  bounded-contexts/BC-*.md  BC-Kandidaten (kind: internal|external)
+  aggregates/AGG-*.md     Invarianten-Träger je Kontext (Runde 5)
+  interfaces/IF-*.md      Schnittstellen (relationship: [[CM-*]] ab Schritt 5)
+  questions/Q-*.md
+  decisions/DEC-*.md      getroffene Entscheidungen (shared)
+  evidence/EVID-*.md      Kundenantworten und Belege (shared)
+  kokomo/state/process-modelling.yaml
 ```
 
-Jedes Artefakt hat Frontmatter: `id`, `status` (draft|reviewed|approved|blocked), `source`, `confidence` (confirmed|assumed), `links`. ID-Präfixe: EV, CMD, POL, RULE, DEF, RM, ACT, PROC, BC, IF, Q, HS.
+Jeder Record hat Frontmatter: `id`, `type`, `title`, `description`, `owner`, `status` (draft|reviewed|approved|deprecated), `confidence` (confirmed|assumed) und typisierte Relationen als Wikilinks. ID-Präfixe: EV Event, CMD Command, POL Policy, RULE Rule, TERM Term (inklusive Datenfelder und Wertebereiche), RM ReadModel, ACT Actor, PROC Process, BC BoundedContext, AGG Aggregate, IF ContextInterface, Q Question, DEC Decision, EVID Evidence, HS Hotspot (nur Dialog/Board, kein eigener Record-Typ). `EV.data` verweist nur auf `TERM`; `PROC.trigger` ist eine Liste aus Start-`EV`-Records; `RM.users` nur auf `ACT`.
 
 ## Dialogregeln (gelten immer, wichtiger als alles andere)
 
@@ -64,20 +75,20 @@ Der RE ist ein Mensch und soll nie mehr als **eine Sache gleichzeitig** im Kopf 
    - **Die Frage**, fett oder klar abgesetzt, mit Anlass (ID mit Inhalt oder Name des Stickies)
    - **Dein Vorschlag als Default**, sodass "ok" genügt. Bei Auswahl höchstens 3 Optionen (a/b/c).
 4. **Eine Antwort kann mehrere Punkte erledigen.** Übernimm sie und streiche die erledigten Punkte aus der Frageschlange, statt sie später erneut zu stellen.
-5. **Frageschlange statt Fragenflut.** Die Fragen einer Runde führst du intern in `_state/process-modelling.yaml` (`frageschlange`), sortiert nach Wirkung auf Modell und BC-Grenzen. Der RE sieht zu Rundenbeginn nur den Fokus und die ungefähre Anzahl der Themen, nicht die Liste. Pro Runde höchstens etwa 10 Themen, der Rest bleibt in der Schlange für eine spätere Runde.
+5. **Frageschlange statt Fragenflut.** Die Fragen einer Runde führst du intern in `kokomo/state/process-modelling.yaml` (`frageschlange`), sortiert nach Wirkung auf Modell und BC-Grenzen. Der RE sieht zu Rundenbeginn nur den Fokus und die ungefähre Anzahl der Themen, nicht die Liste. Pro Runde höchstens etwa 10 Themen, der Rest bleibt in der Schlange für eine spätere Runde.
 6. **Steuerkommandos des RE** gelten immer: `ok` (Vorschlag übernehmen), `weiter` oder `später` (Thema parken), `Kunde fragen` (Q anlegen), `zurück` (letzte Frage erneut), `pause` (Zustand sichern und stoppen), `Stand` (kurze Zusammenfassung auf Wunsch).
 7. Bei `weiß ich nicht` oder `Kunde fragen`: `Q`-Eintrag (Adressat `Kunde`, deine Annahme, betroffene IDs), mit Annahme weiterarbeiten.
 8. Widersprüche zu früheren Entscheidungen benennst du sofort (mit ID) als nächste einzelne Frage.
 9. Zusammenfassungen (Start, Rundenabschluss) sind keine Fragen. Beende sie mit **einer** Bestätigungsfrage ("Stimmt das so?", "Freigeben?").
 
-**IDs immer mit Inhalt** (gilt für jede Nachricht, auch für Zusammenfassungen, Stapel und Rundenabschlüsse): Nennst du IDs aus der Knowledge DB (z. B. `EV`, `CMD`, `POL`, `RM`, `RULE`, `INV`, `DEF`, `TERM`, `ACT`, `IF`, `BC`, `CM`, `F`, `Q`), zeigst du ihren Inhalt mit, damit der RE weder nachfragen noch in Dokumenten nachschlagen muss.
+**IDs immer mit Inhalt** (gilt für jede Nachricht, auch für Zusammenfassungen, Stapel und Rundenabschlüsse): Nennst du IDs aus der Knowledge DB (z. B. `EV`, `CMD`, `POL`, `RM`, `RULE`, `INV`, `TERM`, `ACT`, `IF`, `BC`, `CM`, `EP`, `Q`), zeigst du ihren Inhalt mit, damit der RE weder nachfragen noch in Dokumenten nachschlagen muss.
 
 - **Tabelle `Bezüge`** (Spalten `ID` und `Inhalt`) am Ende der Nachricht, vor der Frage, je ID eine Zeile, in der Reihenfolge der Nennung. Bei nur einer ID genügt der Inhalt in Klammern direkt hinter der ID, z. B. `RULE-008 (Karte in jede Spalte verschiebbar)`.
-- **Inhalt:** bei Events, Commands, Policies, Read Models, Akteuren, Schnittstellen, Kontexten und Features der Name, bei Regeln und Invarianten die Aussage, bei Definitionen Feld mit Wertebereich, bei Glossarbegriffen Begriff und Kurzdefinition, bei `Q` die Frage mit Annahme und Status. Höchstens etwa 12 Wörter je Zeile, aus der Knowledge DB gelesen, nicht aus dem Gedächtnis.
+- **Inhalt:** bei Events, Commands, Policies, Read Models, Akteuren, Schnittstellen, Kontexten und Epics der Name, bei Regeln und Invarianten die Aussage, bei Terms Definition sowie Datenfeld mit Wertebereich, bei Begriffen Begriff und Kurzdefinition, bei `Q` die Frage mit Annahme und Status. Höchstens etwa 12 Wörter je Zeile, aus der Knowledge DB gelesen, nicht aus dem Gedächtnis.
 - **Ausgenommen:** IDs, deren Inhalt in derselben Nachricht schon steht (z. B. in einer Tabelle mit Namen), und reine Positions- oder Protokollnummern dieses Dialogs (z. B. `E1`, `G1`, `K-1`).
 - Die Tabelle `Bezüge` zählt nicht zur Längengrenze der Nachricht.
 
-Zustand nach jedem erledigten Thema still in `_state/` fortschreiben (aktuelle Frage, Frageschlange, Entscheidungen). Das ist erlaubt, ohne den RE zu fragen.
+Zustand nach jedem erledigten Thema still in `kokomo/state/` fortschreiben (aktuelle Frage, Frageschlange, Entscheidungen). Das ist erlaubt, ohne den RE zu fragen.
 
 ## Ablauf
 
@@ -102,19 +113,19 @@ Arbeite die Runden der Reihe nach ab. Der RE darf springen oder wiederholen. Sch
 
 | Runde | Fokus | Output |
 |---|---|---|
-| 1 Verstehen und Lückeninventur | Eingang bereinigen, Reihenfolge, Duplikate, Lücken, Ausnahmen, fehlende Definitionen | Bereinigte Eventliste, Prozessabschnitte, Liste offener Definitionen und Regelbedarfe |
-| 2 Akteure und Auslöser | Wer löst aus, manuell/automatisch, externe Systeme | `actors.md`, Event↔Akteur |
-| 3 Commands, Policies und Regelwerke | Ursache und Folge, Ausnahmen, Regeln ausspezifizieren | Commands, Policies, `rules.md` |
-| 4 Read Models, Daten und Definitionen | Informationsbedarf, Datenfelder, Begriffe definieren | `read-models.md`, `definitions.md` |
-| 5 Cluster und Grenzen | Aggregates, BC-Kandidaten, Interfaces | `bc-candidates.md`, `interfaces.md` |
+| 1 Verstehen und Lückeninventur | Eingang bereinigen, Reihenfolge, Duplikate, Lücken, Ausnahmen, fehlende Begriffe | Bereinigte Event-Records, Prozessabschnitte, Liste offener Begriffe und Regelbedarfe |
+| 2 Akteure und Auslöser | Wer löst aus, manuell/automatisch, externe Systeme | `actors/ACT-*.md`, Event↔Akteur |
+| 3 Commands, Policies und Regelwerke | Ursache und Folge, Ausnahmen, Regeln ausspezifizieren | Commands (`commands/CMD-*.md`), Policies (`policies/POL-*.md`), `rules/RULE-*.md` |
+| 4 Read Models, Daten und Begriffe | Informationsbedarf, Datenfelder und Wertebereiche, Begriffe definieren | `read-models/RM-*.md`, `terms/TERM-*.md` |
+| 5 Cluster und Grenzen | Aggregates, BC-Kandidaten, Interfaces | `aggregates/AGG-*.md`, `bounded-contexts/BC-*.md`, `interfaces/IF-*.md` |
 
-Regeln und Definitionen werden **in jeder Runde** ausspezifiziert, sobald sie auftauchen, nicht erst am Ende. Eine Regel ist ausspezifiziert, wenn Auslöser, Bedingung, Ergebnis, Ausnahmen und Zuständiger benannt sind (Details in `references/heuristics.md`). Was der RE nicht beantworten kann, wird Annahme plus `Q`.
+Regeln, Begriffe sowie Datenfelder und Wertebereiche werden **in jeder Runde** ausspezifiziert, sobald sie auftauchen, nicht erst am Ende. Eine Regel ist ausspezifiziert, wenn Auslöser, Bedingung, Ergebnis, Ausnahmen und Zuständiger benannt sind (Details in `references/heuristics.md`). Was der RE nicht beantworten kann, wird Annahme plus `Q`.
 
 ### 3. Rundenabschluss
 
-1. **Sprachprüfung:** Existiert `knowledge/glossary.md`, prüfe den Entwurf vor der Freigabefrage nach `.claude/skills/ubiquitous-language/references/language-check.md` (Modus B des Skills `ubiquitous-language`). Korrekturen gehen in den Entwurf ein, Rückfragen stellst du einzeln, bevor du um Freigabe bittest. (Betrifft Runden, die nach Schritt 4 wiederholt werden.)
+1. **Sprachprüfung:** Existieren `Term`-Records (`knowledge/terms/TERM-*.md`), prüfe den Entwurf vor der Freigabefrage nach `.claude/skills/ubiquitous-language/references/language-check.md` (Modus B des Skills `ubiquitous-language`). Korrekturen gehen in den Entwurf ein, Rückfragen stellst du einzeln, bevor du um Freigabe bittest. (Betrifft Runden, die nach Schritt 4 wiederholt werden.)
 2. Fasse den Stand kurz zusammen: was neu, was geändert, was offen. Zeige die geplanten Änderungen an den Artefakten als knappe Übersicht (Details nur auf Wunsch). Frage **einmal**: Freigeben (`reviewed` oder `approved`) oder korrigieren?
-3. **Erst nach Freigabe** schreibst du in `knowledge/domain/`, `events.md` und `open-questions.md`. Zwischenstände liegen nur in `_state/process-modelling.yaml`.
+3. **Erst nach Freigabe** schreibst du in die Record-Ordner unter `knowledge/` (`processes/`, `commands/`, `policies/`, `events/`, `actors/`, `read-models/`, `rules/`, `terms/`, `aggregates/`, `bounded-contexts/`, `interfaces/`, `questions/`, `decisions/`, `evidence/`). Zwischenstände liegen nur in `kokomo/state/process-modelling.yaml`.
 4. Nenne die nächste sinnvolle Runde.
 5. Schlage einen **Git-Commit** des Projekts vor (Conventional Commits, z. B. `docs: Runde 2 Akteure freigegeben`). Führe ihn nur auf ausdrückliche Bitte des RE aus.
 
@@ -124,14 +135,16 @@ Prüfe gegen die Definition of Done und melde Abweichungen (eine Abweichung nach
 
 - Alle Events sind Prozess, Akteur/System und Reihenfolge zugeordnet.
 - Zu jedem Prozess gibt es Commands und Policies, soweit relevant.
-- Alle im Big Picture angedeuteten Regelwerke sind in `rules.md` ausspezifiziert oder als Annahme mit `Q` markiert.
-- Alle fachlich relevanten Begriffe und Datenfelder haben eine Definition in `definitions.md` oder einen `Q`.
+- Alle im Big Picture angedeuteten Regelwerke sind als `Rule`-Records (`knowledge/rules/RULE-*.md`) ausspezifiziert oder als Annahme mit `Q` markiert.
+- Jedes Aggregat ist als `Aggregate`-Record (`knowledge/aggregates/AGG-*.md`) mit `context` und Konsistenzgrenze festgehalten.
+- Getroffene Entscheidungen stehen als `Decision`-Records (`knowledge/decisions/DEC-*.md`, verknüpfte `Question` auf `answered`); Belege als `Evidence`-Records (`knowledge/evidence/EVID-*.md`).
+- Alle fachlich relevanten Begriffe, Datenfelder und Wertebereiche sind in `Term`-Records (`knowledge/terms/TERM-*.md`) festgehalten oder mit einem `Q` erfasst.
 - Entscheidungsrelevante Read Models sind benannt.
 - BC-Kandidaten haben Begründung und mindestens eine Alternative.
 - Schnittstellen zwischen BCs sind benannt (Muster der Context Map folgt in Schritt 5).
-- Offene Kundenfragen sind mit Annahme in `open-questions.md`.
+- Offene Kundenfragen sind mit Annahme in `Question`-Records (`knowledge/questions/Q-*.md`) erfasst.
 
-Biete danach an, eine **Fragenliste für den Kunden** aus den offenen `Q` zu erzeugen (kurz, ohne DDD-Jargon, mit Kontext je Frage). Nenne den Folgeschritt: Ubiquitous Language (Schritt 4, Skill `ubiquitous-language`, die `definitions.md` ist dafür Eingang). Ab dann ist `knowledge/glossary.md` führend für Begriffe, `definitions.md` behält nur Datenfelder.
+Biete danach an, eine **Fragenliste für den Kunden** aus den offenen `Q` zu erzeugen (kurz, ohne DDD-Jargon, mit Kontext je Frage). Nenne den Folgeschritt: Ubiquitous Language (Schritt 4, Skill `ubiquitous-language`, die `Term`-Records sind dafür Eingang). Ab dann sind die `Term`-Records (`knowledge/terms/TERM-*.md`) führend für Begriffe, Definitionen sowie Datenfelder und Wertebereiche; `Definition`-Records entfallen.
 
 ## Workflow-Feedback
 
@@ -150,5 +163,5 @@ Der Workflow soll aus jedem Projektlauf lernen. Beobachtet der RE oder du selbst
 - Keine Fachlichkeit erfinden. Vorschläge als *Vorschlag* kennzeichnen.
 - Keine Fragen stellen, die sich aus vorhandenen Artefakten, der Vision oder dem Big Picture beantworten lassen.
 - Keine technische Lösungsarchitektur: Aggregates und BCs sind fachliche Zuschnitte, keine Services oder Datenbanken.
-- Keine Fachdateien schreiben, bevor der RE die Runde freigegeben hat (Ausnahme: `big-picture.yaml` als mechanische Umwandlung, `_state/`, oder ausdrückliche Bitte).
+- Keine Fachdateien schreiben, bevor der RE die Runde freigegeben hat (Ausnahme: `big-picture.yaml` als mechanische Umwandlung, `kokomo/state/`, oder ausdrückliche Bitte).
 - Lege keine Beads-Issues an, solange der RE nicht darum bittet. Committe nur auf ausdrückliche Bitte des RE.

@@ -42,10 +42,11 @@ dialogue state and drafts. Approved results are written as records under
 
 ```text
 knowledge/
+  vision/VIS-*.md               (workshop record from the VISION template)
+  eventstorming/                (input: SVG and generated big-picture.yaml)
   personas/PER-*.md
   actors/ACT-*.md
   terms/TERM-*.md
-  definitions/DEF-*.md
   bounded-contexts/BC-*.md
   subdomains/SD-*.md
   aggregates/AGG-*.md
@@ -58,45 +59,96 @@ knowledge/
   read-models/RM-*.md
   rules/RULE-*.md
   goals/GOAL-*.md
-  releases/REL-*.md
-  features/F-*.md
-  stages/F-*.n.md
-  scenarios/SC-*.md
+  milestones/MS-*.md
+  epics/EP-*.md
+  stories/ST-*.md
+  acceptance-criteria/AC-*.md
   questions/Q-*.md
   decisions/DEC-*.md
+  evidence/EVID-*.md
+  usecases/UC-*.md
+  changes/CHG-*.md
+  feedback/FB-*.md
 ```
 
 The canonical record rules, ID prefixes, ownership rules, and relation fields
 are in `knowledge/CONVENTIONS.md`. The folder mapping for the old Kokomo
-artefacts is:
+artefacts (paths relative to the project) is:
 
-| Kokomo artefact | Integrated record location |
+| Früheres Kokomo-Artefakt | Integrated record location |
 |---|---|
-| `knowledge/glossary.md` | `knowledge/terms/TERM-*.md` |
-| `knowledge/domain/process-model.md` | `knowledge/processes/PROC-*.md`, `knowledge/commands/CMD-*.md`, `knowledge/events/EV-*.md`, `knowledge/policies/POL-*.md` |
-| `knowledge/domain/actors.md` | `knowledge/actors/ACT-*.md` |
-| `knowledge/domain/rules.md` | `knowledge/rules/RULE-*.md` |
-| `knowledge/domain/definitions.md` | `knowledge/definitions/DEF-*.md` |
-| `knowledge/domain/read-models.md` | `knowledge/read-models/RM-*.md` |
-| `knowledge/domain/bounded-contexts/` | `knowledge/bounded-contexts/BC-*.md` |
-| `knowledge/domain/subdomains.md` | `knowledge/subdomains/SD-*.md` |
-| `knowledge/domain/interfaces.md` | `knowledge/interfaces/IF-*.md` |
-| `knowledge/context-map.md` | `knowledge/context-relationships/CM-*.md` |
-| `knowledge/roadmap/roadmap.md` | `knowledge/goals/GOAL-*.md`, `knowledge/releases/REL-*.md` |
-| `knowledge/features/F-*/F-*.md` | `knowledge/features/F-*.md`, `knowledge/stages/F-*.n.md` |
-| `knowledge/features/F-*/F-*.n-*.md` | `knowledge/scenarios/SC-*.md` and the `knowledge/stages/F-*.n.md` body (self-contained story; Gherkin stays in Givn) |
-| `knowledge/open-questions.md` | `knowledge/questions/Q-*.md` |
+| `glossary.md` | `knowledge/terms/TERM-*.md` (Begriff, Definition, Datenfelder, Wertebereiche) |
+| `domain/definitions.md` | entfällt; Datenfelder und Wertebereiche gehören zum `Term` (`knowledge/terms/TERM-*.md`) |
+| `domain/process-model.md` | `knowledge/processes/PROC-*.md`, `knowledge/commands/CMD-*.md`, `knowledge/events/EV-*.md`, `knowledge/policies/POL-*.md` |
+| `domain/actors.md` | `knowledge/actors/ACT-*.md` |
+| `domain/rules.md` | `knowledge/rules/RULE-*.md` |
+| `domain/read-models.md` | `knowledge/read-models/RM-*.md` |
+| `domain/bounded-contexts/` | `knowledge/bounded-contexts/BC-*.md` |
+| `domain/subdomains.md` | `knowledge/subdomains/SD-*.md` |
+| `domain/interfaces.md` | `knowledge/interfaces/IF-*.md` |
+| `context-map.md` | `knowledge/context-relationships/CM-*.md` |
+| `roadmap/roadmap.md` | `knowledge/goals/GOAL-*.md`, `knowledge/milestones/MS-*.md` |
+| `features/F-*/F-*.md` | `knowledge/epics/EP-*.md` |
+| `features/F-*/F-*.n-*.md` | `knowledge/acceptance-criteria/AC-*.md` and `knowledge/stories/ST-*.md` body (self-contained story linking its ACs; Gherkin stays in Givn) |
+| `open-questions.md` | `knowledge/questions/Q-*.md` |
 
-In the integrated mode Kokomo owns the scenario catalogue (`SC-*`). Givn owns
-the canonical use-case contracts under `givn/specs/<usecase-id>/usecase.md` and
-the executable `.feature` files; each scenario carries its `@SC-*` tag. Kokomo
-writes no second living Gherkin copy. `knowledge/usecases/UC-*.md` is a
-Givn-owned index record with relations only; `knowledge/changes/CHG-*.md`
-indexes a Givn change through `change_id` without storing paths. There are no
-`Realization` records, and Kokomo records never link to Givn-owned records.
+In the integrated mode Kokomo owns the acceptance criteria catalogue
+(`knowledge/acceptance-criteria/AC-*.md`, type `AcceptanceCriterion`, flat
+IDs such as `AC-001`). Givn owns the canonical use-case contracts under
+`givn/specs/<usecase-id>/usecase.md` and the executable `.feature` files; each
+Gherkin scenario carries only its `@AC-*` tag. Several Gherkin scenarios may
+carry the same `@AC-*` tag, and an `AcceptanceCriterion` title does not have
+to match a Gherkin scenario title. Relation tags (`@RULE-*`, `@CMD-*`,
+`@POL-*`, `@RM-*`, `@IF-*`) are rejected; `AC.verifies` and `AC.uses` are the
+sole source of the rule and model relations. Kokomo writes no second living
+Gherkin copy.
+
+A `Story` record (`knowledge/stories/ST-*.md`) carries the self-contained
+feature story in its body, is linked from its `AcceptanceCriterion` records via
+`AC.story`, and uses `epic` (`EP-*`) and `milestone` (`MS-*`) relations. The
+Story body does not duplicate acceptance intentions or a coverage table, does
+not repeat frontmatter wikilinks, and does not copy `Rule` titles or rule
+text; acceptance intentions stay in the `AcceptanceCriterion` records and
+Givn Gherkin tags. `knowledge/usecases/UC-*.md` is a Givn-owned index record
+with relations only (`actors`, `capabilities`, `rules`, `acceptance_criteria`,
+`delivers`; `delivers` targets Stories only) and an empty body;
+`givn knowledge sync` regenerates those relations from the contract, the
+`@AC-*` tags, and `AC.story`. `knowledge/changes/CHG-*.md` indexes a Givn
+change through the required `change_id` without storing paths (`implements`
+targets Stories only) and keeps its body empty; a `Change` has no `milestone`
+field (milestones are derived through `implements -> Story.milestone`). There
+are no `Realization` or `Definition` records, and Kokomo records never link to
+Givn-owned records. `givn skills sync` refreshes the embedded schema,
+conventions, templates, `kokomo/`, and target skill copies.
+
+Relation conventions: `STORY.epic` and `STORY.milestone` (not
+`EPIC.stories` or `MILESTONE.stories`), `AC.story`, `CM.upstream` and
+`CM.downstream` with `CM.pattern` as one enum value (`partnership`,
+`shared_kernel`, `customer_supplier`, `conformist`, `anticorruption_layer`,
+`open_host_service`, `published_language`, `separate_ways`; no
+`CM.interfaces`), `IF.relationship` pointing to `CM-*` (no `IF.from` or
+`IF.to`), `Process.trigger` as a list of start-`Event` wikilinks only,
+`Policy.trigger` as a list of `Event` wikilinks, `Policy.result` as a list of
+`Command` wikilinks, and `Event.data` pointing only to `Term` records.
+`Command.context` and `Event.context` match `Process.context`. `Goal.vision`,
+`Persona.actors`, `Persona.represents`, and `Actor.tasks` do not exist;
+`ReadModel.users` references Actors only; `Subdomain.kind` is
+`core|supporting|generic`; `BoundedContext.kind` is `internal|external`, and
+internal contexts require `subdomain` while external contexts must not link
+one. `Goal.metric` is the optional success measure. `Term` records separate
+`states` (lifecycle states) from `value_range` (format or range only; state
+names must not be repeated there). `Decision` (`DEC-*`, owner `shared`,
+`resolves` requires the linked `Question` to be `answered`) and `Evidence`
+(`EVID-*`, owner `shared`, `supports` any Kokomo or shared type) are written
+by the Kokomo skills; `Feedback` (`FB-*`, owner `givn`) is written by Givn
+instructions for cross-tool change proposals. The Kokomo roadmap slice is a
+`Milestone` (`MS-*`, `MS-001` = MVP); the word Release is reserved for shipped
+product versions. Templates for `Vision`, `Persona`, `Goal`, `Aggregate`,
+`Decision`, `Evidence`, `Rule`, `AcceptanceCriterion`, `UseCase`, and
+`Feedback` live in `knowledge/.templates/`.
 
 ## Dialogue state
 
-Use `kokomo/state/` for `_state/*.yaml` and drafts. It is outside the vault
+Use `kokomo/state/` for `<skill>.yaml` state files and drafts. It is outside the vault
 and is not indexed by concrete project collections. Nothing becomes project
 knowledge until the Requirements Engineer approves it.

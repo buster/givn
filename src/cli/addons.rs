@@ -300,14 +300,7 @@ pub(crate) fn refresh_knowledge_contract_assets(project_root: &Path) -> Result<(
     }
     let templates = knowledge.join(".templates");
     std::fs::create_dir_all(&templates)?;
-    for name in [
-        "RULE.md",
-        "PERSONA.md",
-        "SCENARIO.md",
-        "USECASE.md",
-        "FEEDBACK.md",
-        "EVIDENCE.md",
-    ] {
+    for name in crate::cli::knowledge::KNOWLEDGE_TEMPLATES {
         let asset = format!("addons/knowledge/templates/{name}");
         let Some(expected) = crate::config::embedded::Assets::get_str(&asset) else {
             continue;
@@ -316,7 +309,7 @@ pub(crate) fn refresh_knowledge_contract_assets(project_root: &Path) -> Result<(
         if std::fs::read_to_string(&dest).is_ok_and(|current| current == expected) {
             continue;
         }
-        std::fs::write(dest, expected)?;
+        std::fs::write(&dest, expected)?;
     }
     Ok(())
 }
@@ -338,14 +331,7 @@ fn scaffold_knowledge_dirs() -> Result<()> {
     }
     let templates = project_root.join("knowledge/.templates");
     std::fs::create_dir_all(&templates)?;
-    for name in [
-        "RULE.md",
-        "PERSONA.md",
-        "SCENARIO.md",
-        "USECASE.md",
-        "FEEDBACK.md",
-        "EVIDENCE.md",
-    ] {
+    for name in crate::cli::knowledge::KNOWLEDGE_TEMPLATES {
         let dest = templates.join(name);
         if dest.exists() {
             continue;
@@ -1146,14 +1132,7 @@ givn_config_version: \"0.9.9\"
                 expected
             );
         }
-        for name in [
-            "RULE.md",
-            "PERSONA.md",
-            "SCENARIO.md",
-            "USECASE.md",
-            "FEEDBACK.md",
-            "EVIDENCE.md",
-        ] {
+        for name in crate::cli::knowledge::KNOWLEDGE_TEMPLATES {
             let expected = crate::config::embedded::Assets::get_str(&format!(
                 "addons/knowledge/templates/{name}"
             ))

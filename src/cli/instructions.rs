@@ -1166,8 +1166,8 @@ fn generic_overview() -> String {
  knowledge base at `knowledge/` through vaultdb and works from proposal onward: \
  the `.feature` file is the executable specification, and the owning use case \
  contract lives in `givn/specs/<usecase-id>/usecase.md`. In knowledge-base \
- mode its Givn-owned index record is `knowledge/usecases/UC-*.md` (relations \
- only, no prose copy). Use the Kokomo discovery skills \
+ mode its Givn-owned index record is `knowledge/usecases/UC-*.md` (generated \
+ by `givn knowledge sync`; relations only, no prose copy). Use the Kokomo discovery skills \
  under `kokomo/skills/` for ideation and requirements; `givn-ideation` is not \
  available in this mode. Workflow: propose → spec → design → design-review → \
  tasks → implement → review → archive. Consult confirmed Personas as review \

@@ -49,14 +49,20 @@ language that a non-technical stakeholder can read and validate.
   case.
 {{#if addons.knowledge}}
 - **Shared knowledge base mode.** Read approved Kokomo requirements from
-  `knowledge/` through vaultdb and record the Kokomo stage and scenario IDs in
-  the proposal. The canonical use-case contract is the Givn document under
-  `givn/specs/<usecase-id>/usecase.md`; create or update its Givn-owned index
-  record at `knowledge/usecases/UC-*.md` with relations only (no prose copy,
-  no file paths), and create or update `knowledge/changes/CHG-*.md` with
-  `change_id` and relations. Link `[[RULE-*]]`, `[[TERM-*]]`, `[[ACT-*]]`,
-  `[[PER-*]]`, and `[[SC-*]]` by ID; do not copy their text. Kokomo records
-  never point to Givn records. Run `givn knowledge check` before finishing.
+  `knowledge/` through vaultdb and record the Kokomo story and acceptance
+  criterion IDs in the proposal. The canonical use-case contract is the Givn
+  document under `givn/specs/<usecase-id>/usecase.md`; regenerate its
+  Givn-owned index record at `knowledge/usecases/UC-*.md` with
+  `givn knowledge sync` (relations only, empty body, no file paths), and
+  create or update `knowledge/changes/CHG-*.md` with the required `change_id`,
+  relations, and an empty body. Link `[[RULE-*]]`, `[[TERM-*]]`, `[[ACT-*]]`,
+  `[[PER-*]]`, and `[[AC-*]]` by ID; do not copy their text. `delivers` and
+  `implements` link only `[[ST-*]]` story records. Kokomo records never point
+  to Givn records. When the change reveals a gap or conflict in Kokomo
+  requirements, write a Givn-owned `Feedback` record
+  (`knowledge/feedback/FB-*.md` with `targets`, `change`, and `proposal`)
+  instead of editing Kokomo records. Run `givn knowledge sync` after contract
+  updates and `givn knowledge check` before finishing.
 {{/if}}
 {{#if addons.ise}}
 - **Corrective change.** When the change responds to an observed difference

@@ -452,6 +452,8 @@ enum KnowledgeCommands {
         #[arg(long)]
         json: bool,
     },
+    /// Regenerate the Givn-owned UseCase index records from the contracts and feature tags.
+    Sync,
 }
 
 #[derive(Subcommand)]
@@ -664,6 +666,7 @@ fn dispatch(cli: Cli) -> anyhow::Result<()> {
                 }
                 Ok(())
             }
+            KnowledgeCommands::Sync => cli::knowledge::run_sync(),
         },
         Commands::History {
             command,

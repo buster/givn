@@ -4,7 +4,7 @@ collections:
   vision:
     description: "Vision records (VIS-*)"
     folder: vision
-    required: [id, type, title, owner, status, confidence]
+    required: [id, type, title, description, owner, status, confidence]
     fields:
       id: {type: string}
       type: {type: string, enum: [Vision]}
@@ -24,7 +24,7 @@ collections:
   personas:
     description: "Persona records (PER-*)"
     folder: personas
-    required: [id, type, title, owner, status, stakeholder_type, confidence]
+    required: [id, type, title, description, owner, status, stakeholder_type, confidence]
     fields:
       stakeholder_type: {type: string}
       role: {type: string}
@@ -36,12 +36,10 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      represents: {type: list}
-      actors: {type: list}
   actors:
     description: "Actor records (ACT-*)"
     folder: actors
-    required: [id, type, title, owner, status, actor_type, confidence]
+    required: [id, type, title, description, owner, status, actor_type, confidence]
     fields:
       actor_type: {type: string}
       id: {type: string}
@@ -53,11 +51,10 @@ collections:
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
       represents: {type: wikilink}
-      tasks: {type: list}
   terms:
     description: "Term records (TERM-*)"
     folder: terms
-    required: [id, type, title, owner, status, confidence]
+    required: [id, type, title, description, owner, status, confidence]
     fields:
       id: {type: string}
       type: {type: string, enum: [Term]}
@@ -69,30 +66,16 @@ collections:
       tags: {type: list}
       anti_terms: {type: list}
       code_name: {type: string}
+      value_range: {type: string}
       context: {type: wikilink}
       states: {type: list}
       see_also: {type: list}
-  definitions:
-    description: "Definition records (DEF-*)"
-    folder: definitions
-    required: [id, type, title, owner, status, confidence]
-    fields:
-      id: {type: string}
-      type: {type: string, enum: [Definition]}
-      title: {type: string}
-      description: {type: string}
-      owner: {type: string, enum: [kokomo, givn, shared]}
-      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
-      confidence: {type: string, enum: [confirmed, assumed]}
-      tags: {type: list}
-      context: {type: wikilink}
-      terms: {type: list}
   subdomains:
     description: "Subdomain records (SD-*)"
     folder: subdomains
-    required: [id, type, title, owner, status, kind, confidence]
+    required: [id, type, title, description, owner, status, kind, confidence]
     fields:
-      kind: {type: string}
+      kind: {type: string, enum: [core, supporting, generic]}
       id: {type: string}
       type: {type: string, enum: [Subdomain]}
       title: {type: string}
@@ -104,9 +87,9 @@ collections:
   bounded-contexts:
     description: "BoundedContext records (BC-*)"
     folder: bounded-contexts
-    required: [id, type, title, owner, status, kind, confidence]
+    required: [id, type, title, description, owner, status, kind, confidence]
     fields:
-      kind: {type: string}
+      kind: {type: string, enum: [internal, external]}
       id: {type: string}
       type: {type: string, enum: [BoundedContext]}
       title: {type: string}
@@ -120,7 +103,7 @@ collections:
   aggregates:
     description: "Aggregate records (AGG-*)"
     folder: aggregates
-    required: [id, type, title, owner, status, confidence]
+    required: [id, type, title, description, owner, status, confidence]
     fields:
       id: {type: string}
       type: {type: string, enum: [Aggregate]}
@@ -134,7 +117,7 @@ collections:
   context-relationships:
     description: "ContextRelationship records (CM-*)"
     folder: context-relationships
-    required: [id, type, title, owner, status, confidence]
+    required: [id, type, title, description, owner, status, confidence, pattern]
     fields:
       id: {type: string}
       type: {type: string, enum: [ContextRelationship]}
@@ -146,12 +129,11 @@ collections:
       tags: {type: list}
       upstream: {type: wikilink}
       downstream: {type: wikilink}
-      pattern: {type: string}
-      interfaces: {type: list}
+      pattern: {type: string, enum: [partnership, shared_kernel, customer_supplier, conformist, anticorruption_layer, open_host_service, published_language, separate_ways]}
   interfaces:
     description: "ContextInterface records (IF-*)"
     folder: interfaces
-    required: [id, type, title, owner, status, confidence]
+    required: [id, type, title, description, owner, status, confidence, relationship]
     fields:
       id: {type: string}
       type: {type: string, enum: [ContextInterface]}
@@ -161,14 +143,13 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      from: {type: wikilink}
-      to: {type: wikilink}
+      relationship: {type: wikilink}
       kind: {type: string, enum: [sync, async]}
       subject: {type: string}
   processes:
     description: "Process records (PROC-*)"
     folder: processes
-    required: [id, type, title, owner, status, confidence]
+    required: [id, type, title, description, owner, status, confidence]
     fields:
       id: {type: string}
       type: {type: string, enum: [Process]}
@@ -181,11 +162,11 @@ collections:
       context: {type: wikilink}
       commands: {type: list}
       policies: {type: list}
-      trigger: {type: string}
+      trigger: {type: list}
   commands:
     description: "Command records (CMD-*)"
     folder: commands
-    required: [id, type, title, owner, status, confidence]
+    required: [id, type, title, description, owner, status, confidence]
     fields:
       id: {type: string}
       type: {type: string, enum: [Command]}
@@ -201,7 +182,7 @@ collections:
   policies:
     description: "Policy records (POL-*)"
     folder: policies
-    required: [id, type, title, owner, status, confidence]
+    required: [id, type, title, description, owner, status, confidence]
     fields:
       id: {type: string}
       type: {type: string, enum: [Policy]}
@@ -217,7 +198,7 @@ collections:
   events:
     description: "Event records (EV-*)"
     folder: events
-    required: [id, type, title, owner, status, confidence]
+    required: [id, type, title, description, owner, status, confidence]
     fields:
       id: {type: string}
       type: {type: string, enum: [Event]}
@@ -234,7 +215,7 @@ collections:
   read-models:
     description: "ReadModel records (RM-*)"
     folder: read-models
-    required: [id, type, title, owner, status, confidence]
+    required: [id, type, title, description, owner, status, confidence]
     fields:
       id: {type: string}
       type: {type: string, enum: [ReadModel]}
@@ -249,7 +230,7 @@ collections:
   rules:
     description: "Rule records (RULE-*)"
     folder: rules
-    required: [id, type, title, owner, status, confidence]
+    required: [id, type, title, description, owner, status, confidence]
     fields:
       id: {type: string}
       type: {type: string, enum: [Rule]}
@@ -264,7 +245,7 @@ collections:
   goals:
     description: "Goal records (GOAL-*)"
     folder: goals
-    required: [id, type, title, owner, status, confidence]
+    required: [id, type, title, description, owner, status, confidence]
     fields:
       id: {type: string}
       type: {type: string, enum: [Goal]}
@@ -274,14 +255,14 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      vision: {type: string}
-  releases:
-    description: "Release records (REL-*)"
-    folder: releases
-    required: [id, type, title, owner, status, confidence]
+      metric: {type: string}
+  milestones:
+    description: "Milestone records (MS-*)"
+    folder: milestones
+    required: [id, type, title, description, owner, status, confidence]
     fields:
       id: {type: string}
-      type: {type: string, enum: [Release]}
+      type: {type: string, enum: [Milestone]}
       title: {type: string}
       description: {type: string}
       owner: {type: string, enum: [kokomo, givn, shared]}
@@ -289,13 +270,13 @@ collections:
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
       goals: {type: list}
-  features:
-    description: "Feature records (F-*)"
-    folder: features
-    required: [id, type, title, owner, status, confidence]
+  epics:
+    description: "Epic records (EP-*)"
+    folder: epics
+    required: [id, type, title, description, owner, status, confidence]
     fields:
       id: {type: string}
-      type: {type: string, enum: [Feature]}
+      type: {type: string, enum: [Epic]}
       title: {type: string}
       description: {type: string}
       owner: {type: string, enum: [kokomo, givn, shared]}
@@ -304,46 +285,44 @@ collections:
       tags: {type: list}
       context: {type: wikilink}
       goals: {type: list}
-  stages:
-    description: "Stage records (F-*)"
-    folder: stages
-    required: [id, type, title, owner, status, confidence]
+  stories:
+    description: "Story records (ST-*)"
+    folder: stories
+    required: [id, type, title, description, owner, status, confidence]
     fields:
       id: {type: string}
-      type: {type: string, enum: [Stage]}
+      type: {type: string, enum: [Story]}
       title: {type: string}
       description: {type: string}
       owner: {type: string, enum: [kokomo, givn, shared]}
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      feature: {type: wikilink}
-      release: {type: wikilink}
+      epic: {type: wikilink}
+      milestone: {type: wikilink}
       processes: {type: list}
       rules: {type: list}
       size: {type: string, enum: [S, M, L]}
-  scenarios:
-    description: "Scenario records (SC-*)"
-    folder: scenarios
-    required: [id, type, title, owner, status, confidence]
+  acceptance-criteria:
+    description: "AcceptanceCriterion records (AC-*)"
+    folder: acceptance-criteria
+    required: [id, type, title, description, owner, status, confidence]
     fields:
       id: {type: string}
-      type: {type: string, enum: [Scenario]}
+      type: {type: string, enum: [AcceptanceCriterion]}
       title: {type: string}
       description: {type: string}
       owner: {type: string, enum: [kokomo, givn, shared]}
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      stage: {type: wikilink}
+      story: {type: wikilink}
       verifies: {type: list}
       uses: {type: list}
-      kind: {type: string, enum: [command, policy, read-model, interface]}
-      assumed: {type: bool}
   questions:
     description: "Question records (Q-*)"
     folder: questions
-    required: [id, type, title, owner, status, confidence]
+    required: [id, type, title, description, owner, status, confidence]
     fields:
       id: {type: string}
       type: {type: string, enum: [Question]}
@@ -360,7 +339,7 @@ collections:
   decisions:
     description: "Decision records (DEC-*)"
     folder: decisions
-    required: [id, type, title, owner, status, confidence]
+    required: [id, type, title, description, owner, status, confidence]
     fields:
       id: {type: string}
       type: {type: string, enum: [Decision]}
@@ -377,7 +356,7 @@ collections:
   evidence:
     description: "Evidence records (EVID-*) for customer answers, workshops, interviews, documents, and observations"
     folder: evidence
-    required: [id, type, title, owner, status, confidence, kind]
+    required: [id, type, title, description, owner, status, confidence, kind]
     fields:
       id: {type: string}
       type: {type: string, enum: [Evidence]}
@@ -394,7 +373,7 @@ collections:
   usecases:
     description: "UseCase index records (UC-*) for the Givn use-case contract"
     folder: usecases
-    required: [id, type, title, owner, status, confidence]
+    required: [id, type, title, description, owner, status, confidence]
     fields:
       id: {type: string}
       type: {type: string, enum: [UseCase]}
@@ -407,12 +386,12 @@ collections:
       actors: {type: list}
       capabilities: {type: list}
       rules: {type: list}
-      scenarios: {type: list}
+      acceptance_criteria: {type: list}
       delivers: {type: list}
   changes:
     description: "Change index records (CHG-*) for Givn changes"
     folder: changes
-    required: [id, type, title, owner, status, confidence]
+    required: [id, type, title, description, owner, status, confidence, change_id]
     fields:
       id: {type: string}
       type: {type: string, enum: [Change]}
@@ -428,7 +407,7 @@ collections:
   feedback:
     description: "Feedback records (FB-*)"
     folder: feedback
-    required: [id, type, title, owner, status, confidence]
+    required: [id, type, title, description, owner, status, confidence]
     fields:
       id: {type: string}
       type: {type: string, enum: [Feedback]}

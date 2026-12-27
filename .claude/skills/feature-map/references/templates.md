@@ -1,30 +1,26 @@
 # Vorlagen (Schritte 6 und 7)
 
-Alle Dateien liegen unter `knowledge/`. Die Beispiele sind neutral und gehören zu keinem Projekt.
+Alle Records liegen unter `knowledge/`, der Dialogzustand unter `kokomo/state/`. Jeder Record trägt `id`, `type`, `title`, `description`, `owner`, `status`, `confidence` und typisierte Beziehungen als `[[Ziel-ID]]`-Wikilinks. Die Beispiele sind neutral und gehören zu keinem Projekt.
 
-## features/F-<nr>-<kurzname>/F-<nr>-<kurzname>.md
+## epics/EP-<nr>-<slug>.md
 
-Ein Ordner je Feature. Die Feature-Datei ist führend für Inhalt, Strategie, Stufen, Abhängigkeiten und Release je Stufe. Der Spezifikationsabschnitt legt je Stufe die Feature Story mit Gherkin-Szenarien in denselben Ordner.
+Ein `Epic`-Record je Epic. Er ist führend für Inhalt, Strategie, Abhängigkeiten und Verweise auf seine Stories. Die kanonische Zugehörigkeit liegt am Story-Record (`STORY.epic`), nicht als `stories`-Feld am Epic.
 
-`features/F-004-lieferplan/F-004-lieferplan.md`:
+`epics/EP-004-lieferplan.md`:
 
 ```markdown
 ---
-id: F-004
-status: draft            # draft | reviewed | approved | blocked
-source: [Schritt 6, Schritt 7]
-confidence: assumed
-bc: BC-002
-subdomain: SD-002
-art: core                # core | supporting | generic
-strategie: eigen         # eigen | eigen_einfach | standardloesung | uebergang
-stufen:
-  F-004.1: {release: REL-001, reihenfolge: 3, groesse: M, status: reviewed}
-  F-004.2: {release: REL-002, reihenfolge: 1, groesse: M, status: draft}
-  F-004.3: {release: REL-999, groesse: S, status: draft}
-links: [GOAL-002, ACT-001, PROC-004, F-001, CM-001, IF-003]
+id: EP-004
+type: Epic
+title: Lieferplanung für Disponenten
+description: Der Disponent erhält aus den offenen Aufträgen einen Lieferplan für die Woche.
+owner: kokomo
+status: reviewed
+confidence: confirmed
+context: "[[BC-002]]"
+goals: ["[[GOAL-002]]"]
 ---
-# F-004 Lieferplan erzeugen
+# EP-004 Lieferplanung für Disponenten
 
 ## Kurzbeschreibung
 
@@ -32,192 +28,215 @@ Der Disponent erhält aus den offenen Aufträgen einen Lieferplan für die Woche
 
 ## Nutzer und Ziele
 
-- **Nutzer:** ACT-001 Disponent
-- **Ziele:** GOAL-002 *Liefertermine verlässlich zusagen*
+- **Nutzer:** [[ACT-001]] Disponent
+- **Ziele:** [[GOAL-002]] *Liefertermine verlässlich zusagen*
 
 ## Einordnung
 
-- **Bounded Context:** BC-002 Versand
-- **Subdomäne:** SD-002 Versand (Core)
+- **Bounded Context:** [[BC-002]] Versand
+- **Subdomäne:** [[SD-002]] Versand (`core`)
 - **Strategie:** eigen. Begründung: Kernnutzen laut Vision 2.2, komplexes Regelwerk (RULE-010 bis RULE-016).
 
 ## Modell
 
-- **Prozesse:** PROC-004
-- **Commands / Policies:** CMD-010 Lieferplan erzeugen, CMD-011 Lieferung verschieben, POL-006 Plan neu berechnen bei Auftragsänderung
-- **Events:** EV-020 bis EV-024
-- **Read Models:** RM-005 Wochenplan
-- **Regeln:** RULE-010 bis RULE-016
+- **Prozesse:** [[PROC-004]]
+- **Commands / Policies:** [[CMD-010]] Lieferplan erzeugen, [[CMD-011]] Lieferung verschieben, [[POL-006]] Plan neu berechnen bei Auftragsänderung
+- **Events:** [[EV-020]] bis [[EV-024]]
+- **Read Models:** [[RM-005]] Wochenplan
+- **Regeln:** [[RULE-010]] bis [[RULE-016]]
 
-## Ausbaustufen
+## Stories
 
-| Stufe | Nutzen | Umfang | Bewusst ausgelassen | Abhängig von | Release | Größe | Risiko | Status |
-|---|---|---|---|---|---|---|---|---|
-| F-004.1 Grundplan | Disponent erzeugt auf Knopfdruck einen Wochenplan aus offenen Aufträgen | CMD-010, RULE-010, RULE-011, RM-005 | Verschieben, automatische Neuberechnung, Sonderfahrten | F-001.1 | REL-001 | M | fachlich: Regelwerk unvollständig (Q-030) | reviewed |
-| F-004.2 Anpassen | Disponent verschiebt Lieferungen, der Plan prüft die Regeln | CMD-011, RULE-012 bis RULE-014 | automatische Neuberechnung | F-004.1 | REL-002 | M | gering | draft |
-| F-004.3 Automatisch | Plan rechnet bei Auftragsänderung selbst neu | POL-006, RULE-015, RULE-016 | – | F-004.2, F-002.2 | REL-999 | S | gering | draft |
+- [[ST-003]] Grundplan ([[MS-001]])
+- [[ST-004]] Anpassen ([[MS-002]])
+- [[ST-005]] Automatisch ([[MS-999]])
+
+Die kanonische Zugehörigkeit ist `STORY.epic` am Story-Record.
 
 ## Abhängigkeiten
 
-- **Features:** F-001 (Aufträge, BC-001) über IF-003, CM-001
+- **Epics:** [[EP-001]] (Aufträge, BC-001) über [[IF-003]], [[CM-001]]
 - **Übergangslösungen:** keine
 
 ## Grobe UX-Hinweise
 
 - Wochenansicht mit Lieferungen je Tag, Knopf "Plan erzeugen"
-- Verschieben per Ziehen (ab F-004.2)
+- Verschieben per Ziehen (ab Story [[ST-004]])
 
 ## Out of Scope und Annahmen
 
 - **Out of Scope:** Routenoptimierung (Vision 5.2, später)
-- **Annahmen:** Eine Lieferung pro Auftrag (assumed, Q-031)
-
-## Feature Stories
-
-Platzhalter: Der Spezifikationsabschnitt ergänzt je Stufe den Verweis auf die Story-Datei.
+- **Annahmen:** Eine Lieferung pro Auftrag (assumed, [[Q-031]])
 ```
 
-**Strategie je Stufe:** Weicht eine Stufe von der Strategie des Features ab (typisch: Übergangslösung in Stufe 1), steht das in der Spalte "Umfang" mit `(Ü)` und in "Bewusst ausgelassen" die spätere Ablösung.
-
-**Generic-Feature (verkürzt):**
+**Generic-Epic (verkürzt):**
 
 ```markdown
 ---
-id: F-010
+id: EP-010
+type: Epic
+title: Anmeldung mit Identitätsdienst
+description: Nutzer melden sich mit einem bestehenden Konto an.
+owner: kokomo
 status: draft
-source: [Schritt 6, Schritt 7]
 confidence: assumed
-bc: BC-003
-subdomain: SD-003
-art: generic
-strategie: standardloesung
-stufen:
-  F-010.1: {release: REL-001, reihenfolge: 1, groesse: S, status: draft}
-links: [ACT-001, PROC-001, Q-032]
+context: "[[BC-003]]"
+goals: []
 ---
-# F-010 Anmelden
+# EP-010 Anmeldung mit Identitätsdienst
 
-- **Kurzbeschreibung:** Nutzer melden sich mit einem bestehenden Konto an.
-- **Strategie:** Standardlösung integrieren (Identitätsdienst). Welche, entscheidet der Kunde (Q-032).
-
-| Stufe | Nutzen | Umfang | Bewusst ausgelassen | Abhängig von | Release | Größe | Risiko | Status |
-|---|---|---|---|---|---|---|---|---|
-| F-010.1 Anmelden | Nutzer meldet sich an und ab | Anbindung Identitätsdienst, CMD-001 | Rollen, Registrierung durch Nutzer | – | REL-001 | S | extern: Dienst noch offen | draft |
+- **Strategie:** Standardlösung integrieren (Identitätsdienst). Welche, entscheidet der Kunde ([[Q-032]]).
+- **Stories:** [[ST-008]] Anmelden ([[MS-001]])
 ```
 
-## roadmap/roadmap.md
+## stories/ST-<nr>-<slug>.md
+
+Ein `Story`-Record je Story. Die Story ist die Einheit der späteren Feature Story; der Skill `feature-story` ergänzt denselben Record um Details, AcceptanceCriteria-Verweise und DoD. Gherkin-Szenarien liegen in Givn (`.feature` mit `@AC-*`-Tags), nicht im Vault.
+
+`stories/ST-003-grundplan.md`:
 
 ```markdown
 ---
-id: ROADMAP
-status: draft
-source: [Schritt 7]
+id: ST-003
+type: Story
+title: Grundplan
+description: Disponent erzeugt auf Knopfdruck einen Wochenplan aus offenen Aufträgen.
+owner: kokomo
+status: reviewed
 confidence: assumed
-links: [FEATURE-MAP, SUBDOMAINS, REL-001, REL-002, REL-999]
+epic: "[[EP-004]]"
+milestone: "[[MS-001]]"
+processes: ["[[PROC-004]]"]
+rules: ["[[RULE-010]]", "[[RULE-011]]"]
+size: M
 ---
-# Roadmap
+# ST-003 Grundplan
 
-Fachliche Planung in Releases. Releases sind Inhalte mit Ziel, keine Termine. Inhalt je Release siehe `feature-map.md`, Details je Feature in `features/`.
+## Nutzen
 
-## Ziele
+Disponent erzeugt auf Knopfdruck einen Wochenplan aus offenen Aufträgen.
 
-| ID | Ziel | Vision | Status / Confidence |
-|---|---|---|---|
-| GOAL-001 | Aufträge an einem Ort erfassen | 2.1 | reviewed / confirmed |
-| GOAL-002 | Liefertermine verlässlich zusagen | 2.2 | reviewed / confirmed |
-| GOAL-003 | Einfache Bedienung (gilt für alle Features) | 3 | reviewed / assumed |
+## Umfang
 
-## Strategie je Subdomäne
+[[CMD-010]], RULE-010, RULE-011, [[RM-005]]
 
-| Subdomäne | Art | Strategie | Konsequenz für die Planung |
-|---|---|---|---|
-| SD-002 Versand | Core | eigen | früh ins MVP, mehrere Ausbaustufen, höchste Sorgfalt in der Spezifikation |
-| SD-001 Bestellwesen | Supporting | eigen einfach | so viel wie der Fluss braucht, wenige Stufen |
-| SD-003 Benutzerkonto | Generic | Standardlösung | Anbindung im MVP, Auswahl durch den Kunden (Q-032) |
+## Bewusst ausgelassen
 
-## Kriterien
-
-Reihenfolge nach Gewicht (RE, Runde 4): 1. Ziel-Beitrag, 2. Risiko und Lernziel, 3. Abhängigkeit, 4. Aufwand. Core-Anteil als Tiebreaker.
-
-## Releases
-
-### REL-001 MVP
-
-- **Ziel:** Ein Disponent plant eine Woche vom erfassten Auftrag bis zum Lieferplan.
-- **Lernziel:** Verstehen Disponenten den erzeugten Plan und vertrauen sie ihm?
-- **Walking Skeleton:** PROC-001 → PROC-002 → PROC-004 → PROC-006
-- **Inhalt:** F-010.1, F-001.1, F-004.1, F-006.1 (Reihenfolge siehe Feature Map)
-- **Übergangslösungen:** Aufträge per Import statt Erfassungsmaske (F-001.1 (Ü))
-- **Bewusst ausgelassen:** Verschieben (F-004.2), Benachrichtigungen (F-008), Auswertungen (F-009)
-- **Risiken:** Regelwerk der Lieferplanung unvollständig (Q-030)
-- **Status / Confidence:** reviewed / assumed
-
-### REL-002
-
-- **Ziel:** Der Plan lässt sich im Alltag anpassen.
-- **Lernziel:** Welche Anpassungen sind häufig?
-- **Inhalt:** F-004.2, F-001.2, F-008.1
-
-### REL-999 Später
-
-- **Inhalt:** F-004.3, Vision-Erweiterungen 5.1 bis 5.3 (ohne Ausbaustufen)
-
-## Annahmen zur Priorisierung
-
-- Ein Team, keine Terminvorgabe (assumed, Q-033)
-```
-
-## roadmap/feature-map.md
-
-Wird aus den Feature-Dateien erzeugt und nie von Hand gepflegt. Bei Abweichung gelten die Feature-Dateien.
-
-````markdown
----
-id: FEATURE-MAP
-status: draft
-source: [Schritt 6, Schritt 7]
-confidence: assumed
-links: [ROADMAP, F-001, F-004, F-006, F-010]
----
-# Feature Map
-
-Spalten: Backbone (Prozesse in Nutzerreihenfolge, gruppiert nach Bounded Context). Zeilen: Releases. Zellen: Ausbaustufen. **Fett** = Core, (Ü) = Übergangslösung, (a) = Annahme.
-
-## Map
-
-| | BC-003 Benutzerkonto | BC-001 Bestellwesen | BC-002 Versand | BC-002 Versand |
-|---|---|---|---|---|
-| **Backbone** | PROC-001 Anmelden | PROC-002 Auftrag erfassen | PROC-004 Lieferplan erzeugen | PROC-006 Plan ansehen |
-| **REL-001 MVP** | F-010.1 Anmelden | F-001.1 Import (Ü) | **F-004.1 Grundplan** | **F-006.1 Wochenansicht** |
-| **REL-002** | | F-001.2 Erfassungsmaske | **F-004.2 Anpassen** | |
-| **REL-999 später** | | | **F-004.3 Automatisch** | F-006.2 Export (a) |
-
-## Features
-
-| ID | Feature | BC | Art | Strategie | Stufen | Status |
-|---|---|---|---|---|---|---|
-| F-001 | Aufträge erfassen | BC-001 | Supporting | eigen einfach | 2 | reviewed |
-| F-004 | Lieferplan erzeugen | BC-002 | Core | eigen | 3 | reviewed |
-| F-010 | Anmelden | BC-003 | Generic | Standardlösung | 1 | draft |
+Verschieben, automatische Neuberechnung, Sonderfahrten
 
 ## Abhängigkeiten
 
+- **Abhängig von:** [[ST-001]] (Import der Aufträge)
+
+## Risiko
+
+fachlich: Regelwerk unvollständig ([[Q-030]])
+```
+
+**Strategie je Story:** Weicht eine Story von der Strategie des Epics ab (typisch: Übergangslösung in Story 1), steht das im Umfang mit `(Ü)` und unter "Bewusst ausgelassen" die spätere Ablösung.
+
+**Stories im Überblick (generierte Sicht, nicht führend):**
+
+| Story | Epic | Milestone | Nutzen | Umfang | Bewusst ausgelassen | Abhängig von | Größe | Risiko | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| ST-003 Grundplan | EP-004 | MS-001 | Disponent erzeugt auf Knopfdruck einen Wochenplan aus offenen Aufträgen | CMD-010, RULE-010, RULE-011, RM-005 | Verschieben, automatische Neuberechnung, Sonderfahrten | ST-001 | M | fachlich: Regelwerk unvollständig (Q-030) | reviewed |
+| ST-004 Anpassen | EP-004 | MS-002 | Disponent verschiebt Lieferungen, der Plan prüft die Regeln | CMD-011, RULE-012 bis RULE-014 | automatische Neuberechnung | ST-003 | M | gering | draft |
+| ST-005 Automatisch | EP-004 | MS-999 | Plan rechnet bei Auftragsänderung selbst neu | POL-006, RULE-015, RULE-016 | – | ST-004, ST-009 | S | gering | draft |
+
+## goals/GOAL-<nr>-<slug>.md
+
+Ziele liegen als eigene `Goal`-Records vor. `Goal.vision` gibt es nicht; der Visionsbezug steht im Body.
+
+```markdown
+---
+id: GOAL-002
+type: Goal
+title: Liefertermine verlässlich zusagen
+description: Liefertermine werden zuverlässig zugesagt und eingehalten.
+owner: kokomo
+status: reviewed
+confidence: confirmed
+metric: Liefertreue mindestens 98 %
+---
+# GOAL-002 Liefertermine verlässlich zusagen
+
+- **Vision:** Abschnitt 2.2
+- **Erfolgsmaß:** Liefertreue mindestens 98 % (`metric`); ohne Beleg `assumed` und als `Q` erfasst.
+```
+
+## milestones/MS-<nr>-<slug>.md
+
+`Release` ist ausgelieferten Produktversionen vorbehalten. Roadmap-Inkremente heißen `Milestone` (`MS-*`).
+
+`milestones/MS-001-mvp.md`:
+
+```markdown
+---
+id: MS-001
+type: Milestone
+title: MVP
+description: Erste durchgängige Lieferplanung vom Auftrag bis zum Wochenplan.
+owner: kokomo
+status: reviewed
+confidence: assumed
+goals: ["[[GOAL-001]]", "[[GOAL-002]]"]
+---
+# MS-001 MVP
+
+- **Ziel:** Ein Disponent plant eine Woche vom erfassten Auftrag bis zum Lieferplan.
+- **Lernziel:** Verstehen Disponenten den erzeugten Plan und vertrauen sie ihm?
+- **Walking Skeleton:** [[PROC-001]] → [[PROC-002]] → [[PROC-004]] → [[PROC-006]]
+- **Inhalt:** [[ST-008]], [[ST-001]], [[ST-003]], [[ST-006]] (Reihenfolge siehe Feature Map)
+- **Übergangslösungen:** Aufträge per Import statt Erfassungsmaske ([[ST-001]] (Ü))
+- **Bewusst ausgelassen:** Verschieben ([[ST-004]]), Benachrichtigungen ([[ST-010]]), Auswertungen ([[EP-009]])
+- **Risiken:** Regelwerk der Lieferplanung unvollständig ([[Q-030]])
+```
+
+Weitere Milestones: `MS-002` (Anpassen im Alltag), `MS-999` "Später" (Vision-Erweiterungen 5.1 bis 5.3 ohne Stories).
+
+## Feature Map und Roadmap (generierte Sichten)
+
+Feature Map und Roadmap werden aus den `GOAL`-, `MS`-, `EP`- und `ST`-Records erzeugt und nie von Hand gepflegt. Bei Abweichung gelten die Records.
+
+### Feature Map (Tabelle)
+
+````markdown
+| | BC-003 Benutzerkonto | BC-001 Bestellwesen | BC-002 Versand | BC-002 Versand |
+|---|---|---|---|---|
+| **Backbone** | PROC-001 Anmelden | PROC-002 Auftrag erfassen | PROC-004 Lieferplan erzeugen | PROC-006 Plan ansehen |
+| **MS-001 MVP** | ST-008 Anmelden | ST-001 Import (Ü) | **ST-003 Grundplan** | **ST-006 Wochenansicht** |
+| **MS-002** | | ST-002 Erfassungsmaske | **ST-004 Anpassen** | |
+| **MS-999 später** | | | **ST-005 Automatisch** | ST-007 Export (a) |
+````
+
+Spalten: Backbone (Prozesse in Nutzerreihenfolge, gruppiert nach Bounded Context). Zeilen: Milestones. Zellen: Stories. **Fett** = Core, (Ü) = Übergangslösung, (a) = Annahme.
+
+### Epics (Tabelle)
+
+| ID | Epic | BC | Art | Strategie | Stories | Status |
+|---|---|---|---|---|---|---|
+| EP-001 | Aufträge erfassen | BC-001 | Supporting | eigen einfach | 2 | reviewed |
+| EP-004 | Lieferplanung für Disponenten | BC-002 | Core | eigen | 3 | reviewed |
+| EP-010 | Anmeldung mit Identitätsdienst | BC-003 | Generic | Standardlösung | 1 | draft |
+
+### Abhängigkeiten (Mermaid)
+
 ```mermaid
 flowchart LR
-  subgraph REL001["REL-001 MVP"]
-    F010_1["F-010.1 Anmelden"]:::generic
-    F001_1["F-001.1 Import (Ü)"]:::uebergang
-    F004_1["F-004.1 Grundplan"]:::core
-    F006_1["F-006.1 Wochenansicht"]:::core
+  subgraph MS001["MS-001 MVP"]
+    ST008["ST-008 Anmelden"]:::generic
+    ST001["ST-001 Import (Ü)"]:::uebergang
+    ST003["ST-003 Grundplan"]:::core
+    ST006["ST-006 Wochenansicht"]:::core
   end
-  subgraph REL002["REL-002"]
-    F001_2["F-001.2 Erfassungsmaske"]:::supporting
-    F004_2["F-004.2 Anpassen"]:::core
+  subgraph MS002["MS-002"]
+    ST002["ST-002 Erfassungsmaske"]:::supporting
+    ST004["ST-004 Anpassen"]:::core
   end
-  F001_1 --> F004_1
-  F004_1 --> F006_1
-  F004_1 --> F004_2
-  F001_1 --> F001_2
+  ST001 --> ST003
+  ST003 --> ST006
+  ST003 --> ST004
+  ST001 --> ST002
 
   classDef core stroke-width:3px
   classDef supporting stroke-width:1px
@@ -225,28 +244,59 @@ flowchart LR
   classDef uebergang stroke-dasharray:5 5
 ```
 
-## Ausgeschlossen
+### Roadmap (generierte Tabellen)
+
+#### Ziele
+
+| ID | Ziel | Vision | Status / Confidence |
+|---|---|---|---|
+| GOAL-001 | Aufträge an einem Ort erfassen | 2.1 | reviewed / confirmed |
+| GOAL-002 | Liefertermine verlässlich zusagen | 2.2 | reviewed / confirmed |
+| GOAL-003 | Einfache Bedienung (gilt für alle Epics) | 3 | reviewed / assumed |
+
+#### Strategie je Subdomäne
+
+| Subdomäne | Art | Strategie | Konsequenz für die Planung |
+|---|---|---|---|
+| SD-002 Versand | Core | eigen | früh ins MVP, mehrere Stories, höchste Sorgfalt in der Spezifikation |
+| SD-001 Bestellwesen | Supporting | eigen einfach | so viel wie der Fluss braucht, wenige Stories |
+| SD-003 Benutzerkonto | Generic | Standardlösung | Anbindung im MVP, Auswahl durch den Kunden (Q-032) |
+
+#### Kriterien
+
+Reihenfolge nach Gewicht (RE, Runde 4): 1. Ziel-Beitrag, 2. Risiko und Lernziel, 3. Abhängigkeit, 4. Aufwand. Core-Anteil als Tiebreaker.
+
+#### Ausgeschlossen
 
 | Command / Policy | Grund | Entscheidung |
 |---|---|---|
 | CMD-030 Archivieren | kein Ziel, Vision nennt es nicht | RE Runde 2 |
 
-## Verworfen
+#### Verworfen
 
-| ID | Feature | Grund |
+| ID | Epic | Grund |
 |---|---|---|
-| F-007 | Aufträge löschen | aufgegangen in F-001 (Runde 2) |
-````
+| EP-007 | Aufträge löschen | aufgegangen in EP-001; `status: deprecated` (Runde 2) |
 
-## open-questions.md
-
-Wie in den Vorschritten. In `Betrifft` stehen `F`-, `F-xxx.n`- oder `REL`-IDs. Fragen ohne DDD- und Planungsjargon.
+## questions/Q-<nr>-<slug>.md
 
 ```markdown
-| Q-032 | Gibt es einen Anmeldedienst, den Sie schon nutzen und den die Anwendung verwenden soll? | Kunde | Ja, vorhandener Firmendienst | F-010 | offen | |
+---
+id: Q-032
+type: Question
+title: Gibt es einen Anmeldedienst, den Sie schon nutzen?
+description: Offene Frage zur Standardlösung für EP-010.
+owner: shared
+status: open
+confidence: assumed
+addressee: customer
+assumption: Ja, vorhandener Firmendienst.
+affects: ["[[EP-010]]", "[[ST-008]]"]
+---
+Frage an den Kunden, ohne DDD- und Planungsjargon.
 ```
 
-## _state/feature-map.yaml
+## kokomo/state/feature-map.yaml
 
 ```yaml
 schritt6: in_arbeit          # in_arbeit | abgeschlossen
@@ -260,30 +310,30 @@ rundenstatus:
   4: offen
   5: offen
 aktuelle_frage:
-  thema: "Ausbaustufen F-004"
-  anlass: [F-004, CMD-010, POL-006]
+  thema: "Stories EP-004"
+  anlass: [EP-004, CMD-010, POL-006]
   nachfragen_gestellt: 1     # höchstens 2 je Thema
 frageschlange:               # intern, nach Wirkung sortiert, nicht dem RE zeigen
-  - {thema: "Ausbaustufen F-006", anlass: [F-006], art: core}
-  - {thema: "Supporting-Features mit einer Stufe", anlass: [F-001, F-008], art: sammelvorschlag}
+  - {thema: "Stories EP-006", anlass: [EP-006], art: core}
+  - {thema: "Supporting-Epics mit einer Story", anlass: [EP-001, EP-008], art: sammelvorschlag}
 backbone:                    # Ergebnis Runde 1, Nutzerreihenfolge
   - {proc: PROC-001, bc: BC-003, rolle: rand}
   - {proc: PROC-002, bc: BC-001, rolle: fluss}
   - {proc: PROC-004, bc: BC-002, rolle: fluss}
 ziele:
-  - {goal: GOAL-001, text: "Aufträge an einem Ort erfassen", vision: "2.1", confidence: confirmed}
-erweiterungen: {aufnehmen: true, release: REL-999, mit_stufen: false}
-features:                    # Entwurf (nach Freigabe in features/)
-  - id: F-004
-    titel: Lieferplan erzeugen
+  - {goal: GOAL-001, text: "Aufträge an einem Ort erfassen", visionsabschnitt: "2.1", confidence: confirmed}
+erweiterungen: {aufnehmen: true, milestone: MS-999, mit_stories: false}
+epics:                       # Entwurf (nach Freigabe in epics/)
+  - id: EP-004
+    titel: Lieferplanung für Disponenten
     bc: BC-002
     art: core
     strategie: eigen
-    stufen:
-      - {id: F-004.1, name: Grundplan, umfang: [CMD-010, RULE-010], abhaengig: [F-001.1], groesse: M}
+    stories:
+      - {id: ST-003, name: Grundplan, umfang: [CMD-010, RULE-010], abhaengig: [ST-001], groesse: M}
 kriterien: [ziel, risiko_lernziel, abhaengigkeit, aufwand]   # Runde 4, nach Gewicht
-releases:                    # Entwurf Runde 4
-  - {id: REL-001, name: MVP, ziel: "...", lernziel: "...", stufen: [F-010.1, F-001.1, F-004.1]}
+milestones:                  # Entwurf Runde 4
+  - {id: MS-001, name: MVP, ziel: "...", lernziel: "...", stories: [ST-008, ST-001, ST-003]}
 ausgeschlossen:
   - {id: CMD-030, grund: "kein Ziel"}
 befunde_vorschritte:         # fehlende Commands, Regeln, Kontexte
@@ -292,8 +342,8 @@ offene_fragen: [Q-030, Q-032]
 entscheidungen:
   - datum: 2026-11-27
     runde: 2
-    entscheidung: "PROC-004 wird in F-001 (BC-001) und F-004 (BC-002) geteilt"
-    bezug: [F-001, F-004]
+    entscheidung: "PROC-004 wird in EP-001 (BC-001) und EP-004 (BC-002) geteilt"
+    bezug: [EP-001, EP-004]
 zwischenstand: |
   Freitext: aktuelle Zusammenfassung, noch nicht geschriebene Änderungen
 ```
