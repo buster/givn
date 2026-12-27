@@ -1,0 +1,1 @@
+{"failed":0,"passed":1,"product":"/home/buster/projects/givn/target/debug/givn","product_sha256":"d091ab0586bafe5d61424633d216f6ab0bb5079ee9342de59f0a51d62115234a","scenarios":["A valid knowledge vault reports a clean check"],"skipped":0,"total":1}
