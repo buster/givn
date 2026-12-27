@@ -1,36 +1,67 @@
 {
   "schema": 4,
   "change": "refine-knowledge-model",
-  "status": "pending",
-  "candidate_revision": null,
-  "tested_revision": null,
-  "test_levels": {},
-  "coverage": null,
-  "test_level_evidence": {},
-  "coverage_inputs": null,
-  "merge_completed": true,
-  "merged_deltas": [
-    "fragments/instruction-integrity.feature",
-    "govern-knowledge-base/check-knowledge-base.feature",
-    "initialize-project/enable-optional-addons.feature",
-    "verify-change/check-specification-health.feature",
-    "verify-change/visual-review-gate.feature"
-  ],
-  "merge_in_progress": null,
-  "merge_plan": [
-    "fragments/instruction-integrity.feature",
-    "govern-knowledge-base/check-knowledge-base.feature",
-    "initialize-project/enable-optional-addons.feature",
-    "verify-change/check-specification-health.feature",
-    "verify-change/visual-review-gate.feature"
-  ],
-  "merge_targets": {
-    "fragments/instruction-integrity.feature": "givn/specs/fragments/instruction-integrity.feature",
-    "govern-knowledge-base/check-knowledge-base.feature": "givn/specs/govern-knowledge-base/check-knowledge-base.feature",
-    "initialize-project/enable-optional-addons.feature": "givn/specs/initialize-project/enable-optional-addons.feature",
-    "verify-change/check-specification-health.feature": "givn/specs/verify-change/check-specification-health.feature",
-    "verify-change/visual-review-gate.feature": "givn/specs/verify-change/visual-review-gate.feature"
+  "status": "proven",
+  "candidate_revision": "91561dc93f41c11f9fe58264c9cf7d25daf72572",
+  "tested_revision": "91561dc93f41c11f9fe58264c9cf7d25daf72572",
+  "test_levels": {
+    "e2e": {
+      "status": "passed",
+      "total": 141,
+      "passed": 141,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 71.071753347
+    },
+    "non_e2e": {
+      "status": "passed",
+      "total": 1839,
+      "passed": 1839,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 418.746139807
+    }
   },
+  "coverage": {
+    "status": "passed",
+    "line_covered": 27503,
+    "line_valid": 31950,
+    "line_percent": 86
+  },
+  "test_level_evidence": {
+    "e2e": {
+      "inputs": {
+        "revision": "91561dc93f41c11f9fe58264c9cf7d25daf72572",
+        "features_digest": "c947a5026e248de2d47a5526e7b2e8b84a2e3b78f706b92e063a7f03c7eeb9b8",
+        "command_digest": "d81a6a674480a9b649087ff98e5e170dd9d92d8506b870fbb17fc5eff5999398",
+        "content_digest": "f0af0019988f1d2f579e128bf3b59bdd9cf92af06eddc37c4ffaee24d3634822",
+        "test_level": "e2e"
+      },
+      "result_digest": "d50d41c7d998a592f70efc376cc9fb16ca62fcdadb3684532a8905678e1e89d5"
+    },
+    "non_e2e": {
+      "inputs": {
+        "revision": "91561dc93f41c11f9fe58264c9cf7d25daf72572",
+        "features_digest": "c947a5026e248de2d47a5526e7b2e8b84a2e3b78f706b92e063a7f03c7eeb9b8",
+        "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
+        "content_digest": "f0af0019988f1d2f579e128bf3b59bdd9cf92af06eddc37c4ffaee24d3634822",
+        "test_level": "non_e2e"
+      },
+      "result_digest": "910b591f82c611602064ed2b4264b876e3183c94c32b85796c9b881344703241"
+    }
+  },
+  "coverage_inputs": {
+    "revision": "91561dc93f41c11f9fe58264c9cf7d25daf72572",
+    "features_digest": "c947a5026e248de2d47a5526e7b2e8b84a2e3b78f706b92e063a7f03c7eeb9b8",
+    "command_digest": "16b6296c6b3d3f329e8b035453b00bf9212254940aef50d3404ae7f509a74424",
+    "content_digest": "f0af0019988f1d2f579e128bf3b59bdd9cf92af06eddc37c4ffaee24d3634822",
+    "test_level": "coverage"
+  },
+  "merge_completed": true,
+  "merged_deltas": [],
+  "merge_in_progress": null,
+  "merge_plan": [],
+  "merge_targets": {},
   "started_at_unix": 1798412517,
-  "finished_at_unix": null
+  "finished_at_unix": 1798413506
 }
