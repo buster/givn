@@ -17,7 +17,7 @@ Status: Entwurf (MVP). Schritt 3 steht in [Spezifikation Schritt 3](../skills/pr
 - **Querschnitt:** Der Domain-Critic und der Consistency-Checker (siehe Abschnitt 9) können nach jedem Schritt aufgerufen werden.
 - **Sprachprüfung:** Ab Schritt 4 prüft jeder Skill seinen Entwurf vor der Freigabefrage gegen die `Term`-Records (`knowledge/terms/TERM-*.md`; Sprachwächter, Skill `ubiquitous-language`, Modus B). Neue Skills übernehmen dafür den Abschnitt "Sprachprüfung" wörtlich.
 
-ID-Präfixe: `VIS` Visionselement, `GOAL` Ziel, `PER` Persona, `EV`, `CMD`, `POL`, `RM`, `ACT`, `PROC`, `BC`, `AGG` Aggregate, `IF`, `TERM` Begriff (inklusive Datenfelder und Wertebereiche; `Definition`-Records entfallen), `SD` Subdomain, `CM` Context-Map-Beziehung, `EP` Epic, `ST` Story (flach, z. B. `ST-001`), `MS` Milestone (`MS-001` = MVP; der Begriff Release bleibt ausgelieferten Produktversionen vorbehalten), `AC` AcceptanceCriterion (flat, e.g. `AC-001`), `Q` Question, `DEC` Decision, `EVID` Evidence, `UC` UseCase index, `CHG` Change index, `FB` Feedback, `HS` Hotspot. Die Workflow- und Skillnamen `feature-map`, `feature-story`, Feature Map und Feature Story bleiben; die Knowledge-Records heißen `Epic`, `Story`, `AcceptanceCriterion` und `Milestone`.
+ID-Präfixe: `VIS` Visionselement, `GOAL` Ziel, `PER` Persona, `EV`, `CMD`, `POL`, `RM`, `ACT`, `PROC`, `BC`, `AGG` Aggregate, `IF`, `TERM` Begriff (inklusive Datenfelder und Wertebereiche; `Definition`-Records entfallen), `SD` Subdomain, `CM` Context-Map-Beziehung, `EP` Epic, `ST` Story (flach, z. B. `ST-001`), `MS` Milestone (`MS-001` = MVP; der Begriff Release bleibt ausgelieferten Produktversionen vorbehalten), `AC` AcceptanceCriterion (flat, e.g. `AC-001`), `Q` Question, `DEC` Decision, `EVID` Evidence, `CHG` Change index, `FB` Feedback, `HS` Hotspot. Die Workflow- und Skillnamen `feature-map`, `feature-story`, Feature Map und Feature Story bleiben; die Knowledge-Records heißen `Epic`, `Story`, `AcceptanceCriterion` und `Milestone`.
 
 ## 1. Product Vision Workshop → Product Vision
 
@@ -97,15 +97,13 @@ Beide Schritte laufen in einem Skill (`feature-map`, Entscheidung RE 2026-11-27)
 
 **Input:** Epic und Story aus der Feature Map (`EP-*`, `ST-*`), Prozessmodell, `Term`-Records, Context Map, Read Models.
 
-**Output:** je Story ein `Story`-Record (`knowledge/stories/ST-*.md`) mit Akzeptanzkriterien (`AcceptanceCriterion`, `knowledge/acceptance-criteria/AC-*.md`):
+**Output:** je Story ein `Story`-Record (`knowledge/stories/ST-*.md`) mit story-eigenen Body-Inhalten (keine Wikilinks, keine kopierten Fremdtexte) und Akzeptanzkriterien (`AcceptanceCriterion`, `knowledge/acceptance-criteria/AC-*.md`):
 1. **Ziel und Wert** (Rückbezug auf Vision)
-2. **BC und Sprache:** relevante Begriffe (`TERM-*`)
-3. **Domänenmodell-Ausschnitt:** Commands, Events, Policies, Aggregates, Read Models mit Regeln und Invarianten
-4. **Akzeptanzkriterien** (`AC-*`, flache IDs, z. B. `AC-001`) als Akzeptanzintention; die ausführbaren **Gherkin-Szenarien** liegen in Givn unter `givn/specs/`, tragen nur `@AC-*`-Tags und dürfen mehrere denselben AC-Tag tragen; AC-Titel müssen nicht mit Gherkin-Titeln übereinstimmen. Relations-Tags (`@RULE-*`, `@CMD-*`, `@POL-*`, `@RM-*`, `@IF-*`) sind unzulässig; `AC.verifies` und `AC.uses` sind die alleinige Quelle der Modellrelationen. Der Story-Body verlinkt nur die ACs und dupliziert weder Akzeptanzintentionen noch eine Abdeckungstabelle noch `Rule`-Titel oder Regeltexte; keine zweite Gherkin-Kopie im Vault.
-5. **Schnittstellen** zu anderen BCs laut Context Map (`IF.relationship` → `CM-*`)
-6. **UX-Hinweise**
-7. **Out of Scope, offene Annahmen**
-8. **Definition of Done**
+2. **UX-Hinweise**
+3. **Out of Scope, offene Annahmen**
+4. **Definition of Done**
+
+Bounded Context und Sprache, Domänenmodell-Ausschnitt, AcceptanceCriteria und Schnittstellen liegen in ihren verknüpften Records (`BC`, `SD`, `TERM`, `CMD`, `EV`, `POL`, `RM`, `RULE`, `AC`, `IF`, `CM`) und werden über IDs gelesen. **Akzeptanzkriterien** (`AC-*`, flache IDs, z. B. `AC-001`) sind eigene Records als Akzeptanzintention; die ausführbaren **Gherkin-Szenarien** liegen in Givn unter `givn/specs/`, tragen nur `@AC-*`-Tags und dürfen mehrere denselben AC-Tag tragen; AC-Titel müssen nicht mit Gherkin-Titeln übereinstimmen. Relations-Tags (`@RULE-*`, `@CMD-*`, `@POL-*`, `@RM-*`, `@IF-*`) sind unzulässig; `AC.verifies` und `AC.uses` sind die alleinige Quelle der Modellrelationen. Es gibt keine zweite Gherkin-Kopie im Vault; Abdeckung wird nur für Stories verlangt, die ein `Change` über `implements` referenziert.
 
 **Ableitung von AcceptanceCriteria und Gherkin-Szenarien (Systematik):**
 - Pro Command: Happy Path, Verletzung je Invariante, Berechtigung, Pflichtfelder

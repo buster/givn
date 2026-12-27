@@ -26,12 +26,16 @@ roles; do not collapse the two or invent either one.
 
 {{#if addons.knowledge}}
 In knowledge-base mode the sole vocabulary and structural authority is the
-shared vault under `knowledge/` (see `givn instructions knowledge`). Read and
-update `terms/TERM-*.md`, `personas/PER-*.md`, `actors/ACT-*.md`, and the
-domain collection records through vaultdb. Do not create editable copies of the
-vault records; any documentation view derived from the vault is generated and
-read-only. Givn references Kokomo records by `[[ID]]` and never edits
-Kokomo-owned records directly.
+shared vault under `knowledge/` (see `givn instructions knowledge`). Read the
+vault through vaultdb. `Term` (`knowledge/terms/TERM-*.md`) and `Persona`
+(`knowledge/personas/PER-*.md`) are shared records: Givn may create or update them only
+with `status: draft` and `confidence: assumed`; confirmation and promotion stay
+with the human or Requirements Engineer. All other Kokomo-owned records are
+read-only to Givn; a gap or change proposal goes through a `Feedback` record
+(`knowledge/feedback/FB-*.md`) targeting Kokomo and shared domain records.
+Do not create editable copies of vault records; any documentation view derived
+from the vault is generated and read-only. Givn references Kokomo and shared
+records by `[[ID]]`; Kokomo and shared records never link to Givn records.
 {{else}}
 Two durable documents have separate owners:
 
@@ -57,9 +61,11 @@ timestamp, or a boilerplate rewrite is not evidence of maintenance.
 {{/if}}
 
 {{#if addons.knowledge}}
-Update term, persona, actor, and domain records inline and keep them honest.
-Never invent structure to complete a diagram or table. The locked collections
-and relation fields are defined in `knowledge/CONVENTIONS.md`.
+Keep shared `Term` and `Persona` records honest as draft/assumed content when
+Givn learns a gap; propose changes to Kokomo-owned records through `Feedback`
+instead of editing them. Never invent structure to complete a diagram or
+table. The locked collections and relation fields are defined in
+`knowledge/CONVENTIONS.md`.
 {{else}}
 This includes maintaining the project's glossary inline and keeping the model
 honest. The rule is to create it only when it is absent; do not invent structure to complete a
@@ -89,7 +95,8 @@ diagram or table.
 - **Update the glossary inline.** Capture a resolved term immediately, before
   moving on. Do not batch it to the end.
 {{#if addons.knowledge}}
-  Update `knowledge/terms/TERM-*.md`.
+  Update `knowledge/terms/TERM-*.md` as a shared record; when Givn introduces
+  or edits it, keep `status: draft` and `confidence: assumed`.
 {{else}}
   Update `docs/glossary.md`.
 {{/if}}
@@ -97,8 +104,10 @@ diagram or table.
 ## Document lifecycle
 
 {{#if addons.knowledge}}
-- Create or update records only in the owning collection under `knowledge/`.
-  Create a record only when the concept exists in established knowledge.
+- Read the vault; Givn may create or update shared `Term` and `Persona`
+  records only with `status: draft` and `confidence: assumed`, and proposes
+  changes to Kokomo-owned records through `Feedback`. Create a record only
+  when the concept exists in established knowledge.
 - Reuse the existing records across changes; never create a per-change copy.
 - Fill records from established knowledge. Do not invent bounded contexts,
   aggregate boundaries, relationships, or external systems to complete a
@@ -162,9 +171,11 @@ record where the behavioural material now lives.
 
 {{#if addons.knowledge}}
 Record the agreed terms in `knowledge/terms/TERM-*.md` with their definition,
-context, spec wording, code name, and Anti-terms (rejected synonyms). Keep
-behavioural invariants in their governing `Rule` record and link it; the term
-record does not become a second home for aggregates, boundaries, or events.
+context, spec wording, code name, and Anti-terms (rejected synonyms). A Term
+written or changed by Givn stays `status: draft` with `confidence: assumed`
+until the human or Requirements Engineer confirms it. Keep behavioural
+invariants in their governing `Rule` record and link it; the term record does
+not become a second home for aggregates, boundaries, or events.
 {{else}}
 Record in `docs/glossary.md` the agreed terms with their definition, spec
 wording, code symbol, and Anti-terms (rejected synonyms). Keep behavioural

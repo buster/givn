@@ -1170,10 +1170,9 @@ fn generic_overview() -> String {
         return "givn — from Given to done. This project uses the shared Kokomo/Givn \
  knowledge base at `knowledge/` through vaultdb and works from proposal onward: \
  the `.feature` file is the executable specification, and the owning use case \
- contract lives in `givn/specs/<usecase-id>/usecase.md`. Its Givn-owned \
- index record is `knowledge/usecases/UC-*.md` (generated \
- by `givn knowledge sync`; relations only, no prose copy). Use the Kokomo discovery skills \
- under `kokomo/skills/` for discovery and requirements. Workflow: propose → spec → design → design-review → \
+ contract lives in `givn/specs/<usecase-id>/usecase.md` and references Kokomo \
+ and shared records by stable IDs. Use the Kokomo discovery skills under \
+ `kokomo/skills/` for discovery and requirements. Workflow: propose → spec → design → design-review → \
  tasks → implement → review → archive. Consult confirmed Personas as review \
  lenses, not as Gherkin actors. Run `givn status` or `givn status --change <id>` \
  for a full checklist view, or `givn instructions <artifact>` for that artifact's \
@@ -1186,7 +1185,7 @@ fn generic_overview() -> String {
  requirements are missing or change, and through a Givn change (`givn new \
  <change-id>`) before editing code, specs, or design artifacts; direct work is \
  reserved for small local corrections with no behavior, UI/design-contract, or \
- spec impact. For new or unclassified work, load `givn-start` to classify the \
+ spec impact. For new or unclassified work, load the `givn-start` skill to classify the \
  work; for a change whose goal and scope are already clear, `givn new \
  <change-id>` is the direct alternative."
             .to_string();

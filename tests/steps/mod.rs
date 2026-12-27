@@ -56,6 +56,7 @@ pub mod ise_config_steps;
 #[allow(dead_code)]
 pub mod ise_worktree_support;
 pub mod knowledge_ideation_isolation_steps;
+pub mod knowledge_vault_steps;
 #[allow(dead_code)]
 pub mod llm_attribution_e2e_steps;
 #[allow(dead_code)]

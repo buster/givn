@@ -44,9 +44,9 @@ dialogue state and drafts. Approved results are written as records under
 knowledge/
   vision/VIS-*.md               (workshop record from the VISION template)
   eventstorming/                (input: SVG and generated big-picture.yaml)
-  personas/PER-*.md
+  personas/PER-*.md             (shared)
   actors/ACT-*.md
-  terms/TERM-*.md
+  terms/TERM-*.md               (shared)
   bounded-contexts/BC-*.md
   subdomains/SD-*.md
   aggregates/AGG-*.md
@@ -66,7 +66,6 @@ knowledge/
   questions/Q-*.md
   decisions/DEC-*.md
   evidence/EVID-*.md
-  usecases/UC-*.md
   changes/CHG-*.md
   feedback/FB-*.md
 ```
@@ -89,7 +88,7 @@ artefacts (paths relative to the project) is:
 | `context-map.md` | `knowledge/context-relationships/CM-*.md` |
 | `roadmap/roadmap.md` | `knowledge/goals/GOAL-*.md`, `knowledge/milestones/MS-*.md` |
 | `features/F-*/F-*.md` | `knowledge/epics/EP-*.md` |
-| `features/F-*/F-*.n-*.md` | `knowledge/acceptance-criteria/AC-*.md` and `knowledge/stories/ST-*.md` body (self-contained story linking its ACs; Gherkin stays in Givn) |
+| `features/F-*/F-*.n-*.md` | `knowledge/acceptance-criteria/AC-*.md` and `knowledge/stories/ST-*.md` body (story-owned content only; AcceptanceCriteria stay separate; Gherkin stays in Givn) |
 | `open-questions.md` | `knowledge/questions/Q-*.md` |
 
 In the integrated mode Kokomo owns the acceptance criteria catalogue
@@ -101,25 +100,25 @@ carry the same `@AC-*` tag, and an `AcceptanceCriterion` title does not have
 to match a Gherkin scenario title. Relation tags (`@RULE-*`, `@CMD-*`,
 `@POL-*`, `@RM-*`, `@IF-*`) are rejected; `AC.verifies` and `AC.uses` are the
 sole source of the rule and model relations. Kokomo writes no second living
-Gherkin copy.
+Gherkin copy. Every `@AC-*` tag in the Givn corpus must resolve to an
+AcceptanceCriterion record; coverage is required only for AcceptanceCriteria
+whose Story is referenced by a Change record's `implements`.
 
-A `Story` record (`knowledge/stories/ST-*.md`) carries the self-contained
-feature story in its body, is linked from its `AcceptanceCriterion` records via
-`AC.story`, and uses `epic` (`EP-*`) and `milestone` (`MS-*`) relations. The
-Story body does not duplicate acceptance intentions or a coverage table, does
-not repeat frontmatter wikilinks, and does not copy `Rule` titles or rule
-text; acceptance intentions stay in the `AcceptanceCriterion` records and
-Givn Gherkin tags. `knowledge/usecases/UC-*.md` is a Givn-owned index record
-with relations only (`actors`, `capabilities`, `rules`, `acceptance_criteria`,
-`delivers`; `delivers` targets Stories only) and an empty body;
-`givn knowledge sync` regenerates those relations from the contract, the
-`@AC-*` tags, and `AC.story`. `knowledge/changes/CHG-*.md` indexes a Givn
-change through the required `change_id` without storing paths (`implements`
-targets Stories only) and keeps its body empty; a `Change` has no `milestone`
-field (milestones are derived through `implements -> Story.milestone`). There
-are no `Realization` or `Definition` records, and Kokomo records never link to
-Givn-owned records. `givn skills sync` refreshes the embedded schema,
-conventions, templates, `kokomo/`, and target skill copies.
+A `Story` record (`knowledge/stories/ST-*.md`) uses `epic` (`EP-*`),
+`milestone` (`MS-*`), `processes`, and `rules` relations, and is linked from
+its `AcceptanceCriterion` records via `AC.story`. Its body carries only
+story-owned content (goal and value, UX notes, out of scope and assumptions,
+definition of done): it contains no wikilinks and copies no text from other
+records. AcceptanceCriteria stay separate records and are not linked from the
+Story body; Gherkin stays in Givn. There is no `knowledge/usecases/` collection
+and no `givn knowledge sync` command. `knowledge/changes/CHG-*.md` indexes a
+Givn change through the required `change_id` without storing paths
+(`implements` targets Stories only) and keeps its body empty; a `Change` has
+no `milestone` field (milestones are derived through
+`implements -> Story.milestone`). There are no `Realization` or `Definition`
+records, and Kokomo and shared records never link to Givn-owned records.
+`givn skills sync` refreshes the embedded schema, conventions, templates,
+`kokomo/`, and target skill copies.
 
 Relation conventions: `STORY.epic` and `STORY.milestone` (not
 `EPIC.stories` or `MILESTONE.stories`), `AC.story`, `CM.upstream` and
@@ -127,25 +126,31 @@ Relation conventions: `STORY.epic` and `STORY.milestone` (not
 `shared_kernel`, `customer_supplier`, `conformist`, `anticorruption_layer`,
 `open_host_service`, `published_language`, `separate_ways`; no
 `CM.interfaces`), `IF.relationship` pointing to `CM-*` (no `IF.from` or
-`IF.to`), `Process.trigger` as a list of start-`Event` wikilinks only,
-`Policy.trigger` as a list of `Event` wikilinks, `Policy.result` as a list of
-`Command` wikilinks, and `Event.data` pointing only to `Term` records.
-`Command.context` and `Event.context` match `Process.context`. `Goal.vision`,
-`Persona.actors`, `Persona.represents`, and `Actor.tasks` do not exist;
-`ReadModel.users` references Actors only; `Subdomain.kind` is
-`core|supporting|generic`; `BoundedContext.kind` is `internal|external`, and
-internal contexts require `subdomain` while external contexts must not link
-one. `Goal.metric` is the optional success measure. `Term` records separate
-`states` (lifecycle states) from `value_range` (format or range only; state
-names must not be repeated there). `Decision` (`DEC-*`, owner `shared`,
-`resolves` requires the linked `Question` to be `answered`) and `Evidence`
-(`EVID-*`, owner `shared`, `supports` any Kokomo or shared type) are written
-by the Kokomo skills; `Feedback` (`FB-*`, owner `givn`) is written by Givn
-instructions for cross-tool change proposals. The Kokomo roadmap slice is a
-`Milestone` (`MS-*`, `MS-001` = MVP); the word Release is reserved for shipped
-product versions. Templates for `Vision`, `Persona`, `Goal`, `Aggregate`,
-`Decision`, `Evidence`, `Rule`, `AcceptanceCriterion`, `UseCase`, and
-`Feedback` live in `knowledge/.templates/`.
+`IF.to`), `Process.trigger` as a list of start-`Event` wikilinks only.
+`Command.process`, `Policy.process`, and `Event.process` target `Process`;
+only `Process` carries `context`, and `Process` no longer lists commands or
+policies. `Policy.trigger` targets only `Event`, `Policy.result` only
+`Command`, and `Event.data` targets only `Term` records. `Rule.constrains`
+targets `Command`, `Aggregate`, `Policy`, or `Rule`; a Policy carries no
+`rules` list. `Term` and `Persona` are `shared` records and the sole
+vocabulary and persona source in knowledge mode; Givn writes them only with
+`status: draft` and `confidence: assumed`. `Term.see_also` targets only `Term`
+and may be symmetric. `Goal.vision`, `Persona.actors`,
+`Persona.represents`, and `Actor.tasks` do not exist; `ReadModel.users`
+references Actors only; `Subdomain.kind` is `core|supporting|generic`;
+`BoundedContext.kind` is `internal|external`, and internal contexts require
+`subdomain` while external contexts must not link one. `Goal.metric` is the
+optional success measure. `Term` records separate `states` (lifecycle states)
+from `value_range` (format or range only; state names must not be repeated
+there). `Decision` (`DEC-*`, owner `shared`, `resolves` requires the linked
+`Question` to be `answered`) and `Evidence` (`EVID-*`, owner `shared`,
+`supports` any Kokomo or shared type) are written by the Kokomo skills;
+`Feedback` (`FB-*`, owner `givn`) is written by Givn instructions for
+cross-tool change proposals and its `targets` link only Kokomo and shared
+domain records. The Kokomo roadmap slice is a `Milestone` (`MS-*`, `MS-001` =
+MVP); the word Release is reserved for shipped product versions. Templates
+for `Vision`, `Persona`, `Goal`, `Aggregate`, `Decision`, `Evidence`, `Rule`,
+`AcceptanceCriterion`, and `Feedback` live in `knowledge/.templates/`.
 
 ## Dialogue state
 

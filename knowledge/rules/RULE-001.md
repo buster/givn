@@ -7,7 +7,7 @@ owner: kokomo
 status: reviewed
 confidence: confirmed
 context: "[[BC-001]]"
-constrains: ["[[CMD-001]]", "[[AGG-001]]"]
+constrains: ["[[CMD-001]]", "[[AGG-001]]", "[[POL-001]]"]
 ---
 
 Ein bereits gebuchter Termin lehnt eine weitere Buchung ab. Beispiel: Zwei Kundinnen versuchen denselben Termin zu buchen.

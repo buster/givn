@@ -114,7 +114,7 @@ Aufträge ohne Lieferadresse werden beim Erzeugen des Wochenplans übersprungen 
 
 ## stories/ST-<nr>-<slug>.md
 
-Ein `Story`-Record je Story. Er ist führend für Details und AcceptanceCriteria-Verweise der Story; Umfang, Milestone, Reihenfolge und Abhängigkeiten stehen aus dem Feature-Map-Step im selben Record und werden hier nicht verändert. Der Story-Body dupliziert weder Akzeptanzintentionen noch eine Abdeckungstabelle und enthält keinen Gherkin-Block.
+Ein `Story`-Record je Story. Er ist führend für Details und AcceptanceCriteria-Verweise der Story; Umfang, Milestone, Reihenfolge und Abhängigkeiten stehen aus dem Feature-Map-Step im selben Record und werden hier nicht verändert. Der Story-Body trägt nur story-eigene Inhalte (Ziel und Wert, UX-Hinweise, Out of Scope und Annahmen, Definition of Done); er enthält keine Wikilinks, keine kopierten Fremdtexte, weder Akzeptanzintentionen noch eine Abdeckungstabelle und keinen Gherkin-Block. Kontext, Modell, AcceptanceCriteria und Schnittstellen liegen in ihren Records und werden über IDs gelesen.
 
 `stories/ST-003-grundplan.md`:
 
@@ -137,58 +137,8 @@ size: M
 
 ## Ziel und Wert
 
-- **Nutzer:** [[ACT-001]] Disponent
-- **Nutzen:** Der Disponent erzeugt auf Knopfdruck einen Wochenplan aus den offenen Aufträgen, statt ihn von Hand zusammenzustellen.
-- **Ziel:** [[GOAL-002]] *Liefertermine verlässlich zusagen* (Vision 2.2)
-- **Baut auf:** [[ST-001]] (Aufträge liegen vor)
-
-## Bounded Context und Sprache
-
-- **Kontext:** [[BC-002]] Versand (Subdomäne [[SD-002]], Core)
-
-| TERM | Begriff | Code-Name | Hinweis |
-|---|---|---|---|
-| [[TERM-012]] | Lieferplan | `deliveryPlan` | |
-| [[TERM-013]] | Auftrag | `order` | im BC Versand nur lesend |
-
-## Domänenmodell-Ausschnitt
-
-| ID | Art | Name | Bemerkung |
-|---|---|---|---|
-| [[CMD-010]] | Command | Lieferplan erzeugen | Auslöser: [[ACT-001]] |
-| [[EV-020]] | Event | Lieferplan erzeugt | |
-| [[RM-005]] | Read Model | Wochenplan | Inhalt: Lieferungen je Tag |
-| [[AGG-003]] | Aggregate | Lieferplan | |
-
-**Felder** (aus den `Term`-Records):
-
-| Feld | Einheit / Wertebereich | Pflicht | Quelle |
-|---|---|---|---|
-| Kalenderwoche | 1 bis 53 | ja | [[TERM-007]] |
-| Lieferadresse | Text | ja (am Auftrag) | [[TERM-003]] |
-
-**Regeln und Invarianten:** Die Regeln stehen in den `Rule`-Records (`rules` im Frontmatter); der Story-Body kopiert weder Regeltexte noch die Frontmatter-Wikilinks.
-
-## AcceptanceCriteria
-
-Der Story-Body verlinkt nur die AcceptanceCriteria; Akzeptanzintentionen stehen in den `AC`-Records, und eine Abdeckungstabelle wird hier nicht dupliziert.
-
-- [[AC-001]]
-- [[AC-002]]
-- [[AC-003]]
-- [[AC-004]]
-- [[AC-005]]
-- [[AC-006]]
-- [[AC-007]]
-- [[AC-008]]
-
-Die ausführbaren Gherkin-Szenarien liegen in Givn (`.feature`, `givn/specs/`). Jedes Gherkin-Szenario trägt nur seinen `@AC-*`-Tag; mehrere Gherkin-Szenarien dürfen denselben `@AC-*`-Tag tragen, AC- und Gherkin-Titel müssen nicht gleich sein. Die Relationen `verifies` und `uses` stehen allein in den `AcceptanceCriterion`-Records; Relations-Tags im Gherkin sind unzulässig.
-
-## Schnittstellen
-
-| IF | Gegenstelle | Richtung | Beziehung (CM) | Verhalten bei Fehler |
-|---|---|---|---|---|
-| [[IF-003]] | [[BC-001]] Bestellwesen | lesend (Aufträge) | [[CM-001]] Customer/Supplier | Plan wird nicht erzeugt, Hinweis an den Disponenten ([[AC-007]]) |
+- **Nutzer:** Der Disponent erzeugt auf Knopfdruck einen Wochenplan aus den offenen Aufträgen, statt ihn von Hand zusammenzustellen.
+- **Ziel:** Liefertermine verlässlich zusagen.
 
 ## UX-Hinweise
 
@@ -197,18 +147,19 @@ Die ausführbaren Gherkin-Szenarien liegen in Givn (`.feature`, `givn/specs/`). 
 
 ## Out of Scope und Annahmen
 
-- **Out of Scope (diese Story):** Verschieben von Lieferungen ([[ST-004]]), automatische Neuberechnung ([[ST-005]]), Routenoptimierung
-- **Annahmen:** Aufträge ohne Lieferadresse werden übersprungen statt abgelehnt (assumed, [[Q-030]])
+- **Out of Scope (diese Story):** Verschieben von Lieferungen, automatische Neuberechnung, Routenoptimierung
+- **Annahmen:** Aufträge ohne Lieferadresse werden übersprungen statt abgelehnt.
 
 ## Definition of Done
 
 - [ ] Alle Gherkin-Szenarien der AcceptanceCriteria dieser Story laufen und sind grün.
 - [ ] Nichts aus "Out of Scope" ist gebaut.
-- [ ] Begriffe und Code-Namen entsprechen den `Term`-Records (siehe Tabelle oben).
+- [ ] Begriffe und Code-Namen entsprechen den `Term`-Records.
 - [ ] Annahmen mit `@assumed` sind mit dem RE geklärt oder bewusst akzeptiert.
+
 ````
 
-**Hinweis zu Generic-Stories:** Abschnitt "Domänenmodell-Ausschnitt" nennt die Anbindung (Dienst, Daten, die ausgetauscht werden). Die AcceptanceCriteria/Gherkin-Szenarien beschränken sich auf Erfolg, Fehler und Nichtverfügbarkeit der Integration.
+**Hinweis zu Generic-Stories:** Die Modell- und Schnittstellenbezüge stehen in den verknüpften Records (`IF`, `CM`, `CMD`, `EV`); der Story-Body enthält nur die story-eigenen Inhalte. Die AcceptanceCriteria/Gherkin-Szenarien beschränken sich auf Erfolg, Fehler und Nichtverfügbarkeit der Integration.
 
 **Hinweis zu Übergangslösungen:** Gherkin-Szenarien tragen den Tag `@uebergang` und im Abschnitt "Out of Scope" steht die spätere Ablösung (Story und Milestone).
 

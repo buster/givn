@@ -461,14 +461,29 @@ fn persona_finding(review: &str, project_root: &Path) -> Option<String> {
             "a declared visual change requires at least one confirmed Persona — 'PERSONAS: {value}' is not a confirmed persona"
         ));
     }
-    let resolved = project_root
-        .join("givn/personas")
-        .join(format!("{value}.md"))
-        .is_file();
+    let knowledge_mode = crate::config::overlay::load_effective_at(project_root)
+        .map(|manifest| manifest.addons.knowledge)
+        .unwrap_or(false);
+    let resolved = if knowledge_mode {
+        crate::cli::knowledge::knowledge_persona_ids(project_root)
+            .iter()
+            .any(|id| id == value)
+    } else {
+        project_root
+            .join("givn/personas")
+            .join(format!("{value}.md"))
+            .is_file()
+    };
     if !resolved {
-        return Some(format!(
-            "the persona disposition '{value}' matches no file in givn/personas/ — name a confirmed Persona"
-        ));
+        return Some(if knowledge_mode {
+            format!(
+                "the persona disposition '{value}' matches no record in knowledge/personas/ — name a confirmed Persona"
+            )
+        } else {
+            format!(
+                "the persona disposition '{value}' matches no file in givn/personas/ — name a confirmed Persona"
+            )
+        });
     }
     None
 }

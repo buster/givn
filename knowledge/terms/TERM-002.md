@@ -3,7 +3,7 @@ id: TERM-002
 type: Term
 title: Buchung
 description: Die Reservierung eines Termins durch eine Kundin.
-owner: kokomo
+owner: shared
 status: reviewed
 confidence: confirmed
 anti_terms: ["Reservierung"]

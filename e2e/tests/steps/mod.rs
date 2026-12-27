@@ -53,6 +53,7 @@ pub mod instruction_integrity_e2e_steps;
 pub mod instruction_integrity_steps;
 pub mod ise_config_e2e_steps;
 pub mod ise_worktree_support;
+pub mod knowledge_vault_e2e_steps;
 pub mod llm_attribution_e2e_steps;
 pub mod llm_attribution_installation_e2e_steps;
 pub mod llm_attribution_installation_steps;

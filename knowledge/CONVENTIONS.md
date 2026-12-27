@@ -27,7 +27,9 @@ status: draft
 confidence: assumed
 ```
 
-- `owner` is `kokomo`, `givn`, or `shared`.
+- `owner` is `kokomo`, `givn`, or `shared`. `Term` and `Persona` are `shared`
+  records; requirement and domain records other than them are `kokomo`; the
+  `Change` and `Feedback` index records are `givn`.
 - `status` follows the collection enum (`Question` and `Feedback` have their
   own lifecycle values; see `vaultdb-schema.yaml`).
 - `confidence` is required. Use `confirmed` only when the Requirements Engineer
@@ -39,22 +41,31 @@ confidence: assumed
   the target type. Lists are YAML lists of quoted wikilinks.
 - Each relationship is stored once, on the record that owns the fact. The
   reverse direction is read through `vaultdb links` and `vaultdb traverse`,
-  not mirrored in a second frontmatter field. Canonical directions: `RULE.context`
-  and `RULE.constrains` (not `BC.rules`, `CMD.rules`, or `AGG.rules`),
-  `AC.story`/`AC.verifies`/`AC.uses` (not `STORY.acceptance_criteria` or
-  `RULE.verified_by`), `STORY.epic`/`STORY.milestone` (not `EPIC.stories` or
-  `MILESTONE.stories`), `AGG.context` and `PROC.context` (not `BC.aggregates` or
-  `BC.processes`), `CM.upstream`/`CM.downstream` and `IF.relationship` (not
-  `CM.interfaces`, `IF.from`/`IF.to`, or `BC.interfaces`), `BC.subdomain`
-  (not `SUBDOMAIN.contexts`), and `EV.process` (not `PROC.events`). The check
-  rejects the omitted reverse fields.
+  not mirrored in a second frontmatter field. Canonical directions:
+  - `RULE.context` and `RULE.constrains` (not `BC.rules`, `CMD.rules`,
+    `AGG.rules`, or `POL.rules`); `RULE.constrains` targets `Command`,
+    `Aggregate`, `Policy`, or `Rule`.
+  - `AC.story`, `AC.verifies`, and `AC.uses` (not `STORY.acceptance_criteria`
+    or `RULE.verified_by`).
+  - `STORY.epic` and `STORY.milestone` (not `EPIC.stories` or
+    `MILESTONE.stories`).
+  - `AGG.context`, `PROC.context`, `CMD.process`, `POL.process`, and
+    `EV.process` (not `BC.aggregates`, `BC.processes`, `PROC.commands`,
+    `PROC.policies`, `PROC.events`, `CMD.context`, or `EV.context`). Only
+    `Process` carries the BoundedContext `context` link.
+  - `CM.upstream`/`CM.downstream` and `IF.relationship` (not `CM.interfaces`,
+    `IF.from`/`IF.to`, or `BC.interfaces`).
+  - `BC.subdomain` (not `SUBDOMAIN.contexts`).
+  - `TERM.see_also` targets only `Term`; mutual `see_also` entries are allowed.
+  The check rejects the omitted reverse fields.
 - The record body carries human-readable explanation and examples. All
-  records except a `Convention` and Givn's `UseCase` and `Change` index
-  records require a non-empty body; the index records carry their relations in
-  frontmatter and keep their body empty. Do not fill a body with a placeholder
-  that only repeats the title or a generic sentence. A `Story` or `Vision`
-  body does not repeat frontmatter wikilinks and a `Story` body does not copy
-  `Rule` titles or rule text; the `Rule` records own those texts.
+  records except a `Convention` and Givn's `Change` index record require a
+  non-empty body; the `Change` index record keeps its body empty. Do not fill
+  a body with a placeholder that only repeats the title or a generic sentence.
+  A `Story` body carries only story-owned content (goal and value, UX notes,
+  out of scope and assumptions, definition of done): it contains no wikilinks
+  and no copied text from other records. A `Vision` body does not repeat
+  frontmatter wikilinks. The `Rule` records own rule texts.
 - `description` is required in every collection schema and is a real
   one-sentence description. The generic placeholders from the spike generator
   (`Command im Prozessmodell.`, `Fachliches Ereignis aus dem Big Picture.`,
@@ -73,21 +84,19 @@ confidence: assumed
   primary pattern; the direction is in `upstream`/`downstream` and the body
   explains a combined map such as Open Host Service with Published Language.
 - `Process.trigger` lists only start `Event` records. A process started by a
-  `Command` leaves `trigger` empty and names the command in `commands`.
-  `Policy.trigger` lists `Event` records and `Policy.result` lists only
-  `Command` records; the resulting `Event` is read from `Command.produces`.
-- `Command.context` and `Event.context` carry the same `BoundedContext` as
-  their `Process.context`. `givn knowledge check` compares a command in
-  `Process.commands` and an event with `Event.process` against that process
-  context.
+  `Command` leaves `trigger` empty and names the starting command through the
+  command's `process` link. `Policy.trigger` lists `Event` records and
+  `Policy.result` lists only `Command` records; the resulting `Event` is read
+  from `Command.produces`.
 - `BoundedContext` with `kind: internal` requires `subdomain`; a context with
   `kind: external` must not link a `subdomain`. Every `Subdomain` is a separate
   record with `kind: core|supporting|generic`.
 - `Story.rules` and `Story.processes` stay on the story as the planning view
-  from `feature-map`. Once a story has `AcceptanceCriterion` records,
+  from `feature-map`. Once the Story is `reviewed` or `approved`,
   `givn knowledge check` compares `Story.rules` with the union of
-  `AC.verifies` and `Story.processes` with the processes that contain the
-  commands and policies in `AC.uses`.
+  `AC.verifies` and requires the processes derived from `CMD-*` and `POL-*`
+  records in `AC.uses` to be included in `Story.processes`. Draft stories and
+  ReadModel- or ContextInterface-only stories are not blocked.
 - An `Epic` title names a user outcome or capability bracket. Do not copy a
   `Process`, `Command`, or `Event` title; `givn knowledge check` reports an
   exact title collision.
@@ -112,15 +121,18 @@ confidence: assumed
 
 ## Ownership and link direction
 
-Kokomo writes requirement and domain records. Givn writes the `UseCase`
-index, `Change` index, and `Feedback` records. Neither tool mutates the
+Kokomo writes requirement and domain records, except that `Term` and `Persona`
+are shared records: Kokomo skills and step-1 workshops write them, and Givn may
+create or update them only with `status: draft` and `confidence: assumed`.
+Confirmation and promotion stay with the human or Requirements Engineer.
+Givn writes the `Change` index and `Feedback` records. Neither tool mutates the
 other's records; cross-tool change proposals go through `Feedback`.
 
-Links point from Givn-owned records to Kokomo-owned records. A Kokomo-owned
-record never links to a Givn-owned record; `givn knowledge check` rejects
-such an edge. Shared `Question`, `Decision`, and `Evidence` records may link
-to Kokomo and shared records. Stable IDs are referenced as wikilinks; file
-paths are not links.
+Links point from Givn-owned records to Kokomo-owned and shared records. A
+Kokomo-owned or shared record never links to a Givn-owned record; `givn
+knowledge check` rejects such an edge. Shared `Question`, `Decision`, `Evidence`,
+`Term`, and `Persona` records may link only to Kokomo and shared records.
+Stable IDs are referenced as wikilinks; file paths are not links.
 
 Customer answers, workshop notes, interviews, documents, and observations are
 `Evidence` records (`knowledge/evidence/EVID-*.md`, owner `shared`). `kind`
@@ -135,17 +147,18 @@ Resolved questions are recorded as `Decision` records
 `context`, `rationale`, and `options`; every `Question` listed in `resolves`
 is set to `status: answered`. Givn records its cross-tool change proposals as
 `Feedback` records (`knowledge/feedback/FB-*.md`, owner `givn`) with
-`targets`, `change`, and `proposal`; Givn never edits Kokomo-owned records
-directly. `Question.affects` and `Evidence.supports` accept every Kokomo and
-shared record type, including `CM`, `AC`, `CMD`, `POL`, `SD`, `MS`, and
-`AGG`.
+`targets`, `change`, and `proposal`; `targets` links only Kokomo and shared
+domain records, never Givn-owned records. Givn never edits Kokomo-owned
+records directly. `Question.affects` and `Evidence.supports` accept every
+Kokomo and shared record type, including `CM`, `AC`, `CMD`, `POL`, `SD`, `MS`,
+and `AGG`.
 
 ## Relations (reference)
 
 ```yaml
 # Rule
 context: "[[BC-001]]"
-constrains: ["[[CMD-001]]", "[[AGG-001]]"]
+constrains: ["[[CMD-001]]", "[[AGG-001]]", "[[POL-001]]"]
 
 # AcceptanceCriterion
 story: "[[ST-001]]"
@@ -161,6 +174,7 @@ rules: ["[[RULE-001]]"]
 # Term
 states: ["frei", "gebucht", "storniert"]
 value_range: "1..5"
+see_also: ["[[TERM-002]]"]
 
 # ContextRelationship
 upstream: "[[BC-001]]"
@@ -173,7 +187,6 @@ kind: async
 subject: Zahlungsstatus
 
 # Event
-context: "[[BC-001]]"
 process: "[[PROC-001]]"
 data: ["[[TERM-001]]"]
 next: ["[[EV-002]]"]
@@ -181,13 +194,16 @@ next: ["[[EV-002]]"]
 # Process
 context: "[[BC-001]]"
 trigger: ["[[EV-014]]"]
-commands: ["[[CMD-001]]"]
-policies: ["[[POL-001]]"]
+
+# Command
+actor: "[[ACT-001]]"
+process: "[[PROC-001]]"
+produces: ["[[EV-001]]"]
 
 # Policy
+process: "[[PROC-001]]"
 trigger: ["[[EV-001]]"]
 result: ["[[CMD-001]]"]
-rules: ["[[RULE-001]]"]
 
 # Aggregate
 context: "[[BC-001]]"
@@ -207,16 +223,8 @@ reference: Kunde, E-Mail vom 2026-12-23
 captured_at: 2026-12-23
 supports: ["[[Q-001]]", "[[RULE-001]]"]
 
-# UseCase index (Givn-owned; the contract lives in givn/specs/)
-actors: ["[[ACT-001]]"]
-capabilities: ["beispiel-capability"]
-rules: ["[[RULE-001]]"]
-acceptance_criteria: ["[[AC-001]]"]
-delivers: ["[[ST-001]]"]
-
 # Change index / Feedback
 implements: ["[[ST-001]]"]
-usecases: ["[[UC-001]]"]
 change_id: beispiel-change
 targets: ["[[RULE-001]]"]
 change: "[[CHG-001]]"
@@ -226,9 +234,9 @@ change: "[[CHG-001]]"
 
 | Collection | Owner | Writer |
 |---|---|---|
-| `vision`, `personas`, `actors`, `terms`, `subdomains`, `bounded-contexts`, `aggregates`, `context-relationships`, `interfaces`, `processes`, `commands`, `policies`, `events`, `read-models`, `rules`, `goals`, `milestones`, `epics`, `stories`, `acceptance-criteria` | kokomo | Kokomo skills (`process-modelling` writes runtime model plus `Aggregate`; `ubiquitous-language` writes `Term`; `context-mapping` writes `Subdomain`, `ContextRelationship`, `ContextInterface`; `feature-map` writes `Goal`, `Milestone`, `Epic`, `Story`; `feature-story` writes `AcceptanceCriterion`; step-1 workshop records `Vision`, `Persona`, `Actor`, `Goal` get their templates in `knowledge/.templates/`) |
-| `questions`, `decisions`, `evidence` | shared | Kokomo skills write open `Question`, `Evidence`, and `Decision` records during discovery and workshops; Givn may write change questions; a `Decision.resolves` requires the linked `Question` to be `status: answered` |
-| `usecases`, `changes`, `feedback` | givn | `givn knowledge sync` writes `UseCase` indexes; Givn proposal writes `Change` indexes; Givn instructions write `Feedback` for cross-tool proposals |
+| `vision`, `actors`, `subdomains`, `bounded-contexts`, `aggregates`, `context-relationships`, `interfaces`, `processes`, `commands`, `policies`, `events`, `read-models`, `rules`, `goals`, `milestones`, `epics`, `stories`, `acceptance-criteria` | kokomo | Kokomo skills (`process-modelling` writes runtime model plus `Aggregate`; `context-mapping` writes `Subdomain`, `ContextRelationship`, `ContextInterface`; `feature-map` writes `Goal`, `Milestone`, `Epic`, `Story`; `feature-story` writes `AcceptanceCriterion`; step-1 workshops record `Vision`, `Actor`, `Goal` with the templates in `knowledge/.templates/`) |
+| `terms`, `personas`, `questions`, `decisions`, `evidence` | shared | Kokomo skills and workshops write vocabulary, personas, open questions, decisions, and evidence; Givn may write `Term` and `Persona` only with `status: draft` and `confidence: assumed`, and may write change questions; a `Decision.resolves` requires the linked `Question` to be `status: answered` |
+| `changes`, `feedback` | givn | Givn proposal writes `Change`; Givn instructions write `Feedback` for cross-tool proposals |
 
 `eventstorming/` stores the Event Storming input SVG and generated YAML; it is
 an input folder, not a record collection. Event records carry the derived
@@ -247,9 +255,8 @@ vaultdb --vault knowledge --recursive query . --where 'type = Rule' --format jso
 vaultdb --vault knowledge links RULE-001 --folder . --recursive --direction both
 vaultdb --vault knowledge traverse BC-001 --folder . --recursive --depth 2
 
-# Check and sync
+# Check
 givn knowledge check
-givn knowledge sync
 vaultdb --vault knowledge unresolved . --recursive
 vaultdb --vault knowledge schema validate rules
 ```
@@ -264,44 +271,36 @@ inventory is the authority for capabilities and E2E scenarios; the
 `givn knowledge check` validates the table and compares each declared E2E
 scenario title with the `@e2e` scenarios of the capability feature file.
 
-`knowledge/usecases/UC-*.md` is the Givn-owned index record for that contract.
-It carries only frontmatter relations (`actors`, `capabilities`, `rules`,
-`acceptance_criteria`, `delivers`) and no prose copy or file paths; the body
-stays empty. `givn knowledge sync` regenerates the relations deterministically
-from the contract (`actors`, `rules`, `capabilities` from `## Interactions`),
-the `@AC-*` tags in the contract's feature files (`acceptance_criteria`), and
-`AC.story` (`delivers`). `givn knowledge check` compares all five relation
-sets with those derived values and rejects path fields and non-Givn edges to
+There is no `knowledge/usecases/` collection and no `givn knowledge sync`
+command. Use-case contracts stay under `givn/specs/` and reference Kokomo and
+shared records by stable IDs only; Kokomo and shared records never point to
 Givn records.
 
 Kokomo owns the acceptance-criterion catalogue
 (`knowledge/acceptance-criteria/AC-*.md`) with flat `AC-*` IDs and relations
 (`story`, `verifies`, `uses`). A Story record (`knowledge/stories/ST-*.md`)
-carries the self-contained story in its body: goal and value, bounded context
-and language, domain-model excerpt, acceptance criteria links, interfaces, UX
-notes, out of scope and assumptions, and definition of done. The body does not
-repeat frontmatter wikilinks and does not copy `Rule` titles or rule text.
-Gherkin stays in Givn's `.feature` files. The AcceptanceCriterion record body
-is a concise human-readable sentence (not a step transcript) for the
-catalogue; the `.feature` file is the authoritative executable specification.
-One AcceptanceCriterion maps 1:n to Gherkin scenarios: several Gherkin scenarios
-may carry the same `@AC-*` tag. Gherkin scenarios carry only `@AC-*` tags;
-relation tags (`@RULE-*`, `@CMD-*`, `@POL-*`, `@RM-*`, `@IF-*`) are rejected
-by `givn knowledge check`. When the Givn spec corpus contains at least one
-`@AC-*` tag, every AcceptanceCriterion needs at least one Gherkin scenario
-tagged with its `@AC-*` ID. `AC.verifies` and `AC.uses` are the sole source of
-the acceptance criterion's rule and model relations; titles are not compared.
-Gherkin scenarios without an `@AC-*` tag remain allowed. Givn owns the
-executable `.feature` files under `givn/specs/` and tags each scenario with
-its `@AC-*` ID. There is no `Realization` record and no second living Gherkin
-copy in Kokomo. Traceability from an acceptance criterion to its executable
-file comes from the `@AC-*` tags in Givn specs; traceability from an
-acceptance criterion to changes and use cases comes from the `UC` and `CHG`
-index records. `Change` index records carry `change_id` (required in the
-schema) and keep their body empty; file locations are derived by Givn, never
-stored in the vault. A `Change` has no `milestone` field: its milestones are
-read through `implements -> Story.milestone`.
+carries only story-owned content in its body: goal and value, UX notes, out of
+scope and assumptions, and definition of done. The body contains no wikilinks
+and copies no text from other records. `AcceptanceCriterion` records remain
+separate; Gherkin stays in Givn's `.feature` files. The AcceptanceCriterion
+record body is a concise human-readable sentence (not a step transcript) for
+the catalogue; the `.feature` file is the authoritative executable
+specification. One AcceptanceCriterion maps 1:n to Gherkin scenarios: several
+Gherkin scenarios may carry the same `@AC-*` tag. Gherkin scenarios carry only
+`@AC-*` tags; relation tags (`@RULE-*`, `@CMD-*`, `@POL-*`, `@RM-*`, `@IF-*`)
+are rejected by `givn knowledge check`. Every `@AC-*` tag in the Givn spec
+corpus must resolve to an AcceptanceCriterion record. When a Story is
+referenced by a `Change` record's `implements`, its AcceptanceCriterion records
+need at least one tagged Gherkin scenario; criteria outside change scope need
+no tag. `AC.verifies` and `AC.uses` are the sole source of the acceptance
+criterion's rule and model relations; titles are not compared. Gherkin
+scenarios without an `@AC-*` tag remain allowed. There is no `Realization`
+record and no second living Gherkin copy in Kokomo.
 
-When two active changes define the same use-case contract, the check reports
-the conflict. `givn archive` never scans `givn/archive/`; a `change_id` stays
-valid when the archive is deleted.
+`Change` index records (`knowledge/changes/CHG-*.md`, owner `givn`) carry the
+required stable `change_id` and `implements` (Story links) only; their body
+stays empty. A `Change` has no `milestone` field: its milestones are read
+through `implements -> Story.milestone`. File locations are derived by Givn,
+never stored in the vault. When two active changes define the same use-case
+contract, the check reports the conflict. `givn archive` never scans
+`givn/archive/`; a `change_id` stays valid when the archive is deleted.

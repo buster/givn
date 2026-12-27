@@ -3,7 +3,7 @@ id: TERM-001
 type: Term
 title: Termin
 description: Ein Zeitfenster, das eine Kundin für eine Leistung reserviert.
-owner: kokomo
+owner: shared
 status: reviewed
 confidence: confirmed
 anti_terms: ["Slot", "Buchung"]

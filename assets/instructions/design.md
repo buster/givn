@@ -107,8 +107,8 @@ answer, why switching is cheap, and its owner in the Decisions ledger.
 ## Use-case traceability
 
 {{#if addons.knowledge}}
-Read the selected use-case contract (`givn/specs/<usecase-id>/usecase.md`) and
-its generated index record (`knowledge/usecases/UC-*.md`). Add a table
+Read the selected use-case contract (`givn/specs/<usecase-id>/usecase.md`)
+and the Kokomo and shared records it references by ID. Add a table
 mapping use-case guarantees, rules, events, capability ownership, and confirmed
 Persona impact to technical decisions and E2E evidence. Keep Actors in Gherkin
 distinct from Personas, which are stakeholder review lenses.

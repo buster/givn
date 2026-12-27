@@ -160,8 +160,6 @@ collections:
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
       context: {type: wikilink}
-      commands: {type: list}
-      policies: {type: list}
       trigger: {type: list}
   commands:
     description: "Command records (CMD-*)"
@@ -177,7 +175,7 @@ collections:
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
       actor: {type: wikilink}
-      context: {type: wikilink}
+      process: {type: wikilink}
       produces: {type: list}
   policies:
     description: "Policy records (POL-*)"
@@ -192,9 +190,9 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
+      process: {type: wikilink}
       trigger: {type: list}
       result: {type: list}
-      rules: {type: list}
   events:
     description: "Event records (EV-*)"
     folder: events
@@ -208,7 +206,6 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      context: {type: wikilink}
       process: {type: wikilink}
       data: {type: list}
       next: {type: list}
@@ -370,24 +367,6 @@ collections:
       reference: {type: string}
       captured_at: {type: string}
       supports: {type: list}
-  usecases:
-    description: "UseCase index records (UC-*) for the Givn use-case contract"
-    folder: usecases
-    required: [id, type, title, description, owner, status, confidence]
-    fields:
-      id: {type: string}
-      type: {type: string, enum: [UseCase]}
-      title: {type: string}
-      description: {type: string}
-      owner: {type: string, enum: [kokomo, givn, shared]}
-      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
-      confidence: {type: string, enum: [confirmed, assumed]}
-      tags: {type: list}
-      actors: {type: list}
-      capabilities: {type: list}
-      rules: {type: list}
-      acceptance_criteria: {type: list}
-      delivers: {type: list}
   changes:
     description: "Change index records (CHG-*) for Givn changes"
     folder: changes
@@ -402,7 +381,6 @@ collections:
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
       implements: {type: list}
-      usecases: {type: list}
       change_id: {type: string}
   feedback:
     description: "Feedback records (FB-*)"

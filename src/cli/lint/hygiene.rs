@@ -90,9 +90,10 @@ pub(super) fn check_seed_status(project_root: &std::path::Path) -> Vec<Finding> 
 }
 
 /// Advisory persona-reference hygiene for active change use-case documents
-/// and ideation use cases. A `## Personas` entry resolves when the ID names a
-/// file under `givn/personas/` or any topic's `personas/`. Matching is
-/// ID-only; the finding never affects the exit code.
+/// and ideation use cases. In knowledge mode a `## Personas` entry resolves by
+/// its leading `PER-*` token against `knowledge/personas/PER-*.md`; otherwise
+/// it resolves when the ID names a file under `givn/personas/` or any topic's
+/// `personas/`. Matching is ID-only; the finding never affects the exit code.
 pub(super) fn check_persona_references(
     project_root: &std::path::Path,
     change: Option<&str>,
@@ -129,21 +130,42 @@ pub(super) fn check_persona_references(
 
     let project_personas = project_root.join("givn/personas");
     let ideation_root = project_root.join("givn/ideation");
+    let knowledge_mode = crate::config::overlay::load_effective_at(project_root)
+        .map(|manifest| manifest.addons.knowledge)
+        .unwrap_or(false);
+    let knowledge_personas = if knowledge_mode {
+        crate::cli::knowledge::knowledge_persona_ids(project_root)
+    } else {
+        Vec::new()
+    };
 
     let mut findings = Vec::new();
     for document in documents {
         let content = std::fs::read_to_string(&document).unwrap_or_default();
         for persona in persona_entries(&content) {
-            if resolves_persona(&project_personas, &ideation_root, &persona) {
+            let resolved = if knowledge_mode {
+                persona
+                    .split_whitespace()
+                    .next()
+                    .is_some_and(|token| knowledge_personas.iter().any(|id| id == token))
+            } else {
+                resolves_persona(&project_personas, &ideation_root, &persona)
+            };
+            if resolved {
                 continue;
             }
+            let title = if knowledge_mode {
+                format!(
+                    "persona reference '{persona}' matches no knowledge/personas/PER-*.md record"
+                )
+            } else {
+                format!("persona reference '{persona}' matches no project or topic persona file")
+            };
             findings.push(Finding {
                 kind: "persona_ref".to_string(),
                 level: "warning".to_string(),
                 files: vec![document.display().to_string()],
-                titles: vec![format!(
-                    "persona reference '{persona}' matches no project or topic persona file"
-                )],
+                titles: vec![title],
                 contradiction: false,
             });
         }

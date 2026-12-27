@@ -178,11 +178,17 @@ fn knowledge_served_instructions_carry_knowledge_mode(world: &mut GivnWorld) {
         ("start", vec!["Kokomo discovery"]),
         (
             "proposal",
-            vec!["Shared knowledge base mode", "knowledge/usecases/UC-*.md"],
+            vec![
+                "Shared knowledge base mode",
+                "givn/specs/<usecase-id>/usecase.md",
+            ],
         ),
         ("specs", vec!["knowledge/acceptance-criteria/"]),
-        ("design", vec!["knowledge/usecases/UC-*.md"]),
-        ("domain-modeling", vec!["knowledge/terms/TERM-*.md"]),
+        ("design", vec!["givn/specs/<usecase-id>/usecase.md"]),
+        (
+            "domain-modeling",
+            vec!["knowledge/terms/TERM-*.md", "knowledge/personas/PER-*.md"],
+        ),
         ("arc42-docs", vec!["knowledge/bounded-contexts/"]),
         ("knowledge", vec!["givn knowledge check"]),
     ] {
@@ -191,6 +197,15 @@ fn knowledge_served_instructions_carry_knowledge_mode(world: &mut GivnWorld) {
             assert!(
                 content.contains(needle),
                 "knowledge-mode {id} instruction is missing {needle:?}: {content}"
+            );
+        }
+    }
+    for id in ["proposal", "specs", "design", "tasks", "knowledge"] {
+        let content = serve(env, id);
+        for forbidden in ["knowledge/usecases/UC-*.md", "Run `givn knowledge sync`"] {
+            assert!(
+                !content.contains(forbidden),
+                "knowledge-mode {id} instruction leaks removed contract {forbidden:?}: {content}"
             );
         }
     }

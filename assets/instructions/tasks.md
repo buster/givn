@@ -22,11 +22,10 @@ record TDD order, RED proofs, or test-first evidence in the task list.
 
 {{#if addons.knowledge}}
 Before writing scenario tasks, read the owning use-case contract
-(`givn/specs/<usecase-id>/usecase.md`) and its generated index record
-(`knowledge/usecases/UC-*.md`), its guarantees and rules, and confirmed Persona
-references. The use-case document stays the authoritative context: each
-scenario task names its owning the contract instead of copying the guarantees
-or rules verbatim.
+(`givn/specs/<usecase-id>/usecase.md`) and the Kokomo and shared records it
+references by ID, its guarantees and rules, and confirmed Persona references.
+The use-case document stays the authoritative context: each scenario task names
+its owning the contract instead of copying the guarantees or rules verbatim.
 {{else}}
 Before writing scenario tasks, read the owning use-case contract
 (`givn/specs/<usecase-id>/usecase.md`), its guarantees and rules, confirmed
