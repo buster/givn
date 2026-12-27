@@ -211,8 +211,8 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      trigger: {type: string}
-      result: {type: string}
+      trigger: {type: list}
+      result: {type: list}
       rules: {type: list}
   events:
     description: "Event records (EV-*)"
@@ -229,6 +229,8 @@ collections:
       tags: {type: list}
       context: {type: wikilink}
       process: {type: wikilink}
+      data: {type: list}
+      next: {type: list}
   read-models:
     description: "ReadModel records (RM-*)"
     folder: read-models
@@ -372,6 +374,23 @@ collections:
       context: {type: wikilink}
       rationale: {type: string}
       options: {type: list}
+  evidence:
+    description: "Evidence records (EVID-*) for customer answers, workshops, interviews, documents, and observations"
+    folder: evidence
+    required: [id, type, title, owner, status, confidence, kind]
+    fields:
+      id: {type: string}
+      type: {type: string, enum: [Evidence]}
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string, enum: [kokomo, givn, shared]}
+      status: {type: string, enum: [draft, reviewed, approved, deprecated]}
+      confidence: {type: string, enum: [confirmed, assumed]}
+      tags: {type: list}
+      kind: {type: string, enum: [customer_answer, workshop, interview, document, observation, other]}
+      reference: {type: string}
+      captured_at: {type: string}
+      supports: {type: list}
   usecases:
     description: "UseCase index records (UC-*) for the Givn use-case contract"
     folder: usecases

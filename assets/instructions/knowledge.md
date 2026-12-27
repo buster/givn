@@ -34,14 +34,18 @@ unless the project explicitly enables the MCP execute tools.
   actors, terms, definitions, bounded contexts, subdomains, aggregates,
   context relationships, interfaces, processes, commands, policies, events,
   read models, rules, goals, releases, features, stages, and scenarios.
-- `questions/` and `decisions/` are shared.
+- `questions/`, `decisions/`, and `evidence/` are shared (`Evidence` records
+  capture customer answers, workshops, interviews, documents, and observations
+  with `kind`, `reference`, `captured_at`, and `supports`).
 - Givn owns the `usecases/`, `changes/`, and `feedback/` index collections.
 - Links point from Givn-owned records to Kokomo-owned records. A Kokomo-owned
   record never links to a Givn-owned record; cross-tool proposals go through
   `feedback/FB-*.md`.
 - Store each relationship once in its canonical direction; read the reverse
   direction with `vaultdb links` or `vaultdb traverse`. The omitted reverse
-  fields fail `givn knowledge check`; see `knowledge/CONVENTIONS.md`.
+  fields fail `givn knowledge check`; see `knowledge/CONVENTIONS.md`. Event
+  `next`/`data` and Policy `trigger`/`result` are typed wikilinks, not free text;
+  Evidence `supports` links the records it backs.
 - Stable IDs are referenced as wikilinks. Records never store file paths into
   `givn/` (`path`, `feature_file`, and similar fields fail `givn knowledge
   check`); Givn derives locations from IDs and `change_id`.
@@ -84,7 +88,8 @@ Run `givn knowledge check`. It validates frontmatter against the embedded
 schema (required and allowed fields, enums), collection folders, relation
 targets, canonical relation direction, ownership direction, required
 confidence and description, placeholder descriptions, required bodies,
-forbidden path and reverse fields, link resolution, embedded schema,
+forbidden path and reverse fields, typed Policy/Event/Evidence relation lists,
+arc42 bounded-context references when chapter 03 has a Bounded contexts section and both addons are enabled, link resolution, embedded schema,
 convention, and template drift, Kokomo-suite and configured agent-target
 skill-copy drift, UseCase and Change index consistency with Givn contracts
 and feature tags (including active change deltas and conflicts between

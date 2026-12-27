@@ -194,16 +194,48 @@ does not by itself qualify an ADR.
 |---|---|---|
 | 1 | Goals, stakeholders, quality attributes | 01 introduction-and-goals, 10 quality-requirements |
 | 2 | Constraints (legal, tech, org) | 02 architecture-constraints |
-| 3 | External systems, interfaces, context, new user-facing surface | 03 context-and-scope |
+| 3 | External systems, interfaces, context, new user-facing surface, bounded contexts or the context map | 03 context-and-scope |
 | 4 | Major technical strategy or approach | 04 solution-strategy |
-| 5 | New building blocks, modules, components | 05 building-block-view |
+| 5 | New building blocks, modules, components, or bounded-context mapping | 05 building-block-view |
 | 6 | New runtime flows, sequences | 06 runtime-view |
 | 7 | Deployment changes | 07 deployment-view |
 | 8 | Cross-cutting concepts (error handling, security, config) | 08 crosscutting-concepts |
 | 9 | Architecture decisions (tradeoffs, ADRs) | 09 architecture-decisions |
 | 10 | New quality scenarios | 10 quality-requirements |
 | 11 | New risks or technical debt (an actionable, unresolved downside recorded against a new ADR in chapter 09) | 11 risks-and-technical-debt |
-| 12 | New domain terms | `docs/glossary.md` (chapter 12 links) |
+| 12 | New domain terms | `docs/glossary.md` (chapter 12 links; in knowledge-base mode `knowledge/terms/TERM-*.md` and `knowledge/definitions/DEF-*.md`) |
+
+
+{{#if addons.knowledge}}
+## Knowledge-base mode
+
+The shared vault under `knowledge/` is the authority for the domain vocabulary
+and structural boundaries; the arc42 chapters are linked views, not a second
+editable domain model.
+
+- **Chapter 03 `03-context-and-scope.md` must contain a `Bounded contexts`
+  section.** List every `BoundedContext` record from
+  `knowledge/bounded-contexts/` (internal and external) with its stable ID,
+  name, kind, subdomain, one-sentence responsibility, and a link to the
+  authoritative `knowledge/bounded-contexts/BC-*.md` record. Include the
+  context relationships from `knowledge/context-relationships/CM-*.md` and the
+  interfaces from `knowledge/interfaces/IF-*.md` as a Mermaid context map.
+  Keep the records authoritative and link them; do not copy the records into a
+  second editable context model.
+- **Chapter 05 `05-building-block-view.md` maps technical building blocks to
+  bounded context IDs where relevant.** Keep the bounded-context description in
+  chapter 03 and the linked `knowledge/bounded-contexts/` records.
+- **Chapter 12 `12-glossary.md` links to the authoritative vocabulary records**
+  under `knowledge/terms/TERM-*.md` and `knowledge/definitions/DEF-*.md`;
+  `docs/glossary.md` is a pointer to that vault.
+- **Chapters 01, 02, and 10 may reference stable vault IDs** (`VIS-*`, `GOAL-*`,
+  `PER-*`, `SC-*`) instead of copying their text; chapter 02 records the
+  knowledge vault as the requirements authority and `givn knowledge check` as
+  a constraint.
+- When a bounded context, context relationship, interface, or term changes,
+  update the linked arc42 view in the same change. `givn knowledge check`
+  reports a missing bounded-context reference in chapter 03.
+{{/if}}
 
 Rows are not mutually exclusive: treat correlated rows as a prompt to
 double-check, not evidence that any one of them is affected. An affected

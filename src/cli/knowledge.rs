@@ -40,6 +40,7 @@ pub(crate) const KNOWLEDGE_FOLDERS: &[&str] = &[
     "scenarios",
     "questions",
     "decisions",
+    "evidence",
     "usecases",
     "changes",
     "feedback",
@@ -70,7 +71,7 @@ const KOKOMO_TYPES: &[&str] = &[
 ];
 
 const GIVN_TYPES: &[&str] = &["UseCase", "Change", "Feedback"];
-const SHARED_TYPES: &[&str] = &["Question", "Decision", "Convention"];
+const SHARED_TYPES: &[&str] = &["Question", "Decision", "Evidence", "Convention"];
 
 const EXPECTED_FOLDER_TYPES: &[(&str, &str)] = &[
     ("vision", "Vision"),
@@ -96,6 +97,7 @@ const EXPECTED_FOLDER_TYPES: &[(&str, &str)] = &[
     ("scenarios", "Scenario"),
     ("questions", "Question"),
     ("decisions", "Decision"),
+    ("evidence", "Evidence"),
     ("usecases", "UseCase"),
     ("changes", "Change"),
     ("feedback", "Feedback"),
@@ -125,6 +127,7 @@ const EXPECTED_PREFIXES: &[(&str, &str)] = &[
     ("Scenario", "SC-"),
     ("Question", "Q-"),
     ("Decision", "DEC-"),
+    ("Evidence", "EVID-"),
     ("UseCase", "UC-"),
     ("Change", "CHG-"),
     ("Feedback", "FB-"),
@@ -175,6 +178,35 @@ const RELATION_TARGETS: &[(&str, &[&str])] = &[
     ("delivers", &["Stage", "Feature"]),
     ("targets", &[]),
     ("see_also", &[]),
+    ("data", &["Definition", "Term"]),
+    ("next", &["Event"]),
+    ("trigger", &["Event", "Command"]),
+    ("result", &["Event", "Command"]),
+    (
+        "supports",
+        &[
+            "Vision",
+            "Goal",
+            "Persona",
+            "Actor",
+            "Term",
+            "Definition",
+            "BoundedContext",
+            "Rule",
+            "Feature",
+            "Stage",
+            "Scenario",
+            "Question",
+            "Decision",
+        ],
+    ),
+];
+
+/// Typed relation fields that accept only a YAML list of wikilinks.
+const WIKILINK_LIST_RELATIONS: &[(&str, &[&str])] = &[
+    ("Policy", &["trigger", "result"]),
+    ("Event", &["data", "next"]),
+    ("Evidence", &["supports"]),
 ];
 
 /// Index records that carry their relations in frontmatter and may have an
@@ -239,6 +271,12 @@ pub fn run_check(json: bool) -> Result<i32> {
     let mut report = check_vault(&root, true)?;
     check_embedded_contract(&project_root, &root, &mut report)?;
     check_givn_contracts(&project_root, &root, None, &mut report)?;
+    check_arc42_knowledge_refs(
+        &project_root,
+        &root,
+        arc42_enabled(&project_root),
+        &mut report,
+    )?;
     if json {
         println!("{}", serde_json::to_string_pretty(&report)?);
     } else {
@@ -273,6 +311,12 @@ pub fn verify_project(project_root: &Path, change: Option<&str>) -> Result<()> {
     let mut report = check_vault(&root, true)?;
     check_embedded_contract(project_root, &root, &mut report)?;
     check_givn_contracts(project_root, &root, change, &mut report)?;
+    check_arc42_knowledge_refs(
+        project_root,
+        &root,
+        arc42_enabled(project_root),
+        &mut report,
+    )?;
     if report.findings.is_empty() {
         println!("  ✓ knowledge base valid: {} record(s)", report.records);
         Ok(())
@@ -410,6 +454,38 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
                         "{}: reverse relation field `{field}` is not allowed for type `{typ}`; store the canonical relation on the source record",
                         relative.display()
                     ));
+                }
+            }
+        }
+
+        if let Some(typ) = &typ
+            && let Some((_, fields)) = WIKILINK_LIST_RELATIONS.iter().find(|(t, _)| t == typ)
+        {
+            for field in *fields {
+                let Some(value) = frontmatter.get(*field) else {
+                    continue;
+                };
+                let Some(items) = value.as_sequence() else {
+                    report.findings.push(format!(
+                        "{}: relation field `{field}` for `{typ}` must be a list of wikilinks",
+                        relative.display()
+                    ));
+                    continue;
+                };
+                for item in items {
+                    let Some(raw) = item.as_str() else {
+                        report.findings.push(format!(
+                            "{}: relation field `{field}` for `{typ}` must contain only wikilinks",
+                            relative.display()
+                        ));
+                        continue;
+                    };
+                    if wikilink_target(raw).is_none() {
+                        report.findings.push(format!(
+                            "{}: relation field `{field}` for `{typ}` contains non-wikilink value `{raw}`",
+                            relative.display()
+                        ));
+                    }
                 }
             }
         }
@@ -782,6 +858,7 @@ fn check_embedded_contract(project_root: &Path, root: &Path, report: &mut Report
         "SCENARIO.md",
         "USECASE.md",
         "FEEDBACK.md",
+        "EVIDENCE.md",
     ] {
         let asset = format!("addons/knowledge/templates/{name}");
         let Some(expected) = crate::config::embedded::Assets::get_str(&asset) else {
@@ -944,6 +1021,87 @@ fn relative_to(base: &Path, path: &Path) -> String {
         .unwrap_or(path)
         .display()
         .to_string()
+}
+
+fn arc42_enabled(project_root: &Path) -> bool {
+    crate::config::overlay::load_effective_at(project_root)
+        .map(|manifest| manifest.addons.arc42)
+        .unwrap_or(false)
+}
+
+/// In knowledge-base mode, chapter 03 is a linked view of the bounded contexts
+/// in the vault. Enforce that the durable chapter names every BC record and
+/// points at the vault instead of silently omitting the domain structure.
+fn check_arc42_knowledge_refs(
+    project_root: &Path,
+    knowledge_root: &Path,
+    arc42_enabled: bool,
+    report: &mut Report,
+) -> Result<()> {
+    if !arc42_enabled {
+        return Ok(());
+    }
+    let chapter = project_root
+        .join("docs")
+        .join("arc42")
+        .join("03-context-and-scope.md");
+    if !chapter.is_file() {
+        return Ok(());
+    }
+    let mut bc_ids = BTreeSet::new();
+    let bc_dir = knowledge_root.join("bounded-contexts");
+    if bc_dir.is_dir() {
+        for entry in
+            std::fs::read_dir(&bc_dir).with_context(|| format!("read {}", bc_dir.display()))?
+        {
+            let entry = entry?;
+            let path = entry.path();
+            if path.extension().and_then(|s| s.to_str()) != Some("md") {
+                continue;
+            }
+            let content = std::fs::read_to_string(&path)
+                .with_context(|| format!("read {}", path.display()))?;
+            let Some(frontmatter) = parse_frontmatter(&content)? else {
+                continue;
+            };
+            if string_field(&frontmatter, "type").as_deref() == Some("BoundedContext")
+                && let Some(id) = string_field(&frontmatter, "id")
+            {
+                bc_ids.insert(id);
+            }
+        }
+    }
+    if bc_ids.is_empty() {
+        return Ok(());
+    }
+    let content =
+        std::fs::read_to_string(&chapter).with_context(|| format!("read {}", chapter.display()))?;
+    let relative = relative_to(project_root, &chapter);
+    if !content.to_ascii_lowercase().contains("## bounded contexts") {
+        return Ok(());
+    }
+    if !content.contains("knowledge/bounded-contexts/") {
+        report.findings.push(format!(
+            "{relative}: does not link to the knowledge vault under `knowledge/bounded-contexts/`"
+        ));
+    }
+    for id in bc_ids {
+        if !contains_id_token(&content, &id) {
+            report.findings.push(format!(
+                "{relative}: does not reference bounded context `{id}` from knowledge/bounded-contexts/"
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn contains_id_token(content: &str, id: &str) -> bool {
+    content.match_indices(id).any(|(start, _)| {
+        let before = content[..start].chars().next_back();
+        let after = content[start + id.len()..].chars().next();
+        !before.is_some_and(|c| c.is_ascii_alphanumeric())
+            && !after.is_some_and(|c| c.is_ascii_alphanumeric())
+    })
 }
 
 fn check_givn_contracts(
@@ -2374,6 +2532,7 @@ mod tests {
             "SCENARIO.md",
             "USECASE.md",
             "FEEDBACK.md",
+            "EVIDENCE.md",
         ] {
             let content = crate::config::embedded::Assets::get_str(&format!(
                 "addons/knowledge/templates/{name}"
@@ -2787,5 +2946,204 @@ mod tests {
             "{:?}",
             report.findings
         );
+    }
+    #[test]
+    fn typed_policy_event_and_evidence_relations_validate() {
+        let dir = tempfile::tempdir().unwrap();
+        write_vault_basics(dir.path());
+        write_record(
+            dir.path(),
+            "events/EV-001.md",
+            "---\nid: EV-001\ntype: Event\ntitle: Erstes Ereignis\ndescription: Erstes Ereignis.\nowner: kokomo\nstatus: reviewed\nconfidence: assumed\ndata: [\"[[TERM-001]]\"]\nnext: [\"[[EV-002]]\"]\n---\nBeschreibung.\n",
+        );
+        write_record(
+            dir.path(),
+            "events/EV-002.md",
+            "---\nid: EV-002\ntype: Event\ntitle: Zweites Ereignis\ndescription: Zweites Ereignis.\nowner: kokomo\nstatus: reviewed\nconfidence: assumed\n---\nBeschreibung.\n",
+        );
+        write_record(
+            dir.path(),
+            "terms/TERM-001.md",
+            "---\nid: TERM-001\ntype: Term\ntitle: Termin\ndescription: Ein Termin.\nowner: kokomo\nstatus: reviewed\nconfidence: assumed\n---\nBeschreibung.\n",
+        );
+        write_record(
+            dir.path(),
+            "commands/CMD-001.md",
+            "---\nid: CMD-001\ntype: Command\ntitle: Termin buchen\ndescription: Termin buchen.\nowner: kokomo\nstatus: reviewed\nconfidence: assumed\n---\nBeschreibung.\n",
+        );
+        write_record(
+            dir.path(),
+            "policies/POL-001.md",
+            "---\nid: POL-001\ntype: Policy\ntitle: Termin bestätigen\ndescription: Nach Buchung bestätigen.\nowner: kokomo\nstatus: reviewed\nconfidence: assumed\ntrigger: [\"[[EV-001]]\"]\nresult: [\"[[CMD-001]]\", \"[[EV-002]]\"]\n---\nBeschreibung.\n",
+        );
+        write_record(
+            dir.path(),
+            "questions/Q-001.md",
+            "---\nid: Q-001\ntype: Question\ntitle: Frage\ndescription: Eine Frage.\nowner: shared\nstatus: open\nconfidence: assumed\n---\nBeschreibung.\n",
+        );
+        write_record(
+            dir.path(),
+            "evidence/EVID-001.md",
+            "---\nid: EVID-001\ntype: Evidence\ntitle: Kundenantwort\ndescription: Kunde bestätigt die Annahme.\nowner: shared\nstatus: reviewed\nconfidence: assumed\nkind: customer_answer\nsupports: [\"[[Q-001]]\"]\n---\nBeschreibung.\n",
+        );
+
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+
+        write_record(
+            dir.path(),
+            "policies/POL-001.md",
+            "---\nid: POL-001\ntype: Policy\ntitle: Termin bestätigen\ndescription: Nach Buchung bestätigen.\nowner: kokomo\nstatus: reviewed\nconfidence: assumed\ntrigger: \"[[EV-001]]\"\nresult: [\"[[EV-002]]\"]\n---\nBeschreibung.\n",
+        );
+        write_record(
+            dir.path(),
+            "events/EV-001.md",
+            "---\nid: EV-001\ntype: Event\ntitle: Erstes Ereignis\ndescription: Erstes Ereignis.\nowner: kokomo\nstatus: reviewed\nconfidence: assumed\ndata: [\"[[CMD-001]]\"]\nnext: [\"[[EV-002]]\"]\n---\nBeschreibung.\n",
+        );
+        write_record(
+            dir.path(),
+            "evidence/EVID-001.md",
+            "---\nid: EVID-001\ntype: Evidence\ntitle: Kundenantwort\ndescription: Kunde bestätigt die Annahme.\nowner: shared\nstatus: reviewed\nconfidence: assumed\nkind: customer_answer\nsupports: [\"[[EV-001]]\"]\n---\nBeschreibung.\n",
+        );
+        let report = check_vault(dir.path(), false).unwrap();
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("relation field `trigger`") && f.contains("list of wikilinks")),
+            "{:?}",
+            report.findings
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("relation `data`") && f.contains("allowed: Definition, Term")),
+            "{:?}",
+            report.findings
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("relation `supports`") && f.contains("allowed:")),
+            "{:?}",
+            report.findings
+        );
+    }
+
+    #[test]
+    fn arc42_knowledge_refs_require_bounded_context_links() {
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path().join("knowledge");
+        write_record(
+            &root,
+            "bounded-contexts/BC-001.md",
+            "---\nid: BC-001\ntype: BoundedContext\ntitle: Terminverwaltung\ndescription: Verwaltet Termine.\nowner: kokomo\nstatus: reviewed\nconfidence: assumed\nkind: internal\n---\nBeschreibung.\n",
+        );
+        let chapter = project.path().join("docs/arc42/03-context-and-scope.md");
+        std::fs::create_dir_all(chapter.parent().unwrap()).unwrap();
+        std::fs::write(&chapter, "# 3. Context and Scope\n").unwrap();
+        let mut legacy_report = Report::default();
+        check_arc42_knowledge_refs(project.path(), &root, true, &mut legacy_report).unwrap();
+        assert!(legacy_report.findings.is_empty());
+
+        std::fs::write(&chapter, "# 3. Context and Scope\n\n## Bounded contexts\n").unwrap();
+        let mut report = Report::default();
+        check_arc42_knowledge_refs(project.path(), &root, true, &mut report).unwrap();
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.contains("knowledge/bounded-contexts/")),
+            "{:?}",
+            report.findings
+        );
+        assert!(
+            report.findings.iter().any(|f| f.contains("BC-001")),
+            "{:?}",
+            report.findings
+        );
+
+        let mut disabled_report = Report::default();
+        check_arc42_knowledge_refs(project.path(), &root, false, &mut disabled_report).unwrap();
+        assert!(disabled_report.findings.is_empty());
+
+        std::fs::write(
+            &chapter,
+            "# 3. Context and Scope\n\n## Bounded contexts\n\n| BC-001 | Terminverwaltung | [Record](../../knowledge/bounded-contexts/BC-001.md) |\n",
+        )
+        .unwrap();
+        let mut report = Report::default();
+        check_arc42_knowledge_refs(project.path(), &root, true, &mut report).unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+    }
+
+    #[test]
+    fn arc42_assets_are_knowledge_aware() {
+        let instruction =
+            crate::config::embedded::Assets::get_str("addons/arc42-docs/instructions.md").unwrap();
+        assert!(instruction.contains("{{#if addons.knowledge}}"));
+        let enabled =
+            crate::skills::render::render_conditionals(&instruction, &[("knowledge", true)])
+                .unwrap();
+        let disabled =
+            crate::skills::render::render_conditionals(&instruction, &[("knowledge", false)])
+                .unwrap();
+        assert!(enabled.contains("knowledge/bounded-contexts/"));
+        assert!(enabled.contains("knowledge/terms/TERM-*.md"));
+        assert!(!disabled.contains("knowledge/bounded-contexts/"));
+
+        let chapter3 = crate::config::embedded::Assets::get_str(
+            "addons/arc42-docs/chapters/03-context-and-scope.md",
+        )
+        .unwrap();
+        assert!(chapter3.contains("## Bounded contexts"));
+        assert!(chapter3.contains("knowledge/bounded-contexts/"));
+        let chapter5 = crate::config::embedded::Assets::get_str(
+            "addons/arc42-docs/chapters/05-building-block-view.md",
+        )
+        .unwrap();
+        assert!(chapter5.contains("knowledge/bounded-contexts/"));
+        let chapter12 =
+            crate::config::embedded::Assets::get_str("addons/arc42-docs/chapters/12-glossary.md")
+                .unwrap();
+        assert!(chapter12.contains("../glossary.md"));
+        assert!(chapter12.contains("knowledge/terms/TERM-*.md"));
+        assert!(chapter12.contains("knowledge/definitions/DEF-*.md"));
+    }
+
+    #[test]
+    fn embedded_schema_defines_typed_policy_event_evidence_fields() {
+        let schema =
+            crate::config::embedded::Assets::get_str("addons/knowledge/vaultdb-schema.yaml")
+                .unwrap();
+        let parsed: serde_yaml_ng::Value = serde_yaml_ng::from_str(&schema).unwrap();
+        let collections = &parsed["collections"];
+        assert_eq!(
+            collections["policies"]["fields"]["trigger"]["type"].as_str(),
+            Some("list")
+        );
+        assert_eq!(
+            collections["policies"]["fields"]["result"]["type"].as_str(),
+            Some("list")
+        );
+        assert_eq!(
+            collections["events"]["fields"]["data"]["type"].as_str(),
+            Some("list")
+        );
+        assert_eq!(
+            collections["events"]["fields"]["next"]["type"].as_str(),
+            Some("list")
+        );
+        assert_eq!(collections["evidence"]["folder"].as_str(), Some("evidence"));
+        let kinds: Vec<&str> = collections["evidence"]["fields"]["kind"]["enum"]
+            .as_sequence()
+            .unwrap()
+            .iter()
+            .filter_map(serde_yaml_ng::Value::as_str)
+            .collect();
+        assert!(kinds.contains(&"customer_answer"));
+        assert!(kinds.contains(&"workshop"));
     }
 }

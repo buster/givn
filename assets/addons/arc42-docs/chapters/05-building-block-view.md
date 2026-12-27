@@ -16,6 +16,17 @@
 |---|---|
 | | |
 
+## Bounded context mapping
+
+<!-- When the system has bounded contexts, map each building block to its
+     bounded context IDs. In knowledge-base mode link the authoritative records
+     under `knowledge/bounded-contexts/`; keep the context descriptions in
+     chapter 03 and do not duplicate them here. -->
+
+| Building block | Bounded context(s) |
+|---|---|
+| | |
+
 ## Level 2 — Key building blocks
 
 <!-- Zoom in on the most architecturally significant blocks from level 1. -->

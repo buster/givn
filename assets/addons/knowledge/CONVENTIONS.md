@@ -79,8 +79,16 @@ other's records; cross-tool change proposals go through `Feedback`.
 
 Links point from Givn-owned records to Kokomo-owned records. A Kokomo-owned
 record never links to a Givn-owned record; `givn knowledge check` rejects
-such an edge. Shared `Question` and `Decision` records may link to Kokomo
-records. Stable IDs are referenced as wikilinks; file paths are not links.
+such an edge. Shared `Question`, `Decision`, and `Evidence` records may link
+to Kokomo and shared records. Stable IDs are referenced as wikilinks; file
+paths are not links.
+
+Customer answers, workshop notes, interviews, documents, and observations are
+`Evidence` records (`knowledge/evidence/EVID-*.md`, owner `shared`). `kind`
+names the evidence type, `reference` and `captured_at` record the source
+locator and date, and `supports` lists the records the evidence backs. Keep
+the short answer or assumption in `Question.answer`/`Question.assumption` and
+put the supporting evidence and its detail in the linked `Evidence` record.
 
 ## Relations (reference)
 
@@ -93,6 +101,23 @@ constrains: ["[[CMD-001]]", "[[AGG-001]]"]
 stage: "[[F-001.1]]"
 verifies: ["[[RULE-001]]"]
 uses: ["[[CMD-001]]"]
+
+# Event
+context: "[[BC-001]]"
+process: "[[PROC-001]]"
+data: ["[[TERM-001]]", "[[DEF-001]]"]
+next: ["[[EV-002]]"]
+
+# Policy
+trigger: ["[[EV-001]]"]
+result: ["[[CMD-001]]", "[[EV-002]]"]
+rules: ["[[RULE-001]]"]
+
+# Evidence (shared)
+kind: customer_answer
+reference: Kunde, E-Mail vom 2026-12-23
+captured_at: 2026-12-23
+supports: ["[[Q-001]]", "[[RULE-001]]"]
 
 # UseCase index (Givn-owned; the contract lives in givn/specs/)
 actors: ["[[ACT-001]]"]
@@ -114,11 +139,12 @@ change: "[[CHG-001]]"
 | Collection | Owner | Writer |
 |---|---|---|
 | `vision`, `personas`, `actors`, `terms`, `definitions`, `subdomains`, `bounded-contexts`, `aggregates`, `context-relationships`, `interfaces`, `processes`, `commands`, `policies`, `events`, `read-models`, `rules`, `goals`, `releases`, `features`, `stages`, `scenarios` | kokomo | Kokomo skills |
-| `questions`, `decisions` | shared | both |
+| `questions`, `decisions`, `evidence` | shared | both |
 | `usecases`, `changes`, `feedback` | givn | Givn from proposal onward |
 
 `eventstorming/` stores the Event Storming input SVG and generated YAML; it is
-an input folder, not a record collection.
+an input folder, not a record collection. Event records carry the derived
+`next` sequence and `data` links from that input as typed relations.
 
 ## Commands
 

@@ -306,6 +306,7 @@ pub(crate) fn refresh_knowledge_contract_assets(project_root: &Path) -> Result<(
         "SCENARIO.md",
         "USECASE.md",
         "FEEDBACK.md",
+        "EVIDENCE.md",
     ] {
         let asset = format!("addons/knowledge/templates/{name}");
         let Some(expected) = crate::config::embedded::Assets::get_str(&asset) else {
@@ -343,6 +344,7 @@ fn scaffold_knowledge_dirs() -> Result<()> {
         "SCENARIO.md",
         "USECASE.md",
         "FEEDBACK.md",
+        "EVIDENCE.md",
     ] {
         let dest = templates.join(name);
         if dest.exists() {
@@ -1150,6 +1152,7 @@ givn_config_version: \"0.9.9\"
             "SCENARIO.md",
             "USECASE.md",
             "FEEDBACK.md",
+            "EVIDENCE.md",
         ] {
             let expected = crate::config::embedded::Assets::get_str(&format!(
                 "addons/knowledge/templates/{name}"
