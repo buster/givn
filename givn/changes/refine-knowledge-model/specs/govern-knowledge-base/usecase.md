@@ -15,7 +15,7 @@ Keep the shared Kokomo/Givn knowledge vault consistent with its schema, ownershi
 
 ## Trigger
 
-The developer validates the shared knowledge vault through the developer CLI.
+The developer validates the shared knowledge vault.
 
 ## Preconditions
 
