@@ -64,10 +64,9 @@ status: draft           # draft | reviewed | approved | deprecated
 confidence: assumed     # confirmed | assumed
 context: "[[BC-002]]"
 trigger: ["[[EV-014]]"]
-commands: ["[[CMD-004]]"]
 ```
 
-ID-Präfixe: `EV` Event, `CMD` Command, `POL` Policy, `RM` ReadModel, `ACT` Actor, `PROC` Process, `RULE` Rule, `TERM` Term (Begriff, Definition, Datenfelder und Wertebereiche), `BC` BoundedContext, `AGG` Aggregate, `IF` ContextInterface, `Q` Question, `DEC` Decision, `EVID` Evidence, `HS` Hotspot (nur Board/Dialog). `Definition`-Records entfallen; Datenfelder und Wertebereiche gehören zum `Term`, wobei `states` Lebenszyklus-Zustände und `value_range` nur ein Format oder einen Wertebereich trägt. `Process.trigger` ist eine Liste von Start-`Event`-Wikilinks; `Event.data` verweist nur auf `Term`; `ReadModel.users` nur auf `Actor`. `Policy.trigger` nennt nur `Event`, `Policy.result` nur `Command`; `Command.context` und `Event.context` entsprechen `Process.context`.
+ID-Präfixe: `EV` Event, `CMD` Command, `POL` Policy, `RM` ReadModel, `ACT` Actor, `PROC` Process, `RULE` Rule, `TERM` Term (Begriff, Definition, Datenfelder und Wertebereiche), `BC` BoundedContext, `AGG` Aggregate, `IF` ContextInterface, `Q` Question, `DEC` Decision, `EVID` Evidence, `HS` Hotspot (nur Board/Dialog). `Definition`-Records entfallen; Datenfelder und Wertebereiche gehören zum `Term`, wobei `states` Lebenszyklus-Zustände und `value_range` nur ein Format oder einen Wertebereich trägt. `Process.trigger` ist eine Liste von Start-`Event`-Wikilinks; `Command.process`, `Policy.process` und `Event.process` verweisen auf ihren `Process`; `Process` listet weder Commands noch Policies und trägt als einziger Record `context`. `Event.data` verweist nur auf `Term`; `ReadModel.users` nur auf `Actor`. `Policy.trigger` nennt nur `Event`, `Policy.result` nur `Command`; `Rule.constrains` nennt `Command`, `Aggregate`, `Policy` oder `Rule`. `Term` und `Persona` sind `shared`; `Term.see_also` verweist nur auf `Term`.
 
 Regel: Alles, was nicht vom RE bestätigt ist, bleibt `confidence: assumed`. Zu offenen Kundenfragen entsteht ein `Question`-Record (`knowledge/questions/Q-*.md`); betroffene Records bleiben `confidence: assumed`.
 

@@ -91,7 +91,7 @@ goals: []
 
 ## stories/ST-<nr>-<slug>.md
 
-Ein `Story`-Record je Story. Die Story ist die Einheit der späteren Feature Story; der Skill `feature-story` ergänzt denselben Record um Details, AcceptanceCriteria-Verweise und DoD. Gherkin-Szenarien liegen in Givn (`.feature` mit `@AC-*`-Tags), nicht im Vault.
+Ein `Story`-Record je Story. Die Story ist die Einheit der späteren Feature Story; der Skill `feature-story` ergänzt denselben Record um story-eigene Body-Inhalte (Ziel/Wert, UX-Hinweise, Out of Scope/Annahmen, Definition of Done) und schreibt die `AcceptanceCriterion`-Records separat. Der Story-Body enthält keine Wikilinks und kopiert keine Fremdtexte. Gherkin-Szenarien liegen in Givn (`.feature` mit `@AC-*`-Tags), nicht im Vault.
 
 `stories/ST-003-grundplan.md`:
 
@@ -118,7 +118,7 @@ Disponent erzeugt auf Knopfdruck einen Wochenplan aus offenen Aufträgen.
 
 ## Umfang
 
-[[CMD-010]], RULE-010, RULE-011, [[RM-005]]
+CMD-010, RULE-010, RULE-011, RM-005
 
 ## Bewusst ausgelassen
 
@@ -126,7 +126,7 @@ Verschieben, automatische Neuberechnung, Sonderfahrten
 
 ## Abhängigkeiten
 
-- **Abhängig von:** [[ST-001]] (Import der Aufträge)
+- **Abhängig von:** ST-001 (Import der Aufträge)
 
 ## Risiko
 

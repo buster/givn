@@ -44,7 +44,7 @@ knowledge/
 | Feld | Pflicht | Inhalt |
 |---|---|---|
 | `id`, `type`, `title`, `description` | ja | stabile `TERM`-ID, `type: Term`, Titel, Ein-Satz-Beschreibung |
-| `owner`, `status`, `confidence` | ja | wie alle Records (`owner: kokomo`) |
+| `owner`, `status`, `confidence` | ja | `owner: shared`; Givn schreibt `Term` und `Persona` nur mit `status: draft` und `confidence: assumed`; Freigabe durch Mensch/RE |
 | `context` | ja | `[[BC-*]]`-Wikilink oder "kontextübergreifend" im Body |
 | Definition | ja | Ein Satz, Oberbegriff plus Unterscheidungsmerkmal (Body) |
 | Abgrenzung oder Beispiel | ja (eins von beiden) | Womit wird es verwechselt, konkreter Fall (Body) |
@@ -52,7 +52,7 @@ knowledge/
 | `code_name` | ab Runde 4 | Englisches Wort für Code und Specs |
 | `states` | bei Dingen mit Lebenszyklus | Lebenszyklus-Zustände als YAML-Liste |
 | `value_range` | nein | Wertformat oder Wertebereich eines `Term` (z. B. `1..5`, `nicht leerer Text`); keine Zustandsliste und keine Wiederholung von `states` |
-| `see_also` | nein | Verwandte Begriffe, Entsprechung in anderem Kontext |
+| `see_also` | nein | Verwandte Begriffe; Zieltyp `Term`; gegenseitige Verweise erlaubt |
 | Datenfelder und Wertebereiche | ja, soweit einschlägig | Felder, Typen, Pflicht, Wertebereiche (Body oder `Term`-Daten) |
 
 ## 4. Modus A: Definieren (Dialogablauf)

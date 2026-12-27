@@ -27,7 +27,7 @@ Modus wählen: Gibt es keine `Term`-Records oder ist Schritt 4 laut `kokomo/stat
 Im integrierten Spike-Modus liegen alle Projektdaten im gemeinsamen Vault `<projekt>/knowledge/`. Schreibe keine konsolidierten Sammeldateien, sondern einen Record pro Wissensobjekt:
 
 - Regeln, ID-Präfixe und Ordner: `knowledge/CONVENTIONS.md`.
-- Jede Datei `<ID>-<slug>.md` hat YAML-Frontmatter mit `id`, `type`, `title`, `description`, `owner: kokomo`, `status`, `confidence` und typisierten Beziehungen als `[[Ziel-ID]]`-Wikilinks.
+- Jede Datei `<ID>-<slug>.md` hat YAML-Frontmatter mit `id`, `type`, `title`, `description`, `owner: shared`, `status`, `confidence` und typisierten Beziehungen als `[[Ziel-ID]]`-Wikilinks.
 - Begriffe liegen als `knowledge/terms/TERM-*.md`. Jeder `Term` trägt Definition, Kontext, Datenfelder und Wertebereiche; `Definition`-Records entfallen. `states` führt Lebenszyklus-Zustände, `value_range` nur ein Werteformat oder einen Wertebereich (z. B. `1..5`); Zustandsnamen stehen nicht zusätzlich in `value_range`.
 - Getroffene Entscheidungen dokumentierst du als `Decision`-Records (`knowledge/decisions/DEC-*.md`, owner `shared`) mit `resolves`; verknüpfte `Question`-Records gehen auf `status: answered`. Kundenantworten und Workshop-Belege legst du als `Evidence`-Records (`knowledge/evidence/EVID-*.md`, owner `shared`) mit `supports` ab. Vorlagen liegen in `knowledge/.templates/` (`DECISION.md`, `EVIDENCE.md`).
 - Schreibe über `vaultdb --vault knowledge ...` oder direkt in die Record-Datei und prüfe danach mit `vaultdb --vault knowledge unresolved . --recursive` und `vaultdb --vault knowledge schema validate <ordner>`.
@@ -44,7 +44,7 @@ knowledge/
   kokomo/state/ubiquitous-language.yaml   Dialogzustand, Begriffsernte, Korrekturprotokoll
 ```
 
-Jeder `Term`-Record hat `id` (`TERM-001`), `type: Term`, `title`, `description`, `owner`, `status` (draft|reviewed|approved|deprecated), `confidence` (confirmed|assumed) und typisierte Relationen wie `context`, `see_also`, `anti_terms`. Die `Term`-Records sind **führend für Begriffe, Definitionen, Datenfelder und Wertebereiche**; `states` (Lebenszyklus-Zustände) und `value_range` (nur Format/Wertebereich) sind semantisch getrennt, und es gibt keine `Definition`-Records mehr.
+Jeder `Term`-Record hat `id` (`TERM-001`), `type: Term`, `title`, `description`, `owner: shared`, `status` (draft|reviewed|approved|deprecated), `confidence` (confirmed|assumed) und typisierte Relationen wie `context`, `see_also`, `anti_terms`. Givn darf `Term`-Records nur mit `status: draft` und `confidence: assumed` anlegen oder ändern; die Freigabe bleibt beim Menschen/RE. `see_also` verweist nur auf `Term`-Records; gegenseitige Verweise sind erlaubt. Die `Term`-Records sind **führend für Begriffe, Definitionen, Datenfelder und Wertebereiche**; `states` (Lebenszyklus-Zustände) und `value_range` (nur Format/Wertebereich) sind semantisch getrennt, und es gibt keine `Definition`-Records mehr.
 
 ## Dialogregeln (gelten immer, wichtiger als alles andere)
 

@@ -13,9 +13,7 @@ owner: kokomo
 status: draft            # draft | reviewed | approved | deprecated
 confidence: assumed      # confirmed | assumed
 context: "[[BC-002]]"
-trigger: ["[[EV-014]]"]      # nur Start-Events
-commands: ["[[CMD-004]]"]
-policies: ["[[POL-002]]"]
+trigger: ["[[EV-014]]"]      # nur Start-Events; leer, wenn ein Command den Prozess startet
 ```
 
 ## eventstorming/big-picture.yaml
@@ -33,7 +31,6 @@ description: Eine Bestellung wurde vom Kunden aufgegeben.
 owner: kokomo
 status: draft
 confidence: assumed
-context: "[[BC-001]]"
 process: "[[PROC-001]]"
 data: ["[[TERM-001]]"]      # nur Term-Wikilinks
 next: ["[[EV-002]]"]
@@ -43,7 +40,7 @@ Fachliche Erläuterung; Grundlage aus dem Big Picture (z. B. Board-Event, Q-003)
 
 ## commands/CMD-<nr>-<slug>.md
 
-`context` trägt denselben Bounded Context wie der zugehörige Prozess.
+`process` verweist auf den zugehörigen `Process`; nur der `Process` trägt `context`.
 
 ```markdown
 ---
@@ -55,7 +52,7 @@ owner: kokomo
 status: draft
 confidence: assumed
 actor: "[[ACT-001]]"
-context: "[[BC-001]]"
+process: "[[PROC-001]]"
 produces: ["[[EV-001]]"]
 ---
 Fachliche Erläuterung, Auslöser und Voraussetzungen.
@@ -63,7 +60,7 @@ Fachliche Erläuterung, Auslöser und Voraussetzungen.
 
 ## policies/POL-<nr>-<slug>.md
 
-`trigger` nennt nur `Event`-Records, `result` nur `Command`-Records.
+`process` verweist auf den zugehörigen `Process`, `trigger` nennt nur `Event`-Records, `result` nur `Command`-Records. Die Policy führt keine eigene `rules`-Liste; die Regeln verweisen über `Rule.constrains` auf die Policy.
 
 ```markdown
 ---
@@ -74,9 +71,9 @@ description: Nach Bestellung wird die Zahlung automatisch angefordert.
 owner: kokomo
 status: draft
 confidence: assumed
+process: "[[PROC-001]]"
 trigger: ["[[EV-001]]"]
 result: ["[[CMD-002]]"]
-rules: ["[[RULE-001]]"]
 ---
 Fachliche Erläuterung der Reaktion und ihrer Bedingungen.
 ```
@@ -112,8 +109,6 @@ status: draft
 confidence: assumed
 context: "[[BC-001]]"
 trigger: ["[[EV-014]]"]       # nur Start-Events; leer, wenn ein Command den Prozess startet
-commands: ["[[CMD-001]]"]
-policies: ["[[POL-001]]"]
 ---
 # PROC-001 Bestellung abwickeln
 
@@ -228,7 +223,7 @@ owner: kokomo
 status: draft
 confidence: assumed
 context: "[[BC-001]]"
-constrains: ["[[CMD-004]]"]
+constrains: ["[[CMD-004]]", "[[POL-002]]"]
 ---
 - **Auslöser:** [[CMD-004]] Auftrag freigeben
 - **Bedingung:** Auftragswert über Grenzwert
@@ -249,14 +244,14 @@ id: TERM-001
 type: Term
 title: Aktiv (Vertrag)
 description: Vertrag läuft und ist nicht gekündigt.
-owner: kokomo
+owner: shared
 status: draft
 confidence: assumed
 anti_terms: ["laufend"]
 code_name: activeContract
 context: "[[BC-001]]"
 states: ["aktiv", "ruhend", "gekündigt"]
-see_also: []
+see_also: []              # nur Term-Wikilinks; gegenseitige Verweise erlaubt
 ---
 ## Definition
 

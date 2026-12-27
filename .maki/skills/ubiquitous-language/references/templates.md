@@ -22,14 +22,14 @@ id: TERM-001
 type: Term
 title: Pflegeantrag
 description: Antrag eines Versicherten auf Leistungen der Pflegeversicherung.
-owner: kokomo
+owner: shared
 status: reviewed
 confidence: confirmed
 anti_terms: ["Antrag", "Pflege-Antrag", "Pflegeauftrag"]
 code_name: careApplication
 context: "[[BC-001]]"
 states: ["eingereicht", "in Begutachtung", "entschieden"]
-see_also: ["[[TERM-002]]", "[[TERM-007]]"]
+see_also: ["[[TERM-002]]", "[[TERM-007]]"]   # nur Term-Wikilinks; gegenseitige Verweise erlaubt
 ---
 ## Definition
 
@@ -77,7 +77,7 @@ id: TERM-004
 type: Term
 title: Kunde (Vertrieb)
 description: Interessent oder Vertragspartner im Verkauf.
-owner: kokomo
+owner: shared
 status: draft
 confidence: assumed
 anti_terms: ["Kunde"]

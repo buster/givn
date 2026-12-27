@@ -24,7 +24,7 @@ Eingang ist die freigegebene Feature Map. Konkret:
 
 **Entscheidung (RE, 2026-11-27): BDD-Format Gherkin.**
 
-**Entscheidung (RE, 2026-11-29, an das neue Knowledge-Modell angepasst): Ablage als Records mit Gherkin in Givn.** Ein `Story`-Record je Story (`knowledge/stories/ST-*.md`), ein `AcceptanceCriterion`-Record je Akzeptanzkriterium (`knowledge/acceptance-criteria/AC-*.md`, flache IDs) und die ausführbaren Gherkin-Szenarien in Givn (`.feature` unter `givn/specs/`, getaggt mit `@AC-*`). Begründung: Der Story-Body bleibt selbsttragend (Ziel, Modell, AC-Verweise, Schnittstellen, DoD), dupliziert aber weder Akzeptanzintentionen noch Abdeckungstabellen; Givn-Gherkin-Szenarien dürfen denselben `@AC-*`-Tag teilen, und es gibt keine zweite Gherkin-Kopie im Vault.
+**Entscheidung (RE, 2026-11-29, an das neue Knowledge-Modell angepasst): Ablage als Records mit Gherkin in Givn.** Ein `Story`-Record je Story (`knowledge/stories/ST-*.md`), ein `AcceptanceCriterion`-Record je Akzeptanzkriterium (`knowledge/acceptance-criteria/AC-*.md`, flache IDs) und die ausführbaren Gherkin-Szenarien in Givn (`.feature` unter `givn/specs/`, getaggt mit `@AC-*`). Begründung: Der Story-Body trägt nur story-eigene Inhalte (Ziel und Wert, UX-Hinweise, Out of Scope und Annahmen, DoD) und enthält keine Wikilinks und keine kopierten Fremdtexte; Modell, AcceptanceCriteria und Schnittstellen liegen in ihren verknüpften Records. Givn-Gherkin-Szenarien dürfen denselben `@AC-*`-Tag teilen, und es gibt keine zweite Gherkin-Kopie im Vault.
 
 **Entscheidung (Vorschlag der KI, vom RE zu bestätigen): `AcceptanceCriterion`-IDs `AC-*` flach**, z. B. `AC-001`, `AC-002`. Die ID ist stabil und wird nie wiederverwendet; eine Kopplung an die Story-ID entfällt. Ein `AcceptanceCriterion` kann 1:n zu Gherkin-Szenarien stehen: mehrere Gherkin-Szenarien dürfen denselben `@AC-*`-Tag tragen; AC-Titel müssen nicht mit Gherkin-Szenarientiteln übereinstimmen. Gherkin trägt nur `@AC-*`; `AC.verifies` und `AC.uses` sind die alleinige Quelle der Modellrelationen.
 
@@ -46,14 +46,11 @@ Die Abschnitte der Story und ihre Quellen:
 | Abschnitt | Inhalt | Quelle |
 |---|---|---|
 | Ziel und Wert | Nutzer, Nutzen, Ziel (`GOAL`), Rückbezug auf Vision | Epic-/Story-Record, `Goal`-Record |
-| Bounded Context und Sprache | BC, Subdomäne, Art, relevante `Term`-Records (`TERM`) mit Code-Name | `BC`-/`SD`-Records, `Term`-Records |
-| Domänenmodell-Ausschnitt | Commands, Events, Policies, Aggregates, Read Models, Felder, Regeln und Invarianten mit IDs | Modell-Records, `Term`-Records, `Rule`-Records, `ReadModel`-Records |
-| AcceptanceCriteria | Akzeptanzintentionen (`AC-*`) je Command, Policy, Read Model, Schnittstelle; Story-Body verlinkt nur die `AC`-IDs, ohne Text- oder Abdeckungstabellen-Duplikat | `acceptance-criteria/AC-*.md`, Ableitung nach `heuristics.md` |
-| Gherkin-Szenarien | ausführbare Szenarien in Givn `.feature`, nur mit `@AC-*`-Tag; mehrere Szenarien dürfen denselben `AC`-Tag tragen, keine Titelgleichheit; Relationen stehen in `AC.verifies`/`AC.uses` | Givn `givn/specs/` |
-| Schnittstellen | zu anderen BCs laut Context Map (Richtung, Beziehung, Fehlerverhalten); `IF.relationship` → `CM-*`, `IF` ohne `from`/`to` | `IF`-/`CM`-Records |
 | UX-Hinweise | Verhalten und Inhalte, keine Layouts | Epic-/Story-Record, RE |
 | Out of Scope und Annahmen | bewusst Ausgelassenes der Story, Annahmen mit `Q` | Story-Record, Dialog |
 | Definition of Done | prüfbare Punkte für den Agenten | Vorlage plus Story |
+
+Der Story-Body enthält nur diese story-eigenen Inhalte: keine Wikilinks und keine kopierten Fremdtexte. Bounded Context, Sprache, Domänenmodell-Ausschnitt, AcceptanceCriteria und Schnittstellen liegen in ihren Records (`BC`, `SD`, `TERM`, `CMD`, `EV`, `POL`, `RM`, `RULE`, `AC`, `IF`, `CM`) und werden über die IDs im Story-Frontmatter und in den `AcceptanceCriterion`-Records gelesen. Die AcceptanceCriteria (`AC-*`) sind eigene Records; der Story-Body verlinkt sie nicht und dupliziert weder Akzeptanzintentionen noch eine Abdeckungstabelle. Die ausführbaren Gherkin-Szenarien liegen in Givn `.feature`-Dateien, tragen nur `@AC-*`-Tags und dürfen denselben AC-Tag teilen; Relationen stehen in `AC.verifies`/`AC.uses`.
 
 Die Abdeckung wird im Gate aus den `AcceptanceCriterion`-Records und den Gherkin-`@AC-*`-Tags geprüft und nicht als Tabelle im Story-Body dupliziert. Bei Abweichung gelten die `AC`-Records und Gherkin-Tags.
 
