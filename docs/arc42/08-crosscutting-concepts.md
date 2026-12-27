@@ -803,4 +803,44 @@ that value. `./run-tests.sh --e2e` canonicalizes both paths, builds the binary
 and fixture unless an instrumented `GIVN_BIN` is supplied, and runs the package
 in one process.
 
+## 8.32 The Shared Knowledge Vault Contract
+
+When the `knowledge` addon is effective, `knowledge/` is a vaultdb vault shared
+by Kokomo and Givn. The embedded schema, conventions, and templates live under
+`assets/addons/knowledge/` and are refreshed into the project by `givn skills
+sync`; records stay project-owned.
+
+Ownership and direction:
+
+| Collection group | Owner | Writer |
+|---|---|---|
+| Kokomo requirement and domain collections except `personas` and `terms` | kokomo | Kokomo skills |
+| `terms`, `personas`, `questions`, `decisions`, `evidence` | shared | Kokomo skills and step-1 workshop; Givn may write `Term` and `Persona` only as `status: draft` with `confidence: assumed` |
+| `changes`, `feedback` | givn | Givn proposal writes `Change`; Givn instructions write `Feedback` |
+
+- Every relation is stored once in its canonical direction and read in reverse
+  through `vaultdb links` or `vaultdb traverse`. Command, Policy, and Event
+  carry `process`; Process carries `context` and `trigger`; Rule.constrains
+  targets Command, Aggregate, Policy, or Rule; Policy carries no rule list;
+  Term.see_also targets only Term and may stay symmetric.
+- AcceptanceCriterion remains a separate record with `story`, `verifies`, and
+  `uses`. Story bodies carry no wikilinks and no copied foreign text;
+  `Story.rules` and `Story.processes` are checked against acceptance criteria
+  only for `reviewed` or `approved` Stories, with rule equality and process
+  inclusion.
+- Givn-owned records may link to Kokomo and shared records; Kokomo and shared
+  records never link to Givn-owned records. Change index records carry
+  `change_id` and `implements` only; Feedback targets link only domain records.
+- No `usecases` index collection and no `givn knowledge sync` command exist.
+  The canonical use-case contract lives under
+  `givn/specs/<usecase-id>/usecase.md`; every `@AC-*` tag in the Givn corpus
+  resolves to an AcceptanceCriterion record, and coverage is required only for
+  Stories referenced by a Change record's `implements`.
+- In knowledge mode, persona gates and persona-reference hygiene resolve
+  `knowledge/personas/PER-*.md` record IDs instead of `givn/personas/`.
+
+`givn knowledge check` validates this contract and runs as part of `givn check`
+(other than `rules`) and `givn archive`. The ownership and link-direction
+decision is recorded in [ADR-083](adr/ADR-083-knowledge-vault-contract.md).
+
 *[Architecture documentation index](README.md)*

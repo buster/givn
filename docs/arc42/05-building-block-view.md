@@ -15,6 +15,7 @@ flowchart TB
         MAIN[main, lib]
         SCAFFOLD[init, new, eject, upgrade]
         GATES[check, archive, status, commit]
+        KNOWLEDGE[cli::knowledge]
         RUNNERS[ise, run, readme, test_result]
         REPORTS[history, timeline, outline]
         GUIDE[instructions, skills, addons]
@@ -44,6 +45,7 @@ flowchart TB
     subgraph ASSETS[Embedded Assets]
         EMBEDDED[instructions, skills, templates, hooks]
     end
+    GATES --> KNOWLEDGE
     CLI --> LIFE
     CLI --> SPEC
     CLI --> PROOF
@@ -68,6 +70,7 @@ flowchart TB
 | `cli::agents_block`, `cli::project_hint`, `cli::attribution` | Maintain one fenced block, insert the project block below the leading heading on first insertion, refresh it in place, and write optional attribution. | [8.7](08-crosscutting-concepts.md#87-skill-and-agent-file-generation) |
 | `cli::lint` | Static Gherkin, overlap, seed, persona, Ise, and declared visual contract findings; runs no tests. | [6.4](06-runtime-view.md#64-givn-lint) |
 | `cli::check` | Mandatory design, task, and review checks, including the rebuild-decision and declared visual gates; writes the change receipt. | [6.6](06-runtime-view.md#66-givn-check) |
+| `cli::knowledge` | Shared Kokomo/Givn knowledge vault validation: embedded schema, collection membership, ownership, canonical relation direction, Story body and planning rules, Givn boundary, and addon contract asset refresh. | [8.32](08-crosscutting-concepts.md#832-the-shared-knowledge-vault-contract) |
 | `cli::archive`, `cli::status`, `cli::test_result` | Archive stages (including the clean-trunk branch guard), visual promotion and removal, state rendering, four-count runner result. | [6.7](06-runtime-view.md#67-givn-archive---change-id) |
 | `cli::run`, `cli::run_block`, `cli::readme` | Run declaration validation and execution; README scaffold and check. | [8.16](08-crosscutting-concepts.md#816-the-run-declaration-and-givn-run) |
 | `cli::ise`, `ise`, `ise::scaffold`, `ise::enforcement`, `ise::adopt` | Working-tree clean and check; Ise configuration scaffold seed; rebuild decision resolution and the enforced decision/evidence gate; one targeted evidence entry per successful command. | [8.29](08-crosscutting-concepts.md#829-the-working-tree-rebuild-and-the-frozen-specification) |
