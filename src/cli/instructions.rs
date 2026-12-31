@@ -1,3 +1,4 @@
+use crate::cli::knowledge_flow::{DiscoveryState, StepStatus};
 use crate::config::ise::{IseConfig, IseGuidance};
 use crate::config::overlay::load_effective;
 use crate::config::user_interfaces::{
@@ -692,14 +693,18 @@ fn run_generic(change: Option<&str>, json: bool) -> Result<()> {
     let transition_hint = transition_nudge(&project_root);
 
     match changes.len() {
-        0 => report_no_active_changes(
-            &archived,
-            &unproven,
-            capability_state(&project_root),
-            json,
-            readme_hint,
-            transition_hint,
-        ),
+        0 => {
+            let discovery = knowledge_discovery(&project_root, manifest.addons.knowledge);
+            report_no_active_changes(
+                &archived,
+                &unproven,
+                capability_state(&project_root),
+                json,
+                readme_hint,
+                transition_hint,
+                discovery.as_ref(),
+            )
+        }
         1 => report_change(
             &changes[0],
             manifest.addons.domain_modeling,
@@ -765,6 +770,7 @@ fn report_not_initialised(json: bool) -> Result<()> {
             None,
             None,
             &generic_overview(),
+            None,
         )
     } else {
         println!("{}", generic_overview());
@@ -846,6 +852,81 @@ fn capability_summary((usecases, features): (usize, usize), knowledge: bool) -> 
     }
 }
 
+/// The discovery state rendered in knowledge mode. Returns `None` when the
+/// knowledge addon is off so the ideation output stays unchanged.
+fn knowledge_discovery(project_root: &Path, knowledge: bool) -> Option<DiscoveryState> {
+    if !knowledge {
+        return None;
+    }
+    Some(DiscoveryState::from_vault(project_root).unwrap_or_else(|_| DiscoveryState::all_pending()))
+}
+
+/// Knowledge-mode routing derived from the Kokomo discovery state.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct DiscoveryGuidance {
+    summary: String,
+    next_command: String,
+    next_skill: Option<String>,
+    next_line: String,
+}
+
+/// Route the no-active-change report to the earliest incomplete discovery
+/// step, to a ready story, or to `givn-start` when discovery is complete.
+fn discovery_guidance(state: &DiscoveryState) -> DiscoveryGuidance {
+    if let Some(skill) = state.next_step.as_deref() {
+        let step = state
+            .steps
+            .iter()
+            .find(|step| step.status != StepStatus::Done && step.skill == skill);
+        let mut reasons = Vec::new();
+        if let Some(reason) = step.and_then(|step| step.reason.as_deref()) {
+            reasons.push(reason.to_string());
+        }
+        if skill == "feature-story"
+            && let Some(story) = state.next_story.as_deref()
+        {
+            reasons.push(format!("next story: {story}"));
+        }
+        let reason = reasons.join("; ");
+        let (summary, next_line) = if reason.is_empty() {
+            (
+                format!("Discovery: next step `{skill}`."),
+                format!("Next: continue Kokomo discovery with the `{skill}` skill."),
+            )
+        } else {
+            (
+                format!("Discovery: next step `{skill}` ({reason})."),
+                format!("Next: continue Kokomo discovery with the `{skill}` skill ({reason})."),
+            )
+        };
+        return DiscoveryGuidance {
+            summary,
+            next_command: "givn knowledge status".to_string(),
+            next_skill: Some(skill.to_string()),
+            next_line,
+        };
+    }
+    if !state.ready_stories.is_empty() {
+        let stories = state.ready_stories.join(", ");
+        return DiscoveryGuidance {
+            summary: format!("Discovery: ready stories: {stories}; run `givn new <change-id>`."),
+            next_command: "givn new <change-id>".to_string(),
+            next_skill: Some("givn-propose".to_string()),
+            next_line: format!(
+                "Next: for the ready story/stories {stories}, create the change with `givn new <change-id>`."
+            ),
+        };
+    }
+    DiscoveryGuidance {
+        summary: "Discovery: complete; load `givn-start` for new feature requests or technical changes."
+            .to_string(),
+        next_command: "givn new <change-id>".to_string(),
+        next_skill: Some("givn-start".to_string()),
+        next_line: "Next: for new feature requests or technical changes, load the `givn-start` skill (OMP: `/skill:givn-start`). For a change whose goal and scope are already clear, `givn new <change-id>` remains the direct alternative."
+            .to_string(),
+    }
+}
+
 fn report_no_active_changes(
     archived: &[String],
     unproven: &[String],
@@ -853,37 +934,47 @@ fn report_no_active_changes(
     json: bool,
     readme_hint: Option<String>,
     transition_hint: Option<String>,
+    discovery: Option<&DiscoveryState>,
 ) -> Result<()> {
-    let next_command = if let Some(id) = unproven.first() {
-        format!("givn archive --change {id}")
+    let knowledge = discovery.is_some();
+    let guidance = discovery.map(discovery_guidance);
+    let (default_command, default_skill) = if let Some(id) = unproven.first() {
+        (
+            format!("givn archive --change {id}"),
+            "givn-archive".to_string(),
+        )
     } else {
-        "givn new <change-id>".to_string()
+        ("givn new <change-id>".to_string(), "givn-start".to_string())
     };
-    let next_skill = if unproven.is_empty() {
-        "givn-start"
-    } else {
-        "givn-archive"
+    let (next_command, next_skill) = match &guidance {
+        Some(guidance) if unproven.is_empty() => (
+            guidance.next_command.clone(),
+            guidance.next_skill.clone().unwrap_or(default_skill),
+        ),
+        _ => (default_command, default_skill),
     };
-    let summary = if !unproven.is_empty() {
+    let capability = capability_summary(capabilities, knowledge);
+    let mut summary = if !unproven.is_empty() {
         format!(
             "No active changes. {} unproven archive candidate(s): {}. {}",
             unproven.len(),
             unproven.join(", "),
-            capability_summary(capabilities, knowledge_mode())
+            capability
         )
     } else if archived.is_empty() {
-        format!(
-            "No changes exist yet. {}",
-            capability_summary(capabilities, knowledge_mode())
-        )
+        format!("No changes exist yet. {capability}")
     } else {
         format!(
             "No active changes. {} archived change(s): {}. {}",
             archived.len(),
             archived.join(", "),
-            capability_summary(capabilities, knowledge_mode())
+            capability
         )
     };
+    if let Some(guidance) = &guidance {
+        summary.push(' ');
+        summary.push_str(&guidance.summary);
+    }
 
     if json {
         print_json(
@@ -891,8 +982,9 @@ fn report_no_active_changes(
             &summary,
             &next_command,
             None,
-            Some(next_skill),
+            Some(next_skill.as_str()),
             &generic_overview(),
+            discovery,
         )
     } else {
         println!("{}", generic_overview());
@@ -915,18 +1007,26 @@ fn report_no_active_changes(
             println!("{hint}");
             println!();
         }
+        if let Some(state) = discovery {
+            print!("{}", state.render_text());
+            println!();
+        }
         if unproven.is_empty() {
-            let outcome = if knowledge_mode() {
-                "Kokomo discovery"
+            if let Some(guidance) = &guidance {
+                println!("{}", guidance.next_line);
             } else {
-                "ideation"
-            };
-            println!(
-                "Next: for new or unclassified work, load the `givn-start` skill (OMP: `/skill:givn-start`) to classify the work (answer, small direct correction, {outcome}, or Givn change)."
-            );
-            println!(
-                "For a change whose goal and scope are already clear, `{next_command}` remains the direct alternative."
-            );
+                let outcome = if knowledge {
+                    "Kokomo discovery"
+                } else {
+                    "ideation"
+                };
+                println!(
+                    "Next: for new or unclassified work, load the `givn-start` skill (OMP: `/skill:givn-start`) to classify the work (answer, small direct correction, {outcome}, or Givn change)."
+                );
+                println!(
+                    "For a change whose goal and scope are already clear, `{next_command}` remains the direct alternative."
+                );
+            }
         } else {
             println!(
                 "Next: run `{next_command}` to resume the candidate, or load the `givn-archive` skill."
@@ -999,6 +1099,7 @@ fn report_archived_change(id: &str, json: bool) -> Result<()> {
                 None,
                 Some("givn-archive"),
                 &generic_overview(),
+                None,
             );
         }
         println!("{}", generic_overview());
@@ -1018,6 +1119,7 @@ fn report_archived_change(id: &str, json: bool) -> Result<()> {
             None,
             Some("givn-start"),
             &generic_overview(),
+            None,
         )
     } else {
         println!("{}", generic_overview());
@@ -1230,7 +1332,30 @@ fn print_json(
     change_id: Option<&str>,
     next_skill: Option<&str>,
     overview: &str,
+    discovery: Option<&DiscoveryState>,
 ) -> Result<()> {
+    let out = generic_json(
+        status,
+        summary,
+        next_command,
+        change_id,
+        next_skill,
+        overview,
+        discovery,
+    );
+    println!("{}", serde_json::to_string_pretty(&out)?);
+    Ok(())
+}
+
+fn generic_json(
+    status: &str,
+    summary: &str,
+    next_command: &str,
+    change_id: Option<&str>,
+    next_skill: Option<&str>,
+    overview: &str,
+    discovery: Option<&DiscoveryState>,
+) -> serde_json::Value {
     let mut out = serde_json::json!({
         "status": status,
         "summary": summary,
@@ -1243,8 +1368,10 @@ fn print_json(
     if let Some(skill) = next_skill {
         out["next_skill"] = serde_json::json!(skill);
     }
-    println!("{}", serde_json::to_string_pretty(&out)?);
-    Ok(())
+    if let Some(state) = discovery {
+        out["discovery"] = serde_json::json!(state);
+    }
+    out
 }
 
 #[cfg(test)]
@@ -2084,5 +2211,215 @@ guidance:
         assert!(summary.contains("Ready to archive"));
         assert!(command.contains("givn archive --change"));
         assert_eq!(skill.as_deref(), Some("givn-archive"));
+    }
+
+    // --- knowledge-mode discovery guidance ---------------------------------
+
+    use crate::cli::knowledge_flow::{DiscoveryStep, DraftRecord};
+
+    fn discovery_step(number: u8, skill: &str, status: StepStatus) -> DiscoveryStep {
+        DiscoveryStep {
+            number,
+            skill: skill.to_string(),
+            status,
+            draft_records: Vec::new(),
+            open_feedback: Vec::new(),
+            reason: None,
+        }
+    }
+
+    fn discovery_steps(statuses: [StepStatus; 6]) -> Vec<DiscoveryStep> {
+        [
+            (3, "process-modelling"),
+            (4, "ubiquitous-language"),
+            (5, "context-mapping"),
+            (6, "feature-map"),
+            (7, "feature-map"),
+            (8, "feature-story"),
+        ]
+        .into_iter()
+        .zip(statuses)
+        .map(|((number, skill), status)| discovery_step(number, skill, status))
+        .collect()
+    }
+
+    fn draft_record(id: &str, record_type: &str, skill: &str) -> DraftRecord {
+        DraftRecord {
+            id: id.to_string(),
+            record_type: record_type.to_string(),
+            skill: skill.to_string(),
+        }
+    }
+
+    fn discovery_state(
+        steps: Vec<DiscoveryStep>,
+        next_step: Option<&str>,
+        next_story: Option<&str>,
+        ready_stories: &[&str],
+        open_feedback: &[&str],
+        draft_records: Vec<DraftRecord>,
+    ) -> DiscoveryState {
+        DiscoveryState {
+            steps,
+            next_step: next_step.map(str::to_string),
+            next_story: next_story.map(str::to_string),
+            ready_stories: ready_stories.iter().map(|id| id.to_string()).collect(),
+            open_questions: Vec::new(),
+            open_feedback: open_feedback.iter().map(|id| id.to_string()).collect(),
+            draft_records,
+        }
+    }
+
+    #[test]
+    fn knowledge_discovery_is_absent_when_knowledge_addon_disabled() {
+        let directory = tempfile::tempdir().unwrap();
+        assert!(knowledge_discovery(directory.path(), false).is_none());
+
+        let discovery = knowledge_discovery(directory.path(), true).expect("knowledge discovery");
+        assert_eq!(discovery.next_step.as_deref(), Some("process-modelling"));
+        assert!(
+            discovery
+                .steps
+                .iter()
+                .all(|step| step.status == StepStatus::Pending)
+        );
+    }
+
+    #[test]
+    fn discovery_guidance_routes_to_earliest_incomplete_step() {
+        let mut steps = discovery_steps([
+            StepStatus::Done,
+            StepStatus::InProgress,
+            StepStatus::Done,
+            StepStatus::Done,
+            StepStatus::Done,
+            StepStatus::Done,
+        ]);
+        steps[1].reason = Some("draft: TERM-002".to_string());
+        let state = discovery_state(
+            steps,
+            Some("ubiquitous-language"),
+            Some("ST-001"),
+            &[],
+            &["FB-001"],
+            vec![draft_record("TERM-002", "Term", "ubiquitous-language")],
+        );
+
+        let guidance = discovery_guidance(&state);
+        assert_eq!(
+            guidance.next_skill.as_deref(),
+            Some("ubiquitous-language"),
+            "the earliest incomplete step skill must be surfaced"
+        );
+        assert_eq!(guidance.next_command, "givn knowledge status");
+        for text in [&guidance.summary, &guidance.next_line] {
+            assert!(text.contains("ubiquitous-language"), "{text}");
+            assert!(text.contains("TERM-002"), "{text}");
+            assert!(!text.contains("ideation"), "{text}");
+        }
+        assert!(state.render_text().contains("TERM-002 (Term, draft)"));
+    }
+
+    #[test]
+    fn discovery_guidance_adds_next_story_for_feature_story() {
+        let mut steps = discovery_steps([
+            StepStatus::Done,
+            StepStatus::Done,
+            StepStatus::Done,
+            StepStatus::Done,
+            StepStatus::Done,
+            StepStatus::Pending,
+        ]);
+        steps[5].reason = Some("missing: AcceptanceCriterion".to_string());
+        let state = discovery_state(
+            steps,
+            Some("feature-story"),
+            Some("ST-007"),
+            &[],
+            &[],
+            vec![],
+        );
+
+        let guidance = discovery_guidance(&state);
+        assert_eq!(guidance.next_skill.as_deref(), Some("feature-story"));
+        for text in [&guidance.summary, &guidance.next_line] {
+            assert!(text.contains("feature-story"), "{text}");
+            assert!(text.contains("missing: AcceptanceCriterion"), "{text}");
+            assert!(text.contains("ST-007"), "{text}");
+        }
+    }
+
+    #[test]
+    fn discovery_guidance_recommends_new_for_ready_stories() {
+        let steps = discovery_steps([StepStatus::Done; 6]);
+        let state = discovery_state(
+            steps,
+            None,
+            Some("ST-001"),
+            &["ST-001", "ST-002"],
+            &[],
+            vec![],
+        );
+
+        let guidance = discovery_guidance(&state);
+        assert_eq!(guidance.next_command, "givn new <change-id>");
+        assert_eq!(guidance.next_skill.as_deref(), Some("givn-propose"));
+        for text in [&guidance.summary, &guidance.next_line] {
+            assert!(text.contains("ST-001"), "{text}");
+            assert!(text.contains("ST-002"), "{text}");
+            assert!(text.contains("givn new <change-id>"), "{text}");
+        }
+    }
+
+    #[test]
+    fn discovery_guidance_idle_recommends_givn_start() {
+        let steps = discovery_steps([StepStatus::Done; 6]);
+        let state = discovery_state(steps, None, None, &[], &[], vec![]);
+
+        let guidance = discovery_guidance(&state);
+        assert_eq!(guidance.next_skill.as_deref(), Some("givn-start"));
+        assert_eq!(guidance.next_command, "givn new <change-id>");
+        assert!(guidance.next_line.contains("givn-start"));
+        assert!(
+            guidance
+                .next_line
+                .contains("new feature requests or technical changes")
+        );
+        for text in [&guidance.summary, &guidance.next_line] {
+            assert!(!text.contains("ideation"), "{text}");
+        }
+    }
+
+    #[test]
+    fn generic_json_includes_discovery_only_in_knowledge_mode() {
+        let steps = discovery_steps([StepStatus::Done; 6]);
+        let state = discovery_state(steps, None, None, &["ST-001"], &["FB-001"], vec![]);
+
+        let knowledge = generic_json(
+            "no-active-changes",
+            "summary",
+            "givn new <change-id>",
+            None,
+            Some("givn-propose"),
+            "overview",
+            Some(&state),
+        );
+        assert!(knowledge.get("discovery").is_some());
+        assert_eq!(knowledge["discovery"]["next_step"], serde_json::Value::Null);
+        assert_eq!(knowledge["discovery"]["ready_stories"][0], "ST-001");
+
+        let ideation = generic_json(
+            "no-active-changes",
+            "summary",
+            "givn new <change-id>",
+            None,
+            Some("givn-start"),
+            "overview",
+            None,
+        );
+        assert!(
+            ideation.get("discovery").is_none(),
+            "ideation mode must not carry a discovery field: {ideation}"
+        );
     }
 }

@@ -323,7 +323,7 @@ impl DiscoveryState {
         })
     }
 
-    fn all_pending() -> Self {
+    pub(crate) fn all_pending() -> Self {
         let steps: Vec<DiscoveryStep> = STEP_DEFS
             .iter()
             .map(|(number, skill, required, _additional)| DiscoveryStep {

@@ -18,7 +18,7 @@ Feature: derive-discovery-flow
     Then  the command exits non-zero
     And  stderr contains "knowledge addon is disabled"
 
-  @givn.added @wip @derive-discovery-flow
+  @givn.added @derive-discovery-flow
   Scenario: Instructions in knowledge mode guide to the earliest incomplete discovery step
     Given  a knowledge-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/terms/TERM-002.md" with:
@@ -41,7 +41,7 @@ Feature: derive-discovery-flow
     And  stdout contains "ubiquitous-language"
     And  stdout contains "TERM-002"
 
-  @givn.added @wip @derive-discovery-flow
+  @givn.added @derive-discovery-flow
   Scenario: Instructions in knowledge mode surface open feedback and draft records for incremental feature requests
     Given  a knowledge-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/stories/ST-001.md" with:
@@ -74,7 +74,7 @@ Feature: derive-discovery-flow
     And  stdout contains "ST-001"
     And  stdout contains "draft"
 
-  @givn.added @wip @derive-discovery-flow
+  @givn.added @derive-discovery-flow
   Scenario: Status in knowledge mode reports discovery progress without leaking into ideation mode
     Given  a knowledge-enabled project with a valid knowledge vault
     When  the user runs `givn status`

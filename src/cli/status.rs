@@ -1,3 +1,4 @@
+use crate::cli::knowledge_flow::DiscoveryState;
 use crate::config::overlay::load_effective;
 use crate::config::user_interfaces::{UserInterfaceDeclaration, UserInterfaces};
 use crate::config::visual_approval::VisualApprovalPolicy;
@@ -21,6 +22,7 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
 
     let manifest = load_effective()?;
     let scm = scm_name(&project_root);
+    let discovery = load_discovery(&project_root, manifest.addons.knowledge)?;
 
     if !json {
         print_scm_line(&project_root);
@@ -67,9 +69,10 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
         report_effective_policies(&project_root, &interfaces, visual_approval, !json);
         let state = ChangeState::from_manifest(&change_dir, &manifest);
         if json {
-            print_json(&state, scm, visual_approval)?;
+            print_json(&state, scm, visual_approval, discovery.as_ref())?;
         } else {
             print_detail(&state);
+            print_discovery_section(discovery.as_ref());
         }
     } else {
         let interfaces = UserInterfaceDeclaration::load(&project_root)?;
@@ -82,18 +85,22 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
         if changes.len() == 1 {
             if json {
                 let active = summary_json(&changes[0]);
-                let out = serde_json::json!({
-                    "active": active,
-                    "archived": archived,
-                    "unproven_archives": unproven,
-                    "scm": scm,
-                    "visual_approval": visual_approval.as_str(),
-                });
+                let out = with_discovery(
+                    serde_json::json!({
+                        "active": active,
+                        "archived": archived,
+                        "unproven_archives": unproven,
+                        "scm": scm,
+                        "visual_approval": visual_approval.as_str(),
+                    }),
+                    discovery.as_ref(),
+                );
                 println!("{}", serde_json::to_string_pretty(&out)?);
                 report_effective_policies(&project_root, &interfaces, visual_approval, false);
             } else {
                 print_detail(&changes[0]);
                 print_unproven_archives(&unproven);
+                print_discovery_section(discovery.as_ref());
                 report_effective_policies(&project_root, &interfaces, visual_approval, true);
             }
             return Ok(());
@@ -101,19 +108,21 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
 
         if changes.is_empty() && archived.is_empty() {
             if json {
-                println!(
-                    "{}",
-                    serde_json::to_string_pretty(&serde_json::json!({
+                let out = with_discovery(
+                    serde_json::json!({
                         "active": [],
                         "archived": [],
                         "unproven_archives": [],
                         "scm": scm,
                         "visual_approval": visual_approval.as_str(),
-                    }))?
+                    }),
+                    discovery.as_ref(),
                 );
+                println!("{}", serde_json::to_string_pretty(&out)?);
                 report_effective_policies(&project_root, &interfaces, visual_approval, false);
             } else {
                 println!("No changes found. Run `givn new <id>` to create one.");
+                print_discovery_section(discovery.as_ref());
                 report_effective_policies(&project_root, &interfaces, visual_approval, true);
             }
             return Ok(());
@@ -121,13 +130,16 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
 
         if json {
             let active: Vec<serde_json::Value> = changes.iter().map(summary_json).collect();
-            let out = serde_json::json!({
-                "active": active,
-                "archived": archived,
-                "unproven_archives": unproven,
-                "scm": scm,
-                "visual_approval": visual_approval.as_str(),
-            });
+            let out = with_discovery(
+                serde_json::json!({
+                    "active": active,
+                    "archived": archived,
+                    "unproven_archives": unproven,
+                    "scm": scm,
+                    "visual_approval": visual_approval.as_str(),
+                }),
+                discovery.as_ref(),
+            );
             println!("{}", serde_json::to_string_pretty(&out)?);
             report_effective_policies(&project_root, &interfaces, visual_approval, false);
         } else {
@@ -141,6 +153,7 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
                 println!("\nArchived: {}", archived.join(", "));
             }
             print_unproven_archives(&unproven);
+            print_discovery_section(discovery.as_ref());
             report_effective_policies(&project_root, &interfaces, visual_approval, true);
         }
     }
@@ -409,7 +422,12 @@ fn summary_json(state: &ChangeState) -> serde_json::Value {
     })
 }
 
-fn print_json(state: &ChangeState, scm: &str, visual_approval: VisualApprovalPolicy) -> Result<()> {
+fn print_json(
+    state: &ChangeState,
+    scm: &str,
+    visual_approval: VisualApprovalPolicy,
+    discovery: Option<&DiscoveryState>,
+) -> Result<()> {
     let artifacts: Vec<serde_json::Value> = state
         .artifacts
         .iter()
@@ -462,6 +480,185 @@ fn print_json(state: &ChangeState, scm: &str, visual_approval: VisualApprovalPol
     if !state.e2e_command.is_empty() {
         out["e2e_command"] = serde_json::json!(state.e2e_command);
     }
+    let out = with_discovery(out, discovery);
     println!("{}", serde_json::to_string_pretty(&out)?);
     Ok(())
+}
+
+/// Derive the discovery state only while the knowledge addon is enabled. With
+/// the addon disabled no vault file is read and no discovery output appears.
+fn load_discovery(
+    project_root: &std::path::Path,
+    knowledge: bool,
+) -> Result<Option<DiscoveryState>> {
+    if !knowledge {
+        return Ok(None);
+    }
+    Ok(Some(DiscoveryState::from_vault(project_root)?))
+}
+
+/// Add the top-level `discovery` object in knowledge mode; the absent addon
+/// keeps the JSON shape unchanged.
+fn with_discovery(
+    mut out: serde_json::Value,
+    discovery: Option<&DiscoveryState>,
+) -> serde_json::Value {
+    if let Some(state) = discovery {
+        out["discovery"] = serde_json::json!(state);
+    }
+    out
+}
+
+/// Print the compact `Discovery:` block after the non-archived text views.
+fn print_discovery_section(discovery: Option<&DiscoveryState>) {
+    if let Some(discovery) = discovery {
+        println!();
+        print!("{}", discovery_block(discovery));
+    }
+}
+
+/// The compact discovery block: steps 3 through 8, the next step and story,
+/// open questions, and open feedback.
+fn discovery_block(discovery: &DiscoveryState) -> String {
+    let mut out = String::from("Discovery:\n");
+    for step in &discovery.steps {
+        out.push_str(&format!(
+            "  step {} {}: {}",
+            step.number,
+            step.skill,
+            step.status.label()
+        ));
+        if let Some(reason) = &step.reason {
+            out.push_str(&format!(" ({reason})"));
+        }
+        out.push('\n');
+    }
+    out.push_str(&format!(
+        "  next step: {}\n",
+        discovery.next_step.as_deref().unwrap_or("none")
+    ));
+    out.push_str(&format!(
+        "  next story: {}\n",
+        discovery.next_story.as_deref().unwrap_or("none")
+    ));
+    out.push_str(&format!(
+        "  open questions: {}\n",
+        join_or_none(&discovery.open_questions)
+    ));
+    out.push_str(&format!(
+        "  open feedback: {}\n",
+        join_or_none(&discovery.open_feedback)
+    ));
+    out
+}
+
+fn join_or_none(ids: &[String]) -> String {
+    if ids.is_empty() {
+        "none".to_string()
+    } else {
+        ids.join(", ")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::cli::knowledge_flow::{DiscoveryStep, DraftRecord, StepStatus};
+
+    fn step(number: u8, skill: &str, status: StepStatus, reason: Option<&str>) -> DiscoveryStep {
+        DiscoveryStep {
+            number,
+            skill: skill.to_string(),
+            status,
+            draft_records: Vec::new(),
+            open_feedback: Vec::new(),
+            reason: reason.map(str::to_string),
+        }
+    }
+
+    fn discovery_state() -> DiscoveryState {
+        DiscoveryState {
+            steps: vec![
+                step(3, "process-modelling", StepStatus::Done, None),
+                step(
+                    4,
+                    "ubiquitous-language",
+                    StepStatus::InProgress,
+                    Some("draft: TERM-002"),
+                ),
+                step(5, "context-mapping", StepStatus::Done, None),
+                step(6, "feature-map", StepStatus::Done, None),
+                step(7, "feature-map", StepStatus::Done, None),
+                step(8, "feature-story", StepStatus::Done, None),
+            ],
+            next_step: Some("ubiquitous-language".to_string()),
+            next_story: Some("ST-001".to_string()),
+            ready_stories: Vec::new(),
+            open_questions: Vec::new(),
+            open_feedback: vec!["FB-001".to_string()],
+            draft_records: vec![DraftRecord {
+                id: "TERM-002".to_string(),
+                record_type: "Term".to_string(),
+                skill: "ubiquitous-language".to_string(),
+            }],
+        }
+    }
+
+    #[test]
+    fn discovery_block_reports_steps_next_story_and_open_ids() {
+        let block = discovery_block(&discovery_state());
+        assert!(block.starts_with("Discovery:\n"), "{block}");
+        for expected in [
+            "step 3 process-modelling: done",
+            "step 4 ubiquitous-language: in_progress (draft: TERM-002)",
+            "step 5 context-mapping: done",
+            "step 6 feature-map: done",
+            "step 7 feature-map: done",
+            "step 8 feature-story: done",
+            "next step: ubiquitous-language",
+            "next story: ST-001",
+            "open questions: none",
+            "open feedback: FB-001",
+        ] {
+            assert!(block.contains(expected), "missing {expected:?}: {block}");
+        }
+    }
+
+    #[test]
+    fn knowledge_disabled_loads_no_discovery() {
+        let directory = tempfile::tempdir().unwrap();
+        let vault = directory.path().join("knowledge/terms");
+        std::fs::create_dir_all(&vault).unwrap();
+        std::fs::write(
+            vault.join("TERM-002.md"),
+            "---\nid: TERM-002\ntype: Term\ntitle: Buchung\ndescription: Fixture.\nowner: shared\nstatus: draft\nconfidence: confirmed\n---\nBody.\n",
+        )
+        .unwrap();
+
+        assert!(
+            load_discovery(directory.path(), false).unwrap().is_none(),
+            "disabled knowledge addon must not derive discovery"
+        );
+        let discovery = load_discovery(directory.path(), true)
+            .unwrap()
+            .expect("knowledge addon derives discovery");
+        assert_eq!(discovery.next_step.as_deref(), Some("process-modelling"));
+    }
+
+    #[test]
+    fn with_discovery_adds_the_field_only_in_knowledge_mode() {
+        let base = serde_json::json!({ "active": [] });
+        let ideation = with_discovery(base.clone(), None);
+        assert!(
+            ideation.get("discovery").is_none(),
+            "disabled knowledge addon adds a discovery field: {ideation}"
+        );
+
+        let state = discovery_state();
+        let knowledge = with_discovery(base, Some(&state));
+        assert!(knowledge.get("discovery").is_some());
+        assert_eq!(knowledge["discovery"]["next_step"], "ubiquitous-language");
+        assert_eq!(knowledge["discovery"]["next_story"], "ST-001");
+        assert_eq!(knowledge["discovery"]["open_feedback"][0], "FB-001");
+    }
 }
