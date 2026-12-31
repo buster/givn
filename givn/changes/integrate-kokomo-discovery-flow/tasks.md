@@ -426,4 +426,4 @@ Owning use case: `givn/specs/govern-knowledge-base/usecase.md`.
   `kokomo/state` reference remains under `kokomo/` or `assets/` and disabled
   addon status/instructions emit no discovery content.
 
-COMMIT: `<hash>` -- Batch: `kokomo-assets-and-docs`
+COMMIT: `e4e8a9a4b07bdf18852835a714e2176b2d5ac7bf` -- Batch: `kokomo-assets-and-docs`
