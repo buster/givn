@@ -1,7 +1,7 @@
 @givn.delta @derive-discovery-flow
 Feature: derive-discovery-flow
 
-  @e2e @givn.added @wip @derive-discovery-flow
+  @e2e @givn.added @derive-discovery-flow
   Scenario: Discovery status reports step progress and next story from the knowledge vault
     Given  a knowledge-enabled project with a valid knowledge vault
     When  the user runs `givn knowledge status`
@@ -11,7 +11,7 @@ Feature: derive-discovery-flow
     And  stdout contains "ST-001"
     And  stdout contains "FB-001"
 
-  @givn.added @wip @derive-discovery-flow
+  @givn.added @derive-discovery-flow
   Scenario: Knowledge status is refused when the knowledge addon is disabled
     Given  a Givn project with the knowledge addon disabled and every agent target selected
     When  the user runs `givn knowledge status`
@@ -87,7 +87,7 @@ Feature: derive-discovery-flow
     And  stdout does not contain "Discovery"
     And  stdout does not contain "ST-001"
 
-  @givn.added @wip @derive-discovery-flow
+  @givn.added @derive-discovery-flow
   Scenario: Creating a change in knowledge mode refuses an invalid knowledge vault
     Given  a knowledge-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/terms/TERM-003.md" with:

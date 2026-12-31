@@ -452,6 +452,12 @@ enum KnowledgeCommands {
         #[arg(long)]
         json: bool,
     },
+    /// Report Kokomo discovery progress derived from the knowledge vault.
+    Status {
+        /// Emit the discovery state as JSON.
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -664,6 +670,7 @@ fn dispatch(cli: Cli) -> anyhow::Result<()> {
                 }
                 Ok(())
             }
+            KnowledgeCommands::Status { json } => cli::knowledge_flow::run_status(json),
         },
         Commands::History {
             command,

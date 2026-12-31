@@ -1913,7 +1913,7 @@ fn is_scenario_relation_tag(tag: &str) -> bool {
         .any(|prefix| tag.starts_with(prefix))
 }
 
-fn single_wikilink_id(
+pub(crate) fn single_wikilink_id(
     frontmatter: &serde_yaml_ng::Value,
     field: &str,
     id_by_stem: &BTreeMap<String, String>,
@@ -1978,7 +1978,7 @@ fn acceptance_criteria_by_story(
     out
 }
 
-fn linked_ids(
+pub(crate) fn linked_ids(
     frontmatter: &serde_yaml_ng::Value,
     field: &str,
     id_by_stem: &BTreeMap<String, String>,
@@ -2343,7 +2343,7 @@ fn check_with_vaultdb(root: &Path, report: &mut Report) -> Result<()> {
     Ok(())
 }
 
-fn collect_markdown(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
+pub(crate) fn collect_markdown(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
     for entry in std::fs::read_dir(dir).with_context(|| format!("read {}", dir.display()))? {
         let entry = entry?;
         let path = entry.path();
@@ -2363,7 +2363,7 @@ fn collect_markdown(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
     Ok(())
 }
 
-fn parse_frontmatter(content: &str) -> Result<Option<serde_yaml_ng::Value>> {
+pub(crate) fn parse_frontmatter(content: &str) -> Result<Option<serde_yaml_ng::Value>> {
     let mut lines = content.lines();
     if lines.next().map(str::trim) != Some("---") {
         return Ok(None);
@@ -2385,7 +2385,7 @@ fn parse_frontmatter(content: &str) -> Result<Option<serde_yaml_ng::Value>> {
     Ok(Some(value))
 }
 
-fn string_field(value: &serde_yaml_ng::Value, key: &str) -> Option<String> {
+pub(crate) fn string_field(value: &serde_yaml_ng::Value, key: &str) -> Option<String> {
     value.get(key).and_then(|v| v.as_str()).map(str::to_string)
 }
 
