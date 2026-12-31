@@ -555,3 +555,42 @@ fn archive_coverage_unchanged(world: &mut GivnWorld) {
         assert_eq!(after, before, "{relative} changed");
     }
 }
+
+#[then("stderr names the missing selector")]
+fn stderr_names_missing_selector(world: &mut GivnWorld) {
+    let error = crate::steps::stderr(world);
+    assert!(
+        error.contains("missing selector"),
+        "stderr does not name the missing selector: {error}"
+    );
+    for accepted in ["PATH", "--tags", "--title"] {
+        assert!(
+            error.contains(accepted),
+            "stderr does not name the accepted selector {accepted}: {error}"
+        );
+    }
+}
+
+#[then("stderr names the invalid tag expression")]
+fn stderr_names_invalid_tag_expression(world: &mut GivnWorld) {
+    let error = crate::steps::stderr(world);
+    let marker = "invalid tag expression \"@fast and\": ";
+    let Some(rest) = error.split_once(marker).map(|(_, rest)| rest) else {
+        panic!("stderr does not name the invalid tag expression: {error}");
+    };
+    assert!(
+        !rest.trim().is_empty(),
+        "stderr does not name the parser reason: {error}"
+    );
+}
+
+#[then("stderr names the selectors that matched no scenario")]
+fn stderr_names_unmatched_selectors(world: &mut GivnWorld) {
+    let error = crate::steps::stderr(world);
+    for expected in ["no scenarios matched", "features", "no such scenario"] {
+        assert!(
+            error.contains(expected),
+            "stderr does not name {expected:?}: {error}"
+        );
+    }
+}
