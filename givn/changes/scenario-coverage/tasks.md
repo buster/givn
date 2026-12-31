@@ -414,37 +414,37 @@ Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/m
 - Classic unit tests in `src/cobertura.rs` pin parser-level invariants not enumerated by the feature corpus: duplicate class entries for one filename summing hits, duplicate line numbers, missing `@number`, rate mismatch, compact single-line and multi-range formatting, zero-hit omission, and filename tie-break order; classic `tag_expr` parser precedence and malformed-token unit tests may accompany them when the feature corpus does not enumerate every token shape. They reuse the same production functions and do not duplicate a scenario's observable behavior.
 - Documentation in this batch: `docs/reference.md` output formats, exit/refusal obligations (already updated in the working tree; keep aligned), `docs/internals-glossary.md` `Touched file`, `docs/domain-model.md` `measure-scenario-coverage` use-case link, and the updated `docs/arc42/` chapters 01, 02, 03, 04, 05, 06, 08, 10, 11, 12 recorded in `arc42.md` (already changed in the working tree).
 
-- [ ] **Scenario: The text report lists each touched file with covered and valid line counts and compact line ranges**
+- [x] **Scenario: The text report lists each touched file with covered and valid line counts and compact line ranges**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: Fixture covers `31 of 37 valid lines` of `src/checkout/pricing.rs` at lines `45-62` and `118-130` (18 + 13 covered lines; 6 uncovered valid lines outside the ranges); `givn coverage features/checkout.feature` exits 0 and stdout contains `src/checkout/pricing.rs`, `31/37`, and `L45-62, L118-130`. Text format prints the covered/valid counts and compact line ranges as specified above. Component `ScenarioCoverage::report`; `CoberturaReport::touched_files`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `cobertura-touched-files-and-reports`
+  - [x] COMMIT: 2122cf203f7d0b3b5b6631a240bd7dea9ea5b419 -- Batch: cobertura-touched-files-and-reports
 
-- [ ] **Scenario: Touched files are sorted by covered lines descending**
+- [x] **Scenario: Touched files are sorted by covered lines descending**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: Fixture covers `18 of 24 valid lines` of `src/checkout/pricing.rs` at `45-62` and `5 of 12 valid lines` of `src/checkout/order.rs` at `31-35`; `givn coverage features/checkout.feature` exits 0 and stdout lists `src/checkout/pricing.rs` before `src/checkout/order.rs`. Sort order is `covered` descending then `path` ascending. Component `CoberturaReport::touched_files`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `cobertura-touched-files-and-reports`
+  - [x] COMMIT: 2122cf203f7d0b3b5b6631a240bd7dea9ea5b419 -- Batch: cobertura-touched-files-and-reports
 
-- [ ] **Scenario: A file with no covered lines is omitted from the text report**
+- [x] **Scenario: A file with no covered lines is omitted from the text report**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: Fixture covers `0 of 10 valid lines` of `src/checkout/legacy.rs`; `givn coverage features/checkout.feature` exits 0 and stdout does not contain `src/checkout/legacy.rs`. Files with `covered == 0` are omitted from the touched files. Component `CoberturaReport::touched_files`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `cobertura-touched-files-and-reports`
+  - [x] COMMIT: 2122cf203f7d0b3b5b6631a240bd7dea9ea5b419 -- Batch: cobertura-touched-files-and-reports
 
-- [ ] **Scenario: The JSON report carries the selected scenarios, the level, and per-file coverage**
+- [x] **Scenario: The JSON report carries the selected scenarios, the level, and per-file coverage**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: Fixture covers `31 of 37 valid lines` of `src/checkout/pricing.rs` at `45-62` and `118-130`; `givn coverage --json features/checkout.feature` exits 0; stdout is valid JSON; the JSON carries the selected scenarios and detected coverage level `non-e2e`; and the touched file `src/checkout/pricing.rs` with `covered_lines` `"31/37"` and `line_ranges` `"L45-62, L118-130"`. JSON fields are `level`, `scenarios[*].{feature,title,level}`, `files[*].{path,covered,valid,covered_lines,line_ranges}`; measure/merge child stdout is forwarded to stderr so stdout stays valid JSON. Component `ScenarioCoverage::report`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `cobertura-touched-files-and-reports`
+  - [x] COMMIT: 2122cf203f7d0b3b5b6631a240bd7dea9ea5b419 -- Batch: cobertura-touched-files-and-reports
 
 ---
 
