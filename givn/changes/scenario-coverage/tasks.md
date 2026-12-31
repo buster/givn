@@ -18,7 +18,7 @@ when its batch commit is filled in.
 
 ## Setup
 
-- [ ] **Task: set up the runner, step-definition skeletons, fixture builders, and prove strict mode**
+- [x] **Task: set up the runner, step-definition skeletons, fixture builders, and prove strict mode**
 
   **Design constraints**
 
@@ -114,8 +114,19 @@ when its batch commit is filled in.
     to a passing baseline at exit 0. If it exits 0, enable the strict mechanism
     design.md names before proceeding.
     ```
-    <!-- paste command + non-zero output -->
+    GIVN_FEATURES="$tmp/probe.feature" cargo test --locked --test features_runner -- --exact "probe.feature::Undefined step probe"
+    Feature: Strict probe
+      Scenario: Undefined step probe
+       ✘  Given a phrase no step definition binds
+          Step failed:
+          Step doesn't match any function
+    [Summary]
+    1 feature
+    1 scenario (1 failed)
+    1 step (1 failed)
+    exit status: 101
     ```
+    The probe was removed and the baseline was re-run at exit 0.
 
 ---
 
@@ -179,77 +190,77 @@ Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/m
   rules, `Scenario coverage` term); keep them aligned with the implemented
   behavior.
 
-- [ ] **Scenario: A feature file path selects only the scenarios in that file**
+- [x] **Scenario: A feature file path selects only the scenarios in that file**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: `givn coverage --dry-run features/checkout.feature` exits 0; the selected scenarios include `features/checkout.feature :: apply a discount code` and do not include `features/cart.feature :: add an item`. A `.feature` path selector resolves that file relative to the project root; entries are `<project-relative feature path> :: <scenario title>`. Component `ScenarioCoverage::select`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `selection-and-dry-run`
+  - [x] COMMIT: a6d4a7d0b4ede02c0c66c6c530d6b65ad7c9315c -- Batch: selection-and-dry-run
 
-- [ ] **Scenario: A directory path selects the scenarios under it**
+- [x] **Scenario: A directory path selects the scenarios under it**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: `givn coverage --dry-run features` resolves every `.feature` file under the directory; the selected scenarios include `features/cart.feature :: add an item` and `features/payment.feature :: pay by card`; files are sorted by project-relative path. Component `ScenarioCoverage::select`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `selection-and-dry-run`
+  - [x] COMMIT: a6d4a7d0b4ede02c0c66c6c530d6b65ad7c9315c -- Batch: selection-and-dry-run
 
-- [ ] **Scenario: A tag expression selects the scenarios that match its boolean expression**
+- [x] **Scenario: A tag expression selects the scenarios that match its boolean expression**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: Scenario Outline over `@fast and @shop`, `@fast or @slow`, `not @shop`, `(@fast or @slow) and not @shop`; `tag_expr` implements lowercase `and`/`or`/`not`, parentheses, `@tag` tokens, precedence `not` > `and` > `or`, evaluated over feature plus scenario inherited tags; tags are stored without the leading `@`. `givn coverage --dry-run --tags "<expression>"` exits 0; the selected entries include the outline's `selected` entry and the `excluded` scenario is not selected. Component `ScenarioCoverage::select`, `coverage::tag_expr`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `selection-and-dry-run`
+  - [x] COMMIT: a6d4a7d0b4ede02c0c66c6c530d6b65ad7c9315c -- Batch: selection-and-dry-run
 
-- [ ] **Scenario: A feature-level tag applies to every scenario in the feature**
+- [x] **Scenario: A feature-level tag applies to every scenario in the feature**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: Feature tags are inherited onto every scenario (`inherited_tags = feature.tags + scenario.tags`); with `features/checkout.feature` tagged `@shop`, `givn coverage --dry-run --tags "@shop"` selects `features/checkout.feature :: apply a discount code` and `features/checkout.feature :: reject an expired discount code` and excludes `features/cart.feature :: add an item`. Component `ScenarioCoverage::select`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `selection-and-dry-run`
+  - [x] COMMIT: a6d4a7d0b4ede02c0c66c6c530d6b65ad7c9315c -- Batch: selection-and-dry-run
 
-- [ ] **Scenario: A title selector matches scenario titles case-insensitively by substring**
+- [x] **Scenario: A title selector matches scenario titles case-insensitively by substring**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: `--title` matches the scenario name by case-insensitive substring; Scenario Outline examples `discount`, `DISCOUNT`, and `item`; the selected scenario titles include the example's `selected` entry and exclude its `excluded` entry; an empty title is a substring match and repeated titles combine with OR. Component `ScenarioCoverage::select`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `selection-and-dry-run`
+  - [x] COMMIT: a6d4a7d0b4ede02c0c66c6c530d6b65ad7c9315c -- Batch: selection-and-dry-run
 
-- [ ] **Scenario: Selectors of the same kind combine with OR**
+- [x] **Scenario: Selectors of the same kind combine with OR**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: Scenario Outline over `features/checkout.feature features/payment.feature` and `--title "apply" --title "remove"`; multiple path selectors union their feature files; repeated `--title` values OR; the selected scenarios include the example's entry (`features/payment.feature :: pay by card` and `features/cart.feature :: remove an item`). Component `ScenarioCoverage::select`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `selection-and-dry-run`
+  - [x] COMMIT: a6d4a7d0b4ede02c0c66c6c530d6b65ad7c9315c -- Batch: selection-and-dry-run
 
-- [ ] **Scenario: Selectors of different kinds combine with AND**
+- [x] **Scenario: Selectors of different kinds combine with AND**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: Scenario Outline over `features/checkout.feature --tags "@slow"` and `--tags "@fast" --title "item"`; path, tag expression, and title selectors of different kinds combine with AND; the selected scenarios include the example's `selected` entry and exclude its `excluded` entry. Component `ScenarioCoverage::select`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `selection-and-dry-run`
+  - [x] COMMIT: a6d4a7d0b4ede02c0c66c6c530d6b65ad7c9315c -- Batch: selection-and-dry-run
 
-- [ ] **Scenario: A selector without paths searches the configured features path**
+- [x] **Scenario: A selector without paths searches the configured features path**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: With no `PATH...`, the search root is `verify.features_path` from the effective manifest; the fixture `a scenario coverage corpus at the configured features path` writes the corpus under that configured path (for example `specs`). `givn coverage --dry-run --tags "@fast"` exits 0; selected entries include `apply a discount code` and `add an item`, and every selected entry resolves under the configured features path. Component `ScenarioCoverage::select`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `selection-and-dry-run`
+  - [x] COMMIT: a6d4a7d0b4ede02c0c66c6c530d6b65ad7c9315c -- Batch: selection-and-dry-run
 
-- [ ] **Scenario: A dry run prints the selected scenarios and detected level without running the coverage command**
+- [x] **Scenario: A dry run prints the selected scenarios and detected level without running the coverage command**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: `givn coverage --dry-run features/checkout.feature` exits 0; stdout contains `Selected scenarios (2, level: non-e2e):`; `coverage-invocations.log` shows the coverage measure command was not invoked. `--dry-run` resolves and prints the selected scenarios and detected level without validating coverage configuration or invoking any command. The fixture `a Givn project with script-based coverage commands that record every invocation` logs every measure/merge invocation to `coverage-invocations.log`. Component `ScenarioCoverage::select`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `selection-and-dry-run`
+  - [x] COMMIT: a6d4a7d0b4ede02c0c66c6c530d6b65ad7c9315c -- Batch: selection-and-dry-run
 
 ---
 
