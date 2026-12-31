@@ -17,6 +17,17 @@ pub struct CoberturaReport {
     /// aggregate totals coincide; an aggregate match alone is not evidence of
     /// a copied report.
     pub file_lines: BTreeMap<String, (u64, u64)>,
+    /// Per-source-file line numbers and summed hit counts.
+    pub file_line_hits: BTreeMap<String, BTreeMap<u64, u64>>,
+}
+
+/// One touched file in a scenario coverage report.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TouchedFile {
+    pub path: String,
+    pub covered: u64,
+    pub valid: u64,
+    pub line_ranges: String,
 }
 
 /// Parse a Cobertura XML file and extract coverage statistics.
@@ -33,8 +44,67 @@ pub fn parse(path: &Path) -> Result<CoberturaReport> {
             branches_covered: r.branches_covered,
             branches_valid: r.branches_valid,
             file_lines: r.file_lines(),
+            file_line_hits: r.file_line_hits(),
         })
         .with_context(|| format!("failed to parse Cobertura XML: {}", path.display()))
+}
+
+impl CoberturaReport {
+    /// Touched files sorted by covered lines descending then path ascending;
+    /// files with zero covered lines are omitted.
+    pub fn touched_files(&self) -> Vec<TouchedFile> {
+        let mut files: Vec<TouchedFile> = self
+            .file_line_hits
+            .iter()
+            .filter_map(|(path, lines)| {
+                let covered_lines: Vec<u64> = lines
+                    .iter()
+                    .filter(|(_, hits)| **hits > 0)
+                    .map(|(number, _)| *number)
+                    .collect();
+                if covered_lines.is_empty() {
+                    return None;
+                }
+                Some(TouchedFile {
+                    path: path.clone(),
+                    covered: covered_lines.len() as u64,
+                    valid: lines.len() as u64,
+                    line_ranges: compact_line_ranges(&covered_lines),
+                })
+            })
+            .collect();
+        files.sort_by(|a, b| b.covered.cmp(&a.covered).then_with(|| a.path.cmp(&b.path)));
+        files
+    }
+}
+
+/// Group sorted line numbers into consecutive runs (`L45-62, L118-130`).
+fn compact_line_ranges(lines: &[u64]) -> String {
+    let Some((&first, rest)) = lines.split_first() else {
+        return String::new();
+    };
+    let mut ranges = Vec::new();
+    let mut start = first;
+    let mut end = first;
+    for &line in rest {
+        if line == end + 1 {
+            end = line;
+        } else {
+            ranges.push(format_line_range(start, end));
+            start = line;
+            end = line;
+        }
+    }
+    ranges.push(format_line_range(start, end));
+    ranges.join(", ")
+}
+
+fn format_line_range(start: u64, end: u64) -> String {
+    if start == end {
+        format!("L{start}")
+    } else {
+        format!("L{start}-{end}")
+    }
 }
 
 /// Validate that coverage data is genuine (non-zero files/lines measured).
@@ -225,6 +295,8 @@ struct CoberturaLines {
 
 #[derive(Debug, serde::Deserialize)]
 struct CoberturaLine {
+    #[serde(rename = "@number")]
+    number: u64,
     #[serde(rename = "@hits")]
     hits: u64,
 }
@@ -241,6 +313,24 @@ impl CoberturaXml {
                     if line.hits > 0 {
                         entry.0 += 1;
                     }
+                }
+            }
+        }
+        map
+    }
+
+    /// Sum line hits per filename and line number across duplicate classes
+    /// and duplicate line entries.
+    fn file_line_hits(
+        &self,
+    ) -> std::collections::BTreeMap<String, std::collections::BTreeMap<u64, u64>> {
+        let mut map: std::collections::BTreeMap<String, std::collections::BTreeMap<u64, u64>> =
+            std::collections::BTreeMap::new();
+        for package in &self.packages.package {
+            for class in &package.classes.class {
+                let lines = map.entry(class.filename.clone()).or_default();
+                for line in &class.lines.line {
+                    *lines.entry(line.number).or_insert(0) += line.hits;
                 }
             }
         }
@@ -559,5 +649,178 @@ mod tests {
         assert!(summary.contains("Branch coverage: 90% (9/10)"));
         assert!(summary.contains("./measure-coverage.sh"));
         assert!(summary.contains("./merge-coverages.sh"));
+    }
+    fn write_xml(dir: &std::path::Path, name: &str, xml: &str) -> std::path::PathBuf {
+        std::fs::create_dir_all(dir).unwrap();
+        let path = dir.join(name);
+        std::fs::write(&path, xml).unwrap();
+        path
+    }
+
+    fn line_report(classes: &str, lc: u64, lv: u64) -> String {
+        format!(
+            r#"<?xml version="1.0"?>
+<coverage line-rate="{}" branch-rate="0.0" lines-covered="{lc}" lines-valid="{lv}" branches-covered="0" branches-valid="0" timestamp="0" version="1">
+  <packages>
+    <package name="pkg">
+      <classes>
+{classes}
+      </classes>
+    </package>
+  </packages>
+</coverage>"#,
+            lc as f64 / lv as f64
+        )
+    }
+
+    #[test]
+    fn parse_sums_hits_across_duplicate_classes_and_line_numbers() {
+        let dir = std::env::temp_dir().join("givn_cobertura_duplicate_hits");
+        let classes = r#"        <class name="A1" filename="src/agent.rs">
+          <lines>
+            <line number="1" hits="0"/>
+            <line number="2" hits="0"/>
+          </lines>
+        </class>
+        <class name="A2" filename="src/agent.rs">
+          <lines>
+            <line number="1" hits="2"/>
+            <line number="2" hits="0"/>
+          </lines>
+        </class>
+        <class name="B" filename="src/git.rs">
+          <lines>
+            <line number="10" hits="3"/>
+          </lines>
+        </class>"#;
+        let path = write_xml(&dir, "cobertura.xml", &line_report(classes, 2, 3));
+        let report = parse(&path).unwrap();
+        let agent = report.file_line_hits.get("src/agent.rs").unwrap();
+        assert_eq!(agent.get(&1), Some(&2));
+        assert_eq!(agent.get(&2), Some(&0));
+        assert_eq!(agent.len(), 2);
+        let touched = report.touched_files();
+        assert_eq!(touched.len(), 2);
+        let agent = touched
+            .iter()
+            .find(|file| file.path == "src/agent.rs")
+            .unwrap();
+        assert_eq!(agent.covered, 1);
+        assert_eq!(agent.valid, 2);
+        assert_eq!(agent.line_ranges, "L1");
+    }
+
+    #[test]
+    fn parse_rejects_missing_line_number() {
+        let dir = std::env::temp_dir().join("givn_cobertura_missing_number");
+        let classes = r#"        <class name="A" filename="src/agent.rs">
+          <lines>
+            <line hits="1"/>
+          </lines>
+        </class>"#;
+        let path = write_xml(&dir, "cobertura.xml", &line_report(classes, 1, 1));
+        assert!(parse(&path).is_err());
+    }
+
+    #[test]
+    fn touched_files_compact_single_and_multiple_ranges() {
+        let dir = std::env::temp_dir().join("givn_cobertura_ranges");
+        let classes = r#"        <class name="A" filename="src/checkout/pricing.rs">
+          <lines>
+            <line number="45" hits="1"/>
+            <line number="46" hits="1"/>
+            <line number="47" hits="1"/>
+            <line number="118" hits="1"/>
+            <line number="119" hits="1"/>
+          </lines>
+        </class>
+        <class name="B" filename="src/checkout/order.rs">
+          <lines>
+            <line number="31" hits="1"/>
+          </lines>
+        </class>"#;
+        let path = write_xml(&dir, "cobertura.xml", &line_report(classes, 6, 6));
+        let report = parse(&path).unwrap();
+        let touched = report.touched_files();
+        let pricing = touched
+            .iter()
+            .find(|file| file.path == "src/checkout/pricing.rs")
+            .unwrap();
+        assert_eq!(pricing.covered, 5);
+        assert_eq!(pricing.valid, 5);
+        assert_eq!(pricing.line_ranges, "L45-47, L118-119");
+        let order = touched
+            .iter()
+            .find(|file| file.path == "src/checkout/order.rs")
+            .unwrap();
+        assert_eq!(order.line_ranges, "L31");
+    }
+
+    #[test]
+    fn touched_files_omit_zero_hit_files() {
+        let dir = std::env::temp_dir().join("givn_cobertura_zero_hits");
+        let classes = r#"        <class name="A" filename="src/checkout/legacy.rs">
+          <lines>
+            <line number="1" hits="0"/>
+            <line number="2" hits="0"/>
+          </lines>
+        </class>"#;
+        let path = write_xml(&dir, "cobertura.xml", &line_report(classes, 0, 2));
+        let report = parse(&path).unwrap();
+        assert!(report.touched_files().is_empty());
+    }
+
+    #[test]
+    fn touched_files_sort_by_covered_descending_then_path_ascending() {
+        let dir = std::env::temp_dir().join("givn_cobertura_sort");
+        let classes = r#"        <class name="B" filename="src/zeta.rs">
+          <lines>
+            <line number="1" hits="1"/>
+            <line number="2" hits="1"/>
+          </lines>
+        </class>
+        <class name="A" filename="src/alpha.rs">
+          <lines>
+            <line number="1" hits="1"/>
+            <line number="2" hits="1"/>
+          </lines>
+        </class>
+        <class name="C" filename="src/middle.rs">
+          <lines>
+            <line number="1" hits="1"/>
+            <line number="2" hits="1"/>
+            <line number="3" hits="1"/>
+          </lines>
+        </class>"#;
+        let path = write_xml(&dir, "cobertura.xml", &line_report(classes, 7, 7));
+        let report = parse(&path).unwrap();
+        let paths: Vec<String> = report
+            .touched_files()
+            .into_iter()
+            .map(|file| file.path)
+            .collect();
+        assert_eq!(paths, vec!["src/middle.rs", "src/alpha.rs", "src/zeta.rs"]);
+    }
+
+    #[test]
+    fn parse_line_rate_mismatch_remains_a_validation_failure() {
+        let dir = std::env::temp_dir().join("givn_cobertura_rate_mismatch");
+        let xml = r#"<?xml version="1.0"?>
+<coverage line-rate="0.1" branch-rate="0.0" lines-covered="1" lines-valid="1" branches-covered="0" branches-valid="0" timestamp="0" version="1">
+  <packages>
+    <package name="pkg">
+      <classes>
+        <class name="A" filename="src/agent.rs">
+          <lines>
+            <line number="1" hits="1"/>
+          </lines>
+        </class>
+      </classes>
+    </package>
+  </packages>
+</coverage>"#;
+        let path = write_xml(&dir, "cobertura.xml", xml);
+        let report = parse(&path).unwrap();
+        assert!(validate(&report).is_err());
     }
 }

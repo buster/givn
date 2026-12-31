@@ -43,13 +43,20 @@ impl ScenarioCoverage {
     pub fn report(
         &self,
         selection: &ScenarioSelection,
-        _report: Option<&crate::cobertura::CoberturaReport>,
+        report: Option<&crate::cobertura::CoberturaReport>,
         json: bool,
     ) -> Result<String> {
-        if json {
-            Ok(report::render_selection_json(selection)?)
-        } else {
-            Ok(report::render_selection_text(selection))
+        match report {
+            None if json => Ok(report::render_selection_json(selection)?),
+            None => Ok(report::render_selection_text(selection)),
+            Some(report) => {
+                let touched = report.touched_files();
+                if json {
+                    Ok(report::render_report_json(selection, &touched)?)
+                } else {
+                    Ok(report::render_report_text(selection, &touched))
+                }
+            }
         }
     }
 

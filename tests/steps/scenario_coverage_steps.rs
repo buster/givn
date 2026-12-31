@@ -406,7 +406,20 @@ fn coverage_report_covers(
     path: String,
     ranges: String,
 ) {
-    let parsed = parse_ranges(&ranges);
+    record_report_file(world, covered, valid, path, &ranges);
+}
+
+#[given(regex = r#"^the coverage report covers (\d+) of (\d+) valid lines of "([^"]+)"$"#)]
+fn coverage_report_covers_no_lines(world: &mut GivnWorld, covered: u64, valid: u64, path: String) {
+    record_report_file(world, covered, valid, path, "");
+}
+
+fn record_report_file(world: &mut GivnWorld, covered: u64, valid: u64, path: String, ranges: &str) {
+    let parsed = if ranges.trim().is_empty() {
+        Vec::new()
+    } else {
+        parse_ranges(ranges)
+    };
     let total: u64 = parsed.iter().map(|(start, end)| end - start + 1).sum();
     assert_eq!(
         total, covered,
@@ -815,5 +828,87 @@ fn stderr_names_invalid_coverage_output(world: &mut GivnWorld) {
             || error.contains("failed to parse")
             || error.contains("validation"),
         "stderr lacks a parse or validation reason: {error}"
+    );
+}
+
+fn stdout_json(world: &GivnWorld) -> serde_json::Value {
+    let out = crate::steps::stdout(world);
+    serde_json::from_str(&out)
+        .unwrap_or_else(|error| panic!("stdout is not valid JSON: {error}: {out}"))
+}
+
+#[then(
+    regex = r#"^the JSON report carries the selected scenarios and the detected coverage level "([^"]+)"$"#
+)]
+fn json_report_carries_selection(world: &mut GivnWorld, level: String) {
+    let value = stdout_json(world);
+    assert_eq!(
+        value["level"],
+        serde_json::json!(level),
+        "unexpected level in JSON report: {value}"
+    );
+    let scenarios = value["scenarios"]
+        .as_array()
+        .unwrap_or_else(|| panic!("scenarios is not an array: {value}"));
+    assert!(
+        !scenarios.is_empty(),
+        "JSON report carries no selected scenarios: {value}"
+    );
+    for scenario in scenarios {
+        let feature = scenario["feature"].as_str().unwrap_or_default();
+        let title = scenario["title"].as_str().unwrap_or_default();
+        assert!(
+            !feature.is_empty() && !title.is_empty(),
+            "scenario entry lacks feature or title: {scenario}"
+        );
+        assert_eq!(
+            scenario["level"],
+            serde_json::json!(level),
+            "scenario entry has unexpected level: {scenario}"
+        );
+    }
+}
+
+#[then(
+    regex = r#"^the JSON report carries the touched file "([^"]+)" with covered lines "([^"]+)" and the covered line ranges "([^"]+)"$"#
+)]
+fn json_report_carries_touched_file(
+    world: &mut GivnWorld,
+    path: String,
+    covered_lines: String,
+    line_ranges: String,
+) {
+    let value = stdout_json(world);
+    let files = value["files"]
+        .as_array()
+        .unwrap_or_else(|| panic!("files is not an array: {value}"));
+    let entry = files
+        .iter()
+        .find(|file| file["path"] == serde_json::json!(path))
+        .unwrap_or_else(|| panic!("JSON report lacks touched file {path:?}: {value}"));
+    assert_eq!(
+        entry["covered_lines"],
+        serde_json::json!(covered_lines),
+        "unexpected covered lines for {path}: {entry}"
+    );
+    assert_eq!(
+        entry["line_ranges"],
+        serde_json::json!(line_ranges),
+        "unexpected line ranges for {path}: {entry}"
+    );
+}
+
+#[then(regex = r#"^stdout lists "([^"]+)" before "([^"]+)"$"#)]
+fn stdout_lists_before(world: &mut GivnWorld, first: String, second: String) {
+    let out = crate::steps::stdout(world);
+    let first_position = out
+        .find(&first)
+        .unwrap_or_else(|| panic!("stdout lacks {first:?}: {out}"));
+    let second_position = out
+        .find(&second)
+        .unwrap_or_else(|| panic!("stdout lacks {second:?}: {out}"));
+    assert!(
+        first_position < second_position,
+        "stdout lists {second:?} before {first:?}: {out}"
     );
 }
