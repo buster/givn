@@ -769,3 +769,51 @@ fn coverage_merge_command_outcome(world: &mut GivnWorld, outcome: String) {
         other => panic!("unknown coverage merge outcome {other:?}"),
     }
 }
+
+#[then("stderr names the unconfigured coverage commands")]
+fn stderr_names_unconfigured_coverage(world: &mut GivnWorld) {
+    let error = crate::steps::stderr(world);
+    for expected in [
+        "coverage is not configured",
+        "coverage.measure_command",
+        "coverage.merge_command",
+        "givn missing-coverage",
+    ] {
+        assert!(
+            error.contains(expected),
+            "stderr does not name {expected:?}: {error}"
+        );
+    }
+}
+
+#[then("stderr names the failed coverage command")]
+fn stderr_names_failed_coverage_command(world: &mut GivnWorld) {
+    let error = crate::steps::stderr(world);
+    for expected in [
+        "coverage measure command failed",
+        "(exit code 7)",
+        "./measure-coverage.sh",
+    ] {
+        assert!(
+            error.contains(expected),
+            "stderr does not name {expected:?}: {error}"
+        );
+    }
+}
+
+#[then("stderr names the invalid coverage output")]
+fn stderr_names_invalid_coverage_output(world: &mut GivnWorld) {
+    let error = crate::steps::stderr(world);
+    for expected in ["invalid coverage output", "non-e2e", "Cobertura report"] {
+        assert!(
+            error.contains(expected),
+            "stderr does not name {expected:?}: {error}"
+        );
+    }
+    assert!(
+        error.contains("failed to read")
+            || error.contains("failed to parse")
+            || error.contains("validation"),
+        "stderr lacks a parse or validation reason: {error}"
+    );
+}
