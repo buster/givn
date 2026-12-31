@@ -371,29 +371,29 @@ Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/m
 - Fault fixture: `the coverage command exits successfully but produces <report>` is the existing binding in `tests/steps/extract_coverage_gate_steps.rs`, extended with `no non-e2e Cobertura report` (fault marker `missing`), `a malformed non-e2e Cobertura report` (`malformed`), and `an empty non-e2e Cobertura report` (`empty`); the measure script exits non-zero for a fault marker and the fixture measure script paints the fixture fault. Never declare a second binding for the phrase.
 - Component `ScenarioCoverage::measure`; CLI adapter maps failures to exit 1.
 
-- [ ] **Scenario: Unconfigured coverage commands are refused**
+- [x] **Scenario: Unconfigured coverage commands are refused**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: The fixture `a Givn project with unconfigured coverage commands` leaves the `givn missing-coverage` sentinel; `givn coverage features/checkout.feature` exits non-zero and stderr names the unconfigured coverage commands (`coverage is not configured: set coverage.measure_command and coverage.merge_command in givn/commands.yaml`). `--dry-run` does not validate coverage configuration. Component `ScenarioCoverage::measure`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `measurement-refusals`
+  - [x] COMMIT: 0d7975af02464908f6b2cd68e2852d932b6ea64a -- Batch: measurement-refusals
 
-- [ ] **Scenario: A failing coverage command fails the measurement**
+- [x] **Scenario: A failing coverage command fails the measurement**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: The fixture `a Givn project whose coverage measure command fails` makes the measure script exit 7; `givn coverage features/checkout.feature` exits non-zero and stderr names the failed coverage command: `coverage measure command failed (exit code 7): ./measure-coverage.sh`. Stderr contains `coverage measure command failed`, the exit code, and the configured command. Component `ScenarioCoverage::measure`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `measurement-refusals`
+  - [x] COMMIT: 0d7975af02464908f6b2cd68e2852d932b6ea64a -- Batch: measurement-refusals
 
-- [ ] **Scenario: A missing or invalid Cobertura report fails the measurement**
+- [x] **Scenario: A missing or invalid Cobertura report fails the measurement**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: Scenario Outline over `no non-e2e Cobertura report`, `a malformed non-e2e Cobertura report`, and `an empty non-e2e Cobertura report`; the coverage command exits 0 but produces the named fault; `givn coverage features/checkout.feature` exits non-zero and stderr contains `invalid coverage output` with the report label (`non-e2e`, `e2e`, or `merged`) and the path or parse/validation reason. Fault markers `missing`, `malformed`, `empty` are written by the extended shared binding in `tests/steps/extract_coverage_gate_steps.rs`. Component `ScenarioCoverage::measure`; `CoberturaReport`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `measurement-refusals`
+  - [x] COMMIT: 0d7975af02464908f6b2cd68e2852d932b6ea64a -- Batch: measurement-refusals
 
 ---
 
