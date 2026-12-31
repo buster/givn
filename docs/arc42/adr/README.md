@@ -57,7 +57,7 @@ both were discarded before acceptance and their numbers are not reused. The sema
 | Edge | Records |
 |---|---|
 | supersedes | ADR-069 supersedes the semantic-engine records (ADR-039, 041, 044-047, 052, 054-061, 063, 064, 066, 068). ADR-072 generalizes ADR-070's publication consequence. |
-| amends | ADR-010, ADR-013, ADR-023, ADR-028, ADR-070, ADR-071; chapter 9 lists the current amendments. |
+| amends | ADR-010, ADR-013, ADR-023, ADR-028, ADR-070, ADR-071, ADR-083; chapter 9 lists the current amendments. |
 | related | ADR-073 to ADR-013, ADR-014, ADR-028. ADR-075 to ADR-011, ADR-028, ADR-070, ADR-072. ADR-081 to ADR-010, ADR-070, ADR-071. ADR-082 to ADR-010, ADR-071, ADR-080. |
 | retired | ADR-019 to retired ADR-027; the lint naming contract lives in `givn/specs/verify-change/`. |
 

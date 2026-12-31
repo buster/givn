@@ -65,12 +65,14 @@ The vault passes the check with no findings and reports the record count.
 ## Capabilities
 
 - check-knowledge-base
+- derive-discovery-flow
 
 ## Interactions
 
 | Capability | Consumer action | E2E scenario |
 |---|---|---|
 | check-knowledge-base | validate the shared knowledge vault | A valid knowledge vault reports a clean check |
+| derive-discovery-flow | inspect Kokomo discovery progress from the knowledge vault | Discovery status reports step progress and next story from the knowledge vault |
 
 ## Includes
 
@@ -82,7 +84,7 @@ The vault passes the check with no findings and reports the record count.
 
 ## Out of scope
 
-Changing records automatically, migrating other projects' vaults, querying or traversing the graph, and defining Kokomo discovery workflows.
+Changing records automatically, migrating other projects' vaults, querying or traversing the graph, and authoring domain models on behalf of the user.
 
 ## Diagram
 

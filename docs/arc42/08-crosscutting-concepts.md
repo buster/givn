@@ -838,9 +838,36 @@ Ownership and direction:
   Stories referenced by a Change record's `implements`.
 - In knowledge mode, persona gates and persona-reference hygiene resolve
   `knowledge/personas/PER-*.md` record IDs instead of `givn/personas/`.
+- The planning fields are optional schema fields:
+  `Process.backbone_order` (integer), `Process.backbone_role` (`fluss` or
+  `rand`), `Story.order` (integer), `Story.depends_on` (list of Story
+  wikilinks), and `Decision.affects` (list of domain-record wikilinks). The
+  check validates field types, enums, and wikilink lists.
+- Four hard gates apply while the knowledge addon is enabled: a leftover
+  `kokomo/state` directory or file fails the vault check and the addon
+  scaffold creates none; `givn new` runs the vault check before the change
+  directory exists; a `Change.implements` Story must be approved with at least
+  one approved `AcceptanceCriterion`, its upstream records and `depends_on`
+  targets must be neither draft nor deprecated, and Story dependency cycles are
+  rejected; reviewed or approved records may not reference deprecated targets
+  and `Story.order` is unique per milestone. When the addon is disabled no gate
+  runs and no discovery output appears.
+- Discovery state is derived from the vault, never from a state file.
+  `cli::knowledge_flow` maps steps 3 through 8 (`process-modelling`,
+  `ubiquitous-language`, `context-mapping`, two `feature-map` steps, and
+  `feature-story`) from record presence and status: missing required record
+  types make a step pending, draft records or open `Feedback` targeting the
+  step make it in progress, and complete reviewed records make it done. The same
+  derivation names the next step, next story, ready stories, open questions,
+  and open feedback, and feeds `givn knowledge status [--json]`, the
+  knowledge-mode no-active-change `givn instructions` branch, and the compact
+  `Discovery` section plus `discovery` JSON field of `givn status`. The
+  Kokomo skills resume from this output and the draft records or open
+  `Feedback` in `knowledge/`; `kokomo/state/` is not created and is rejected.
 
 `givn knowledge check` validates this contract and runs as part of `givn check`
-(other than `rules`) and `givn archive`. The ownership and link-direction
-decision is recorded in [ADR-083](adr/ADR-083-knowledge-vault-contract.md).
+(other than `rules`), `givn archive`, and the knowledge-mode `givn new` gate.
+The ownership, link-direction, and discovery-flow decisions are recorded in
+[ADR-083](adr/ADR-083-knowledge-vault-contract.md).
 
 *[Architecture documentation index](README.md)*

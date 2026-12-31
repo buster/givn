@@ -77,6 +77,39 @@ acceptance-criterion coverage. The `govern-knowledge-base/check-knowledge-base`
 delta scenarios exercise those rules through the CLI, and the embedded asset
 drift check keeps the schema, conventions, templates, and Kokomo suite aligned.
 
+### Amendment (integrate-kokomo-discovery-flow)
+
+The vault is the sole discovery-state source while the `knowledge` addon is
+enabled. The CLI derives discovery steps 3 through 8 from `knowledge/` through
+`cli::knowledge_flow` and exposes the result in `givn knowledge status
+[--json]`, the knowledge-mode no-active-change `givn instructions` branch, and
+a compact `Discovery` section plus `discovery` JSON field in `givn status`.
+`kokomo/state/` is removed from the addon scaffold and rejected by the vault
+check; the five Kokomo skills resume from the derived status, draft records,
+and open `Feedback` instead of a private handoff file.
+
+The planning fields `Process.backbone_order`, `Process.backbone_role`,
+`Story.order`, `Story.depends_on`, and `Decision.affects` join the vault
+schema. Four hard gates guard the workflow: the state-directory ban, the
+`givn new` vault gate before the change directory exists, the
+`Change.implements` Story maturity, upstream, and cycle gate, and the
+reviewed/approved deprecated-target ban with unique `Story.order` per
+milestone.
+
+- **Alternatives considered:** keep `kokomo/state` as a temporary handoff
+  notebook; duplicate the discovery derivation in skill-side scripts; keep
+  validation advisory.
+- **Consequences:** existing knowledge-mode projects with a leftover
+  `kokomo/state` path must delete it; an interrupted dialogue resumes from draft
+  records and open `Feedback` rather than a private state file; authors must
+  clean draft or deprecated references and duplicate story order before a
+  change can implement affected stories. Reversing the choice requires a
+  schema, skill, and vault migration.
+- **Confirmation:** the delta `check-knowledge-base` and `derive-discovery-flow`
+  scenarios exercise the fields, gates, and CLI surfaces; the embedded schema
+  drift check and `givn skills sync` keep the vault contract and Kokomo suite
+  aligned.
+
 ## Pros and Cons of the Options
 
 ### Keep the generated use-case index and mixed link directions
@@ -107,6 +140,8 @@ drift check keeps the schema, conventions, templates, and Kokomo suite aligned.
 
 - Proposal: `givn/changes/refine-knowledge-model/proposal.md`.
 - Design: `givn/changes/refine-knowledge-model/design.md`.
+- Amendment change: `integrate-kokomo-discovery-flow` (proposal and design in
+  the change record).
 - Contract reference: `knowledge/CONVENTIONS.md` and
   `assets/instructions/knowledge.md`.
-- Related architecture: chapter 8.32 and chapter 2 constraint TC-60.
+- Related architecture: chapter 8.32 and chapter 2 constraints TC-60 and TC-61.

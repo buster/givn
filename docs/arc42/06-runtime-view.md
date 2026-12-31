@@ -64,11 +64,14 @@ No model selection is written to project config; Maki gates on `run`,
 1. Validate a non-empty lowercase ASCII id with no edge hyphen; refuse an
    existing directory or an uninitialized `givn/`.
 2. Validate `--skip` ids against the effective manifest.
-3. When `clean-trunk` is enabled, select the SCM backend, resolve the default and current branches, and refuse another or detached branch, a dirty checkout, an active change or unproven archive candidate on the default branch, or an existing `givn/<id>` branch before any mutation; then create and switch to `givn/<id>` from the default branch. Disabled, no SCM branch operation runs.
-4. Write `proposal.md` from the cascade unless skipped; the template is verbatim.
-5. Record addon values in `config-lock.yaml`; an active change needs
+3. When the knowledge addon is enabled, run the knowledge vault check before
+   any branch or directory mutation; an invalid vault prints its findings and
+   returns `knowledge check failed` without creating the change directory.
+4. When `clean-trunk` is enabled, select the SCM backend, resolve the default and current branches, and refuse another or detached branch, a dirty checkout, an active change or unproven archive candidate on the default branch, or an existing `givn/<id>` branch before any mutation; then create and switch to `givn/<id>` from the default branch. Disabled, no SCM branch operation runs.
+5. Write `proposal.md` from the cascade unless skipped; the template is verbatim.
+6. Record addon values in `config-lock.yaml`; an active change needs
    `--operator --reason` to change them, and review and archive refuse drift.
-6. Write `.givn-skip`, one id per line.
+7. Write `.givn-skip`, one id per line.
 
 The clean-trunk refusal names the blocking branch, paths, or change ids and the
 next action (switch branch, commit or stash, archive on `givn/<id>` and
@@ -106,6 +109,14 @@ the resolved `fresh_subagent` default, the explicit human override, and the
 handover rule are served for both boolean values; a malformed file warns,
 serves defaults, exits 0, and writes nothing. Reports direct a fresh context to
 load the dialog policy before its first question.
+
+In knowledge mode with no active change, the no-active branch derives the
+discovery state from `knowledge/` through `cli::knowledge_flow`: it prints the
+step list with the earliest incomplete Kokomo skill, lists draft records and
+open `Feedback` records with their IDs, and points to `givn-start` for new
+feature requests or technical changes when all steps are done. The JSON
+response carries the same state as a `discovery` object; ideation mode keeps
+its current output.
 
 ## 6.4 `givn lint`
 
@@ -165,6 +176,12 @@ Changed-scenario verification:
 `Required by: givn check review, givn archive` names the lifecycle commands
 that reject a missing or stale change-scoped receipt. `status` itself runs no
 verification and changes no gate outcome.
+
+When the knowledge addon is enabled, `givn status` prints a compact `Discovery`
+section (next step, next story, open feedback) and JSON views add a top-level
+`discovery` object with the derived steps, next step, next story, ready
+stories, open questions, and open feedback. Ideation mode prints neither and
+reads no vault file.
 
 ## 6.6 `givn check`
 
@@ -625,3 +642,31 @@ A missing `givn/config.yaml` is not gated, so initial setup is unchanged. An
 unreadable existing configuration returns the filesystem error with the path as
 context. Exact marker parsing and message shapes are in
 [chapter 8.10](08-crosscutting-concepts.md#810-configuration-versioning-and-command-files).
+
+## 6.26 Knowledge-mode discovery flow
+
+While the knowledge addon is enabled, `cli::knowledge_flow` derives the
+knowledge-mode state from the vault and feeds three CLI surfaces. The API
+command is `givn knowledge status [--json]`; `givn instructions` and
+`givn status` call the same `DiscoveryState::from_vault` derivation. With the
+addon disabled the derivation is not called and no discovery output appears.
+
+```mermaid
+flowchart TD
+    VAULT["knowledge/**/*.md records"] --> CHECK["givn knowledge check"]
+    CHECK -->|invalid| STOP["findings, exit non-zero, no change directory"]
+    CHECK -->|valid| NEW["givn new (knowledge mode)"]
+    VAULT --> DERIVE["cli::knowledge_flow::DiscoveryState::from_vault"]
+    DERIVE --> KSTATUS["givn knowledge status [--json]"]
+    DERIVE --> INSTR["givn instructions (no active change)"]
+    DERIVE --> STATUS["givn status Discovery section + JSON discovery"]
+    INSTR --> SKILLS["Kokomo skill of the earliest incomplete step"]
+    SKILLS --> VAULT
+```
+
+| Surface | Output |
+|---|---|
+| `givn knowledge status [--json]` | Step checklist (steps 3 through 8 with skill names), next step, next story, ready stories, open questions, open feedback, draft records; refuses with stderr `knowledge addon is disabled` when the addon is off |
+| `givn instructions` (no active change) | Earliest incomplete Kokomo skill, draft records with `(Type, draft)`, open feedback IDs, `givn-start` fallback when all steps are done |
+| `givn status` | Compact `Discovery` text block and `discovery` JSON object only in knowledge mode |
+| `givn new` | Vault check before the clean-trunk guard and the change directory; invalid findings stop the command |
