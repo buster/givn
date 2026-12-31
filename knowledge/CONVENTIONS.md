@@ -48,7 +48,10 @@ confidence: assumed
   - `AC.story`, `AC.verifies`, and `AC.uses` (not `STORY.acceptance_criteria`
     or `RULE.verified_by`).
   - `STORY.epic` and `STORY.milestone` (not `EPIC.stories` or
-    `MILESTONE.stories`).
+    `MILESTONE.stories`). `STORY.depends_on` targets only `Story` and records
+    ordering; it does not duplicate `epic` or `milestone`.
+  - `DECISION.affects` targets Kokomo and shared domain records and lists the
+    records a decision changes.
   - `AGG.context`, `PROC.context`, `CMD.process`, `POL.process`, and
     `EV.process` (not `BC.aggregates`, `BC.processes`, `PROC.commands`,
     `PROC.policies`, `PROC.events`, `CMD.context`, or `EV.context`). Only
@@ -97,6 +100,18 @@ confidence: assumed
   `AC.verifies` and requires the processes derived from `CMD-*` and `POL-*`
   records in `AC.uses` to be included in `Story.processes`. Draft stories and
   ReadModel- or ContextInterface-only stories are not blocked.
+- `Process.backbone_order` (integer) and `Process.backbone_role`
+  (`fluss` or `rand`) record the Feature Map backbone order and type.
+  `Story.order` (integer) is unique within its milestone and
+  `Story.depends_on` lists Story wikilinks without cycles. `Decision.affects`
+  lists the domain records the decision changes.
+- Hard gates in `givn knowledge check`: `kokomo/state` must not exist because
+  Kokomo discovery state lives in `knowledge/`; every Story referenced by
+  `Change.implements` must be `approved` with at least one approved
+  `AcceptanceCriterion` and only non-`draft`, non-`deprecated` upstream
+  records; a `reviewed` or `approved` record may not reference a `deprecated`
+  record; `Story.depends_on` must be acyclic; and `Story.order` is unique per
+  milestone.
 - An `Epic` title names a user outcome or capability bracket. Do not copy a
   `Process`, `Command`, or `Event` title; `givn knowledge check` reports an
   exact title collision.
@@ -170,6 +185,8 @@ epic: "[[EP-001]]"
 milestone: "[[MS-001]]"
 processes: ["[[PROC-001]]"]
 rules: ["[[RULE-001]]"]
+order: 1
+depends_on: ["[[ST-002]]"]
 
 # Term
 states: ["frei", "gebucht", "storniert"]
@@ -194,6 +211,8 @@ next: ["[[EV-002]]"]
 # Process
 context: "[[BC-001]]"
 trigger: ["[[EV-014]]"]
+backbone_order: 1
+backbone_role: fluss
 
 # Command
 actor: "[[ACT-001]]"
@@ -213,6 +232,7 @@ resolves: ["[[Q-001]]"]
 context: "[[BC-001]]"
 rationale: Begründung der Entscheidung.
 options: ["Option A", "Option B"]
+affects: ["[[BC-001]]", "[[ST-001]]"]
 
 # Goal
 metric: "Doppelbuchungsrate < 1 %"

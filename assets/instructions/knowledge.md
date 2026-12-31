@@ -89,6 +89,20 @@ explicitly enables the MCP execute tools.
   `represents` field; `Actor.represents` is the only direction. `Goal.vision`,
   `Persona.actors`, and `Actor.tasks` are not fields. There is no separate
   `Definition` record.
+- `Process.backbone_order` and `Story.order` are optional YAML integers;
+  `Process.backbone_role` is `fluss` or `rand`. A non-integer value fails
+  `givn knowledge check` with `field \`<field>\` must be an integer`.
+  `Story.depends_on` lists Story wikilinks only and must be acyclic;
+  `Decision.affects` lists Kokomo and shared domain records the decision
+  changes. `Story.order` is unique within the same milestone.
+- Hard gates: `kokomo/state` must not exist because Kokomo discovery state
+  lives in `knowledge/`. Every Story referenced by `Change.implements` must be
+  `approved`, have at least one approved `AcceptanceCriterion`, and reference
+  no `draft` or `deprecated` upstream record (`epic`, `milestone`, `processes`,
+  `rules`, `depends_on`, and the acceptance criteria's `verifies` and `uses`,
+  including an epic's `context` and a bounded context's `subdomain`). A
+  `reviewed` or `approved` record may not reference a `deprecated` record, and
+  `Story.depends_on` must not form a cycle.
 - `Story.rules` and `Story.processes` are the `feature-map` planning view. For
   a `reviewed` or `approved` Story, the check compares `Story.rules` with the
   union of `AC.verifies` and requires the processes derived from `CMD-*` and
@@ -161,7 +175,10 @@ direction, ownership direction, required confidence and description, placeholder
 descriptions, required bodies, empty `Change` index bodies, forbidden path and
 reverse fields, typed relation lists, Subdomain/context rules, Term
 state/value-range conflicts, `Decision.resolves` question status,
-Story/AC planning consistency for reviewed/approved stories, Story body
+planning field integer/enum/list validation, `kokomo/state` absence, Story
+maturity, upstream, cycle, and per-milestone order gates on
+`Change.implements`, deprecated-target references, Story/AC planning
+consistency for reviewed/approved stories, Story body
 hygiene, Epic title collisions, arc42 bounded-context references when chapter
 03 has a Bounded contexts section and both addons are enabled, link resolution,
 embedded schema, convention, and template drift, Kokomo-suite and configured

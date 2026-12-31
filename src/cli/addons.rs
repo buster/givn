@@ -243,9 +243,9 @@ fn materialize(name: &str) -> Result<()> {
 }
 
 /// Refresh the embedded Kokomo suite under `kokomo/` from this binary. The
-/// suite is vendor material (skills, integration notes, references); project
-/// state under `kokomo/state/` is never part of the embedded assets and stays
-/// untouched.
+/// suite is vendor material (skills, integration notes, references); Kokomo
+/// discovery state lives in `knowledge/`, so no `kokomo/state/` directory is
+/// created.
 pub(crate) fn refresh_kokomo_assets(project_root: &Path) -> Result<()> {
     let root = project_root.join("kokomo");
     for relative in crate::config::embedded::KokomoAssets::iter() {
@@ -263,7 +263,6 @@ pub(crate) fn refresh_kokomo_assets(project_root: &Path) -> Result<()> {
         }
         std::fs::write(&dest, bytes)?;
     }
-    std::fs::create_dir_all(root.join("state"))?;
     Ok(())
 }
 

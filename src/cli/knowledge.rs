@@ -189,6 +189,7 @@ const RELATION_TARGETS: &[(&str, &[&str])] = &[
     ("milestone", &["Milestone"]),
     ("processes", &["Process"]),
     ("process", &["Process"]),
+    ("depends_on", &["Story"]),
     ("rules", &["Rule"]),
     ("actor", &["Actor"]),
     ("upstream", &["BoundedContext"]),
@@ -216,7 +217,8 @@ const WIKILINK_LIST_RELATIONS: &[(&str, &[&str])] = &[
     ("Process", &["trigger"]),
     ("Event", &["data", "next"]),
     ("Evidence", &["supports"]),
-    ("Story", &["processes", "rules"]),
+    ("Story", &["processes", "rules", "depends_on"]),
+    ("Decision", &["affects"]),
 ];
 
 /// Index records that carry their relations in frontmatter and may have an
@@ -930,6 +932,77 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
         }
     }
 
+    // Hard gates: reviewed or approved records may not reference deprecated
+    // records; Story.order is unique within a milestone; Story.depends_on is
+    // acyclic.
+    for (path, _, frontmatter) in &parsed {
+        let Some(frontmatter) = frontmatter else {
+            continue;
+        };
+        let Some(status) = string_field(frontmatter, "status") else {
+            continue;
+        };
+        if !matches!(status.as_str(), "reviewed" | "approved") {
+            continue;
+        }
+        let source_id = string_field(frontmatter, "id").unwrap_or_else(|| "<unknown>".to_string());
+        let source = relative_to(root, path);
+        let mut targets = BTreeSet::new();
+        collect_frontmatter_link_targets(frontmatter, &mut targets);
+        for target in targets {
+            let target_id = id_by_stem.get(&target).cloned().unwrap_or(target);
+            let Some((target_fm, _)) = records_by_id.get(&target_id) else {
+                continue;
+            };
+            if string_field(target_fm, "status").as_deref() == Some("deprecated") {
+                report.findings.push(format!(
+                    "{source}: {source_id} ({status}) references deprecated {target_id}"
+                ));
+            }
+        }
+    }
+
+    let mut story_orders: BTreeMap<(String, i64), Vec<(String, PathBuf)>> = BTreeMap::new();
+    for (story_id, (frontmatter, path)) in &records_by_id {
+        if string_field(frontmatter, "type").as_deref() != Some("Story") {
+            continue;
+        }
+        let Some(order) = frontmatter
+            .get("order")
+            .and_then(serde_yaml_ng::Value::as_i64)
+        else {
+            continue;
+        };
+        let milestone =
+            single_wikilink_id(frontmatter, "milestone", &id_by_stem).unwrap_or_default();
+        story_orders
+            .entry((milestone, order))
+            .or_default()
+            .push((story_id.clone(), path.clone()));
+    }
+    for ((milestone, order), entries) in &story_orders {
+        if entries.len() < 2 {
+            continue;
+        }
+        let mut sorted = entries.clone();
+        sorted.sort_by(|left, right| left.1.cmp(&right.1));
+        let first_id = &sorted[0].0;
+        for (_, path) in sorted.iter().skip(1) {
+            report.findings.push(format!(
+                "{}: duplicate story order {order} in milestone {milestone} with {first_id}",
+                relative_to(root, path)
+            ));
+        }
+    }
+
+    for (path, cycle) in story_dependency_cycles(&records_by_id, &id_by_stem) {
+        report.findings.push(format!(
+            "{}: story dependency cycle: {}",
+            relative_to(root, &path),
+            cycle.join(" -> ")
+        ));
+    }
+
     if run_external {
         check_with_vaultdb(root, &mut report)?;
     }
@@ -1049,13 +1122,23 @@ fn check_schema_record(
             let Some(actual) = frontmatter.get(field) else {
                 continue;
             };
-            let Some(enum_values) = field_schema
+            if field_schema
+                .get("type")
+                .and_then(serde_yaml_ng::Value::as_str)
+                == Some("integer")
+                && actual.as_i64().is_none()
+                && actual.as_u64().is_none()
+            {
+                report.findings.push(format!(
+                    "{}: field `{field}` must be an integer",
+                    relative.display()
+                ));
+            }
+            if let Some(enum_values) = field_schema
                 .get("enum")
                 .and_then(serde_yaml_ng::Value::as_sequence)
-            else {
-                continue;
-            };
-            if let Some(value) = actual.as_str() {
+                && let Some(value) = actual.as_str()
+            {
                 let allowed: BTreeSet<&str> = enum_values
                     .iter()
                     .filter_map(serde_yaml_ng::Value::as_str)
@@ -1072,7 +1155,16 @@ fn check_schema_record(
     }
 }
 
+fn check_kokomo_state(project_root: &Path, report: &mut Report) {
+    if project_root.join("kokomo/state").exists() {
+        report.findings.push(
+            "kokomo/state must not exist; Kokomo discovery state lives in knowledge/".to_string(),
+        );
+    }
+}
+
 fn check_embedded_contract(project_root: &Path, root: &Path, report: &mut Report) -> Result<()> {
+    check_kokomo_state(project_root, report);
     for (relative, asset, label) in [
         (
             "vaultdb-schema.yaml",
@@ -1691,6 +1783,105 @@ fn check_givn_contracts(
         ));
     }
 
+    let mut records_by_id: BTreeMap<String, (PathBuf, &serde_yaml_ng::Value)> = BTreeMap::new();
+    for (path, frontmatter) in &records {
+        if let Some(id) = string_field(frontmatter, "id") {
+            records_by_id.insert(id, (path.clone(), frontmatter));
+        }
+    }
+    let mut criteria_by_story: BTreeMap<String, Vec<(String, Option<String>)>> = BTreeMap::new();
+    for (_, frontmatter) in &records {
+        if string_field(frontmatter, "type").as_deref() != Some("AcceptanceCriterion") {
+            continue;
+        }
+        let Some(ac_id) = string_field(frontmatter, "id") else {
+            continue;
+        };
+        let status = string_field(frontmatter, "status");
+        for story_id in linked_ids(frontmatter, "story", &id_by_stem) {
+            if !story_id.starts_with("ST-") {
+                continue;
+            }
+            criteria_by_story
+                .entry(story_id)
+                .or_default()
+                .push((ac_id.clone(), status.clone()));
+        }
+    }
+    for (change_path, change_fm) in &records {
+        if string_field(change_fm, "type").as_deref() != Some("Change") {
+            continue;
+        }
+        let source = relative_to(root, change_path);
+        for story_id in linked_ids(change_fm, "implements", &id_by_stem) {
+            if !story_id.starts_with("ST-") {
+                continue;
+            }
+            let Some((_, story_fm)) = records_by_id.get(&story_id) else {
+                report.findings.push(format!(
+                    "{source}: implements story {story_id} whose status is missing; implemented stories must be approved"
+                ));
+                continue;
+            };
+            let story_status =
+                string_field(story_fm, "status").unwrap_or_else(|| "missing".to_string());
+            if story_status != "approved" {
+                report.findings.push(format!(
+                    "{source}: implements story {story_id} whose status is {story_status}; implemented stories must be approved"
+                ));
+            }
+            let criteria = criteria_by_story
+                .get(&story_id)
+                .cloned()
+                .unwrap_or_default();
+            if !criteria
+                .iter()
+                .any(|(_, status)| status.as_deref() == Some("approved"))
+            {
+                report.findings.push(format!(
+                    "{source}: implements story {story_id} without an approved acceptance criterion"
+                ));
+            }
+            let mut upstream: BTreeSet<String> = BTreeSet::new();
+            for field in ["epic", "milestone", "processes", "rules", "depends_on"] {
+                upstream.extend(linked_ids(story_fm, field, &id_by_stem));
+            }
+            for (ac_id, _) in &criteria {
+                if let Some((_, ac_fm)) = records_by_id.get(ac_id) {
+                    upstream.extend(linked_ids(ac_fm, "verifies", &id_by_stem));
+                    upstream.extend(linked_ids(ac_fm, "uses", &id_by_stem));
+                }
+            }
+            let mut transitive: BTreeSet<String> = BTreeSet::new();
+            for target in &upstream {
+                if let Some((_, target_fm)) = records_by_id.get(target) {
+                    match string_field(target_fm, "type").as_deref() {
+                        Some("Epic") => {
+                            transitive.extend(linked_ids(target_fm, "context", &id_by_stem));
+                        }
+                        Some("BoundedContext") => {
+                            transitive.extend(linked_ids(target_fm, "subdomain", &id_by_stem));
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            upstream.extend(transitive);
+            for target in &upstream {
+                let Some((_, target_fm)) = records_by_id.get(target) else {
+                    continue;
+                };
+                if let Some(target_status) = string_field(target_fm, "status")
+                    && matches!(target_status.as_str(), "draft" | "deprecated")
+                {
+                    report.findings.push(format!(
+                        "{source}: implements story {story_id} with {target_status} upstream {target}"
+                    ));
+                }
+            }
+        }
+    }
+
     let mut change_ids: BTreeMap<String, String> = BTreeMap::new();
     for (path, frontmatter) in &records {
         if string_field(frontmatter, "type").as_deref() != Some("Change") {
@@ -1820,6 +2011,93 @@ fn linked_ids(
         );
     }
     out
+}
+
+fn story_dependency_cycles(
+    records_by_id: &BTreeMap<String, (&serde_yaml_ng::Value, PathBuf)>,
+    id_by_stem: &BTreeMap<String, String>,
+) -> Vec<(PathBuf, Vec<String>)> {
+    let mut graph: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut paths: BTreeMap<String, PathBuf> = BTreeMap::new();
+    for (record_id, (frontmatter, path)) in records_by_id {
+        if string_field(frontmatter, "type").as_deref() != Some("Story") {
+            continue;
+        }
+        paths.insert(record_id.clone(), path.clone());
+        graph.insert(
+            record_id.clone(),
+            linked_ids(frontmatter, "depends_on", id_by_stem),
+        );
+    }
+    let mut nodes: Vec<String> = paths.keys().cloned().collect();
+    nodes.sort_by(|left, right| paths[left].cmp(&paths[right]));
+    let mut reported: BTreeSet<Vec<String>> = BTreeSet::new();
+    let mut cycles = Vec::new();
+    for start in &nodes {
+        let start_path = &paths[start];
+        let mut stack = vec![start.clone()];
+        let mut found = Vec::new();
+        collect_story_cycles(
+            start, start, &graph, &paths, start_path, &mut stack, &mut found,
+        );
+        for cycle in found {
+            let key = canonical_cycle(&cycle);
+            if !reported.insert(key) {
+                continue;
+            }
+            cycles.push((start_path.clone(), cycle));
+        }
+    }
+    cycles
+}
+
+fn collect_story_cycles(
+    start: &str,
+    current: &str,
+    graph: &BTreeMap<String, BTreeSet<String>>,
+    paths: &BTreeMap<String, PathBuf>,
+    start_path: &Path,
+    stack: &mut Vec<String>,
+    out: &mut Vec<Vec<String>>,
+) {
+    let Some(dependencies) = graph.get(current) else {
+        return;
+    };
+    for next in dependencies {
+        if next == start {
+            let mut cycle = stack.clone();
+            cycle.push(start.to_string());
+            out.push(cycle);
+            continue;
+        }
+        let Some(next_path) = paths.get(next) else {
+            continue;
+        };
+        if next_path.as_path() <= start_path || stack.contains(next) {
+            continue;
+        }
+        stack.push(next.clone());
+        collect_story_cycles(start, next, graph, paths, start_path, stack, out);
+        stack.pop();
+    }
+}
+
+fn canonical_cycle(cycle: &[String]) -> Vec<String> {
+    let members = &cycle[..cycle.len().saturating_sub(1)];
+    if members.is_empty() {
+        return Vec::new();
+    }
+    let min_position = members
+        .iter()
+        .enumerate()
+        .min_by(|left, right| left.1.cmp(right.1))
+        .map(|(index, _)| index)
+        .unwrap_or(0);
+    members[min_position..]
+        .iter()
+        .chain(members[..min_position].iter())
+        .cloned()
+        .collect()
 }
 
 fn compare_sets(

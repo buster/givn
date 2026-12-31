@@ -161,6 +161,8 @@ collections:
       tags: {type: list}
       context: {type: wikilink}
       trigger: {type: list}
+      backbone_order: {type: integer}
+      backbone_role: {type: string, enum: [fluss, rand]}
   commands:
     description: "Command records (CMD-*)"
     folder: commands
@@ -299,6 +301,8 @@ collections:
       milestone: {type: wikilink}
       processes: {type: list}
       rules: {type: list}
+      order: {type: integer}
+      depends_on: {type: list}
       size: {type: string, enum: [S, M, L]}
   acceptance-criteria:
     description: "AcceptanceCriterion records (AC-*)"
@@ -350,6 +354,7 @@ collections:
       context: {type: wikilink}
       rationale: {type: string}
       options: {type: list}
+      affects: {type: list}
   evidence:
     description: "Evidence records (EVID-*) for customer answers, workshops, interviews, documents, and observations"
     folder: evidence

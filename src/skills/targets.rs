@@ -1650,7 +1650,7 @@ mod tests {
         assert!(
             std::fs::read_to_string(root.join("kokomo/INTEGRATION.md"))
                 .unwrap()
-                .contains("Givn-owned index record")
+                .contains("knowledge/changes/CHG-*.md")
         );
         assert_ne!(
             std::fs::read_to_string(root.join("knowledge/CONVENTIONS.md")).unwrap(),

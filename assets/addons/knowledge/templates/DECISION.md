@@ -10,6 +10,7 @@ resolves: []
 context: "[[BC-001]]"
 rationale: Warum diese Option gewählt wurde.
 options: []
+affects: []
 ---
 
 Kurze Begründung, verworfene Alternative und Folgen. Jede in `resolves` verknüpfte `Question` wird auf `status: answered` gesetzt.
