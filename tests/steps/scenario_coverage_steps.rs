@@ -594,3 +594,178 @@ fn stderr_names_unmatched_selectors(world: &mut GivnWorld) {
         );
     }
 }
+
+fn invocation_log(world: &GivnWorld) -> String {
+    let env = world.env.as_ref().expect("environment is set");
+    fs::read_to_string(env.path("coverage-invocations.log")).unwrap_or_default()
+}
+
+fn logged_value(log: &str, key: &str) -> String {
+    let prefix = format!("{key}=");
+    log.lines()
+        .find_map(|line| line.strip_prefix(&prefix))
+        .unwrap_or_else(|| panic!("coverage invocation log lacks {key}: {log}"))
+        .to_string()
+}
+
+fn recorded_corpus_files(world: &GivnWorld) -> Vec<(String, String)> {
+    let env = world.env.as_ref().expect("environment is set");
+    let root = env.path("recorded-corpus");
+    let mut files = Vec::new();
+    collect_feature_files(&root, &root, &mut files);
+    files
+}
+
+fn collect_feature_files(
+    root: &std::path::Path,
+    directory: &std::path::Path,
+    files: &mut Vec<(String, String)>,
+) {
+    let Ok(entries) = fs::read_dir(directory) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            collect_feature_files(root, &path, files);
+        } else if path
+            .extension()
+            .is_some_and(|extension| extension == "feature")
+        {
+            let relative = path
+                .strip_prefix(root)
+                .unwrap_or(&path)
+                .to_string_lossy()
+                .replace('\\', "/");
+            let content = fs::read_to_string(&path).expect("read recorded corpus feature");
+            files.push((relative, content));
+        }
+    }
+}
+
+fn recorded_corpus_text(world: &GivnWorld, relative: &str) -> String {
+    let env = world.env.as_ref().expect("environment is set");
+    fs::read_to_string(env.path(&format!("recorded-corpus/{relative}")))
+        .unwrap_or_else(|error| panic!("read recorded corpus {relative}: {error}"))
+}
+
+#[then("the measure command received `GIVN_FEATURES` pointing at a temporary feature corpus")]
+fn measure_received_temporary_corpus(world: &mut GivnWorld) {
+    let log = invocation_log(world);
+    assert!(
+        log.lines().any(|line| line.trim() == "MEASURE"),
+        "coverage measure command was not invoked: {log}"
+    );
+    let corpus = logged_value(&log, "GIVN_FEATURES");
+    assert!(
+        std::path::Path::new(&corpus).is_absolute(),
+        "GIVN_FEATURES is not absolute: {corpus}"
+    );
+    assert_eq!(
+        logged_value(&log, "GIVN_FEATURES_WAS_DIRECTORY"),
+        "yes",
+        "GIVN_FEATURES was not a directory: {corpus}"
+    );
+    let env = world.env.as_ref().expect("environment is set");
+    let root = env.root().canonicalize().unwrap_or_else(|_| env.root());
+    let corpus_path = std::path::Path::new(&corpus);
+    let canonical = corpus_path
+        .canonicalize()
+        .unwrap_or_else(|_| corpus_path.to_path_buf());
+    assert!(
+        !canonical.starts_with(&root),
+        "GIVN_FEATURES points inside the project root: {corpus}"
+    );
+    let files = recorded_corpus_files(world);
+    assert!(
+        !files.is_empty(),
+        "recorded corpus holds no filtered feature files"
+    );
+}
+
+#[then(
+    regex = r#"^the temporary feature corpus keeps the feature header and `@shop` tag of "([^"]+)"$"#
+)]
+fn corpus_keeps_feature_header(world: &mut GivnWorld, relative: String) {
+    let corpus = recorded_corpus_text(world, &relative);
+    let first = corpus
+        .lines()
+        .find(|line| !line.trim().is_empty())
+        .unwrap_or("");
+    assert_eq!(
+        first.trim(),
+        "@shop",
+        "corpus does not start with the @shop tag: {corpus}"
+    );
+    assert!(
+        corpus
+            .lines()
+            .any(|line| line.trim_start().starts_with("Feature:")),
+        "corpus lacks the feature header: {corpus}"
+    );
+}
+
+#[then(regex = r#"^the temporary feature corpus keeps the background of "([^"]+)"$"#)]
+fn corpus_keeps_background(world: &mut GivnWorld, relative: String) {
+    let corpus = recorded_corpus_text(world, &relative);
+    assert!(
+        corpus.contains("Background:"),
+        "corpus lacks Background: {corpus}"
+    );
+    assert!(
+        corpus.contains("Given the checkout is open"),
+        "corpus lacks the background steps: {corpus}"
+    );
+}
+
+#[then(
+    regex = r#"^the temporary feature corpus keeps the scenario outline "([^"]+)" with its examples$"#
+)]
+fn corpus_keeps_outline_with_examples(world: &mut GivnWorld, title: String) {
+    let files = recorded_corpus_files(world);
+    let marker = format!("Scenario Outline: {title}");
+    let Some((_, corpus)) = files.iter().find(|(_, content)| content.contains(&marker)) else {
+        panic!("no recorded corpus file contains {marker:?}: {files:?}");
+    };
+    assert!(
+        corpus.contains("Examples:"),
+        "corpus outline lacks Examples: {corpus}"
+    );
+    assert!(
+        corpus.contains("| 2") && corpus.contains("| 3"),
+        "corpus outline lacks its example rows: {corpus}"
+    );
+}
+
+#[then(regex = r#"^the temporary feature corpus omits the scenario "([^"]+)"$"#)]
+fn corpus_omits_scenario(world: &mut GivnWorld, title: String) {
+    let files = recorded_corpus_files(world);
+    assert!(!files.is_empty(), "recorded corpus is empty");
+    for (relative, content) in &files {
+        assert!(
+            !content.contains(&title),
+            "corpus file {relative} contains omitted scenario {title:?}: {content}"
+        );
+    }
+}
+
+#[then(regex = r#"^the measure command received `GIVN_COVERAGE_LEVELS` set to "([^"]+)"$"#)]
+fn measure_received_coverage_level(world: &mut GivnWorld, level: String) {
+    let log = invocation_log(world);
+    assert!(
+        log.lines().any(|line| line.trim() == "MEASURE"),
+        "coverage measure command was not invoked: {log}"
+    );
+    assert_eq!(logged_value(&log, "GIVN_COVERAGE_LEVELS"), level);
+}
+
+#[then(regex = r#"^the coverage merge command (was not invoked|was invoked)$"#)]
+fn coverage_merge_command_outcome(world: &mut GivnWorld, outcome: String) {
+    let log = invocation_log(world);
+    let invoked = log.lines().any(|line| line.trim() == "MERGE");
+    match outcome.as_str() {
+        "was invoked" => assert!(invoked, "coverage merge command was not invoked: {log}"),
+        "was not invoked" => assert!(!invoked, "coverage merge command was invoked: {log}"),
+        other => panic!("unknown coverage merge outcome {other:?}"),
+    }
+}

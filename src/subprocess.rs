@@ -52,6 +52,27 @@ pub fn sh_streamed(
     current_dir: Option<&std::path::Path>,
     label: &str,
 ) -> std::io::Result<ExitStatus> {
+    sh_streamed_inner(command, envs, current_dir, label, false)
+}
+
+/// Run like `sh_streamed`, forwarding the child's stdout to stderr so a
+/// command's output never mixes with the caller's stdout report.
+pub fn sh_streamed_stdout_to_stderr(
+    command: &str,
+    envs: &[(&str, &str)],
+    current_dir: Option<&std::path::Path>,
+    label: &str,
+) -> std::io::Result<ExitStatus> {
+    sh_streamed_inner(command, envs, current_dir, label, true)
+}
+
+fn sh_streamed_inner(
+    command: &str,
+    envs: &[(&str, &str)],
+    current_dir: Option<&std::path::Path>,
+    label: &str,
+    stdout_to_stderr: bool,
+) -> std::io::Result<ExitStatus> {
     let step = crate::history::current().map(|recorder| recorder.span(label).label(command));
 
     let mut cmd = Command::new("sh");
@@ -64,6 +85,9 @@ pub fn sh_streamed(
     }
 
     let status = if !VERBOSE.load(std::sync::atomic::Ordering::SeqCst) {
+        if stdout_to_stderr {
+            redirect_stdout_to_stderr(&mut cmd);
+        }
         cmd.status()
     } else {
         println!("[{}] === {label} started: {command}", local_timestamp());
@@ -71,8 +95,8 @@ pub fn sh_streamed(
         let mut child = cmd.spawn()?;
         let stdout = child.stdout.take().map(BufReader::new);
         let stderr = child.stderr.take().map(BufReader::new);
-        let out_thread = std::thread::spawn(move || forward(stdout));
-        let err_thread = std::thread::spawn(move || forward(stderr));
+        let out_thread = std::thread::spawn(move || forward(stdout, stdout_to_stderr));
+        let err_thread = std::thread::spawn(move || forward(stderr, false));
         let status = child.wait()?;
         let _ = out_thread.join();
         let _ = err_thread.join();
@@ -90,6 +114,22 @@ pub fn sh_streamed(
     status
 }
 
+/// Point the child's stdout at the parent's stderr when the platform allows
+/// duplicating the stderr descriptor; otherwise inherit stdout unchanged.
+fn redirect_stdout_to_stderr(cmd: &mut Command) {
+    #[cfg(unix)]
+    {
+        use std::os::fd::AsFd;
+        if let Ok(fd) = std::io::stderr().as_fd().try_clone_to_owned() {
+            cmd.stdout(Stdio::from(fd));
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = cmd;
+    }
+}
+
 /// The record's outcome for a finished shell command.
 fn outcome_of(status: &std::io::Result<ExitStatus>) -> &'static str {
     match status {
@@ -98,7 +138,7 @@ fn outcome_of(status: &std::io::Result<ExitStatus>) -> &'static str {
     }
 }
 
-fn forward<R: std::io::Read>(reader: Option<BufReader<R>>) {
+fn forward<R: std::io::Read>(reader: Option<BufReader<R>>, to_stderr: bool) {
     let Some(mut reader) = reader else {
         return;
     };
@@ -107,7 +147,14 @@ fn forward<R: std::io::Read>(reader: Option<BufReader<R>>) {
         line.clear();
         match reader.read_line(&mut line) {
             Ok(0) | Err(_) => break,
-            Ok(_) => println!("[{}] {}", local_timestamp(), line.trim_end_matches('\n')),
+            Ok(_) => {
+                let line = format!("[{}] {}", local_timestamp(), line.trim_end_matches('\n'));
+                if to_stderr {
+                    eprintln!("{line}");
+                } else {
+                    println!("{line}");
+                }
+            }
         }
     }
 }

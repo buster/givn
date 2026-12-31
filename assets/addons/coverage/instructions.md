@@ -33,6 +33,23 @@ coverage paths through environment variables. They should:
 3. Exit non-zero when either command or report is invalid.
 4. Let givn read the merged report and update the README.
 
+`givn coverage` runs the same configured commands for selected scenarios and
+passes temporary paths: `GIVN_FEATURES` points at the filtered feature corpus
+and `GIVN_COVERAGE_NON_E2E_PATH`, `GIVN_COVERAGE_E2E_PATH`, and
+`GIVN_COVERAGE_OUTPUT_PATH` point inside a temporary directory, never at the
+archive coverage files or `README.md`.
+
+`GIVN_COVERAGE_LEVELS` selects the measured levels:
+
+| Value | Measurement script behavior |
+|---|---|
+| `non-e2e` | Run the non-E2E group and write `GIVN_COVERAGE_NON_E2E_PATH` only; `givn coverage` skips `coverage.merge_command`. |
+| `e2e` | Run the E2E group and write `GIVN_COVERAGE_E2E_PATH` only; `givn coverage` skips `coverage.merge_command`. |
+| `both` (default) | Run both groups, write both reports, and run `coverage.merge_command` for `GIVN_COVERAGE_OUTPUT_PATH`. |
+
+The archive coverage gate does not set `GIVN_COVERAGE_LEVELS`; the script's
+`both` default keeps the archive flow unchanged.
+
 ## Coverage regression policy
 
 Coverage is reviewed for completeness of gap classification, not against a

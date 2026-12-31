@@ -257,7 +257,7 @@ struct ScenarioText {
     text: String,
 }
 
-fn scenario_start(lines: &[&str], scenario: &Scenario) -> usize {
+pub(crate) fn scenario_start(lines: &[&str], scenario: &Scenario) -> usize {
     let mut start = scenario.position.line - 1;
     while start > 0 {
         let previous = lines[start - 1].trim();

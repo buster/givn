@@ -57,7 +57,9 @@ coverage:
   output_path: "coverage/cobertura-coverage.xml"
 
 # The scripts receive GIVN_COVERAGE_NON_E2E_PATH,
-# GIVN_COVERAGE_E2E_PATH, GIVN_COVERAGE_OUTPUT_PATH, and GIVN_FEATURES.
+# GIVN_COVERAGE_E2E_PATH, GIVN_COVERAGE_OUTPUT_PATH, GIVN_FEATURES, and
+# GIVN_COVERAGE_LEVELS (givn coverage: non-e2e, e2e, or both; a single level
+# skips coverage.merge_command).
 # --- Product start ------------------------------------------------------------
 # How the built product is started. givn NEVER runs this command as part of
 # validation — the declaration is validated, documented in the README, and

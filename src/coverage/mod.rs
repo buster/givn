@@ -6,13 +6,15 @@
 //! adapter so a future knowledge-coverage consumer can pass resolved `@AC-*`
 //! tags into the same selector input.
 
+pub mod corpus;
+pub mod measure;
 pub mod report;
 pub mod selection;
 pub mod tag_expr;
 
 use std::path::PathBuf;
 
-use anyhow::{Result, bail};
+use anyhow::Result;
 
 use crate::config::manifest::Manifest;
 
@@ -37,8 +39,13 @@ impl ScenarioCoverage {
         selection::select(&self.project_root, &self.manifest, selector)
     }
 
-    /// Render a selection-only result in text or JSON.
-    pub fn report(&self, selection: &ScenarioSelection, json: bool) -> Result<String> {
+    /// Render the result in text or JSON.
+    pub fn report(
+        &self,
+        selection: &ScenarioSelection,
+        _report: Option<&crate::cobertura::CoberturaReport>,
+        json: bool,
+    ) -> Result<String> {
         if json {
             Ok(report::render_selection_json(selection)?)
         } else {
@@ -52,8 +59,15 @@ impl ScenarioCoverage {
     pub fn run(&self, selector: &CoverageSelector, json: bool, dry_run: bool) -> Result<String> {
         let selection = self.select(selector)?;
         if dry_run {
-            return self.report(&selection, json);
+            return self.report(&selection, None, json);
         }
-        bail!("coverage measurement is not implemented yet")
+        let measurement = self.measure(&selection)?;
+        self.report(&selection, Some(&measurement.report), json)
+    }
+
+    /// Materialize the filtered corpus, run the configured measurement (and
+    /// merge for `both`), and return the validated report.
+    pub fn measure(&self, selection: &ScenarioSelection) -> Result<measure::Measurement> {
+        measure::measure(&self.project_root, &self.manifest, selection)
     }
 }
