@@ -8,7 +8,7 @@ for the Givn cross-tool index records.
 
 - `knowledge/CONVENTIONS.md`: record format, IDs, ownership, link direction, relations.
 - `knowledge/vaultdb-schema.yaml`: collection schemas.
-- `kokomo/INTEGRATION.md`: Kokomo discovery mapping and state location.
+- `kokomo/INTEGRATION.md`: Kokomo discovery mapping, discovery state, planning fields, and incremental routing.
 
 ## Access
 

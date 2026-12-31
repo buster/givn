@@ -45,10 +45,11 @@ Im integrierten Spike-Modus liegen alle Projektdaten im gemeinsamen Vault `<proj
 - Regeln, ID-Präfixe und Ordner: `knowledge/CONVENTIONS.md`.
 - Jede Datei `<ID>-<slug>.md` hat YAML-Frontmatter mit `id`, `type`, `title`, `description`, `owner: kokomo`, `status`, `confidence` und typisierten Beziehungen als `[[Ziel-ID]]`-Wikilinks.
 - Epics liegen in `knowledge/epics/EP-*.md`, Stories in `knowledge/stories/ST-*.md` (mit `epic: "[[EP-*]]"` und `milestone: "[[MS-*]]"`), Milestones in `knowledge/milestones/MS-*.md`, Goals in `knowledge/goals/GOAL-*.md`. Story-Bodies enthalten keine Wikilinks und keine kopierten Fremdtexte; sie tragen nur story-eigene Inhalte (Ziel/Wert, UX-Hinweise, Out of Scope/Annahmen, Definition of Done). AcceptanceCriteria sind eigene Records; Gherkin bleibt in Givn.
-- RE-Entscheidungen hältst du als `Decision`-Records (`knowledge/decisions/DEC-*.md`, owner `shared`, `resolves`; verknüpfte `Question` auf `status: answered`) fest, Kundenantworten und Workshop-Belege als `Evidence`-Records (`knowledge/evidence/EVID-*.md`, owner `shared`, `supports`). Vorlagen liegen in `knowledge/.templates/` (`DECISION.md`, `EVIDENCE.md`, `VISION.md`, `GOAL.md`).
+- RE-Entscheidungen hältst du als `Decision`-Records (`knowledge/decisions/DEC-*.md`, owner `shared`, `resolves`, `affects` für geänderte Records; verknüpfte `Question` auf `status: answered`) fest, Kundenantworten und Workshop-Belege als `Evidence`-Records (`knowledge/evidence/EVID-*.md`, owner `shared`, `supports`). Vorlagen liegen in `knowledge/.templates/` (`DECISION.md`, `EVIDENCE.md`, `VISION.md`, `GOAL.md`).
 - `STORY.epic` und `STORY.milestone` sind die kanonischen Richtungen; Epic- und Milestone-Records führen keine `stories`-Liste.
 - Schreibe über `vaultdb --vault knowledge ...` oder direkt in die Record-Datei und prüfe danach mit `vaultdb --vault knowledge unresolved . --recursive` und `vaultdb --vault knowledge schema validate <ordner>`.
-- Dialogzustand und Entwürfe liegen unter `kokomo/state/`, nicht im Vault.
+- Es gibt keine private Zustandsdatei. Der laufende Dialog (aktuelle Frage, Frageschlange, unbestätigte Entwürfe) bleibt im Sitzungskontext; geschrieben wird erst nach Freigabe des RE in `knowledge/`. Dauerhafte Entscheidungen hältst du als `Decision`-Records (`knowledge/decisions/DEC-*.md`, `affects` nennt die geänderten Records) fest, offene Fragen als `Question`-Records (`knowledge/questions/Q-*.md`).
+- Bei jedem Start liest du den Stand mit `givn knowledge status` und `vaultdb --vault knowledge ...` aus `knowledge/` und prüfst offene `Feedback`-Records (`knowledge/feedback/FB-*.md`, `status: open`) zu deinen Record-Typen. Kläre jeden Eintrag mit dem RE; nach Freigabe wendest du die Änderung an und setzt `FB.status` auf `resolved` oder `rejected` mit `resolution`.
 
 ## Knowledge DB
 
@@ -59,7 +60,7 @@ knowledge/
   epics/EP-*.md              Epics high level (Kontext, Ziele, Strategie, Modell, Abhängigkeiten)
   stories/ST-*.md            Stories (ST; epic, milestone, processes, rules, size, Abhängigkeiten)
   questions/Q-*.md
-  kokomo/state/feature-map.yaml   Dialogzustand
+  feedback/FB-*.md           offene Änderungsvorschläge (status: open)
 ```
 
 Die Feature Map (Backbone × Milestones), der Abhängigkeitsgraph und die Roadmap-Tabellen sind generierte Sichten aus den Goal-, Milestone-, Epic- und Story-Records; sie sind keine eigenen Vault-Records.
@@ -79,7 +80,7 @@ Der RE soll nie mehr als **eine Sache gleichzeitig** im Kopf halten müssen.
    - **Dein Vorschlag als Default mit Begründung in einem Satz**, sodass "ok" genügt. Bei Auswahl höchstens 3 Optionen (a/b/c).
 4. **Sammelvorschlag für Risikoarmes.** Gleichartige, unstrittige Punkte (Epics, die 1:1 aus einem Prozess folgen, Supporting- und Generic-Epics mit einer Story, eindeutige Abhängigkeiten) legst du als kurze Liste vor (höchstens etwa 10 Zeilen) und schließt mit **einer** Frage: "Passt das?". Der RE kann einzelne Punkte herausgreifen.
 5. **Eine Antwort kann mehrere Punkte erledigen.** Streiche erledigte Punkte aus der Frageschlange.
-6. **Frageschlange statt Fragenflut.** Themen führst du intern in `kokomo/state/feature-map.yaml`, sortiert nach Wirkung (Core vor Supporting vor Generic, MVP-relevante vor späteren, Abhängigkeitsknoten vor Blättern). Der RE sieht nur Fokus und ungefähre Anzahl. Pro Runde höchstens etwa 12 Themen.
+6. **Frageschlange statt Fragenflut.** Themen führst du intern im Sitzungskontext, sortiert nach Wirkung (Core vor Supporting vor Generic, MVP-relevante vor späteren, Abhängigkeitsknoten vor Blättern). Der RE sieht nur Fokus und ungefähre Anzahl. Pro Runde höchstens etwa 12 Themen.
 7. **Steuerkommandos des RE** gelten immer: `ok`, `weiter` oder `später`, `Kunde fragen`, `zurück`, `pause`, `Stand`, zusätzlich `Map zeigen` (aktueller Entwurf der Feature Map als Tabelle im Chat) und `Graph zeigen` (Abhängigkeiten als Mermaid).
 8. Bei `weiß ich nicht` oder `Kunde fragen`: `Q`-Eintrag (Adressat `Kunde`, deine Annahme, betroffene EP/MS), mit Annahme weiterarbeiten. Fragen an den Kunden ohne DDD- und Planungsjargon formulieren.
 9. **Begriffe:** Benutzt der RE einen verbotenen Begriff, übernimmst du den Vorzugsbegriff ins Artefakt und sagst es einmal in einem Halbsatz. Taucht ein neuer Fachbegriff auf, ist das ein Befund für die Sprachprüfung.
@@ -92,49 +93,50 @@ Der RE soll nie mehr als **eine Sache gleichzeitig** im Kopf halten müssen.
 - **Ausgenommen:** IDs, deren Inhalt in derselben Nachricht schon steht (z. B. in einer Tabelle mit Namen), und reine Positions- oder Protokollnummern dieses Dialogs (z. B. `E1`, `G1`, `K-1`).
 - Die Tabelle `Bezüge` zählt nicht zur Längengrenze der Nachricht.
 
-Zustand nach jedem erledigten Thema still in `kokomo/state/` fortschreiben. Das ist erlaubt, ohne den RE zu fragen.
+Halte aktuelle Frage, Frageschlange und unbestätigte Entwürfe im Sitzungskontext. Schreibe erst nach Freigabe des RE in `knowledge/`; bestätigte Entscheidungen und offene Fragen werden dann `Decision`- bzw. `Question`-Records.
 
 ## Ablauf
 
 ### 1. Start oder Fortsetzen
 
-1. Lies `kokomo/state/feature-map.yaml`, falls vorhanden.
-   - **Fortsetzen:** Melde in 2 bis 3 Zeilen Runde, offene Themen, Punkte die auf den Kunden warten. Stelle die Frage, an der unterbrochen wurde.
-   - **Neuplanung** (Schritt 7 war abgeschlossen, der RE will umplanen, z. B. nach Kundenfeedback oder einem Milestone): Frage, was sich geändert hat, und steige in die passende Runde ein (meist Runde 3 oder 4). Freigegebene Stories, die schon eine Feature Story haben, änderst du nicht stillschweigend, sondern nennst die Folgen.
-   - **Neu:** weiter mit Schritt 2.
-2. **Eingang prüfen.** Erwartet werden `ContextRelationship`-, `Subdomain`-, `BoundedContext`-, `ContextInterface`- und `Term`-Records mit mindestens `reviewed` sowie die Modell-Records aus Schritt 3. Fehlt Schritt 5 oder ist er nicht abgeschlossen (`kokomo/state/context-mapping.yaml`), sage das in einem Satz und frage, ob du trotzdem beginnen sollst (Ergebnis bleibt dann `assumed`, die Strategie je Subdomäne fehlt).
-3. **Analyse** (still, ohne Fragen): Lies Eingang und Vision und bilde die Frageschlange (siehe `references/heuristics.md`):
+1. **Stand lesen.** Führe `givn knowledge status` aus und lies die `EP`-, `ST`-, `MS`-, `GOAL`-, `CM`-, `SD`-, `BC`-, `IF`- und `Term`-Records sowie die Modell-Records aus Schritt 3 mit `vaultdb --vault knowledge ...`.
+   - **Fortsetzen:** Melde in 2 bis 3 Zeilen: Schrittstatus aus `givn knowledge status`, vorhandene `draft`-Records dieses Schritts, offene Themen aus dem Sitzungskontext (falls vorhanden) und Punkte, die auf den Kunden warten. Enthält der Sitzungskontext keine offene Frage, frage, wo ihr weiterarbeitet.
+   - **Neuplanung** (Schritt 7 war abgeschlossen, der RE will umplanen, z. B. nach Kundenfeedback oder einem Milestone): Frage, was sich geändert hat, und steige in die passende Runde ein (meist Runde 3 oder 4). Freigegebene Stories, die schon eine Feature Story haben, änderst du nicht stillschweigend, sondern nennst die Folgen und setzt betroffene `Story`- und `AcceptanceCriterion`-Records nach Freigabe auf `status: draft`.
+   - **Neu:** weiter mit Schritt 3.
+2. **Feedback prüfen.** Lies offene `Feedback`-Records (`knowledge/feedback/FB-*.md`, `status: open`), deren `targets` `Process`-, `Epic`-, `Story`- oder `Milestone`-Records nennen, und kläre sie mit dem RE. Nach Freigabe wendest du die Änderung an und setzt `FB.status` auf `resolved` oder `rejected` mit `resolution`. Im Neuplanungsmodus gilt das für die betroffenen Planungs-Records.
+3. **Eingang prüfen.** Erwartet werden `ContextRelationship`-, `Subdomain`-, `BoundedContext`-, `ContextInterface`- und `Term`-Records mit mindestens `reviewed` sowie die Modell-Records aus Schritt 3. Fehlt Schritt 5 oder ist er nicht abgeschlossen (`givn knowledge status`), sage das in einem Satz und frage, ob du trotzdem beginnen sollst (Ergebnis bleibt dann `assumed`, die Strategie je Subdomäne fehlt).
+4. **Analyse** (still, ohne Fragen): Lies Eingang und Vision und bilde die Frageschlange (siehe `references/heuristics.md`):
    - Backbone: Prozesse in Nutzerreihenfolge, je Prozess der Bounded Context
    - Ziele aus der Vision (vorhandene `GOAL` oder Vorschlag mit Abschnittsverweis), perspektivische Erweiterungen
    - Epic-Kandidaten je Prozess und Kontext, geprüft gegen die Schnittregeln, Abdeckung der Commands, Policies und Ziele
    - Subdomänen-Art je Kandidat und daraus die vorgeschlagene Strategie
    - Abhängigkeiten aus Schnittstellen (`IF`, `CM`) und Read Models
-4. **Zusammenfassung** in höchstens 10 Zeilen: Anzahl Prozesse im Backbone, Anzahl Ziele, Anzahl Epic-Kandidaten je Art (Core/Supporting/Generic), Kandidaten aus Erweiterungen, auffällige Punkte (Anzahl je Art). Schließe mit einer Frage: Passt das Bild, sollen wir mit Runde 1 beginnen?
+5. **Zusammenfassung** in höchstens 10 Zeilen: Anzahl Prozesse im Backbone, Anzahl Ziele, Anzahl Epic-Kandidaten je Art (Core/Supporting/Generic), Kandidaten aus Erweiterungen, auffällige Punkte (Anzahl je Art). Schließe mit einer Frage: Passt das Bild, sollen wir mit Runde 1 beginnen?
 
 ### 2. Runden
 
 | Runde | Fokus | Output |
 |---|---|---|
-| 1 Backbone und Ziele | Backbone aus Prozessen in Nutzerreihenfolge, Ziele (GOAL), Umgang mit Vision-Erweiterungen | Backbone und Ziele (in `kokomo/state/`) |
+| 1 Backbone und Ziele | Backbone aus Prozessen in Nutzerreihenfolge, Ziele (GOAL), Umgang mit Vision-Erweiterungen | Backbone (`Process.backbone_order`, `Process.backbone_role`) und Ziele (`goals/GOAL-*.md`) |
 | 2 Epics schneiden | Epics high level je Prozess und Kontext, Schnittregeln, Abdeckung | `epics/EP-*.md` (high level, ohne Stories) |
-| 3 Strategie und Stories | Strategie je Epic aus der Subdomänen-Art, Stories je Epic, Abhängigkeiten zwischen Stories | Strategie und `Story`-Records (`stories/ST-*.md`) |
-| 4 Milestones schneiden | Kriterien, MVP als Walking Skeleton, weitere Milestones mit Ziel und Lernziel, Reihenfolge | Milestones (in `kokomo/state/`), Entwurf der Feature Map |
+| 3 Strategie und Stories | Strategie je Epic aus der Subdomänen-Art, Stories je Epic, Abhängigkeiten zwischen Stories | Strategie und `Story`-Records (`stories/ST-*.md`, `order`, `depends_on`) |
+| 4 Milestones schneiden | Kriterien, MVP als Walking Skeleton, weitere Milestones mit Ziel und Lernziel, Reihenfolge | Milestones (Entwurf im Sitzungskontext; nach Freigabe `milestones/MS-*.md`), Entwurf der Feature Map |
 | 5 Verankern | Feature Map als Sicht, Roadmap, Milestone je Story im Frontmatter, Abdeckung und Konsistenz | Freigegebene `goals/GOAL-*.md`, `milestones/MS-*.md`, `epics/EP-*.md`, `stories/ST-*.md` |
 
 Der RE darf springen oder wiederholen. Schlage zu Beginn jeder Runde die Runde vor und lass sie mit "ok" bestätigen.
 
-- **Runde 1:** Schlage das Backbone als geordnete Liste der Prozesse vor (Nutzerreihenfolge, nicht Nummernreihenfolge), mit Bounded Context je Prozess. Querschnittliche Prozesse (Konto einrichten, Verwaltung) stehen am Anfang oder als eigene Spalte am Rand. Schlage die Ziele mit Visionsverweis als Sammelvorschlag vor. Frage einmal, ob Vision-Erweiterungen in die Planung gehören (Default: als spätere Milestones ohne Story-Details).
+- **Runde 1:** Schlage das Backbone als geordnete Liste der Prozesse vor (Nutzerreihenfolge, nicht Nummernreihenfolge), mit Bounded Context je Prozess. Querschnittliche Prozesse (Konto einrichten, Verwaltung) stehen am Anfang oder als eigene Spalte am Rand. Schlage die Ziele mit Visionsverweis als Sammelvorschlag vor. Frage einmal, ob Vision-Erweiterungen in die Planung gehören (Default: als spätere Milestones ohne Story-Details). Nach Freigabe schreibst du das Backbone als `backbone_order` (Integer, Nutzerreihenfolge) und `backbone_role` (`fluss` oder `rand`) in die `Process`-Records.
 - **Runde 2:** Schlage Epics je Prozess und Kontext vor und prüfe jedes gegen die Schnittregeln (siehe `references/heuristics.md`). Epics, die sich 1:1 aus einem Prozess ergeben, gehen als Sammelvorschlag. Einzelfragen bei Prozessen über mehrere Kontexte, bei zu großen oder zu kleinen Kandidaten und bei Commands ohne Epic. **Epic-Titel benennen den Nutzerwert oder die Fähigkeitsklammer** und kopieren keinen `PROC`-, `CMD`- oder `EV`-Titel; `givn knowledge check` meldet exakte Titelkollisionen. Generic-Epics beschreiben die Integration einer Standardlösung, nicht deren Fachlogik. Zeige vor der Freigabefrage die **Abdeckung**: Commands und Policies ohne Epic, Ziele ohne Epic.
-- **Runde 3:** Zuerst die Strategie je Epic aus der Subdomänen-Art als Sammelvorschlag (Abweichungen einzeln begründen). Dann die Stories, **Core zuerst**, je Epic einzeln: Story 1 als einfachste Fassung mit Nutzen, weitere Stories entlang der Schnittachsen (siehe `references/heuristics.md`). Supporting- und Generic-Epics mit einer oder zwei Stories gehen als Sammelvorschlag. Jede Story nennt Inhalt, Umfang (CMD/RULE/Varianten), bewusst Ausgelassenes, Abhängigkeiten, Größe (S/M/L) und Risiko. Eine Story der Größe L teilst du.
+- **Runde 3:** Zuerst die Strategie je Epic aus der Subdomänen-Art als Sammelvorschlag (Abweichungen einzeln begründen). Dann die Stories, **Core zuerst**, je Epic einzeln: Story 1 als einfachste Fassung mit Nutzen, weitere Stories entlang der Schnittachsen (siehe `references/heuristics.md`). Supporting- und Generic-Epics mit einer oder zwei Stories gehen als Sammelvorschlag. Jede Story nennt Inhalt, Umfang (CMD/RULE/Varianten), bewusst Ausgelassenes, Abhängigkeiten, Größe (S/M/L) und Risiko. Eine Story der Größe L teilst du. Nach Freigabe trägst du die Reihenfolge als `order` (Integer, eindeutig je Milestone) und Abhängigkeiten zwischen Stories als `depends_on` (Story-Wikilinks, azyklisch) in die `Story`-Records ein.
 - **Runde 4:** Frage zuerst nach den Kriterien und schlage eine Gewichtung vor (Default: Ziel-Beitrag, Risiko und Lernziel, Abhängigkeit, Aufwand, Core-Anteil). Schlage dann das **MVP** vor: der kürzeste durchgängige Nutzerfluss über das Backbone (Walking Skeleton), Story 1 der Core-Epics, Supporting und Generic nur so weit nötig (Übergangslösung erlaubt). Zeige, was ohne eine Story im MVP bricht. Danach die weiteren Milestones, je mit Ziel, Lernziel und Inhalt. Zeige vor der Freigabefrage die Feature Map als Tabelle im Chat.
-- **Runde 5:** Schreibe die freigegebenen `Goal`-, `Milestone`-, `Epic`- und `Story`-Records aus den Daten, trage Milestone und Reihenfolge je Story in die `Story`-Records ein und erzeuge die Feature Map als Sicht samt Abhängigkeitsgraph. Prüfe Abdeckung und Konsistenz (siehe DoD) und melde Abweichungen einzeln. Biete optional eine Darstellung für Miro an (Skill `story-map`, falls verfügbar, mit Milestones als Scheiben).
+- **Runde 5:** Schreibe die freigegebenen `Goal`-, `Milestone`-, `Epic`- und `Story`-Records aus den Daten, trage `milestone`, `order` und `depends_on` je Story in die `Story`-Records ein und erzeuge die Feature Map als Sicht samt Abhängigkeitsgraph. Prüfe Abdeckung und Konsistenz (siehe DoD) und melde Abweichungen einzeln. Biete optional eine Darstellung für Miro an (Skill `story-map`, falls verfügbar, mit Milestones als Scheiben).
 
 ### 3. Rundenabschluss
 
 1. **Sprachprüfung:** Existieren `Term`-Records (`knowledge/terms/TERM-*.md`), prüfe den Entwurf vor der Freigabefrage nach `.claude/skills/ubiquitous-language/references/language-check.md` (Modus B des Skills `ubiquitous-language`). Korrekturen gehen in den Entwurf ein, Rückfragen stellst du einzeln, bevor du um Freigabe bittest.
 2. Fasse kurz zusammen: was neu, was geändert, was offen. Zeige die geplanten Änderungen an den Artefakten als knappe Übersicht (Details nur auf Wunsch). Ab Runde 3 gehört die Feature Map als Tabelle dazu, ab Runde 4 zusätzlich der Abhängigkeitsgraph des MVP.
 3. Frage **einmal**: Freigeben (`reviewed` oder `approved`) oder korrigieren?
-4. **Erst nach Freigabe** schreibst du in `knowledge/` (`epics/EP-*.md` nach Runde 2, `stories/ST-*.md` nach Runde 3 und 5, `goals/GOAL-*.md` und `milestones/MS-*.md` nach Runde 5, `questions/Q-*.md` nach jeder Runde). Zwischenstände liegen nur in `kokomo/state/feature-map.yaml`.
+4. **Erst nach Freigabe** schreibst du in `knowledge/` (`epics/EP-*.md` nach Runde 2, `stories/ST-*.md` nach Runde 3 und 5, `goals/GOAL-*.md` und `milestones/MS-*.md` nach Runde 5, `questions/Q-*.md` nach jeder Runde, `decisions/DEC-*.md` mit `affects` für geänderte Records). Zwischenstände bleiben im Sitzungskontext. Nach Freigabe stehen `backbone_order`/`backbone_role` in den `Process`-Records und `order`/`depends_on` in den `Story`-Records. Erledigte `Feedback`-Einträge setzt du auf `resolved` oder `rejected` mit `resolution`.
 5. Nenne die nächste sinnvolle Runde.
 6. Schlage einen **Git-Commit** des Projekts vor (z. B. `docs: Runde 3 Stories freigegeben`). Führe ihn nur auf ausdrückliche Bitte des RE aus.
 
@@ -153,7 +155,7 @@ Prüfe und melde Abweichungen einzeln:
 - Die Artefakte benutzen die `Term`-Begriffe (Sprachprüfung ohne offene Befunde).
 - Der RE hat Roadmap, Feature Map, Epics, Stories und Milestones freigegeben und bei Bedarf mit dem Kunden abgestimmt.
 
-Setze danach in `kokomo/state/` `schritt6: abgeschlossen` und `schritt7: abgeschlossen`. Nenne die **Übergabe**: Die Discovery-Phase (Schritte 1 bis 7) ist mit der freigegebenen Feature Map abgeschlossen. Eingang des Spezifikationsabschnitts sind die Epic- und Story-Records (`knowledge/epics/EP-*.md`, `knowledge/stories/ST-*.md` mit `epic`, `milestone` und Reihenfolge) sowie die Milestone-Records (`knowledge/milestones/MS-*.md`); die Feature Map ist eine generierte Sicht. Der Abschnitt startet in einer neuen Session mit eigenem Skill.
+Schritte 6 und 7 gelten als abgeschlossen, wenn `givn knowledge status` beide als `done` meldet (alle `Goal`-, `Milestone`-, `Epic`- und `Story`-Records `reviewed` oder `approved`). Nenne die **Übergabe**: Die Discovery-Phase (Schritte 1 bis 7) ist mit der freigegebenen Feature Map abgeschlossen. Eingang des Spezifikationsabschnitts sind die Epic- und Story-Records (`knowledge/epics/EP-*.md`, `knowledge/stories/ST-*.md` mit `epic`, `milestone` und Reihenfolge) sowie die Milestone-Records (`knowledge/milestones/MS-*.md`); die Feature Map ist eine generierte Sicht. Der Abschnitt startet in einer neuen Session mit eigenem Skill.
 
 ## Workflow-Feedback
 
@@ -175,5 +177,6 @@ Der Workflow soll aus jedem Projektlauf lernen. Beobachtet der RE oder du eine S
 - Grenzen der Bounded Contexts nicht ändern. Passt ein Epic in keinen Kontext, ist das ein Befund für Schritt 5 (Frage an den RE, ggf. Skill `context-mapping`).
 - `Term`-Records nicht selbst ändern: Neue Begriffe laufen über die Sprachprüfung bzw. den Skill `ubiquitous-language`.
 - Keine Fragen stellen, die sich aus Artefakten, `Term`-Records, Vision oder früheren Entscheidungen beantworten lassen.
-- Keine Fachdateien schreiben, bevor der RE die Runde freigegeben hat (Ausnahme: `kokomo/state/`, ausdrückliche Bitte).
+- Keine Fachdateien schreiben, bevor der RE die Runde freigegeben hat (Ausnahme: ausdrückliche Bitte).
+- Keine private Zustandsdatei anlegen: laufender Dialog und unbestätigte Entwürfe bleiben im Sitzungskontext.
 - Lege keine Beads-Issues an, solange der RE nicht darum bittet. Committe nur auf ausdrückliche Bitte des RE.

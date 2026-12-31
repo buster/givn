@@ -42,7 +42,7 @@ knowledge/
   questions/Q-*.md               offene Fragen
   decisions/DEC-*.md              Entscheidungen (shared)
   evidence/EVID-*.md              Belege (shared)
-  kokomo/state/context-mapping.yaml  Dialogzustand
+  feedback/FB-*.md                offene Änderungsvorschläge (status: open)
 ```
 
 **Entscheidung (RE, 2026-11-26): ein Record je Bounded Context** in `bounded-contexts/BC-*.md`. Ab Schritt 5 sind die Grenzen bestätigt, Umzüge sind selten. Ein Record je Kontext ist die Einheit, auf die Epics (Schritt 6) und Stories (Schritt 8) verweisen, und lässt sich einzeln lesen, reviewen und als Diff verfolgen. Die Kontext-Records lösen `bc-candidates.md` ab; die Entscheidungsgeschichte (Alternativen) steht im Record. Verworfene Kandidaten bekommen keinen aktiven Record, sondern `status: deprecated` mit Begründung im Body. Die Git-Historie bewahrt den alten Stand.
@@ -71,9 +71,14 @@ ID-Präfixe: `SD` Subdomäne, `CM` Beziehung, `BC` Bounded Context, `IF` Schnitt
 
 ### Start
 
-1. KI liest `kokomo/state/context-mapping.yaml` (falls vorhanden), die Artefakte aus Schritt 3 und 4 und die Vision.
-2. Neuer Start: Analyse ohne Fragen, Zusammenfassung in max. 10 Zeilen. Fortsetzung: Runde, Stand, offene Punkte.
-3. Der RE bestätigt den Start von Runde 1.
+1. KI liest den Stand aus `givn knowledge status`, die `BC`-, `SD`-, `CM`-, `IF`- und `Term`-Records sowie die Artefakte aus Schritt 3 und die Vision mit `vaultdb --vault knowledge ...`.
+2. Offene `Feedback`-Einträge (`knowledge/feedback/FB-*.md`, `status: open`) zu ihren Record-Typen klärt die KI mit dem RE und setzt sie nach Freigabe auf `resolved` oder `rejected` mit `resolution`.
+3. Neues Modell: Analyse ohne Fragen, Zusammenfassung in max. 10 Zeilen. Fortsetzung: KI nennt Schrittstatus, `draft`-Records und offene Themen aus dem Sitzungskontext.
+4. Der RE bestätigt den Start von Runde 1.
+
+### Änderungsmodus
+
+Existiert bereits eine Context Map und ändert der RE Grenzen, Subdomänen oder Beziehungen, startet der Skill im Änderungsmodus: Er liest `givn knowledge status`, die vorhandenen `BC`-, `SD`-, `CM`- und `IF`-Records und offene `Feedback`-Einträge und bearbeitet nur die betroffenen Runden und Themen. Nach Freigabe setzt er betroffene nachgelagerte Records (Modell-Records aus Schritt 3 sowie verknüpfte `Epic`-, `Story`- und `AcceptanceCriterion`-Records) auf `status: draft` und nennt die Folgen.
 
 ### Regeln für alle Runden
 
@@ -85,9 +90,9 @@ Zusätzlich: **Jeder Vorschlag wird begründet** (ein Satz), weil Einordnung und
 
 | Runde | Fokus | Output | Typische Prüfung durch die KI |
 |---|---|---|---|
-| 1 Kontexte bestätigen | Kandidaten bestätigen, Alternativen entscheiden, externe Kontexte, Zuständigkeit | Kontextliste in `kokomo/state/` | Offene Alternativen, Homonyme über Grenzen, Kontext ohne eigene Sprache, zu großer oder zu kleiner Kontext |
+| 1 Kontexte bestätigen | Kandidaten bestätigen, Alternativen entscheiden, externe Kontexte, Zuständigkeit | Kontextliste (Entwurf im Sitzungskontext; nach Freigabe `bounded-contexts/BC-*.md`) | Offene Alternativen, Homonyme über Grenzen, Kontext ohne eigene Sprache, zu großer oder zu kleiner Kontext |
 | 2 Subdomänen | Zerlegung des Problemraums, Einordnung, Zuordnung zu Kontexten | `subdomains/SD-*.md` | Differenzierung laut Vision, Komplexität der Regeln, Standard erhältlich, 1:1-Zuordnung |
-| 3 Beziehungen und Muster | Richtung, Einfluss, Stabilität, Übersetzung, Muster je Paar | `CM` in `kokomo/state/`, Diagrammentwurf | Aufrufrichtung ≠ Upstream, gegenseitige Abhängigkeit, Core als Conformist, externe Modelle ohne ACL |
+| 3 Beziehungen und Muster | Richtung, Einfluss, Stabilität, Übersetzung, Muster je Paar | `CM` (Entwurf im Sitzungskontext; nach Freigabe `context-relationships/CM-*.md`), Diagrammentwurf | Aufrufrichtung ≠ Upstream, gegenseitige Abhängigkeit, Core als Conformist, externe Modelle ohne ACL |
 | 4 Verankern | `CM`- und BC-Records, `IF.relationship`, Abdeckung | Freigegebene Records | Jede `IF` hat `relationship` auf eine `CM`, generierte Sicht = `CM`-Records, jeder BC hat `SD` |
 
 **Rückwirkung auf Schritt 3 und 4:** Eine Grenzänderung in Runde 1 betrifft Events, Regeln, Read Models, Schnittstellen und Term-Kontexte. Die KI nennt die Folgen als Übersicht und lässt die Änderung einzeln bestätigen. Nach Freigabe gehen die betroffenen Artefakte auf `draft`. Term-Kontexte ändert die Sprachprüfung (Befund F, Begriff im fremden Kontext) bzw. der Skill `ubiquitous-language`, nicht `context-mapping`.
@@ -104,8 +109,8 @@ Siehe `heuristics.md`. Kernfragen je Beziehung:
 
 ## 6. Pause, Fortsetzen, Blockaden
 
-- Zustand in `kokomo/state/context-mapping.yaml`: Runde, Frageschlange, Kontextliste, Subdomänen- und Beziehungsentwürfe, Entscheidungen.
-- Fortsetzen meldet Runde, offene Themen und wartende Kundenfragen.
+- Laufender Dialog (aktuelle Frage, Frageschlange, Kontextliste, Subdomänen- und Beziehungsentwürfe, unbestätigte Änderungen) bleibt im Sitzungskontext. Wiederaufnahme über `givn knowledge status`, `draft`-Records und offene `Feedback`-Einträge; Entscheidungen als `Decision` (`DEC-*`, `affects`), offene Fragen als `Question` (`Q-*`).
+- Fortsetzen meldet Schrittstatus, offene Themen und wartende Kundenfragen.
 - Offene Kundenfragen (häufig zu Teams, Fremdsystemen, Zukaufbarkeit) blockieren die Runde nicht, wenn eine Annahme vorliegt. Betroffene `CM` oder `SD` behalten `confidence: assumed`.
 
 ## 7. Definition of Done für Schritt 5

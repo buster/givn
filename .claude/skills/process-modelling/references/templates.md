@@ -1,6 +1,6 @@
 # Vorlagen für die Knowledge DB (Schritt 3)
 
-Alle Records liegen unter `knowledge/`, der Dialogzustand unter `kokomo/state/`. Jeder Record trägt `id`, `type`, `title`, `description`, `owner`, `status`, `confidence` und typisierte Beziehungen als `[[Ziel-ID]]`-Wikilinks. Es gibt keine konsolidierten Sammeldateien und keine `Definition`-Records: Datenfelder und Wertebereiche gehören zum `Term`.
+Alle Records liegen unter `knowledge/`; der laufende Dialog bleibt im Sitzungskontext. Jeder Record trägt `id`, `type`, `title`, `description`, `owner`, `status`, `confidence` und typisierte Beziehungen als `[[Ziel-ID]]`-Wikilinks. Es gibt keine konsolidierten Sammeldateien und keine `Definition`-Records: Datenfelder und Wertebereiche gehören zum `Term`.
 
 ## Record-Konvention
 
@@ -193,7 +193,7 @@ Zusammen mit BC-002 als ein Kontext. Dagegen: ...
 
 ## interfaces/IF-<nr>-<slug>.md
 
-Im Vault ist `relationship: "[[CM-*]]"` Pflicht; bis Schritt 5 bleibt die Schnittstelle Entwurf in `kokomo/state/` oder trägt einen Vermerk. Ein `from`/`to` gibt es nicht.
+Im Vault ist `relationship: "[[CM-*]]"` Pflicht; bis Schritt 5 bleibt die Schnittstelle Entwurf im Sitzungskontext oder trägt einen Vermerk. Ein `from`/`to` gibt es nicht.
 
 ```markdown
 ---
@@ -300,6 +300,7 @@ status: approved
 confidence: confirmed
 resolves: ["[[Q-001]]"]
 context: "[[BC-001]]"
+affects: ["[[CMD-004]]", "[[POL-002]]"]
 rationale: Einheitliche Regel, geringerer Schulungsaufwand.
 options: ["einheitlich 5.000 EUR", "differenziert nach Kundengruppe"]
 ---
@@ -327,28 +328,12 @@ supports: ["[[Q-001]]", "[[RULE-001]]"]
 Kurzfassung der Antwort und ihre Bedeutung für die verknüpften Records.
 ```
 
-## kokomo/state/process-modelling.yaml
+## Dialogzustand (Sitzungskontext)
 
-```yaml
-runde: 3
-rundenstatus:
-  1: approved
-  2: approved
-  3: in_arbeit
-aktuelle_frage:
-  thema: "Freigabegrenze bei Bestandskunden"
-  anlass: CMD-004
-  nachfragen_gestellt: 1      # höchstens 2 je Thema
-frageschlange:                # intern, nach Wirkung sortiert, nicht dem RE zeigen
-  - {thema: "Fehlerfall Zahlung", anlass: EV-020, art: ausnahme}
-  - {thema: "Definition 'aktiv'", anlass: EV-007, art: definition}
-offene_fragen: [Q-004, Q-005]
-fragen_an_kunde: [Q-001, Q-002]
-entscheidungen:
-  - datum: 2026-11-18
-    runde: 2
-    entscheidung: "Kunde = Rolle im Vertrieb, Buchhaltung bekommt eigenen Begriff"
-    bezug: [ACT-001, TERM-003]
-zwischenstand: |
-  Freitext: aktuelle Zusammenfassung, ungespeicherte Änderungen
-```
+Der laufende Dialog (aktuelle Frage, Frageschlange, unbestätigte Entwürfe) bleibt im Sitzungskontext und wird nicht als Datei gespeichert. Geschrieben wird erst nach Freigabe des RE in `knowledge/`:
+
+- dauerhafte Entscheidungen als `Decision`-Record (`knowledge/decisions/DEC-*.md`, `affects` nennt die geänderten Records),
+- offene Fragen als `Question`-Record (`knowledge/questions/Q-*.md`),
+- offene Änderungsvorschläge als `Feedback`-Record (`knowledge/feedback/FB-*.md`, `status: open`); nach der Klärung setzt der Skill `status` auf `resolved` oder `rejected` und trägt `resolution` ein.
+
+Die Wiederaufnahme liest `givn knowledge status`, `draft`-Records und offene `Feedback`-Einträge mit `vaultdb`.

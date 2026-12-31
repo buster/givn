@@ -18,7 +18,7 @@ In Scope:
 - Mechanische Umwandlung SVG → YAML durch `scripts/svg_to_es.py`, danach Plausibilitätscheck im Dialog
 - Lückeninventur und Ausspezifizieren von Begriffen, Datenfeldern/Wertebereichen und Regelwerken
 - Dialogische Runden 1 bis 5
-- Persistenz des Stands als Markdown/YAML in der Knowledge DB
+- Persistenz freigegebener Ergebnisse als Records in der Knowledge DB
 - Pause/Fortsetzen, Status je Artefakt, offene Kundenfragen
 
 Nicht in Scope (spätere Iterationen):
@@ -49,7 +49,7 @@ knowledge/
   questions/Q-*.md            Offene Punkte mit Adressat (RE / Kunde)
   decisions/DEC-*.md          Getroffene Entscheidungen (`resolves`, shared)
   evidence/EVID-*.md          Kundenantworten und Belege (`supports`, shared)
-  kokomo/state/process-modelling.yaml  Dialogzustand: Runde, Fortschritt, Entscheidungen
+  feedback/FB-*.md            offene Änderungsvorschläge (`status: open`)
 ```
 
 ### Record-Konvention (alle Records)
@@ -74,19 +74,20 @@ Regel: Alles, was nicht vom RE bestätigt ist, bleibt `confidence: assumed`. Zu 
 
 ### Start
 
-1. KI liest `kokomo/state/process-modelling.yaml` (falls vorhanden) und `eventstorming/*.svg`.
-2. Neuer Start: KI wandelt das SVG per Skript in `big-picture.yaml`, prüft die Plausibilität (isolierte Events, fehlende Akteure, Textfehler), legt die Frageschlange an und fasst das Board in max. 10 Zeilen zusammen. Der RE korrigiert. Fortsetzung: KI nennt Runde, Stand und offene Punkte.
-3. Der RE wählt Runde oder bestätigt den Vorschlag.
+1. KI liest den Stand aus `givn knowledge status` und den Modell-Records mit `vaultdb --vault knowledge ...`; vorhandene `draft`-Records und offene `Feedback`-Einträge (`knowledge/feedback/FB-*.md`, `status: open`) zu den Modell-Records zeigen den Einstieg. Fortsetzung: KI nennt Schrittstatus, offene Themen aus dem Sitzungskontext und wartende Kundenfragen.
+2. Neues Modell: KI wandelt das SVG per Skript in `big-picture.yaml`, prüft die Plausibilität (isolierte Events, fehlende Akteure, Textfehler), legt die Frageschlange an und fasst das Board in max. 10 Zeilen zusammen. Der RE korrigiert.
+3. Inkrementelle Erweiterung: Existieren bereits Modell-Records und ergänzt der RE neue Prozesse, Events, Commands, Policies oder Regeln, startet die KI ohne Big-Picture-SVG aus dem vorhandenen Modell und den offenen `Feedback`-Einträgen. Sie bearbeitet nur die betroffenen Themen.
+4. Der RE wählt Runde oder bestätigt den Vorschlag.
 
 ### Regeln für alle Runden
 
 - **Frage für Frage:** Pro Nachricht genau eine Frage. Keine Fragenlisten.
 - **Rückfragen einzeln und sofort:** Eine unklare oder unvollständige Antwort führt zu einer einzelnen Rückfrage, bevor das nächste Thema beginnt. Höchstens 2 Rückfragen je Thema, danach Annahme (`assumed`) und bei Bedarf `Q`.
-- **Frageschlange:** Die KI führt die Themen einer Runde intern in `kokomo/state/` (nach Wirkung sortiert, höchstens etwa 10 je Runde). Der RE sieht nur Fokus und Fortschritt ("Thema 3 von ca. 9"). Eine Antwort darf mehrere Themen erledigen.
+- **Frageschlange:** Die KI führt die Themen einer Runde intern im Sitzungskontext (nach Wirkung sortiert, höchstens etwa 10 je Runde). Der RE sieht nur Fokus und Fortschritt ("Thema 3 von ca. 9"). Eine Antwort darf mehrere Themen erledigen.
 - Jede Frage nennt **Anlass** (welches Event/Artefakt), **Vorschlag der KI** als Default und höchstens 3 **Antwortoptionen**. Der RE kann mit "ok" den Vorschlag übernehmen. Steuerkommandos: `ok`, `weiter`/`später`, `Kunde fragen`, `zurück`, `pause`, `Stand`.
 - Antwort "weiß ich nicht / Kunde fragen" erzeugt einen `Q`-Eintrag mit Adressat Kunde, Annahme und betroffenen Artefakten. Die Arbeit läuft mit der Annahme weiter.
 - Am Rundenende: Zusammenfassung des Stands, Diff zu den Artefakten, Freigabe durch den RE (`reviewed` oder `approved`).
-- Die KI schreibt nur nach Rundenabschluss oder auf ausdrückliche Bitte in die Knowledge DB. Zwischenstand liegt in `kokomo/state/`.
+- Die KI schreibt nur nach Rundenabschluss oder auf ausdrückliche Bitte in die Knowledge DB. Zwischenstand und Frageschlange bleiben im Sitzungskontext; erst nach Freigabe entstehen Records, dauerhafte Entscheidungen als `Decision` (`DEC-*`, `affects`), offene Fragen als `Question` (`Q-*`).
 - Die KI erfindet keine Fachlichkeit. Vorschläge sind als Vorschlag gekennzeichnet.
 
 ### Runden
@@ -119,8 +120,9 @@ Diese Liste ist ein Startpunkt und wird beim Test mit dem Beispielprojekt ergän
 
 ## 6. Pause, Fortsetzen, Blockaden
 
-- Der Dialogzustand liegt in `kokomo/state/process-modelling.yaml` (aktuelle Runde, beantwortete und offene Fragen, getroffene Entscheidungen mit Zeitstempel).
-- Der Skill kann jederzeit unterbrochen werden. Beim Wiederaufruf liest er den Zustand und meldet: "Du warst in Runde 3, 4 Fragen offen, 2 Punkte warten auf den Kunden".
+- Der laufende Dialog (aktuelle Frage, Frageschlange, unbestätigte Entwürfe) bleibt im Sitzungskontext. Den Stand für die Wiederaufnahme liefern `givn knowledge status`, `draft`-Records und offene `Feedback`-Einträge; getroffene Entscheidungen stehen als `Decision`-Records (`DEC-*`), offene Fragen als `Question`-Records (`Q-*`).
+- Der Skill kann jederzeit unterbrochen werden. Beim Wiederaufruf meldet er den Schrittstatus aus `givn knowledge status`, vorhandene `draft`-Records und Punkte, die auf den Kunden warten.
+- Offene `Feedback`-Einträge zu Modell-Records klärt die KI beim Start mit dem RE; nach Freigabe setzt sie `FB.status` auf `resolved` oder `rejected` mit `resolution`.
 - Eine Runde gilt als **abgeschlossen**, wenn der RE sie freigibt. Offene Kundenfragen blockieren die Runde nicht, wenn eine Annahme vorliegt. Betroffene Artefakte behalten `confidence: assumed`.
 - Auf Wunsch erzeugt der Skill aus den `Question`-Records (`knowledge/questions/Q-*.md`) eine **Fragenliste für den Kunden** (kurz, verständlich, ohne DDD-Jargon, mit Kontext je Frage).
 

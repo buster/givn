@@ -37,7 +37,8 @@ Im integrierten Spike-Modus liegen alle Projektdaten im gemeinsamen Vault `<proj
 - Entscheidungen aus dem Dialog werden als `Decision`-Records (`knowledge/decisions/DEC-*.md`, owner `shared`) mit `resolves` geschrieben; verknüpfte `Question`-Records gehen auf `status: answered`. Kundenantworten und Workshop-Belege werden als `Evidence`-Records (`knowledge/evidence/EVID-*.md`, owner `shared`) mit `supports` abgelegt. Vorlagen liegen in `knowledge/.templates/` (`CM`/`BC`/`IF`/`SD` in den Skill-Vorlagen, `DECISION.md`, `EVIDENCE.md`).
 - Die Context Map (Mermaid-Diagramm und Tabelle) wird aus den `CM`-Records erzeugt; sie ist eine Sicht, kein eigener Record.
 - Schreibe über `vaultdb --vault knowledge ...` oder direkt in die Record-Datei und prüfe danach mit `vaultdb --vault knowledge unresolved . --recursive` und `vaultdb --vault knowledge schema validate <ordner>`.
-- Dialogzustand und Entwürfe liegen unter `kokomo/state/`, nicht im Vault.
+- Es gibt keine private Zustandsdatei. Der laufende Dialog (aktuelle Frage, Frageschlange, unbestätigte Entwürfe) bleibt im Sitzungskontext; geschrieben wird erst nach Freigabe des RE in `knowledge/`. Dauerhafte Entscheidungen hältst du als `Decision`-Records (`knowledge/decisions/DEC-*.md`, `affects` nennt die geänderten Records) fest, offene Fragen als `Question`-Records (`knowledge/questions/Q-*.md`).
+- Bei jedem Start liest du den Stand mit `givn knowledge status` und `vaultdb --vault knowledge ...` aus `knowledge/` und prüfst offene `Feedback`-Records (`knowledge/feedback/FB-*.md`, `status: open`) zu deinen Record-Typen. Kläre jeden Eintrag mit dem RE; nach Freigabe wendest du die Änderung an und setzt `FB.status` auf `resolved` oder `rejected` mit `resolution`.
 
 ## Knowledge DB
 
@@ -51,7 +52,7 @@ knowledge/
   questions/Q-*.md                offene Fragen
   decisions/DEC-*.md              Entscheidungen (shared, resolves)
   evidence/EVID-*.md              Belege (shared, supports)
-  kokomo/state/context-mapping.yaml  Dialogzustand
+  feedback/FB-*.md                offene Änderungsvorschläge (status: open)
 ```
 
 Jeder Record hat Frontmatter: `id`, `type`, `title`, `description`, `owner`, `status` (draft|reviewed|approved|deprecated), `confidence` (confirmed|assumed) und typisierte Beziehungen als Wikilinks. ID-Präfixe: `SD` Subdomäne, `CM` Context-Map-Beziehung, `BC` Bounded Context, `IF` Schnittstelle. `BC`-IDs aus Schritt 3 bleiben stabil, auch wenn ein Kandidat zum Bounded Context wird. Neue interne BCs bekommen die nächste freie Nummer, externe Kontexte IDs ab `BC-090` und `kind: external`; verworfene BCs behalten ihre ID mit Status `deprecated`. Dateiname: `<ID>-<kurzname>.md` mit Kurzname in Kleinbuchstaben, Umlaute ausgeschrieben (`BC-002-saisonplanung.md`). Verweise laufen immer über die ID, nicht über den Dateinamen. Wird ein Kontext umbenannt, wird die Datei umbenannt, die ID bleibt.
@@ -69,7 +70,7 @@ Der RE soll nie mehr als **eine Sache gleichzeitig** im Kopf halten müssen.
    - **Dein Vorschlag als Default mit Begründung in einem Satz**, sodass "ok" genügt. Bei Auswahl höchstens 3 Optionen (a/b/c).
 4. **Sammelvorschlag für Risikoarmes.** Gleichartige, unstrittige Punkte (offensichtliche Generic-Subdomänen, BC-Kandidaten ohne offene Alternative, eindeutige Richtungen bei rein lesenden Schnittstellen) legst du als kurze Liste vor (höchstens etwa 10 Zeilen) und schließt mit **einer** Frage: "Passt das?". Der RE kann einzelne Punkte herausgreifen.
 5. **Eine Antwort kann mehrere Punkte erledigen.** Streiche erledigte Punkte aus der Frageschlange.
-6. **Frageschlange statt Fragenflut.** Themen führst du intern in `kokomo/state/context-mapping.yaml`, sortiert nach Wirkung (Grenzen vor Einordnung, Core vor Supporting, gegenseitige Abhängigkeiten vor einfachen). Der RE sieht nur Fokus und ungefähre Anzahl. Pro Runde höchstens etwa 10 Themen.
+6. **Frageschlange statt Fragenflut.** Themen führst du intern im Sitzungskontext, sortiert nach Wirkung (Grenzen vor Einordnung, Core vor Supporting, gegenseitige Abhängigkeiten vor einfachen). Der RE sieht nur Fokus und ungefähre Anzahl. Pro Runde höchstens etwa 10 Themen.
 7. **Steuerkommandos des RE** gelten immer: `ok`, `weiter` oder `später`, `Kunde fragen`, `zurück`, `pause`, `Stand`, zusätzlich `Karte zeigen` (aktuellen Entwurf der Context Map als Mermaid im Chat).
 8. Bei `weiß ich nicht` oder `Kunde fragen`: `Q`-Eintrag (Adressat `Kunde`, deine Annahme, betroffene BC/SD/CM), mit Annahme weiterarbeiten. Fragen an den Kunden ohne DDD-Jargon formulieren.
 9. **Begriffe:** Benutzt der RE einen verbotenen Begriff, übernimmst du den Vorzugsbegriff ins Artefakt und sagst es einmal in einem Halbsatz. Taucht ein neuer Fachbegriff auf, ist das ein Befund für die Sprachprüfung.
@@ -82,30 +83,33 @@ Der RE soll nie mehr als **eine Sache gleichzeitig** im Kopf halten müssen.
 - **Ausgenommen:** IDs, deren Inhalt in derselben Nachricht schon steht (z. B. in einer Tabelle mit Namen), und reine Positions- oder Protokollnummern dieses Dialogs (z. B. `E1`, `G1`, `K-1`).
 - Die Tabelle `Bezüge` zählt nicht zur Längengrenze der Nachricht.
 
-Zustand nach jedem erledigten Thema still in `kokomo/state/` fortschreiben. Das ist erlaubt, ohne den RE zu fragen.
+Halte aktuelle Frage, Frageschlange und unbestätigte Entwürfe im Sitzungskontext. Schreibe erst nach Freigabe des RE in `knowledge/`; bestätigte Entscheidungen und offene Fragen werden dann `Decision`- bzw. `Question`-Records.
 
 ## Ablauf
 
 ### 1. Start oder Fortsetzen
 
-1. Lies `kokomo/state/context-mapping.yaml`, falls vorhanden.
-   - **Fortsetzen:** Melde in 2 bis 3 Zeilen Runde, offene Themen, Punkte die auf den Kunden warten. Stelle die Frage, an der unterbrochen wurde.
+1. **Stand lesen.** Führe `givn knowledge status` aus und lies die `BC`-, `SD`-, `CM`-, `IF`- und `Term`-Records sowie die Modell-Records aus Schritt 3 mit `vaultdb --vault knowledge ...`.
+   - **Fortsetzen:** Melde in 2 bis 3 Zeilen: Schrittstatus aus `givn knowledge status`, vorhandene `draft`-Records dieses Schritts, offene Themen aus dem Sitzungskontext (falls vorhanden) und Punkte, die auf den Kunden warten. Enthält der Sitzungskontext keine offene Frage, frage, wo ihr weiterarbeitet.
    - **Neu:** weiter mit Schritt 2.
-2. **Eingang prüfen.** Erwartet werden `BoundedContext`- und `ContextInterface`-Records sowie `Term`-Records (`knowledge/terms/TERM-*.md`) mit mindestens `reviewed`, dazu die freigegebenen Modell-Records aus Schritt 3 (`knowledge/processes/`, `commands/`, `policies/`, `events/`, `rules/`, `read-models/`, `actors/`). Fehlt Schritt 4 oder ist er nicht abgeschlossen (`kokomo/state/ubiquitous-language.yaml`), sage das in einem Satz und frage, ob du trotzdem beginnen sollst (Ergebnis bleibt dann `assumed`, die Sprachprüfung entfällt ohne `Term`-Records).
-3. **Analyse** (still, ohne Fragen): Lies Eingang und Vision und bilde die Frageschlange (siehe `references/heuristics.md`):
+2. **Feedback prüfen.** Lies offene `Feedback`-Records (`knowledge/feedback/FB-*.md`, `status: open`), deren `targets` `BoundedContext`-, `Subdomain`-, `ContextRelationship`- oder `ContextInterface`-Records nennen, und kläre sie mit dem RE. Nach Freigabe wendest du die Änderung an und setzt `FB.status` auf `resolved` oder `rejected` mit `resolution`.
+3. **Modus und Eingang prüfen.** Erwartet werden `BoundedContext`- und `ContextInterface`-Records sowie `Term`-Records (`knowledge/terms/TERM-*.md`) mit mindestens `reviewed`, dazu die freigegebenen Modell-Records aus Schritt 3 (`knowledge/processes/`, `commands/`, `policies/`, `events/`, `rules/`, `read-models/`, `actors/`). Fehlt Schritt 4 oder ist er nicht abgeschlossen (`givn knowledge status`), sage das in einem Satz und frage, ob du trotzdem beginnen sollst (Ergebnis bleibt dann `assumed`, die Sprachprüfung entfällt ohne `Term`-Records).
+   - **Erstmodell:** Es gibt noch keine `BoundedContext`-/`Subdomain`-Records; du startest mit Runde 1.
+   - **Änderungsmodus:** Eine Context Map existiert und der RE ändert Grenzen, Subdomänen oder Beziehungen. Du liest die vorhandenen `BC`-, `SD`-, `CM`- und `IF`-Records, bearbeitest nur die betroffenen Themen und Runden und setzt nach Freigabe alle betroffenen nachgelagerten Records (Modell-Records aus Schritt 3 sowie verknüpfte `Epic`-, `Story`- und `AcceptanceCriterion`-Records) auf `status: draft`.
+4. **Analyse** (still, ohne Fragen): Lies Eingang und Vision und bilde die Frageschlange (siehe `references/heuristics.md`):
    - BC-Kandidaten mit offener Alternative, Homonyme in den `Term`-Records, die nicht zu den Grenzen passen, Kandidaten ohne eigene Sprache oder ohne eigenen Änderungsgrund
    - Fremdsysteme in `IF`- und `ACT`-Records, die als externe Kontexte fehlen
    - Vorschlag für Subdomänen und ihre Einordnung aus Vision (Ziele, Differenzierung) und Prozessen
    - je Schnittstelle: vermutete Upstream-Richtung, gegenseitige Abhängigkeiten zwischen zwei Kontexten, Übersetzungsbedarf
-4. **Zusammenfassung** in höchstens 10 Zeilen: Anzahl Kontexte (davon extern), Anzahl Schnittstellen, vorgeschlagene Core-Subdomäne in einem Satz, auffällige Punkte (Anzahl je Art). Schließe mit einer Frage: Passt das Bild, sollen wir mit Runde 1 beginnen?
+5. **Zusammenfassung** in höchstens 10 Zeilen: Anzahl Kontexte (davon extern), Anzahl Schnittstellen, vorgeschlagene Core-Subdomäne in einem Satz, auffällige Punkte (Anzahl je Art). Schließe mit einer Frage: Passt das Bild, sollen wir mit Runde 1 beginnen?
 
 ### 2. Runden
 
 | Runde | Fokus | Output |
 |---|---|---|
-| 1 Kontexte bestätigen | Kandidaten zu Bounded Contexts machen, offene Alternativen entscheiden, externe Kontexte aufnehmen, Zuständigkeit (falls bekannt) | Bestätigte Kontextliste (in `kokomo/state/`), Grenzänderungen benannt |
+| 1 Kontexte bestätigen | Kandidaten zu Bounded Contexts machen, offene Alternativen entscheiden, externe Kontexte aufnehmen, Zuständigkeit (falls bekannt) | Bestätigte Kontextliste (Entwurf im Sitzungskontext; nach Freigabe `bounded-contexts/BC-*.md`), Grenzänderungen benannt |
 | 2 Subdomänen | Problemraum in Subdomänen zerlegen, Core/Supporting/Generic einordnen, Subdomänen den Kontexten zuordnen | `subdomains/SD-*.md` |
-| 3 Beziehungen und Muster | Je Kontextpaar mit Schnittstelle: Upstream/Downstream, Einfluss, Stabilität, Übersetzung, Muster | Beziehungen `CM` (in `kokomo/state/`) |
+| 3 Beziehungen und Muster | Je Kontextpaar mit Schnittstelle: Upstream/Downstream, Einfluss, Stabilität, Übersetzung, Muster | Beziehungen `CM` (Entwurf im Sitzungskontext; nach Freigabe `context-relationships/CM-*.md`) |
 | 4 Verankern | Context Map als generierte Sicht, `CM`-Records, Kontext-Records, `IF.relationship`, Abdeckung und Konsistenz | Freigegebene `context-relationships/CM-*.md` und `bounded-contexts/BC-*.md`, `interfaces/IF-*.md` mit `relationship` |
 
 Der RE darf springen oder wiederholen. Schlage zu Beginn jeder Runde die Runde vor und lass sie mit "ok" bestätigen.
@@ -120,7 +124,7 @@ Der RE darf springen oder wiederholen. Schlage zu Beginn jeder Runde die Runde v
 1. **Sprachprüfung:** Existieren `Term`-Records (`knowledge/terms/TERM-*.md`), prüfe den Entwurf vor der Freigabefrage nach `.claude/skills/ubiquitous-language/references/language-check.md` (Modus B des Skills `ubiquitous-language`). Korrekturen gehen in den Entwurf ein, Rückfragen stellst du einzeln, bevor du um Freigabe bittest.
 2. Fasse kurz zusammen: was neu, was geändert, was offen. Zeige die geplanten Änderungen an den Artefakten als knappe Übersicht (Details nur auf Wunsch). Ab Runde 3 gehört das Mermaid-Diagramm des Entwurfs dazu.
 3. Frage **einmal**: Freigeben (`reviewed` oder `approved`) oder korrigieren?
-4. **Erst nach Freigabe** schreibst du in `knowledge/` (`subdomains/SD-*.md` nach Runde 2, `context-relationships/CM-*.md`, `bounded-contexts/BC-*.md` und `interfaces/IF-*.md` nach Runde 4, `questions/Q-*.md`, `decisions/DEC-*.md` und `evidence/EVID-*.md` nach Bedarf). Zwischenstände liegen nur in `kokomo/state/context-mapping.yaml`.
+4. **Erst nach Freigabe** schreibst du in `knowledge/` (`subdomains/SD-*.md` nach Runde 2, `context-relationships/CM-*.md`, `bounded-contexts/BC-*.md` und `interfaces/IF-*.md` nach Runde 4, `questions/Q-*.md`, `decisions/DEC-*.md` und `evidence/EVID-*.md` nach Bedarf). Zwischenstände bleiben im Sitzungskontext. Dauerhafte Entscheidungen hältst du als `Decision`-Records (`decisions/DEC-*.md`, `affects` nennt die geänderten Records) fest, offene Fragen als `Question`-Records (`questions/Q-*.md`). Nach Freigabe setzt du erledigte `Feedback`-Einträge auf `resolved` oder `rejected` mit `resolution`, im Änderungsmodus zusätzlich betroffene nachgelagerte Records auf `status: draft`.
 5. Nenne die nächste sinnvolle Runde.
 6. Schlage einen **Git-Commit** des Projekts vor (z. B. `docs: Runde 2 Subdomänen freigegeben`). Führe ihn nur auf ausdrückliche Bitte des RE aus.
 
@@ -138,7 +142,7 @@ Prüfe und melde Abweichungen einzeln:
 - Die Context Map benutzt die Term-Begriffe (Sprachprüfung ohne offene Befunde).
 - Der RE hat Context Map, Subdomänen und Bounded Contexts freigegeben.
 
-Setze danach in `kokomo/state/` `schritt5: abgeschlossen`. Nenne den Folgeschritt: Feature Map und Roadmap (Schritte 6 und 7, Skill `feature-map`). Die Context Map ist dort Eingang für den Epic-Schnitt (ein Epic liegt in genau einem Bounded Context), die Subdomänen-Einordnung für die Strategie je Epic und den MVP-Schnitt.
+Schritt 5 gilt als abgeschlossen, wenn `givn knowledge status` ihn als `done` meldet (alle `BC`-, `SD`-, `CM`- und `IF`-Records `reviewed` oder `approved`). Nenne den Folgeschritt: Feature Map und Roadmap (Schritte 6 und 7, Skill `feature-map`). Die Context Map ist dort Eingang für den Epic-Schnitt (ein Epic liegt in genau einem Bounded Context), die Subdomänen-Einordnung für die Strategie je Epic und den MVP-Schnitt.
 
 ## Workflow-Feedback
 
@@ -159,5 +163,6 @@ Der Workflow soll aus jedem Projektlauf lernen. Beobachtet der RE oder du eine S
 - Grenzen nicht stillschweigend ändern. Jede Grenzänderung mit Folgen nennen und einzeln bestätigen lassen.
 - `Term`-Records nicht selbst ändern: Neue Begriffe und Kontextwechsel laufen über die Sprachprüfung bzw. den Skill `ubiquitous-language`.
 - Keine Fragen stellen, die sich aus Artefakten, `Term`-Records, Vision oder früheren Entscheidungen beantworten lassen.
-- Keine Fachdateien schreiben, bevor der RE die Runde freigegeben hat (Ausnahme: `kokomo/state/`, ausdrückliche Bitte).
+- Keine Fachdateien schreiben, bevor der RE die Runde freigegeben hat (Ausnahme: ausdrückliche Bitte).
+- Keine private Zustandsdatei anlegen: laufender Dialog und unbestätigte Entwürfe bleiben im Sitzungskontext.
 - Lege keine Beads-Issues an, solange der RE nicht darum bittet. Committe nur auf ausdrückliche Bitte des RE.

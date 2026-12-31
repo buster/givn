@@ -1,6 +1,6 @@
 # Vorlagen (Schritt 4)
 
-Alle Records liegen unter `knowledge/`, der Dialogzustand unter `kokomo/state/`. Jeder Record trägt `id`, `type`, `title`, `description`, `owner`, `status`, `confidence` und typisierte Beziehungen als `[[Ziel-ID]]`-Wikilinks. Es gibt keine konsolidierten Sammeldateien und keine `Definition`-Records: Datenfelder und Wertebereiche gehören zum `Term`.
+Alle Records liegen unter `knowledge/`; der laufende Dialog bleibt im Sitzungskontext. Jeder Record trägt `id`, `type`, `title`, `description`, `owner`, `status`, `confidence` und typisierte Beziehungen als `[[Ziel-ID]]`-Wikilinks. Es gibt keine konsolidierten Sammeldateien und keine `Definition`-Records: Datenfelder und Wertebereiche gehören zum `Term`.
 
 ## Sprachregeln
 
@@ -121,54 +121,13 @@ affects: ["[[TERM-004]]", "[[TERM-005]]"]
 Frage an den Kunden, kurz und ohne DDD-Jargon.
 ```
 
-## kokomo/state/ubiquitous-language.yaml
+## Dialogzustand (Sitzungskontext)
 
-```yaml
-modus: definieren            # definieren | pruefen
-schritt4: in_arbeit          # in_arbeit | abgeschlossen
-runde: 2
-rundenstatus:
-  1: approved
-  2: in_arbeit
-  3: offen
-  4: offen
-aktuelle_frage:
-  thema: "Kunde: Vertrieb vs. Buchhaltung"
-  anlass: [EV-003, EV-031]
-  nachfragen_gestellt: 1     # höchstens 2 je Thema
-frageschlange:               # intern, nach Wirkung sortiert, nicht dem RE zeigen
-  - {thema: "Vorgang bearbeiten", anlass: CMD-012, art: unscharf}
-  - {thema: "Zustände Antrag", anlass: [EV-002, EV-005], art: lebenszyklus}
-kandidaten:                  # Begriffsernte (Runde 1)
-  - begriff: Pflegeantrag
-    varianten: [Pflege-Antrag, Antrag auf Pflege]
-    fundstellen: [EV-002, TERM-001, VIS-001]
-    kontexte: [BC-001]
-    stand: aufgenommen       # kandidat | aufgenommen | verworfen | zusammengefasst
-    term: TERM-001
-entscheidungen:
-  - datum: 2026-11-26
-    runde: 2
-    entscheidung: "Kunde getrennt: Kunde (Vertrieb) und Debitor (Buchhaltung)"
-    bezug: [TERM-004, TERM-005, BC-002, BC-003]
-korrekturen:                 # Protokoll der selbständigen Korrekturen (Modus B)
-  - id: K-012
-    datum: 2026-11-28
-    datei: knowledge/processes/PROC-001.md
-    alt: Bestellung
-    neu: Auftrag
-    anzahl: 3
-    term: TERM-006
-    ausgeloest_von: "process-modelling, Runde 3"
-    stand: angewendet        # angewendet | zurueckgenommen
-offene_sprachbefunde:
-  - {befund: "Kunde mehrdeutig", fundstelle: IF-003, art: homonym, q: Q-014}
-letzte_pruefung:
-  datum: 2026-11-28
-  ausloeser: "process-modelling, Runde 3"
-  umfang: entwurf
-  korrekturen: 4
-  fragen: 2
-zwischenstand: |
-  Freitext: aktuelle Zusammenfassung, noch nicht geschriebene Term-Records
-```
+Der laufende Dialog (aktuelle Frage, Frageschlange, Begriffsernte, Korrekturprotokoll, unbestätigte Entwürfe) bleibt im Sitzungskontext und wird nicht als Datei gespeichert. Geschrieben wird erst nach Freigabe des RE in `knowledge/`:
+
+- Begriffe als `Term`-Records (`terms/TERM-*.md`),
+- dauerhafte Entscheidungen als `Decision`-Records (`decisions/DEC-*.md`, `affects` nennt die geänderten Records),
+- offene Fragen und Sprachbefunde als `Question`-Records (`questions/Q-*.md`),
+- offene Änderungsvorschläge als `Feedback`-Records (`feedback/FB-*.md`, `status: open`); nach der Klärung setzt der Skill `status` auf `resolved` oder `rejected` und trägt `resolution` ein.
+
+Die Wiederaufnahme liest `givn knowledge status`, `draft`-Records und offene `Feedback`-Einträge mit `vaultdb`.

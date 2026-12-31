@@ -25,9 +25,12 @@ vaultdb --vault knowledge unresolved . --recursive
 vaultdb --vault knowledge schema validate rules
 ```
 
-Kokomo keeps no second knowledge store. `kokomo/state/` is only transient
-dialogue state and drafts. Approved results are written as records under
-`knowledge/`:
+Kokomo keeps no second knowledge store and no private state directory. The
+ongoing dialogue (current question, queue, unconfirmed drafts) stays in the
+session context; only RE-approved results are written as records under
+`knowledge/`. Resume from `givn knowledge status` plus draft records and open
+`Feedback` records; record lasting decisions as `Decision` (`DEC-*`, `affects`)
+and open questions as `Question` (`Q-*`).
 
 - Dateinamen sind `<ID>-<slug>.md` (for example `RULE-011-zweite-freigabe.md`);
   the immutable ID lives in the frontmatter `id`. Legacy `<ID>.md` files are
@@ -152,8 +155,47 @@ MVP); the word Release is reserved for shipped product versions. Templates
 for `Vision`, `Persona`, `Goal`, `Aggregate`, `Decision`, `Evidence`, `Rule`,
 `AcceptanceCriterion`, and `Feedback` live in `knowledge/.templates/`.
 
-## Dialogue state
+## Discovery state and planning
 
-Use `kokomo/state/` for `<skill>.yaml` state files and drafts. It is outside the vault
-and is not indexed by concrete project collections. Nothing becomes project
-knowledge until the Requirements Engineer approves it.
+`givn knowledge status [--json]` is the canonical view of discovery progress.
+It derives steps 3 through 8, the next step, next story, ready stories, open
+questions, open feedback, and draft records from `knowledge/`; the same
+derivation feeds `givn instructions` and `givn status`. A missing `knowledge/`
+reports the all-pending state.
+
+The ongoing dialogue (current question, queue, unconfirmed drafts) stays in the
+session context and is never written to a state directory. Records enter
+`knowledge/` only after Requirements Engineer approval. Lasting decisions are
+`Decision` records (`knowledge/decisions/DEC-*.md`, `affects` lists the changed
+records) and open questions are `Question` records
+(`knowledge/questions/Q-*.md`).
+
+Planning fields belong to the vault schema:
+
+| Record | Field | Meaning |
+|---|---|---|
+| `Process` | `backbone_order` | Integer backbone position in user order |
+| `Process` | `backbone_role` | `fluss` or `rand` |
+| `Story` | `order` | Integer, unique within the milestone |
+| `Story` | `depends_on` | Acyclic list of Story wikilinks |
+| `Decision` | `affects` | List of changed Kokomo and shared records |
+
+Hard gates enforced while the knowledge addon is enabled:
+
+1. `kokomo/state` must not exist; `givn knowledge check` rejects a leftover directory or file.
+2. `givn new` validates the knowledge vault before it creates the change directory.
+3. `Change.implements` requires every implemented Story to be `approved` with at
+   least one approved `AcceptanceCriterion` and no `draft` or `deprecated`
+   upstream record; `Story.depends_on` must be acyclic.
+4. `reviewed` and `approved` records may not reference `deprecated` records, and
+   `Story.order` is unique per milestone.
+
+Incremental feature requests route by scope:
+
+| Request | Route |
+|---|---|
+| Technical change with no domain model or behavior change | `givn-propose` / `givn new` |
+| New feature in the existing domain model | `feature-map` (Neuplanung) then `feature-story` then `givn new` |
+| Change to an approved Story | `feature-story` (Änderungsmodus) then `givn new` |
+| New processes, terms, or context boundaries | earliest affected skill, then downstream: `process-modelling` (incremental) -> `ubiquitous-language` -> `context-mapping` -> `feature-map` -> `feature-story` |
+| Open `Feedback` (`FB-*`, `status: open`) | the Kokomo skill owning the types in `FB.targets` resolves or rejects it with the RE and records `resolution` |

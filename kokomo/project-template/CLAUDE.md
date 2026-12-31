@@ -15,7 +15,9 @@ Projekt-Repo im **DDD Discovery Workflow**. Hier liegen ausschließlich Projektd
 - Sprache: Fachbegriffe der Domäne auf Deutsch, Strukturbegriffe englisch (Event, Command, Policy, Aggregate, Bounded Context, Epic, Story, AcceptanceCriterion, Milestone).
 - Knowledge-Records: `epics/EP-*.md` (`Epic`, früher Feature), `stories/ST-*.md` (`Story`, früher Ausbaustufe/Stage), `acceptance-criteria/AC-*.md` (`AcceptanceCriterion`, flache IDs), `milestones/MS-*.md` (`Milestone`, früher Release); Gherkin-Szenarien tragen `@AC-*`-Tags.
 - Ab Schritt 4 sind die Begriffs-Records `knowledge/terms/TERM-*.md` verbindlich. Jeder Skill prüft vor dem Schreiben die Sprache (Skill `ubiquitous-language`, Sprachwächter): Eindeutiges wird korrigiert und protokolliert, bei Konflikten wird nachgefragt.
-- Dialogzustand und Entwürfe liegen unter `kokomo/state/`, nicht im Vault.
+- Es gibt keine private Zustandsdatei: laufender Dialog und unbestätigte Entwürfe bleiben im Sitzungskontext; geschrieben wird erst nach RE-Freigabe in `knowledge/`. `givn knowledge status` liefert den Discovery-Stand, die nächste Story, offene Fragen und offenes `Feedback`; dauerhafte Entscheidungen stehen als `Decision` (`DEC-*`, `affects`), offene Fragen als `Question` (`Q-*`).
+- Planungsfelder: `Process.backbone_order`, `Process.backbone_role` (`fluss`/`rand`), `Story.order` (eindeutig je Milestone), `Story.depends_on` (azyklisch) und `Decision.affects`. Harte Gates in `givn knowledge check` und `givn new`: kein `kokomo/state`; Vault-Prüfung vor dem Change-Ordner; `Change.implements` nur mit `approved`-Story, mindestens einem `approved`-AcceptanceCriterion und ohne `draft`/`deprecated`-Vorgänger; keine `deprecated`-Verweise aus `reviewed`/`approved`-Records; eindeutige `Story.order` je Milestone.
+- Inkrementelle Anfragen: technische Änderung ohne Modelländerung -> `givn-propose`/`givn new`; neue Funktion im bestehenden Modell -> `feature-map` (Neuplanung) -> `feature-story` -> `givn new`; Änderung einer freigegebenen Story -> `feature-story` (Änderungsmodus) -> `givn new`; neue Prozesse, Begriffe oder Grenzen -> beim frühesten betroffenen Skill starten (`process-modelling` inkrementell -> `ubiquitous-language` -> `context-mapping` -> `feature-map` -> `feature-story`); offenes `Feedback` (`FB-*`) -> zuständiger Skill klärt es mit dem RE und setzt `resolved` oder `rejected` mit `resolution`.
 - Issues und Commits nur auf ausdrückliche Bitte des RE.
 
 ## Workflow-Feedback
@@ -35,6 +37,8 @@ Beteiligte und Ansprechpartner: _noch auszufüllen_
 Besonderheiten (Quellen, Formate, Sprache): _noch auszufüllen_
 
 ## Stand der Workflow-Schritte
+
+Der verbindliche Stand kommt aus `givn knowledge status`; die Tabellen sind nur Orientierung.
 
 **Discovery-Phase** (Schritte 1 bis 7, endet mit der freigegebenen Feature Map):
 

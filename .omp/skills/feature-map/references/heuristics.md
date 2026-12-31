@@ -10,7 +10,7 @@ Nutze diese Heuristiken, um aus dem Eingang Themen für die **Frageschlange** zu
 2. `processes/PROC-*.md`, `commands/CMD-*.md`, `policies/POL-*.md`, `events/EV-*.md` (Prozesse, Commands, Policies)
 3. `vision/` (Ziele, zentrale Funktionen, Nutzen, perspektivische Erweiterungen)
 4. `actors/ACT-*.md`, `read-models/RM-*.md`, `rules/RULE-*.md`, `interfaces/IF-*.md`
-5. `terms/TERM-*.md`, `questions/Q-*.md` und Entscheidungen in `kokomo/state/` der Vorschritte
+5. `terms/TERM-*.md`, `questions/Q-*.md` und Entscheidungen (`decisions/DEC-*.md`) der Vorschritte
 
 Je Epic-Kandidat festhalten: Prozess(e), Kontext, Art, Commands/Policies, Regeln, Read Models, Nutzer, Ziele, vermutete Abhängigkeiten.
 

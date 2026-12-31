@@ -26,6 +26,8 @@ Das Big Picture ist eine **grobe Skizze, kein fertiges Modell**. Erwarte:
 
 **Deine Aufgabe in diesem Schritt ist, das auszuspezifizieren**, nicht nur zu sortieren. Behandle die Skizze nie als vollständig und schließe keine Lücke stillschweigend. Jede Lücke wird entweder mit dem RE geklärt oder als Annahme plus `Q`-Eintrag festgehalten.
 
+**Inkrementelle Erweiterung:** Existieren bereits Modell-Records im Vault und ergänzt der RE neue Prozesse, Events, Commands, Policies oder Regeln, ist kein Big-Picture-SVG nötig. Eingang sind dann die vorhandenen Records, `givn knowledge status` und offene `Feedback`-Einträge (`FB-*`). Du bearbeitest nur die betroffenen Themen und Runden.
+
 ## Givn-Integration: gemeinsame Knowledge Base
 
 Im integrierten Spike-Modus liegen alle Projektdaten im gemeinsamen Vault `<projekt>/knowledge/`. Schreibe keine konsolidierten Sammeldateien, sondern einen Record pro Wissensobjekt:
@@ -36,7 +38,8 @@ Im integrierten Spike-Modus liegen alle Projektdaten im gemeinsamen Vault `<proj
 - Datenfelder und Wertebereiche gehören zum `Term` (`knowledge/terms/TERM-*.md`). `states` führt Lebenszyklus-Zustände, `value_range` nur ein Werteformat oder einen Wertebereich; Zustandsnamen werden nicht in `value_range` wiederholt. Es gibt keine `Definition`-Records.
 - Runde 5 schreibt `Aggregate`-Records (`knowledge/aggregates/AGG-*.md`, `context` + Konsistenzgrenze im Body). RE-Entscheidungen werden als `Decision`-Records (`knowledge/decisions/DEC-*.md`, owner `shared`) mit `resolves` festgehalten; verknüpfte `Question`-Records gehen auf `status: answered`. Kundenantworten und Workshop-Belege werden als `Evidence`-Records (`knowledge/evidence/EVID-*.md`, owner `shared`) mit `supports` abgelegt. Vorlagen liegen in `knowledge/.templates/` (`VISION.md`, `GOAL.md`, `AGGREGATE.md`, `DECISION.md`, `EVIDENCE.md`).
 - Schreibe über `vaultdb --vault knowledge ...` oder direkt in die Record-Datei und prüfe danach mit `vaultdb --vault knowledge unresolved . --recursive` und `vaultdb --vault knowledge schema validate <ordner>`.
-- Dialogzustand und Entwürfe liegen unter `kokomo/state/`, nicht im Vault.
+- Es gibt keine private Zustandsdatei. Der laufende Dialog (aktuelle Frage, Frageschlange, unbestätigte Entwürfe) bleibt im Sitzungskontext; geschrieben wird erst nach Freigabe des RE in `knowledge/`. Dauerhafte Entscheidungen hältst du als `Decision`-Records (`knowledge/decisions/DEC-*.md`, `affects` nennt die geänderten Records) fest, offene Fragen als `Question`-Records (`knowledge/questions/Q-*.md`).
+- Bei jedem Start liest du den Stand mit `givn knowledge status` und `vaultdb --vault knowledge ...` aus `knowledge/` und prüfst offene `Feedback`-Records (`knowledge/feedback/FB-*.md`, `status: open`) zu deinen Record-Typen. Kläre jeden Eintrag mit dem RE; nach Freigabe wendest du die Änderung an und setzt `FB.status` auf `resolved` oder `rejected` mit `resolution`.
 
 ## Knowledge DB
 
@@ -58,7 +61,7 @@ knowledge/
   questions/Q-*.md
   decisions/DEC-*.md      getroffene Entscheidungen (shared)
   evidence/EVID-*.md      Kundenantworten und Belege (shared)
-  kokomo/state/process-modelling.yaml
+  feedback/FB-*.md        offene Änderungsvorschläge (status: open)
 ```
 
 Jeder Record hat Frontmatter: `id`, `type`, `title`, `description`, `owner`, `status` (draft|reviewed|approved|deprecated), `confidence` (confirmed|assumed) und typisierte Relationen als Wikilinks. ID-Präfixe: EV Event, CMD Command, POL Policy, RULE Rule, TERM Term (inklusive Datenfelder und Wertebereiche), RM ReadModel, ACT Actor, PROC Process, BC BoundedContext, AGG Aggregate, IF ContextInterface, Q Question, DEC Decision, EVID Evidence, HS Hotspot (nur Dialog/Board, kein eigener Record-Typ). `EV.data` verweist nur auf `TERM`; `PROC.trigger` ist eine Liste aus Start-`EV`-Records; `RM.users` nur auf `ACT`.
@@ -75,7 +78,7 @@ Der RE ist ein Mensch und soll nie mehr als **eine Sache gleichzeitig** im Kopf 
    - **Die Frage**, fett oder klar abgesetzt, mit Anlass (ID mit Inhalt oder Name des Stickies)
    - **Dein Vorschlag als Default**, sodass "ok" genügt. Bei Auswahl höchstens 3 Optionen (a/b/c).
 4. **Eine Antwort kann mehrere Punkte erledigen.** Übernimm sie und streiche die erledigten Punkte aus der Frageschlange, statt sie später erneut zu stellen.
-5. **Frageschlange statt Fragenflut.** Die Fragen einer Runde führst du intern in `kokomo/state/process-modelling.yaml` (`frageschlange`), sortiert nach Wirkung auf Modell und BC-Grenzen. Der RE sieht zu Rundenbeginn nur den Fokus und die ungefähre Anzahl der Themen, nicht die Liste. Pro Runde höchstens etwa 10 Themen, der Rest bleibt in der Schlange für eine spätere Runde.
+5. **Frageschlange statt Fragenflut.** Die Fragen einer Runde führst du intern im Sitzungskontext (`frageschlange`), sortiert nach Wirkung auf Modell und BC-Grenzen. Der RE sieht zu Rundenbeginn nur den Fokus und die ungefähre Anzahl der Themen, nicht die Liste. Pro Runde höchstens etwa 10 Themen, der Rest bleibt in der Schlange für eine spätere Runde.
 6. **Steuerkommandos des RE** gelten immer: `ok` (Vorschlag übernehmen), `weiter` oder `später` (Thema parken), `Kunde fragen` (Q anlegen), `zurück` (letzte Frage erneut), `pause` (Zustand sichern und stoppen), `Stand` (kurze Zusammenfassung auf Wunsch).
 7. Bei `weiß ich nicht` oder `Kunde fragen`: `Q`-Eintrag (Adressat `Kunde`, deine Annahme, betroffene IDs), mit Annahme weiterarbeiten.
 8. Widersprüche zu früheren Entscheidungen benennst du sofort (mit ID) als nächste einzelne Frage.
@@ -88,24 +91,25 @@ Der RE ist ein Mensch und soll nie mehr als **eine Sache gleichzeitig** im Kopf 
 - **Ausgenommen:** IDs, deren Inhalt in derselben Nachricht schon steht (z. B. in einer Tabelle mit Namen), und reine Positions- oder Protokollnummern dieses Dialogs (z. B. `E1`, `G1`, `K-1`).
 - Die Tabelle `Bezüge` zählt nicht zur Längengrenze der Nachricht.
 
-Zustand nach jedem erledigten Thema still in `kokomo/state/` fortschreiben (aktuelle Frage, Frageschlange, Entscheidungen). Das ist erlaubt, ohne den RE zu fragen.
+Halte aktuelle Frage, Frageschlange und unbestätigte Entwürfe im Sitzungskontext. Schreibe erst nach Freigabe des RE in `knowledge/`; bestätigte Entscheidungen und offene Fragen werden dann `Decision`- bzw. `Question`-Records.
 
 ## Ablauf
 
 ### 1. Start oder Fortsetzen
 
-1. Lies `kokomo/state/process-modelling.yaml`, falls vorhanden.
-   - **Fortsetzen:** Melde in 2 bis 3 Zeilen: Runde, Anzahl offener Themen, Punkte die auf den Kunden warten. Stelle die Frage, an der unterbrochen wurde (oder frage: weiter oder andere Runde?).
-   - **Neu:** weiter mit Schritt 2.
-2. **Eingang prüfen.** Suche `knowledge/eventstorming/*.svg` und die Vision.
-   - Kein SVG vorhanden: Bitte den RE, den Frame des Big Pictures **als SVG aus Miro zu exportieren** und in `knowledge/eventstorming/` abzulegen. PDF, CSV und Fotos nimmst du nicht an: Sie enthalten keine Sticky-Farbe (Typ), keine Positionen und keine Pfeile (Reihenfolge). Sage das in einem Satz.
-   - Vision fehlt: weise kurz darauf hin, arbeite aber weiter.
-3. **SVG einlesen** (rein mechanisch, nichts wird interpretiert):
+1. **Stand lesen.** Führe `givn knowledge status` aus und lies die Modell-Records mit `vaultdb --vault knowledge ...` (`knowledge/processes/`, `commands/`, `policies/`, `events/`, `actors/`, `read-models/`, `rules/`, `aggregates/`, `bounded-contexts/`, `interfaces/`, `terms/`, `decisions/`, `questions/`).
+   - **Fortsetzen:** Melde in 2 bis 3 Zeilen: Schrittstatus aus `givn knowledge status`, vorhandene `draft`-Records dieses Schritts, offene Themen aus dem Sitzungskontext (falls vorhanden) und Punkte, die auf den Kunden warten (`Q-*` mit `addressee: customer`). Enthält der Sitzungskontext keine offene Frage, frage, wo ihr weiterarbeitet.
+   - **Neu:** weiter mit Schritt 3.
+2. **Feedback prüfen.** Lies offene `Feedback`-Records (`knowledge/feedback/FB-*.md`, `status: open`), deren `targets` Prozessmodell-Records nennen. Kläre jeden Eintrag mit dem RE. Nach Freigabe wendest du die Änderung nach dem Rundenabschluss an und setzt `FB.status` auf `resolved` oder `rejected` mit `resolution`; bis dahin bleibt die Änderung Entwurf im Sitzungskontext.
+3. **Eingang und Modus prüfen.**
+   - **Neues Modell:** Suche `knowledge/eventstorming/*.svg` und die Vision. Kein SVG vorhanden: Bitte den RE, den Frame des Big Pictures **als SVG aus Miro zu exportieren** und in `knowledge/eventstorming/` abzulegen. PDF, CSV und Fotos nimmst du nicht an: Sie enthalten keine Sticky-Farbe (Typ), keine Positionen und keine Pfeile (Reihenfolge). Sage das in einem Satz. Vision fehlt: weise kurz darauf hin, arbeite aber weiter.
+   - **Inkrementelle Erweiterung:** Existieren bereits Modell-Records im Vault und ergänzt der RE neue Prozesse, Events, Commands, Policies oder Regeln, startest du ohne Big-Picture-SVG aus dem bestehenden Modell, den `Term`-Records und offenen `Q`/`DEC`-Records.
+4. **SVG einlesen** (nur im neuen Modell mit SVG; rein mechanisch, nichts wird interpretiert):
    `python -I <skill-ordner>/scripts/svg_to_es.py knowledge/eventstorming/<board>.svg knowledge/eventstorming/big-picture.yaml`
    Der Skill-Ordner ist im Projekt `.claude/skills/process-modelling`. Die erzeugte `big-picture.yaml` darf ohne Rückfrage geschrieben werden und wird bei Bedarf neu erzeugt, nie von Hand gepflegt. Die SVG-Datei wird nur gelesen, nie ausgeführt.
-4. **Plausibilitätscheck** aus den Hinweisen des Skripts und eigener Prüfung. Kandidaten für die Frageschlange: isolierte Events ohne Pfeil, Events ohne Akteur, User/Systeme ohne Zuordnung, Wortumbruch-Fehler in Texten, unsichere Bereichszuordnung. Das Skript arbeitet mit Heuristiken, prüfe das Ergebnis.
-5. **Lückeninventur:** Lies Big Picture und Vision und lege die Frageschlange für Runde 1 an (Lücken, fehlende Definitionen, angedeutete Regelwerke, siehe `references/heuristics.md`).
-6. **Zusammenfassung:** Fasse das Board in **höchstens 10 Zeilen** zusammen (Bereiche, Hauptakteure, Systeme, auffällige Lücken). Schließe mit einer Frage: stimmt dieses Bild?
+5. **Plausibilitätscheck** aus den Hinweisen des Skripts und eigener Prüfung. Kandidaten für die Frageschlange: isolierte Events ohne Pfeil, Events ohne Akteur, User/Systeme ohne Zuordnung, Wortumbruch-Fehler in Texten, unsichere Bereichszuordnung. Das Skript arbeitet mit Heuristiken, prüfe das Ergebnis.
+6. **Lückeninventur:** Lies Big Picture, Vision und vorhandene Modell-Records und lege die Frageschlange für Runde 1 an (Lücken, fehlende Definitionen, angedeutete Regelwerke, siehe `references/heuristics.md`).
+7. **Zusammenfassung:** Fasse das Board in **höchstens 10 Zeilen** zusammen (Bereiche, Hauptakteure, Systeme, auffällige Lücken). Schließe mit einer Frage: stimmt dieses Bild?
 
 ### 2. Runden
 
@@ -125,7 +129,7 @@ Regeln, Begriffe sowie Datenfelder und Wertebereiche werden **in jeder Runde** a
 
 1. **Sprachprüfung:** Existieren `Term`-Records (`knowledge/terms/TERM-*.md`), prüfe den Entwurf vor der Freigabefrage nach `.claude/skills/ubiquitous-language/references/language-check.md` (Modus B des Skills `ubiquitous-language`). Korrekturen gehen in den Entwurf ein, Rückfragen stellst du einzeln, bevor du um Freigabe bittest. (Betrifft Runden, die nach Schritt 4 wiederholt werden.)
 2. Fasse den Stand kurz zusammen: was neu, was geändert, was offen. Zeige die geplanten Änderungen an den Artefakten als knappe Übersicht (Details nur auf Wunsch). Frage **einmal**: Freigeben (`reviewed` oder `approved`) oder korrigieren?
-3. **Erst nach Freigabe** schreibst du in die Record-Ordner unter `knowledge/` (`processes/`, `commands/`, `policies/`, `events/`, `actors/`, `read-models/`, `rules/`, `terms/`, `aggregates/`, `bounded-contexts/`, `interfaces/`, `questions/`, `decisions/`, `evidence/`). Zwischenstände liegen nur in `kokomo/state/process-modelling.yaml`.
+3. **Erst nach Freigabe** schreibst du in die Record-Ordner unter `knowledge/` (`processes/`, `commands/`, `policies/`, `events/`, `actors/`, `read-models/`, `rules/`, `terms/`, `aggregates/`, `bounded-contexts/`, `interfaces/`, `questions/`, `decisions/`, `evidence/`). Unbestätigte Zwischenstände bleiben im Sitzungskontext. Dauerhafte Entscheidungen hältst du als `Decision`-Records (`decisions/DEC-*.md`, `affects` nennt die geänderten Records) fest, offene Fragen als `Question`-Records (`questions/Q-*.md`). Nach Freigabe setzt du erledigte `Feedback`-Einträge auf `resolved` oder `rejected` mit `resolution`.
 4. Nenne die nächste sinnvolle Runde.
 5. Schlage einen **Git-Commit** des Projekts vor (Conventional Commits, z. B. `docs: Runde 2 Akteure freigegeben`). Führe ihn nur auf ausdrückliche Bitte des RE aus.
 
@@ -163,5 +167,6 @@ Der Workflow soll aus jedem Projektlauf lernen. Beobachtet der RE oder du selbst
 - Keine Fachlichkeit erfinden. Vorschläge als *Vorschlag* kennzeichnen.
 - Keine Fragen stellen, die sich aus vorhandenen Artefakten, der Vision oder dem Big Picture beantworten lassen.
 - Keine technische Lösungsarchitektur: Aggregates und BCs sind fachliche Zuschnitte, keine Services oder Datenbanken.
-- Keine Fachdateien schreiben, bevor der RE die Runde freigegeben hat (Ausnahme: `big-picture.yaml` als mechanische Umwandlung, `kokomo/state/`, oder ausdrückliche Bitte).
+- Keine Fachdateien schreiben, bevor der RE die Runde freigegeben hat (Ausnahme: `big-picture.yaml` als mechanische Umwandlung, ausdrückliche Bitte).
+- Keine private Zustandsdatei anlegen: laufender Dialog und unbestätigte Entwürfe bleiben im Sitzungskontext.
 - Lege keine Beads-Issues an, solange der RE nicht darum bittet. Committe nur auf ausdrückliche Bitte des RE.

@@ -15,7 +15,7 @@ Dieses Verzeichnis ist die angepasste Kokomo-Suite für die gemeinsame
 - Ein Wissensobjekt ist ein Record `<ID>-<slug>.md` mit YAML-Frontmatter und
   typisierten Beziehungen als `[[Ziel-ID]]`-Wikilinks. Konsolidierte
   Sammeldateien werden im integrierten Modus nicht mehr gepflegt.
-- Dialogzustand und Entwürfe liegen unter `kokomo/state/`, nicht im Vault.
+- Es gibt keine private Zustandsdatei: laufender Dialog und unbestätigte Entwürfe bleiben im Sitzungskontext, geschrieben wird erst nach RE-Freigabe in `knowledge/`. Den Stand liefert `givn knowledge status` aus dem Vault; dauerhafte Entscheidungen stehen als `Decision` (`DEC-*`, `affects`), offene Fragen als `Question` (`Q-*`), offene Änderungsvorschläge als `Feedback` (`FB-*`, `status: open`).
 - Kokomo liefert den Akzeptanzkriterien-Katalog (`AC-*`,
   `AcceptanceCriterion`). Givn besitzt die ausführbaren `.feature`-Dateien
   unter `givn/specs/`; jedes Gherkin-Szenario trägt seinen `@AC-*`-Tag,
@@ -25,6 +25,32 @@ Dieses Verzeichnis ist die angepasste Kokomo-Suite für die gemeinsame
   (`MS-*`, früher `Release`); `Definition`-Records entfallen, Datenfelder und
   Wertebereiche stehen am `Term` (`TERM-*`). Die Workflow-Namen und
   Skill-Ordner (`feature-map`, `feature-story`, „Feature Map“) bleiben.
+
+## Vault-basierter Stand (Givn-Integration)
+
+- **Status:** `givn knowledge status [--json]` leitet Schritte 3 bis 8 aus
+  `knowledge/` ab (nächster Schritt, nächste Story, offene Fragen, offenes
+  Feedback, `draft`-Records) und ist die kanonische Sicht auf den Discovery-Stand.
+- **Sitzungskontext:** Laufender Dialog (aktuelle Frage, Frageschlange,
+  unbestätigte Entwürfe) bleibt in der Session; geschrieben wird erst nach
+  Freigabe des RE in `knowledge/`. Dauerhafte Entscheidungen stehen als
+  `Decision` (`DEC-*`, `affects`), offene Fragen als `Question` (`Q-*`).
+- **Planungsfelder:** `Process.backbone_order`, `Process.backbone_role`
+  (`fluss`/`rand`), `Story.order` (eindeutig je Milestone), `Story.depends_on`
+  (azyklisch) und `Decision.affects`.
+- **Harte Gates in `givn knowledge check`:** `kokomo/state` darf nicht existieren;
+  `givn new` prüft den Vault vor dem Anlegen des Change-Ordners; `Change.implements`
+  verlangt eine `approved`-Story mit mindestens einem `approved`-AcceptanceCriterion
+  und keinen `draft`-/`deprecated`-Vorgängern; `reviewed`/`approved`-Records
+  dürfen nicht auf `deprecated`-Records verweisen, und `Story.order` ist je
+  Milestone eindeutig.
+- **Inkrementelle Anfragen:** Technische Änderung ohne Modelländerung -> `givn-propose`/`givn new`;
+  neue Funktion im bestehenden Modell -> `feature-map` (Neuplanung) -> `feature-story` -> `givn new`;
+  Änderung einer freigegebenen Story -> `feature-story` (Änderungsmodus) -> `givn new`;
+  neue Prozesse, Begriffe oder Grenzen -> beim frühesten betroffenen Skill starten
+  (`process-modelling` inkrementell -> `ubiquitous-language` -> `context-mapping` -> `feature-map` -> `feature-story`);
+  offenes `Feedback` (`FB-*`) -> der Skill, dem die Record-Typen in `FB.targets` gehören,
+  klärt es mit dem RE und setzt `status` auf `resolved` oder `rejected` mit `resolution`.
 
 ## Inhalt
 

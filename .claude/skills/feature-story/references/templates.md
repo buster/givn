@@ -1,6 +1,16 @@
 # Vorlagen (Feature Story)
 
-Alle Records liegen unter `knowledge/`, der Dialogzustand unter `kokomo/state/`. Die Beispiele sind neutral und gehören zu keinem Projekt. Knowledge-Records tragen `id`, `type`, `title`, `description`, `owner`, `status`, `confidence` und typisierte Relationen als `[[Ziel-ID]]`-Wikilinks.
+Alle Records liegen unter `knowledge/`; der laufende Dialog bleibt im Sitzungskontext. Die Beispiele sind neutral und gehören zu keinem Projekt. Knowledge-Records tragen `id`, `type`, `title`, `description`, `owner`, `status`, `confidence` und typisierte Relationen als `[[Ziel-ID]]`-Wikilinks.
+
+## Planungsfelder
+
+| Record | Feld | Inhalt |
+|---|---|---|
+| `Process` | `backbone_order` | Integer, Position im Backbone (Nutzerreihenfolge) |
+| `Process` | `backbone_role` | `fluss` oder `rand` |
+| `Story` | `order` | Integer, eindeutig je Milestone |
+| `Story` | `depends_on` | Liste von `[[ST-*]]`-Wikilinks, azyklisch |
+| `Decision` | `affects` | Liste der geänderten Kokomo- und Shared-Records |
 
 Die Knowledge-Records heißen `Epic` (`EP-*`), `Story` (`ST-*`, früher Ausbaustufe/Stage), `AcceptanceCriterion` (`AC-*`, früher Scenario) und `Milestone` (`MS-*`, früher Release); der Skill- und Workflowname `feature-story` bleibt, Gherkin-Szenarien (`Scenario:`) bleiben Gherkin-Begriffe.
 
@@ -129,6 +139,8 @@ status: draft            # draft | reviewed | approved | deprecated
 confidence: assumed      # confirmed nur, wenn alle Annahmen bestätigt oder entfallen sind
 epic: "[[EP-004]]"
 milestone: "[[MS-001]]"
+order: 1
+depends_on: ["[[ST-001]]"]
 processes: ["[[PROC-004]]"]
 rules: ["[[RULE-010]]", "[[RULE-011]]"]
 size: M
@@ -185,6 +197,19 @@ verifies: ["[[RULE-011]]"]
 uses: ["[[CMD-010]]"]
 ```
 
+## decisions/DEC-<nr>-<slug>.md (Auszug)
+
+```markdown
+---
+id: DEC-003
+type: Decision
+title: Aufträge ohne Lieferadresse werden übersprungen
+resolves: ["[[Q-034]]"]
+affects: ["[[ST-003]]", "[[AC-002]]", "[[RULE-011]]"]
+---
+Begründung, verworfene Alternative und Folgen für die betroffenen Records.
+```
+
 ## questions/Q-<nr>-<slug>.md
 
 In `affects` stehen `EP-*`-, `ST-*`- und `AC-*`-IDs, ggf. `RULE-*`. Fragen an den Kunden ohne DDD- und Gherkin-Jargon.
@@ -205,52 +230,13 @@ affects: ["[[ST-003]]", "[[AC-002]]"]
 Frage an den Kunden, kurz und ohne DDD-Jargon.
 ```
 
-## kokomo/state/feature-story.yaml
+## Dialogzustand (Sitzungskontext)
 
-```yaml
-modus: neu                   # neu | aenderung
-aktuelle_story: ST-003
-runde: 2                     # 1 Entscheidungsvorlage | 2 Akzeptanzkriterien-Katalog | 3 Gate
-session_stories: [ST-003]    # in dieser Session bearbeitete Stories (höchstens drei)
-stories:
-  ST-003: {status: in_arbeit, runde: 2}
-  ST-004: {status: offen}
-aktuelle_frage:              # offene Weiche, Ausnahme oder Stapel
-  art: ausnahme              # weiche | ausnahme | stapel
-  thema: "AC-007 Ausfall Bestellwesen"
-  anlass: [IF-003, AC-007]
-  nachfragen_gestellt: 0     # höchstens 2 je Weiche oder Ausnahme
-frageschlange:               # intern, nicht dem RE zeigen
-  weichen: []
-  ausnahmen: [AC-007]        # vom RE mit "außer" herausgegriffen, noch offen
-vorlage:                     # Entscheidungsvorlage der Story (E-Nummern gelten nur in der Story)
-  - {nr: E3, thema: "Ohne Lieferadresse", vorschlag: "übersprungen, Hinweis", flag: true, status: angenommen, q: Q-034}
-  - {nr: E5, thema: "Ausfall IF-003", vorschlag: "a) kein Plan, Hinweis", flag: true, status: geaendert, ergebnis: "b) Plan aus letztem Stand", q: Q-034}
-luecken:                     # Ergebnis Lückeninventur und Entscheidungen (aus Vorlage und Weichen)
-  - {luecke: "Regel für Auftrag ohne Lieferadresse", entscheidung: "übersprungen, Hinweis", q: Q-034, confidence: assumed}
-acceptance_criteria:         # Katalog: art/assumed sind Dialog-/State-Metadaten, keine AC-Record-Felder
-  - {id: AC-001, titel: "Wochenplan enthält alle offenen Aufträge", ziel: [CMD-010, RULE-010], art: erfolg, status: angenommen}
-  - {id: AC-007, titel: "Bestellwesen nicht erreichbar, kein Plan", ziel: [IF-003], art: fehler, assumed: true, status: ausnahme}
-gherkin: []                  # Gherkin-Szenarien liegen in Givn; im State nur Verweise auf @AC-*-Tags/Titel
-gate_befunde: []             # G-Nummern der Gate-Übersicht mit Status
-abdeckung_luecken: []        # Commands, Policies, Invarianten ohne AC/Szenario
-befunde_feature_map: []      # z. B. {story: ST-003, befund: "trägt zwei Nutzen", status: gemeldet}
-offene_fragen: [Q-034]
-entscheidungen:
-  - datum: 2026-11-30
-    runde: 1
-    entscheidung: "Aufträge ohne Lieferadresse werden übersprungen (E3, Stapel angenommen)"
-    bezug: [ST-003, RULE-011]
-sprachpruefungen:            # jede Prüfung, auch ohne Befund
-  - {datum: 2026-11-30, story: ST-003, runde: 1, dateien: [kokomo/state/entwurf-ST-003.md], korrekturen: 0, fragen: 0, ergebnis: ok}
-uebergabe:                   # trägt die Wiederaufnahme in einer neuen Session allein
-  naechste_story: ST-004
-  einstiegssatz: "Starte feature-story für ST-004."
-  stand: "ST-003 freigegeben (approved), 14 AcceptanceCriteria, Q-034 offen mit Annahme."
-  hinweise:                  # Entscheidungen und Eigenheiten, die die nächste Story braucht
-    - "Aufträge ohne Lieferadresse werden übersprungen, nicht abgelehnt (Q-034, assumed)."
-    - "Hinweistexte sprechen den Disponenten mit Sie an."
-  offene_punkte: [Q-034]
-zwischenstand: |
-  Freitext: aktuelle Zusammenfassung, noch nicht geschriebene Änderungen
-```
+Der laufende Dialog (aktuelle Frage, Stapel, Frageschlange, Positionen, Ausnahmen, unbestätigte Entwürfe, Prüfprotokoll) bleibt im Sitzungskontext und wird nicht als Datei gespeichert. Geschrieben wird erst nach Freigabe des RE in `knowledge/`:
+
+- `Story`- und `AcceptanceCriterion`-Records (`stories/ST-*.md`, `acceptance-criteria/AC-*.md`),
+- dauerhafte Entscheidungen als `Decision`-Records (`decisions/DEC-*.md`, `affects` nennt die geänderten Records),
+- offene Fragen als `Question`-Records (`questions/Q-*.md`),
+- offene Änderungsvorschläge als `Feedback`-Records (`feedback/FB-*.md`, `status: open`); nach der Klärung setzt der Skill `status` auf `resolved` oder `rejected` und trägt `resolution` ein.
+
+Die Wiederaufnahme liest `givn knowledge status`, `draft`-Records und offene `Feedback`-Einträge mit `vaultdb`. Die nächste Story ergibt sich aus `givn knowledge status` (`Story.order` und `Story.depends_on`, ohne `MS-999`). Im Änderungsmodus setzt der Skill die betroffene `Story` und die betroffenen `AcceptanceCriterion`-Records nach Bestätigung des Änderungsumfangs auf `status: draft`.

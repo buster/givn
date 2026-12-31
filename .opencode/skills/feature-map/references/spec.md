@@ -46,7 +46,7 @@ knowledge/
   epics/EP-*.md              Epics high level mit Kontext, Zielen, Strategie, Modell, Abhängigkeiten
   stories/ST-*.md            Stories mit epic, milestone, processes, rules, size und Abhängigkeiten
   questions/Q-*.md
-  kokomo/state/feature-map.yaml  Dialogzustand
+  feedback/FB-*.md           offene Änderungsvorschläge (status: open)
 ```
 
 Die Feature Map (Backbone × Milestones), der Abhängigkeitsgraph und die Roadmap-Tabellen sind generierte Sichten aus den `Goal`-, `Milestone`-, `Epic`- und `Story`-Records.
@@ -86,6 +86,8 @@ Die Feature Map (Backbone × Milestones), der Abhängigkeitsgraph und die Roadma
 | `id`, `type`, `title`, `description` | `ST-*`, `Story`, Titel, ein Satz Nutzen |
 | `epic` | `[[EP-*]]`-Wikilink (kanonische Richtung `STORY.epic`, nicht `EPIC.stories`) |
 | `milestone` | `[[MS-*]]`-Wikilink (kanonisch `STORY.milestone`, nicht `MILESTONE.stories`) |
+| `order` | optionaler Integer; Reihenfolge innerhalb des Milestones, je Milestone eindeutig |
+| `depends_on` | optionale Liste von `[[ST-*]]`-Wikilinks; azyklisch; Voraussetzungen der Story |
 | `processes`, `rules`, `size` | beteiligte Modell-IDs; Größe S / M / L (relativ, L wird geteilt). `rules`/`processes` sind die Planungsrelationen aus `feature-map`; nach der Feature Story prüft `givn knowledge check` sie gegen `AC.verifies`/`AC.uses` |
 | Nutzen | was der Nutzer nach dieser Story kann |
 | Umfang | Commands, Regeln, Varianten, Rollen dieser Story (IDs, Stichworte) |
@@ -94,13 +96,21 @@ Die Feature Map (Backbone × Milestones), der Abhängigkeitsgraph und die Roadma
 | Risiko | fachlich / extern / technisch / gering, ein Stichwort Begründung |
 | Status | draft / reviewed / approved / deprecated |
 
+### Felder je Process (Planungsanteil)
+
+| Feld | Pflicht | Inhalt |
+|---|---|---|
+| `backbone_order` | nein | Integer; Position im Backbone in Nutzerreihenfolge |
+| `backbone_role` | nein | `fluss` oder `rand`; Hauptfluss oder Querschnitts-/Pflegeprozess |
+
 ## 4. Dialogablauf
 
 ### Start
 
-1. KI liest `kokomo/state/feature-map.yaml` (falls vorhanden), die Artefakte aus Schritt 3 bis 5 und die Vision.
-2. Neuer Start: Analyse ohne Fragen, Zusammenfassung in max. 10 Zeilen. Fortsetzung: Runde, Stand, offene Punkte. Neuplanung: was hat sich geändert, Einstieg in die passende Runde.
-3. Der RE bestätigt den Start von Runde 1.
+1. KI liest den Stand aus `givn knowledge status`, die Planungs- und Modell-Records (`EP`, `ST`, `MS`, `GOAL`, `CM`, `SD`, `BC`, `IF`, `TERM`, `PROC`, `CMD`, `POL`, `EV`, `RM`, `RULE`, `ACT`) mit `vaultdb --vault knowledge ...` und die Vision.
+2. Offene `Feedback`-Einträge (`knowledge/feedback/FB-*.md`, `status: open`) zu Prozess-, Epic-, Story- oder Milestone-Records klärt die KI mit dem RE und setzt sie nach Freigabe auf `resolved` oder `rejected` mit `resolution`.
+3. Neues Modell: Analyse ohne Fragen, Zusammenfassung in max. 10 Zeilen. Fortsetzung: KI nennt Schrittstatus, `draft`-Records und offene Themen aus dem Sitzungskontext. Neuplanung: was hat sich geändert, Einstieg in die passende Runde; betroffene `Story`- und `AcceptanceCriterion`-Records gehen nach Freigabe auf `status: draft`.
+4. Der RE bestätigt den Start von Runde 1.
 
 ### Regeln für alle Runden
 
@@ -112,10 +122,10 @@ Zusätzlich: **Jeder Schnitt- und Milestone-Vorschlag wird begründet** (ein Sat
 
 | Runde | Fokus | Output | Typische Prüfung durch die KI |
 |---|---|---|---|
-| 1 Backbone und Ziele | Prozesse in Nutzerreihenfolge, Ziele, Erweiterungen | Backbone, `GOAL` in `kokomo/state/` | Prozess ohne Kontext, Ziel ohne Prozess, Erweiterung ohne Modell |
+| 1 Backbone und Ziele | Prozesse in Nutzerreihenfolge, Ziele, Erweiterungen | `Process.backbone_order`/`backbone_role`, `GOAL`-Records | Prozess ohne Kontext, Ziel ohne Prozess, Erweiterung ohne Modell |
 | 2 Epics schneiden | Epics je Prozess und Kontext | `epics/EP-*.md` (ohne Stories) | Schnittregeln, Epic-Titel als Nutzerwert, Prozess über mehrere Kontexte, Commands ohne Epic, Ziele ohne Epic |
 | 3 Strategie und Stories | Strategie aus Subdomänen-Art, Stories je Epic | `Story`-Records (`stories/ST-*.md`) | Core mit nur einer Story, Supporting mit vielen Stories, Generic als Eigenbau, Story ohne Nutzen, Story der Größe L |
-| 4 Milestones schneiden | Kriterien, MVP, weitere Milestones, Reihenfolge | Milestones in `kokomo/state/`, Map-Entwurf | Walking Skeleton durchgängig, Abhängigkeiten vollständig, Core im MVP, Milestone ohne Ziel |
+| 4 Milestones schneiden | Kriterien, MVP, weitere Milestones, Reihenfolge | Milestones (Entwurf im Sitzungskontext; nach Freigabe `milestones/MS-*.md`), Map-Entwurf | Walking Skeleton durchgängig, Abhängigkeiten vollständig, Core im MVP, Milestone ohne Ziel |
 | 5 Verankern | Roadmap, Feature Map, Graph, Abdeckung | Freigegebene `Goal`-, `Milestone`-, `Epic`- und `Story`-Records | Map und Graph = Epic-/Story-Records, DoD |
 
 **Rückwirkung auf Schritt 3 bis 5:** Fehlt beim Schneiden ein Command, eine Regel oder ein Read Model, oder passt ein Epic in keinen Kontext, ist das ein Befund für den jeweiligen Schritt. Die KI nennt ihn, legt bei Bedarf einen `Q` an und arbeitet mit Annahme weiter. Sie ändert Artefakte der Vorschritte nicht selbst.
@@ -134,8 +144,8 @@ Details und Signale: `heuristics.md`.
 
 ## 6. Pause, Fortsetzen, Blockaden
 
-- Zustand in `kokomo/state/feature-map.yaml`: Runde, Frageschlange, Backbone, Ziele, Epic- und Story-Entwürfe, Kriterien, Milestones, Entscheidungen.
-- Fortsetzen meldet Runde, offene Themen und wartende Kundenfragen.
+- Laufender Dialog (aktuelle Frage, Frageschlange, Backbone, Ziele, Epic- und Story-Entwürfe, Kriterien, Milestones, unbestätigte Änderungen) bleibt im Sitzungskontext. Wiederaufnahme über `givn knowledge status`, `draft`-Records und offene `Feedback`-Einträge; Entscheidungen als `Decision` (`DEC-*`, `affects`), offene Fragen als `Question` (`Q-*`).
+- Fortsetzen meldet Schrittstatus, offene Themen und wartende Kundenfragen.
 - Offene Kundenfragen (häufig zu Zukauf, Prioritäten, Milestone-Zielen) blockieren die Runde nicht, wenn eine Annahme vorliegt. Betroffene Epics und Milestones behalten `confidence: assumed`.
 
 ## 7. Definition of Done für Schritte 6 und 7

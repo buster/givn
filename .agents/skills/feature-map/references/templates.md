@@ -1,6 +1,16 @@
 # Vorlagen (Schritte 6 und 7)
 
-Alle Records liegen unter `knowledge/`, der Dialogzustand unter `kokomo/state/`. Jeder Record trägt `id`, `type`, `title`, `description`, `owner`, `status`, `confidence` und typisierte Beziehungen als `[[Ziel-ID]]`-Wikilinks. Die Beispiele sind neutral und gehören zu keinem Projekt.
+Alle Records liegen unter `knowledge/`; der laufende Dialog bleibt im Sitzungskontext. Jeder Record trägt `id`, `type`, `title`, `description`, `owner`, `status`, `confidence` und typisierte Beziehungen als `[[Ziel-ID]]`-Wikilinks. Die Beispiele sind neutral und gehören zu keinem Projekt.
+
+## Planungsfelder
+
+| Record | Feld | Inhalt |
+|---|---|---|
+| `Process` | `backbone_order` | Integer, Position im Backbone (Nutzerreihenfolge) |
+| `Process` | `backbone_role` | `fluss` oder `rand` |
+| `Story` | `order` | Integer, eindeutig je Milestone |
+| `Story` | `depends_on` | Liste von `[[ST-*]]`-Wikilinks, azyklisch |
+| `Decision` | `affects` | Liste der geänderten Kokomo- und Shared-Records |
 
 ## epics/EP-<nr>-<slug>.md
 
@@ -89,6 +99,19 @@ goals: []
 - **Stories:** [[ST-008]] Anmelden ([[MS-001]])
 ```
 
+## processes/PROC-<nr>-<slug>.md (Planungsfelder)
+
+`Process`-Records entstehen in `process-modelling`; `feature-map` ergänzt nach Freigabe der Runde 1 `backbone_order` und `backbone_role`.
+
+```yaml
+# processes/PROC-004-lieferplan-erzeugen.md (Auszug)
+id: PROC-004
+type: Process
+status: reviewed
+backbone_order: 3
+backbone_role: fluss
+```
+
 ## stories/ST-<nr>-<slug>.md
 
 Ein `Story`-Record je Story. Die Story ist die Einheit der späteren Feature Story; der Skill `feature-story` ergänzt denselben Record um story-eigene Body-Inhalte (Ziel/Wert, UX-Hinweise, Out of Scope/Annahmen, Definition of Done) und schreibt die `AcceptanceCriterion`-Records separat. Der Story-Body enthält keine Wikilinks und kopiert keine Fremdtexte. Gherkin-Szenarien liegen in Givn (`.feature` mit `@AC-*`-Tags), nicht im Vault.
@@ -106,6 +129,8 @@ status: reviewed
 confidence: assumed
 epic: "[[EP-004]]"
 milestone: "[[MS-001]]"
+order: 1
+depends_on: ["[[ST-001]]"]
 processes: ["[[PROC-004]]"]
 rules: ["[[RULE-010]]", "[[RULE-011]]"]
 size: M
@@ -296,54 +321,27 @@ affects: ["[[EP-010]]", "[[ST-008]]"]
 Frage an den Kunden, ohne DDD- und Planungsjargon.
 ```
 
-## kokomo/state/feature-map.yaml
+## decisions/DEC-<nr>-<slug>.md (Auszug)
 
-```yaml
-schritt6: in_arbeit          # in_arbeit | abgeschlossen
-schritt7: offen
-modus: neu                   # neu | neuplanung
-runde: 3
-rundenstatus:
-  1: reviewed
-  2: reviewed
-  3: in_arbeit
-  4: offen
-  5: offen
-aktuelle_frage:
-  thema: "Stories EP-004"
-  anlass: [EP-004, CMD-010, POL-006]
-  nachfragen_gestellt: 1     # höchstens 2 je Thema
-frageschlange:               # intern, nach Wirkung sortiert, nicht dem RE zeigen
-  - {thema: "Stories EP-006", anlass: [EP-006], art: core}
-  - {thema: "Supporting-Epics mit einer Story", anlass: [EP-001, EP-008], art: sammelvorschlag}
-backbone:                    # Ergebnis Runde 1, Nutzerreihenfolge
-  - {proc: PROC-001, bc: BC-003, rolle: rand}
-  - {proc: PROC-002, bc: BC-001, rolle: fluss}
-  - {proc: PROC-004, bc: BC-002, rolle: fluss}
-ziele:
-  - {goal: GOAL-001, text: "Aufträge an einem Ort erfassen", visionsabschnitt: "2.1", confidence: confirmed}
-erweiterungen: {aufnehmen: true, milestone: MS-999, mit_stories: false}
-epics:                       # Entwurf (nach Freigabe in epics/)
-  - id: EP-004
-    titel: Lieferplanung für Disponenten
-    bc: BC-002
-    art: core
-    strategie: eigen
-    stories:
-      - {id: ST-003, name: Grundplan, umfang: [CMD-010, RULE-010], abhaengig: [ST-001], groesse: M}
-kriterien: [ziel, risiko_lernziel, abhaengigkeit, aufwand]   # Runde 4, nach Gewicht
-milestones:                  # Entwurf Runde 4
-  - {id: MS-001, name: MVP, ziel: "...", lernziel: "...", stories: [ST-008, ST-001, ST-003]}
-ausgeschlossen:
-  - {id: CMD-030, grund: "kein Ziel"}
-befunde_vorschritte:         # fehlende Commands, Regeln, Kontexte
-  - {befund: "Regel für Sonderfahrten fehlt", schritt: 3, q: Q-030}
-offene_fragen: [Q-030, Q-032]
-entscheidungen:
-  - datum: 2026-11-27
-    runde: 2
-    entscheidung: "PROC-004 wird in EP-001 (BC-001) und EP-004 (BC-002) geteilt"
-    bezug: [EP-001, EP-004]
-zwischenstand: |
-  Freitext: aktuelle Zusammenfassung, noch nicht geschriebene Änderungen
+```markdown
+---
+id: DEC-002
+type: Decision
+title: Lieferplanung gehört ins MVP
+resolves: ["[[Q-030]]"]
+affects: ["[[PROC-004]]", "[[ST-003]]", "[[MS-001]]"]
+---
+Begründung, verworfene Alternative und Folgen für die betroffenen Records.
 ```
+
+## Dialogzustand (Sitzungskontext)
+
+Der laufende Dialog (aktuelle Frage, Frageschlange, Backbone, Ziele, Epic- und Story-Entwürfe, Kriterien, Milestones, unbestätigte Änderungen) bleibt im Sitzungskontext und wird nicht als Datei gespeichert. Geschrieben wird erst nach Freigabe des RE in `knowledge/`:
+
+- `Process`-Records mit `backbone_order` und `backbone_role`,
+- `Story`-Records mit `order` und `depends_on`,
+- `Decision`-Records (`decisions/DEC-*.md`, `affects` nennt die geänderten Records),
+- `Question`-Records (`questions/Q-*.md`),
+- offene Änderungsvorschläge als `Feedback`-Records (`feedback/FB-*.md`, `status: open`); nach der Klärung setzt der Skill `status` auf `resolved` oder `rejected` und trägt `resolution` ein.
+
+Die Wiederaufnahme liest `givn knowledge status`, `draft`-Records und offene `Feedback`-Einträge mit `vaultdb`.

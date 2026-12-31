@@ -30,6 +30,29 @@ or unclassified domain work, route to the Kokomo discovery skills under
 `kokomo/skills/` (process-modelling, ubiquitous-language, context-mapping,
 feature-map, feature-story) and then to `givn-propose`. Read
 `givn instructions knowledge` and `knowledge/CONVENTIONS.md` before writing.
+
+Run `givn knowledge status` to inspect discovery state. It derives steps 3
+through 8, next step, next story, ready stories, open questions, open feedback,
+and draft records from `knowledge/`. Ongoing dialog (current question, queue,
+unconfirmed drafts) stays in the session context; write records to `knowledge/`
+only after Requirements Engineer approval. Record lasting decisions as
+`Decision` (`DEC-*`, with `affects` when helpful) and open questions as
+`Question` (`Q-*`).
+
+### Incremental feature requests
+
+| Request | Route |
+|---|---|
+| Technical change with no domain model or behavior change | `givn-propose` / `givn new <change-id>` |
+| New feature in the existing domain model | `feature-map` (Neuplanung) -> `feature-story` -> `givn new <change-id>` |
+| Change to an approved Story | `feature-story` (Änderungsmodus) -> `givn new <change-id>` |
+| New processes, terms, or context boundaries | earliest affected skill, then downstream: `process-modelling` (incremental) -> `ubiquitous-language` -> `context-mapping` -> `feature-map` -> `feature-story` |
+| Open `Feedback` (`FB-*`) | run the Kokomo skill owning the record types named in `FB.targets` |
+
+Open `Feedback` records live in `knowledge/feedback/FB-*.md` (`status: open`).
+The owning skill resolves or rejects each request with the Requirements
+Engineer and records `resolution`; draft records listed by
+`givn knowledge status` mark the resume point for an interrupted step.
 {{/if}}
 
 ## The four outcomes

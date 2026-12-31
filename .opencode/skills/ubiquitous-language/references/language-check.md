@@ -34,7 +34,7 @@ Dazu die Sprachregeln aus dem Skill und den `Term`-Records (Benennung von Events
 - Wörtliche Zitate (in Anführungszeichen mit Quelle Kunde oder Workshop)
 - `Question.answer` in `knowledge/questions/Q-*.md` und Fragen, die laut Status schon an den Kunden gegangen sind
 - IDs (`EV-001`, `TERM-004` ...) und Dateinamen
-- `workflow-feedback.md` und `kokomo/state/` anderer Skills
+- `workflow-feedback.md` und Sitzungskontext bzw. Entwürfe anderer Skills
 
 Ein Befund in einem geschützten Bereich ist höchstens ein Hinweis (H), nie eine Korrektur.
 
@@ -75,7 +75,7 @@ Trifft eine Bedingung nicht zu oder bist du unsicher, wird der Befund F. **Im Zw
 ## 6. Korrekturen anwenden (K)
 
 - **Entwurf eines aufrufenden Skills:** Korrektur direkt im Entwurf. Kein Dateieintrag nötig, aber im Bericht nennen.
-- **Bereits geschriebene Artefakte:** Korrektur in der Datei. Status und Confidence des Artefakts bleiben, weil sich der Inhalt nicht ändert. Eintrag ins Protokoll `korrekturen` in `kokomo/state/ubiquitous-language.yaml` (ID `K-<nr>`, Datei, alt, neu, Anzahl, `TERM`, Auslöser).
+- **Bereits geschriebene Artefakte:** Korrektur in der Datei. Status und Confidence des Artefakts bleiben, weil sich der Inhalt nicht ändert. Eintrag ins Korrekturprotokoll im Sitzungskontext (ID `K-<nr>`, Datei, alt, neu, Anzahl, `TERM`, Auslöser). Dauerhafte Sprachregeln oder Entscheidungen aus Korrekturen hältst du als `Decision`-Record (`knowledge/decisions/DEC-*.md`, mit `affects`) fest.
 - `zurück K-<nr>` stellt den alten Wortlaut wieder her und setzt den Protokolleintrag auf `zurueckgenommen`. Frage danach einmal, ob der `Term`-Record angepasst werden soll (z. B. weiteres erlaubtes Synonym).
 
 ## 7. Bericht und Rückfragen (F)
@@ -97,7 +97,7 @@ Fundstelle: IF-003 (kontextübergreifend)
 Vorschlag: a) Kunde (Vertrieb) · b) Kunde (Buchhaltung) · c) beide, als zwei Felder
 ```
 
-Ist ein Befund nach 2 Rückfragen offen: Wortlaut **nicht ändern**, Befund in `offene_sprachbefunde` festhalten, bei Bedarf `Q` anlegen (Adressat RE oder Kunde). Der aufrufende Skill darf weiterlaufen, das betroffene Artefakt bekommt `confidence: assumed`.
+Ist ein Befund nach 2 Rückfragen offen: Wortlaut **nicht ändern**, Befund im Sitzungskontext festhalten, bei Bedarf `Q` anlegen (Adressat RE oder Kunde). Der aufrufende Skill darf weiterlaufen, das betroffene Artefakt bekommt `confidence: assumed`.
 
 Keine Befunde: eine Zeile "Sprachprüfung: keine Abweichungen" und weiter.
 
@@ -112,4 +112,4 @@ Keine Befunde: eine Zeile "Sprachprüfung: keine Abweichungen" und weiter.
 
 ## 9. Zustand
 
-`letzte_pruefung` in `kokomo/state/ubiquitous-language.yaml` fortschreiben (Datum, Auslöser, Umfang, Anzahl Korrekturen und Fragen).
+Die letzte Prüfung (Datum, Auslöser, Umfang, Anzahl Korrekturen und Fragen) hältst du im Sitzungskontext fest; dauerhafte Entscheidungen daraus werden `Decision`-Records (`DEC-*`, mit `affects`), offene Befunde `Question`-Records (`Q-*`).

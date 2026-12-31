@@ -11,7 +11,7 @@ Nutze diese Heuristiken, um aus dem Eingang Themen für die **Frageschlange** zu
 3. `terms/TERM-*.md` (Kontextfeld, Homonyme, Entsprechungen zwischen Kontexten)
 4. `processes/PROC-*.md`, `commands/CMD-*.md`, `policies/POL-*.md`, `events/EV-*.md`, `rules/RULE-*.md`, `read-models/RM-*.md`, `actors/ACT-*.md` (Fremdsysteme, Regeln über Grenzen)
 5. `vision/` (Ziele, Differenzierung, Erweiterungen, Scope-Grenzen)
-6. `questions/Q-*.md` und Entscheidungen in `kokomo/state/` der Vorschritte
+6. `questions/Q-*.md` und Entscheidungen (`decisions/DEC-*.md`) der Vorschritte
 
 Je Kontextpaar mit Schnittstelle festhalten: Schnittstellen (IDs), Aufrufrichtung, Datenflussrichtung, vermutete Upstream-Richtung, Übersetzungsbedarf (verschiedene Begriffe für dasselbe Ding in den `Term`-Records).
 

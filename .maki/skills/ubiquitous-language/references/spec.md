@@ -32,7 +32,7 @@ Nicht in Scope (spätere Iterationen):
 knowledge/
   terms/TERM-*.md                   Term-Records, ein Record je Begriff
   questions/Q-*.md                  offene Fragen
-  kokomo/state/ubiquitous-language.yaml   Dialogzustand, Begriffsernte, Korrekturprotokoll
+  feedback/FB-*.md                  offene Änderungsvorschläge (status: open)
 ```
 
 **Entscheidung:** Ein `Term`-Record je Begriff mit Feld `context` statt einer Datei je BC. In Schritt 4 sind die BCs erst Kandidaten, eine Aufteilung in Dateien würde bei jeder Grenzänderung Umzüge erzeugen. Homonyme sind getrennte Records mit Kontext im Titel. Eine Sicht je BC kann später aus den `Term`-Records erzeugt werden.
@@ -57,10 +57,12 @@ knowledge/
 
 ## 4. Modus A: Definieren (Dialogablauf)
 
+Modus A (`definieren`) gilt, solange `givn knowledge status` Schritt 4 als `pending` oder `in_progress` meldet oder keine `Term`-Records mit `reviewed` oder `approved` existieren; sonst gilt Modus B (`pruefen`). Ein ausdrücklicher Wunsch des RE geht vor.
+
 ### Start
 
-1. KI liest `kokomo/state/ubiquitous-language.yaml` (falls vorhanden) und die Artefakte aus Schritt 3.
-2. Neuer Start: Begriffsernte ohne Fragen, Zusammenfassung in max. 10 Zeilen (Anzahl Kandidaten, Konflikte je Art, Kontexte). Fortsetzung: Runde, Stand, offene Punkte.
+1. KI liest den Stand aus `givn knowledge status` und die `Term`- sowie Modell-Records mit `vaultdb --vault knowledge ...`. Offene `Feedback`-Einträge (`knowledge/feedback/FB-*.md`, `status: open`) zu `Term`-Records klärt sie mit dem RE und setzt sie nach Freigabe auf `resolved` oder `rejected` mit `resolution`.
+2. Neuer Start: Begriffsernte ohne Fragen, Zusammenfassung in max. 10 Zeilen (Anzahl Kandidaten, Konflikte je Art, Kontexte). Fortsetzung: KI nennt Schrittstatus, `draft`-Records und offene Themen aus dem Sitzungskontext.
 3. Der RE bestätigt den Start von Runde 1.
 
 ### Regeln für alle Runden
@@ -114,8 +116,8 @@ Vision, SVG, `big-picture.yaml`, wörtliche Zitate, Kundenantworten und bereits 
 
 ## 6. Pause, Fortsetzen, Blockaden
 
-- Zustand in `kokomo/state/ubiquitous-language.yaml`: Runde, Frageschlange, Begriffsernte, Entscheidungen, Korrekturprotokoll, offene Sprachbefunde.
-- Fortsetzen meldet Runde, offene Themen und wartende Kundenfragen.
+- Laufender Dialog (aktuelle Frage, Frageschlange, Begriffsernte, unbestätigte Entwürfe) und Korrekturprotokoll bleiben im Sitzungskontext. Wiederaufnahme über `givn knowledge status`, `draft`-Records und offene `Feedback`-Einträge; dauerhafte Entscheidungen als `Decision` (`DEC-*`, `affects`), offene Fragen und Befunde als `Question` (`Q-*`).
+- Fortsetzen meldet Schrittstatus, offene Themen und wartende Kundenfragen.
 - Offene Kundenfragen blockieren die Runde nicht, wenn eine Annahme vorliegt. Betroffene `TERM` behalten `confidence: assumed`.
 
 ## 7. Definition of Done für Schritt 4

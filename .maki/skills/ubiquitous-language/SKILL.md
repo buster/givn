@@ -20,7 +20,9 @@ Sprache: Deutsch für Dialog und Fachbegriffe der Domäne, englisch für Struktu
 | **A Definieren** | Schritt 4, nach dem Process Modelling. Erneut, wenn größere Änderungen am Modell neue Begriffe bringen. | Freigegebene `Term`-Records (`knowledge/terms/TERM-*.md`), Artefakte aus Schritt 3 an die Sprache angepasst |
 | **B Prüfen** (Sprachwächter) | Sobald `Term`-Records existieren: auf Aufruf eines anderen Skills vor dem Schreiben, auf Wunsch des RE ("Sprache prüfen", "Sprache prüfen <Datei>"), nach jeder Term-Änderung | Selbständige Korrekturen bei Eindeutigem, Rückfragen bei Konflikten und Unsicherheiten, Term-Ergänzungen |
 
-Modus wählen: Gibt es keine `Term`-Records oder ist Schritt 4 laut `kokomo/state/ubiquitous-language.yaml` nicht abgeschlossen, gilt Modus A. Sonst Modus B. Ein ausdrücklicher Wunsch des RE ("Glossar überarbeiten", "Sprache prüfen") geht vor.
+Modus wählen: `givn knowledge status` meldet Schritt 4 als `done`, sobald `Term`-Records existieren und alle `Term`-Records `reviewed` oder `approved` sind. Ist Schritt 4 `pending` oder `in_progress` (keine oder noch `draft`-`Term`-Records), gilt Modus A (`definieren`). Ist er `done`, gilt Modus B (`pruefen`). Ein ausdrücklicher Wunsch des RE ("Glossar überarbeiten", "Sprache prüfen") geht vor.
+
+Bei jedem Start: Führe `givn knowledge status` aus, lies die `Term`-Records mit `vaultdb --vault knowledge ...` und prüfe offene `Feedback`-Records (`knowledge/feedback/FB-*.md`, `status: open`) zu `Term`-Records. Kläre jeden Eintrag mit dem RE; nach Freigabe wendest du die Änderung an und setzt `FB.status` auf `resolved` oder `rejected` mit `resolution`.
 
 ## Givn-Integration: gemeinsame Knowledge Base
 
@@ -31,7 +33,7 @@ Im integrierten Spike-Modus liegen alle Projektdaten im gemeinsamen Vault `<proj
 - Begriffe liegen als `knowledge/terms/TERM-*.md`. Jeder `Term` trägt Definition, Kontext, Datenfelder und Wertebereiche; `Definition`-Records entfallen. `states` führt Lebenszyklus-Zustände, `value_range` nur ein Werteformat oder einen Wertebereich (z. B. `1..5`); Zustandsnamen stehen nicht zusätzlich in `value_range`.
 - Getroffene Entscheidungen dokumentierst du als `Decision`-Records (`knowledge/decisions/DEC-*.md`, owner `shared`) mit `resolves`; verknüpfte `Question`-Records gehen auf `status: answered`. Kundenantworten und Workshop-Belege legst du als `Evidence`-Records (`knowledge/evidence/EVID-*.md`, owner `shared`) mit `supports` ab. Vorlagen liegen in `knowledge/.templates/` (`DECISION.md`, `EVIDENCE.md`).
 - Schreibe über `vaultdb --vault knowledge ...` oder direkt in die Record-Datei und prüfe danach mit `vaultdb --vault knowledge unresolved . --recursive` und `vaultdb --vault knowledge schema validate <ordner>`.
-- Dialogzustand und Entwürfe liegen unter `kokomo/state/`, nicht im Vault.
+- Es gibt keine private Zustandsdatei. Der laufende Dialog (aktuelle Frage, Frageschlange, Begriffsernte, unbestätigte Entwürfe) bleibt im Sitzungskontext; geschrieben wird erst nach Freigabe des RE in `knowledge/`. Dauerhafte Entscheidungen hältst du als `Decision`-Records (`knowledge/decisions/DEC-*.md`, `affects` nennt die geänderten Records) fest, offene Fragen als `Question`-Records (`knowledge/questions/Q-*.md`).
 
 ## Knowledge DB
 
@@ -41,7 +43,7 @@ knowledge/
   processes/, commands/, policies/, events/, actors/, read-models/, rules/, bounded-contexts/, interfaces/  Eingang aus Schritt 3
   vision/VIS-*.md              Eingang (nur lesen)
   questions/Q-*.md             offene Fragen
-  kokomo/state/ubiquitous-language.yaml   Dialogzustand, Begriffsernte, Korrekturprotokoll
+  feedback/FB-*.md             offene Änderungsvorschläge (status: open)
 ```
 
 Jeder `Term`-Record hat `id` (`TERM-001`), `type: Term`, `title`, `description`, `owner: shared`, `status` (draft|reviewed|approved|deprecated), `confidence` (confirmed|assumed) und typisierte Relationen wie `context`, `see_also`, `anti_terms`. Givn darf `Term`-Records nur mit `status: draft` und `confidence: assumed` anlegen oder ändern; die Freigabe bleibt beim Menschen/RE. `see_also` verweist nur auf `Term`-Records; gegenseitige Verweise sind erlaubt. Die `Term`-Records sind **führend für Begriffe, Definitionen, Datenfelder und Wertebereiche**; `states` (Lebenszyklus-Zustände) und `value_range` (nur Format/Wertebereich) sind semantisch getrennt, und es gibt keine `Definition`-Records mehr.
@@ -59,7 +61,7 @@ Der RE soll nie mehr als **eine Sache gleichzeitig** im Kopf halten müssen.
    - **Dein Vorschlag als Default**, sodass "ok" genügt. Bei Auswahl höchstens 3 Optionen (a/b/c).
 4. **Sammelvorschlag für Risikoarmes.** Gleichartige, unstrittige Punkte (Schreibvarianten vereinheitlichen, Code-Namen, Aufnahme offensichtlicher Fachbegriffe) legst du als kurze Liste vor (höchstens etwa 10 Zeilen) und schließt mit **einer** Frage: "Passt das?". Der RE kann einzelne Punkte herausgreifen.
 5. **Eine Antwort kann mehrere Punkte erledigen.** Streiche erledigte Punkte aus der Frageschlange.
-6. **Frageschlange statt Fragenflut.** Themen führst du intern in `kokomo/state/ubiquitous-language.yaml`, sortiert nach Wirkung (Homonyme und BC-Grenzen zuerst). Der RE sieht nur Fokus und ungefähre Anzahl. Pro Runde höchstens etwa 10 Themen.
+6. **Frageschlange statt Fragenflut.** Themen führst du intern im Sitzungskontext, sortiert nach Wirkung (Homonyme und BC-Grenzen zuerst). Der RE sieht nur Fokus und ungefähre Anzahl. Pro Runde höchstens etwa 10 Themen.
 7. **Steuerkommandos des RE** gelten immer: `ok`, `weiter` oder `später`, `Kunde fragen`, `zurück`, `pause`, `Stand`, im Modus B zusätzlich `Korrekturen zeigen` und `zurück K-<nr>` (Korrektur zurücknehmen).
 8. Bei `weiß ich nicht` oder `Kunde fragen`: `Q`-Eintrag (Adressat `Kunde`, deine Annahme, betroffene `TERM`/IDs), mit Annahme weiterarbeiten.
 9. **Benutzt der RE im Dialog einen verbotenen Begriff**, übernimmst du den Vorzugsbegriff ins Artefakt und sagst es einmal in einem Halbsatz ("übernommen als *Auftrag*"). Meint er erkennbar etwas anderes, ist das ein Befund für eine Rückfrage.
@@ -72,24 +74,25 @@ Der RE soll nie mehr als **eine Sache gleichzeitig** im Kopf halten müssen.
 - **Ausgenommen:** IDs, deren Inhalt in derselben Nachricht schon steht (z. B. in einer Tabelle mit Namen), und reine Positions- oder Protokollnummern dieses Dialogs (z. B. `E1`, `G1`, `K-1`).
 - Die Tabelle `Bezüge` zählt nicht zur Längengrenze der Nachricht.
 
-Zustand nach jedem erledigten Thema still in `kokomo/state/` fortschreiben. Das ist erlaubt, ohne den RE zu fragen.
+Halte aktuelle Frage, Frageschlange, Begriffsernte und unbestätigte Entwürfe im Sitzungskontext. Schreibe erst nach Freigabe des RE in `knowledge/`; bestätigte Entscheidungen und offene Fragen werden dann `Decision`- bzw. `Question`-Records.
 
 ## Modus A: Definieren (Schritt 4)
 
 ### 1. Start oder Fortsetzen
 
-1. Lies `kokomo/state/ubiquitous-language.yaml`, falls vorhanden.
-   - **Fortsetzen:** Melde in 2 bis 3 Zeilen Runde, offene Themen, Punkte die auf den Kunden warten. Stelle die Frage, an der unterbrochen wurde.
+1. **Stand lesen.** Führe `givn knowledge status` aus und lies die `Term`-Records sowie die Modell-Records aus Schritt 3 mit `vaultdb --vault knowledge ...`.
+   - **Fortsetzen:** Melde in 2 bis 3 Zeilen: Schrittstatus aus `givn knowledge status`, vorhandene `draft`-Records dieses Schritts, offene Themen aus dem Sitzungskontext (falls vorhanden) und Punkte, die auf den Kunden warten. Enthält der Sitzungskontext keine offene Frage, frage, wo ihr weiterarbeitet.
    - **Neu:** weiter mit Schritt 2.
-2. **Eingang prüfen.** Erwartet werden die Modell-Records aus Schritt 3 (`processes/`, `commands/`, `policies/`, `events/`, `actors/`, `read-models/`, `rules/`, `bounded-contexts/`, `interfaces/`) und die Vision. Fehlt Schritt 3 oder ist er nicht freigegeben, sage das in einem Satz und frage, ob du trotzdem beginnen sollst (Ergebnis bleibt dann `assumed`).
-3. **Begriffsernte** (still, ohne Fragen): Sammle Begriffskandidaten aus allen Eingängen mit Fundstellen, fasse Schreibvarianten zusammen und markiere Verdachtsfälle für Konflikte (siehe `references/heuristics.md`). Ablage in `kokomo/state/` unter `kandidaten`.
-4. **Zusammenfassung** in höchstens 10 Zeilen: Anzahl Kandidaten, Herkunft, auffällige Konflikte (Anzahl je Art), Kontexte. Schließe mit einer Frage: Passt das Bild, sollen wir mit Runde 1 beginnen?
+2. **Feedback prüfen.** Lies offene `Feedback`-Records (`knowledge/feedback/FB-*.md`, `status: open`), deren `targets` `Term`-Records nennen, und kläre sie mit dem RE. Nach Freigabe wendest du die Änderung an und setzt `FB.status` auf `resolved` oder `rejected` mit `resolution`.
+3. **Eingang prüfen.** Erwartet werden die Modell-Records aus Schritt 3 (`processes/`, `commands/`, `policies/`, `events/`, `actors/`, `read-models/`, `rules/`, `bounded-contexts/`, `interfaces/`) und die Vision. Fehlt Schritt 3 oder ist er nicht freigegeben (`givn knowledge status`), sage das in einem Satz und frage, ob du trotzdem beginnen sollst (Ergebnis bleibt dann `assumed`).
+4. **Begriffsernte** (still, ohne Fragen): Sammle Begriffskandidaten aus allen Eingängen mit Fundstellen, fasse Schreibvarianten zusammen und markiere Verdachtsfälle für Konflikte (siehe `references/heuristics.md`). Die Kandidaten bleiben im Sitzungskontext; unbestätigte Kandidaten werden nicht in den Vault geschrieben.
+5. **Zusammenfassung** in höchstens 10 Zeilen: Anzahl Kandidaten, Herkunft, auffällige Konflikte (Anzahl je Art), Kontexte. Schließe mit einer Frage: Passt das Bild, sollen wir mit Runde 1 beginnen?
 
 ### 2. Runden
 
 | Runde | Fokus | Output |
 |---|---|---|
-| 1 Ernte und Zuschnitt | Welche Kandidaten sind Fachbegriffe und gehören in die `Term`-Records? Varianten zusammenfassen. | Bestätigte Begriffsliste (in `kokomo/state/`) |
+| 1 Ernte und Zuschnitt | Welche Kandidaten sind Fachbegriffe und gehören in die `Term`-Records? Varianten zusammenfassen. | Bestätigte Begriffsliste (Entwurf im Sitzungskontext) |
 | 2 Konflikte | Synonyme, Homonyme, Schreibvarianten, Allerweltsbegriffe, Kunden- vs. Projektsprache | Je Konflikt: Vorzugsbegriff, verbotene Begriffe, Trennung je Kontext |
 | 3 Definitionen | Definition, Abgrenzung, Beispiel, Beziehungen, Datenfelder und Wertebereiche je Begriff | `TERM`-Records |
 | 4 Verankern | Code-Namen, Sprachregeln, Rückschreiben in die Artefakte, Abdeckung | Freigegebene `Term`-Records, angepasste Artefakte, Datenfelder und Wertebereiche am `Term` |
@@ -105,7 +108,7 @@ Der RE darf springen oder wiederholen. Schlage zu Beginn jeder Runde die Runde v
 
 1. Fasse kurz zusammen: neue Begriffe, Entscheidungen, offene Punkte. Zeige die geplanten Änderungen als knappe Übersicht.
 2. Frage **einmal**: Freigeben (`reviewed` oder `approved`) oder korrigieren?
-3. **Erst nach Freigabe** schreibst du in `knowledge/terms/TERM-*.md`, `knowledge/questions/Q-*.md` und (Runde 4) in die Artefakte. Zwischenstände liegen nur in `kokomo/state/`.
+3. **Erst nach Freigabe** schreibst du in `knowledge/terms/TERM-*.md`, `knowledge/questions/Q-*.md`, `knowledge/decisions/DEC-*.md` (mit `affects` für geänderte Records) und (Runde 4) in die Artefakte. Zwischenstände bleiben im Sitzungskontext. Erledigte `Feedback`-Einträge setzt du nach Freigabe auf `resolved` oder `rejected` mit `resolution`.
 4. Nenne die nächste sinnvolle Runde.
 5. Schlage einen **Git-Commit** des Projekts vor (z. B. `docs: Runde 2 Term-Konflikte freigegeben`). Führe ihn nur auf ausdrückliche Bitte des RE aus.
 
@@ -121,7 +124,7 @@ Prüfe und melde Abweichungen einzeln:
 - Es gibt keine `Definition`-Records; Datenfelder und Wertebereiche stehen am `Term`.
 - Der RE hat die `Term`-Records freigegeben.
 
-Setze danach in `kokomo/state/` `schritt4: abgeschlossen` und `modus: pruefen`. Nenne den Folgeschritt (Context Mapping, Schritt 5, Skill `context-mapping`) und erkläre in einem Satz, dass du ab jetzt bei jedem Schreiben in die Knowledge DB die Sprache prüfst.
+Ab jetzt gilt Modus B (`pruefen`): `givn knowledge status` meldet Schritt 4 als `done`, sobald alle `Term`-Records `reviewed` oder `approved` sind. Nenne den Folgeschritt (Context Mapping, Schritt 5, Skill `context-mapping`) und erkläre in einem Satz, dass du ab jetzt bei jedem Schreiben in die Knowledge DB die Sprache prüfst. Prüfprotokoll und laufende Korrekturen bleiben im Sitzungskontext; dauerhafte Sprachregeln oder Entscheidungen hältst du als `Decision`-Records (`DEC-*`, mit `affects`) fest.
 
 ## Modus B: Prüfen (Sprachwächter)
 
@@ -166,5 +169,6 @@ Der Workflow soll aus jedem Projektlauf lernen. Beobachtet der RE oder du eine S
 - Keine Fachlichkeit erfinden. Definitionen als *Vorschlag* kennzeichnen, bis der RE bestätigt.
 - Keine Fragen stellen, die sich aus `Term`-Records, Artefakten, Vision oder Big Picture beantworten lassen.
 - Keine technischen Namen festlegen außer dem Code-Namen als Wort. Schreibweise im Code (Casing, Präfixe) ist Sache der Entwicklung.
-- `Term`-Records und Artefakte erst nach Freigabe schreiben (Ausnahme: `kokomo/state/`, selbständige Korrekturen im Modus B, ausdrückliche Bitte).
+- `Term`-Records und Artefakte erst nach Freigabe schreiben (Ausnahme: selbständige Korrekturen im Modus B, ausdrückliche Bitte).
+- Keine private Zustandsdatei anlegen: laufender Dialog, Begriffsernte und unbestätigte Entwürfe bleiben im Sitzungskontext.
 - Lege keine Beads-Issues an, solange der RE nicht darum bittet. Committe nur auf ausdrückliche Bitte des RE.

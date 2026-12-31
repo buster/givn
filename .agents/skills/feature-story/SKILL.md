@@ -20,11 +20,11 @@ Sprache: Deutsch für Dialog, Fachbegriffe und Szenariotexte, englisch für Stru
 - **Stapelfreigabe:** Die meisten Empfehlungen nimmt der RE an. Darum legst du sie **gebündelt** vor (Entscheidungsvorlage, Akzeptanzkriterien-Katalog, Gate-Übersicht), und der RE gibt pauschal oder mit Ausnahmen frei. Nur **Weichenstellungen**, die den Rest verändern, fragst du vorab einzeln. Je Story bleiben so etwa drei Freigaben.
 - **Detaillieren und Szenarien gehören zusammen:** Gherkin-Szenarien decken Lücken im Detail auf. Was beim Ausformulieren auffällt, meldest du im Gate.
 - **Sorgfalt nach Subdomänen-Art:** Core alle Invarianten und Varianten, Supporting Happy Path und wichtige Regeln, Generic Integrationsszenarien, Übergangslösungen mit eigenen Gherkin-Szenarien/AcceptanceCriteria (siehe `references/heuristics.md`).
-- **Je Session eine Story, bei leichter Session bis zu drei.** Nach dem Gate darfst du eine weitere Story in derselben Session vorschlagen, wenn die Session noch leicht ist (wenige Ausnahmen, kleine Stories, gleiches Epic oder gleicher Kontext). Der Zustand liegt in Dateien, nicht im Chat.
+- **Je Session eine Story, bei leichter Session bis zu drei.** Nach dem Gate darfst du eine weitere Story in derselben Session vorschlagen, wenn die Session noch leicht ist (wenige Ausnahmen, kleine Stories, gleiches Epic oder gleicher Kontext). Der laufende Dialog (aktuelle Frage, Frageschlange, unbestätigte Entwürfe) bleibt im Sitzungskontext; geschrieben wird erst nach Freigabe des RE in `knowledge/`.
 
 ## Was dir vorliegt und was das bedeutet
 
-Eingang sind die freigegebenen Artefakte aus Schritt 3 bis 7: `ContextRelationship`-Records (`knowledge/context-relationships/CM-*.md`), `Goal`- und `Milestone`-Records (`knowledge/goals/GOAL-*.md`, `knowledge/milestones/MS-*.md`), `Epic`- und `Story`-Records (`knowledge/epics/EP-*.md`, `knowledge/stories/ST-*.md`), Modell-Records (`knowledge/processes/PROC-*.md`, `commands/CMD-*.md`, `policies/POL-*.md`, `events/EV-*.md`, `rules/RULE-*.md`, `read-models/RM-*.md`, `actors/ACT-*.md`, `interfaces/IF-*.md`), `BoundedContext`- und `Subdomain`-Records (`knowledge/bounded-contexts/BC-*.md`, `knowledge/subdomains/SD-*.md`), `Term`-Records (`knowledge/terms/TERM-*.md`, inklusive Datenfelder und Wertebereiche), die Vision (`vision/`) und `Question`-Records (`knowledge/questions/Q-*.md`). Dazu die **freigegebenen Stories der Vorstufen** und die `uebergabe`-Hinweise: Was dort entschieden wurde, übernimmst du für gleichartige Fälle als Vorschlag (z. B. Zugang, leere Zustände, Ausfallverhalten).
+Eingang sind die freigegebenen Artefakte aus Schritt 3 bis 7: `ContextRelationship`-Records (`knowledge/context-relationships/CM-*.md`), `Goal`- und `Milestone`-Records (`knowledge/goals/GOAL-*.md`, `knowledge/milestones/MS-*.md`), `Epic`- und `Story`-Records (`knowledge/epics/EP-*.md`, `knowledge/stories/ST-*.md`), Modell-Records (`knowledge/processes/PROC-*.md`, `commands/CMD-*.md`, `policies/POL-*.md`, `events/EV-*.md`, `rules/RULE-*.md`, `read-models/RM-*.md`, `actors/ACT-*.md`, `interfaces/IF-*.md`), `BoundedContext`- und `Subdomain`-Records (`knowledge/bounded-contexts/BC-*.md`, `knowledge/subdomains/SD-*.md`), `Term`-Records (`knowledge/terms/TERM-*.md`, inklusive Datenfelder und Wertebereiche), die Vision (`vision/`) und `Question`-Records (`knowledge/questions/Q-*.md`). Dazu die **freigegebenen Stories der Vorstufen** und die `Decision`-Records (`knowledge/decisions/DEC-*.md`): Was dort entschieden wurde, übernimmst du für gleichartige Fälle als Vorschlag (z. B. Zugang, leere Zustände, Ausfallverhalten).
 
 Erwarte:
 
@@ -41,9 +41,10 @@ Im integrierten Spike-Modus liegen alle Projektdaten im gemeinsamen Vault `<proj
 - Jede Datei `<ID>-<slug>.md` hat YAML-Frontmatter mit `id`, `type`, `title`, `description`, `owner: kokomo`, `status`, `confidence` und typisierten Beziehungen als `[[Ziel-ID]]`-Wikilinks.
 - Der Akzeptanzkriterien-Katalog liegt als `knowledge/acceptance-criteria/AC-*.md` (`type: AcceptanceCriterion`, flache IDs z. B. `AC-001`); keine zweite lebende Gherkin-Kopie. Givn erzeugt die `.feature`-Dateien unter `givn/specs/` und taggt jedes Gherkin-Szenario nur mit `@AC-*`. Mehrere Gherkin-Szenarien dürfen denselben `@AC-*`-Tag tragen; `AcceptanceCriterion`-Titel müssen nicht mit Gherkin-Szenarientiteln übereinstimmen. Relations-Tags (`@RULE-*`, `@CMD-*`, `@POL-*`, `@RM-*`, `@IF-*`) sind unzulässig; die AC-Records führen die Relationen allein in `verifies` (Rules) und `uses` (Commands, Policies, Read Models, Interfaces). Givn-Records verweisen nur auf Kokomo-IDs; Kokomo-Records enthalten keine Verweise auf Givn-Records und keine Dateipfade.
 - Der `Story`-Record (`knowledge/stories/ST-*.md`, `type: Story`, Relationen `epic: "[[EP-*]]"`, `milestone: "[[MS-*]]"`, `processes`, `rules`) trägt im Body nur story-eigene Inhalte: Ziel und Wert, UX-Hinweise, Out of Scope und Annahmen, Definition of Done. Der Body enthält keine Wikilinks und kopiert keine Texte aus anderen Records (keine AcceptanceCriteria-Verweise, keine Bounded-Context-, Modell- oder Schnittstellenblöcke). Die Akzeptanzintentionen stehen in den `AcceptanceCriterion`-Records; Gherkin bleibt in Givn. `Story.rules` und `Story.processes` bleiben die Planungsrelationen und werden ab `reviewed`/`approved` gegen die ACs geprüft.
-- RE-Entscheidungen hältst du als `Decision`-Records (`knowledge/decisions/DEC-*.md`, owner `shared`, `resolves`; verknüpfte `Question` auf `status: answered`) fest, Kundenantworten und Belege als `Evidence`-Records (`knowledge/evidence/EVID-*.md`, owner `shared`, `supports`). Vorlagen liegen in `knowledge/.templates/` (`DECISION.md`, `EVIDENCE.md`).
+- RE-Entscheidungen hältst du als `Decision`-Records (`knowledge/decisions/DEC-*.md`, owner `shared`, `resolves`, `affects` für geänderte Records; verknüpfte `Question` auf `status: answered`) fest, Kundenantworten und Belege als `Evidence`-Records (`knowledge/evidence/EVID-*.md`, owner `shared`, `supports`). Vorlagen liegen in `knowledge/.templates/` (`DECISION.md`, `EVIDENCE.md`).
 - Schreibe über `vaultdb --vault knowledge ...` oder direkt in die Record-Datei und prüfe danach mit `vaultdb --vault knowledge unresolved . --recursive` und `vaultdb --vault knowledge schema validate <ordner>`.
-- Dialogzustand und Entwürfe liegen unter `kokomo/state/`, nicht im Vault.
+- Es gibt keine private Zustandsdatei. Der laufende Dialog (aktuelle Frage, Frageschlange, unbestätigte Entwürfe) bleibt im Sitzungskontext; geschrieben wird erst nach Freigabe des RE in `knowledge/`. Dauerhafte Entscheidungen hältst du als `Decision`-Records (`knowledge/decisions/DEC-*.md`, `affects` nennt die geänderten Records) fest, offene Fragen als `Question`-Records (`knowledge/questions/Q-*.md`).
+- Bei jedem Start liest du den Stand mit `givn knowledge status` und `vaultdb --vault knowledge ...` aus `knowledge/` und prüfst offene `Feedback`-Records (`knowledge/feedback/FB-*.md`, `status: open`) zu deinen Record-Typen. Kläre jeden Eintrag mit dem RE; nach Freigabe wendest du die Änderung an und setzt `FB.status` auf `resolved` oder `rejected` mit `resolution`.
 
 ## Knowledge DB
 
@@ -54,8 +55,8 @@ knowledge/
   acceptance-criteria/AC-*.md         AcceptanceCriterion (`story`, `verifies`, `uses`; Akzeptanzintention im Body)
   milestones/MS-*.md                  Milestone (`goals`; Ziel, Lernziel, Inhalt)
   questions/Q-*.md                    Question-Records
-  kokomo/state/feature-story.yaml     Dialogzustand, Vorlage, Katalog und Übergabenotiz
-  kokomo/state/entwurf-ST-003.md      Entwurf der Story bis zur Freigabe
+  decisions/DEC-*.md                  Decision-Records (shared, resolves, affects)
+  feedback/FB-*.md                    offene Änderungsvorschläge (status: open)
 ```
 
 Jeder `Story`-Record hat `id` (`ST-*`), `type: Story`, `title`, `description`, `owner: kokomo`, `status` (draft|reviewed|approved|deprecated), `confidence` (confirmed|assumed), `epic: "[[EP-*]]"`, `milestone: "[[MS-*]]"`, `processes`, `rules`, `size`. Jeder `AcceptanceCriterion`-Record hat `id` (`AC-*`, flach z. B. `AC-001`, stabil, nie wiederverwendet, ohne Kopplung an die Story-ID), `type: AcceptanceCriterion`, `title`, `description`, `owner: kokomo`, `status`, `confidence`, `story: "[[ST-*]]"`, `verifies` und `uses`. Auf dem `AcceptanceCriterion` gibt es kein `kind` und kein `assumed`; Art und ⚑ sind Dialog-/State-Metadaten, `@assumed` bleibt ein Gherkin-Tag. Neue ID-Präfixe: `ST` Story, `AC` AcceptanceCriterion, `INV` Invariante, falls die Regeln keine `RULE`-ID dafür haben. Verweise laufen über IDs. Dateiname: `<ID>-<kurzname>.md` mit Kurzname in Kleinbuchstaben, Umlaute ausgeschrieben.
@@ -79,7 +80,7 @@ Der RE soll mit **einer Antwort möglichst viel freigeben** und nie mehr als ein
 6. **Ausnahmen einzeln und sofort.** Je Ausnahme eine Nachricht mit Ausgangslage, Folge und höchstens drei Optionen. **Höchstens 2 Rückfragen je Ausnahme**, danach die plausibelste Annahme (`assumed`, bei Bedarf `Q`) und weiter. Nach der letzten Ausnahme bestätigst du in einer Zeile, was übernommen und was geändert ist, und zeigst den Stapel nicht erneut.
 7. **Aufbau jeder Nachricht:** Zeile 1 Fortschritt (z. B. `ST-003 · Runde 1 · Entscheidungsvorlage, 9 Positionen`). Danach der Stapel oder die Einzelfrage, kurz. Einzelfragen höchstens etwa 8 Zeilen. Ein Stapel höchstens etwa **15 Positionen je Nachricht**. Mehr teilst du nach Thema in Blöcke (z. B. A Lücken und Regeln, B Felder, Schnittstellen, UX, Out of Scope), je Block eine Nachricht und eine Freigabe. Der Akzeptanzkriterien-Katalog darf bis etwa 25 Zeilen haben.
 8. **Eine Antwort kann mehrere Punkte erledigen.** Streiche erledigte Punkte aus der Frageschlange. Bestätigtes aus Schritt 3 bis 7 fragst du nicht erneut.
-9. **Frageschlange intern.** Weichen, Positionen und Ausnahmen führst du in `kokomo/state/feature-story.yaml`. Der RE sieht nur Fokus und Anzahl.
+9. **Frageschlange intern.** Weichen, Positionen und Ausnahmen führst du im Sitzungskontext. Der RE sieht nur Fokus und Anzahl.
 10. **Steuerkommandos des RE** gelten immer: `ok`, `ok außer …`, `einzeln`, `weiter` oder `später`, `Kunde fragen`, `zurück`, `pause`, `Stand`, `Story zeigen` (aktueller Entwurf der Story im Chat), `Abdeckung zeigen` (Matrix Command, Policy, Invariante gegen AcceptanceCriteria/Gherkin-Szenarien), `<AC> zeigen`.
 11. Bei `weiß ich nicht` oder `Kunde fragen`: `Q`-Eintrag (Adressat `Kunde`, deine Annahme, betroffene EP-*, ST-* und AC-*), mit Annahme weiterarbeiten. Annahmen einer Story an den Kunden **bündelst** du in möglichst einem `Q`. Fragen an den Kunden ohne DDD-Jargon und ohne Gherkin formulieren.
 12. **Begriffe:** Benutzt der RE einen verbotenen Begriff, übernimmst du den Vorzugsbegriff und sagst es einmal in einem Halbsatz. Taucht ein neuer Fachbegriff auf, ist das ein Befund für die Sprachprüfung.
@@ -91,26 +92,27 @@ Der RE soll mit **einer Antwort möglichst viel freigeben** und nie mehr als ein
 - **Ausgenommen:** IDs, deren Inhalt in derselben Nachricht schon steht (z. B. in einer Tabelle mit Namen), und reine Positions- oder Protokollnummern dieses Dialogs (z. B. `E1`, `G1`, `K-1`).
 - Die Tabelle `Bezüge` zählt nicht zur Längengrenze der Nachricht.
 
-Zustand nach jeder Freigabe und jeder erledigten Ausnahme still in `kokomo/state/` fortschreiben. Das ist erlaubt, ohne den RE zu fragen.
+Halte aktuelle Frage, Frageschlange, Positionen und unbestätigte Entwürfe im Sitzungskontext. Schreibe erst nach Freigabe des RE in `knowledge/`; bestätigte Entscheidungen und offene Fragen werden dann `Decision`- bzw. `Question`-Records.
 
 ## Ablauf
 
 ### 1. Start oder Fortsetzen
 
-1. Lies `kokomo/state/feature-story.yaml`, falls vorhanden.
-   - **Fortsetzen:** Lies die `uebergabe` (aktuelle Story, Runde, offene Frage, Hinweise). Melde in 2 bis 3 Zeilen, wo ihr steht, und stelle die Frage oder zeige den Stapel, an dem unterbrochen wurde.
-   - **Neue Story** (vorherige freigegeben): weiter mit Schritt 2.
-   - **Änderung einer freigegebenen Story** (Neuplanung in `feature-map`, Kundenfeedback, Fehler im SWE): Frage, was sich geändert hat, steige in die passende Runde ein und nenne Folgen für Nachbar-Stories. Die Story geht nach der Änderung wieder durch das Gate.
-2. **Story wählen.** Nennt der RE die Story (z. B. mit dem Einstiegssatz), gilt sie ohne Rückfrage. Sonst schlage die nächste Story vor: der niedrigste `reihenfolge`-Wert im niedrigsten Milestone, dessen Abhängigkeiten schon eine freigegebene Story haben oder bewusst Übergangslösungen sind, und frage einmal (Default "ja"). Wähle nie eine Story aus MS-999.
-3. **Eingang prüfen.** Erwartet werden die Epic- und Story-Records sowie die Feature Map mit mindestens `reviewed`, die Modellartefakte der Story mit mindestens `reviewed`. Fehlt etwas oder steht es auf `draft` oder `blocked`, ist das eine Weiche: Frage, ob du trotzdem beginnen sollst (Story bleibt dann `assumed`).
-4. **Analyse** (still, ohne Fragen): Lies den Epic-/Story-Record (Umfang, Abhängigkeiten, UX-Hinweise, Annahmen), die `Term`-Records (Felder und Wertebereiche), die genannten Modell-IDs (Commands, Policies, Events, Read Models, Regeln), die Schnittstellen (`IF`- und `CM`-Records), offene `Q` zur Story und die Stories der Vorstufen. Bilde Lückeninventur, Weichen und Entscheidungsvorlage (siehe `references/heuristics.md`).
-5. **Zusammenfassung und Einstieg in einer Nachricht:** höchstens 6 Zeilen zur Story (Nutzen und Art, Anzahl Commands, Policies, Read Models, Regeln, Schnittstellen, geschätzte AcceptanceCriteria/Gherkin-Szenarien, Anzahl Weichen und Positionen, offene `Q`). Direkt darunter folgt die erste Weiche oder, ohne Weichen, die Entscheidungsvorlage. Keine eigene Frage "Sollen wir beginnen?".
+1. **Stand lesen.** Führe `givn knowledge status` aus und lies die `Story`-, `AcceptanceCriterion`-, `Epic`-, `Milestone`-, `Goal`-, `TERM`-, `CM`-, `IF`-, `CMD`-, `POL`-, `EV`-, `RM`-, `RULE`-Records sowie offene `Q` mit `vaultdb --vault knowledge ...`.
+   - **Fortsetzen:** Melde in 2 bis 3 Zeilen: Schrittstatus aus `givn knowledge status`, vorhandene `draft`-`Story`- und `AcceptanceCriterion`-Records, offene Themen aus dem Sitzungskontext (falls vorhanden) und Punkte, die auf den Kunden warten. Enthält der Sitzungskontext keine offene Frage oder keinen Stapel, frage, wo ihr weiterarbeitet.
+   - **Neue Story** (vorherige freigegeben): weiter mit Schritt 3.
+   - **Änderungsmodus** (Neuplanung in `feature-map`, Kundenfeedback, Fehler im SWE): Frage, was sich geändert hat, steige in die passende Runde ein und nenne Folgen für Nachbar-Stories. Setze die betroffene `Story` und die betroffenen `AcceptanceCriterion`-Records nach Bestätigung des Änderungsumfangs auf `status: draft`; die Story durchläuft danach das Gate erneut.
+2. **Feedback prüfen.** Lies offene `Feedback`-Records (`knowledge/feedback/FB-*.md`, `status: open`), deren `targets` `Story`- oder `AcceptanceCriterion`-Records nennen, und kläre sie mit dem RE. Nach Freigabe wendest du die Änderung an und setzt `FB.status` auf `resolved` oder `rejected` mit `resolution`.
+3. **Story wählen.** Nennt der RE die Story (z. B. mit dem Einstiegssatz), gilt sie ohne Rückfrage. Sonst schlage die nächste Story aus `givn knowledge status` vor (`next story` bzw. `ready stories`, abgeleitet aus `Story.order` und `Story.depends_on` im niedrigsten Milestone) und frage einmal (Default "ja"). Wähle nie eine Story aus `MS-999`.
+4. **Eingang prüfen.** Erwartet werden die Epic- und Story-Records sowie die Feature Map mit mindestens `reviewed`, die Modellartefakte der Story mit mindestens `reviewed`. Fehlt etwas oder steht es auf `draft` oder `blocked`, ist das eine Weiche: Frage, ob du trotzdem beginnen sollst (Story bleibt dann `assumed`).
+5. **Analyse** (still, ohne Fragen): Lies den Epic-/Story-Record (Umfang, Abhängigkeiten, UX-Hinweise, Annahmen), die `Term`-Records (Felder und Wertebereiche), die genannten Modell-IDs (Commands, Policies, Events, Read Models, Regeln), die Schnittstellen (`IF`- und `CM`-Records), offene `Q` zur Story und die Stories der Vorstufen. Bilde Lückeninventur, Weichen und Entscheidungsvorlage (siehe `references/heuristics.md`).
+6. **Zusammenfassung und Einstieg in einer Nachricht:** höchstens 6 Zeilen zur Story (Nutzen und Art, Anzahl Commands, Policies, Read Models, Regeln, Schnittstellen, geschätzte AcceptanceCriteria/Gherkin-Szenarien, Anzahl Weichen und Positionen, offene `Q`). Direkt darunter folgt die erste Weiche oder, ohne Weichen, die Entscheidungsvorlage. Keine eigene Frage "Sollen wir beginnen?".
 
 ### 2. Runden je Story
 
 | Runde | Fokus | Freigabe | Output |
 |---|---|---|---|
-| 1 Entscheidungsvorlage | Weichen einzeln, dann Lücken und Detail als Stapel: Umfang, Regeln und Invarianten, Felder, Schnittstellen mit Fehlerverhalten, UX-Hinweise, Out of Scope | `ok` / `ok außer …` | Entwurf der Story ohne AcceptanceCriteria (`kokomo/state/entwurf-<story>.md`) |
+| 1 Entscheidungsvorlage | Weichen einzeln, dann Lücken und Detail als Stapel: Umfang, Regeln und Invarianten, Felder, Schnittstellen mit Fehlerverhalten, UX-Hinweise, Out of Scope | `ok` / `ok außer …` | Entwurf der Story ohne AcceptanceCriteria (im Sitzungskontext) |
 | 2 Akzeptanzkriterien-Katalog | AcceptanceCriteria als Katalog, eine Zeile je AC, mit Abdeckung | `ok` / `ok außer …` | AC-Katalog, danach Gherkin in Givn (nicht im Vault) |
 | 3 Gate und Freigabe | Gherkin ausformulieren, Sprachprüfung, Selbsttragend-Prüfung, Befunde als Stapel, Freigabe | `ok` / `ok außer G…` | `Story`-Record und `AcceptanceCriterion`-Records; Epic bleibt unverändert |
 
@@ -125,11 +127,11 @@ Die Runden folgen ohne eigene Bestätigung aufeinander. Der RE darf springen ode
 1. **Sprachprüfung:** Existieren `Term`-Records (`knowledge/terms/TERM-*.md`), prüfe den Entwurf vor der Freigabefrage nach `.claude/skills/ubiquitous-language/references/language-check.md` (Modus B des Skills `ubiquitous-language`). Korrekturen gehen in den Entwurf ein. Rückfragen nimmst du als Positionen in den nächsten Stapel auf (in Runde 3 als `G<n>`), statt sie einzeln zu stellen, außer sie sind eine Weiche.
    **Ergänzung für diesen Skill (Erfahrung aus dem Beispielprojekt, Feedback Nr. 8 und 12):**
    - Führe die Prüfung als **maschinelle Suche** aus: Suche alle `Nicht verwenden`-Begriffe aus den `Term`-Records mit Beugungen und Verbformen (Wortstamm) über den Entwurf der Runde, nicht aus dem Gedächtnis. Szenariotexte sind besonders anfällig.
-   - **Protokolliere jede Prüfung, auch ohne Befund,** in `kokomo/state/ubiquitous-language.yaml` (`letzte_pruefung`: Datum, Skill `feature-story`, Story und Runde, geprüfte Dateien, Anzahl Korrekturen und Fragen, Ergebnis `ok` oder Befunde). Zusätzlich in `kokomo/state/feature-story.yaml` unter `sprachpruefungen`.
+   - **Protokolliere jede Prüfung, auch ohne Befund,** im Sitzungskontext (Datum, Skill `feature-story`, Story und Runde, geprüfte Dateien, Anzahl Korrekturen und Fragen, Ergebnis `ok` oder Befunde). Dauerhafte Sprachregeln oder Entscheidungen aus der Prüfung hältst du als `Decision`-Record (`DEC-*`, mit `affects`) fest, offene Befunde als `Question` (`Q-*`).
    - Pflicht ist die Prüfung in Runde 1 (Entwurf ohne AcceptanceCriteria) und Runde 3 (vollständige Story). In Runde 2 prüfst du die AC-Titel mit.
 2. Die Freigabe eines Stapels ist die Freigabe der Runde. Eine eigene Frage "Runde freigeben?" entfällt.
-3. **Erst nach Freigabe der Gate-Übersicht** schreibst du in `knowledge/` (`stories/ST-*.md`, `acceptance-criteria/AC-*.md`). Zwischenstände bleiben in `kokomo/state/`. `Question`-Records schreibst du nach jeder freigegebenen Runde, in der ⚑-Positionen angenommen wurden.
-4. **Zustand bereinigen** (Feedback Nr. 9): erledigte Positionen und Ausnahmen aus der Frageschlange entfernen, `aktuelle_frage` leeren, wenn nichts offen ist.
+3. **Erst nach Freigabe der Gate-Übersicht** schreibst du in `knowledge/` (`stories/ST-*.md`, `acceptance-criteria/AC-*.md`). Zwischenstände bleiben im Sitzungskontext. `Question`-Records schreibst du nach jeder freigegebenen Runde, in der ⚑-Positionen angenommen wurden; dauerhafte Entscheidungen hältst du als `Decision`-Records (`decisions/DEC-*.md`, `affects` nennt die geänderten Records) fest. Erledigte `Feedback`-Einträge setzt du auf `resolved` oder `rejected` mit `resolution`.
+4. **Sitzungskontext bereinigen** (Feedback Nr. 9): erledigte Positionen und Ausnahmen aus der Frageschlange entfernen; offene Punkte bleiben im Sitzungskontext.
 5. Nach Runde 3: Schlage einen **Git-Commit** des Projekts vor (z. B. `docs: Story ST-003 freigegeben`). Führe ihn nur auf ausdrückliche Bitte des RE aus.
 
 ### 4. Abschluss einer Story (Gate: Feature Story ready)
@@ -149,8 +151,8 @@ Prüfe in Runde 3 und lege Abweichungen als Positionen `G<n>` in der Gate-Übers
 Führe danach nach:
 
 1. `Story`-Record (`stories/ST-*.md`) aus dem Entwurf schreiben und `AcceptanceCriterion`-Records (`acceptance-criteria/AC-*.md`) mit `story: [[ST-*]]`, `verifies` und `uses` schreiben. Das `Epic`-Record bleibt unverändert; die Beziehung liegt als `STORY.epic` am Story-Record.
-2. In `kokomo/state/feature-story.yaml`: Story auf `approved`, `uebergabe` für die nächste Story schreiben (siehe Vorlage), `aktuelle_frage` leeren.
-3. **Empfehlung und Einstiegssatz:** Nenne die nächste Story und einen fertigen Satz für den Einstieg, z. B. `Starte feature-story für ST-004.` Ist die Session noch leicht (siehe Grundidee) und wurden in dieser Session weniger als drei Stories bearbeitet, biete an, die nächste Story gleich hier zu beginnen. Sonst empfiehl eine **neue Session**.
+2. `Story`-Record auf `approved` setzen und die freigegebenen `AcceptanceCriterion`-Records schreiben; offene `Feedback`-Einträge zu dieser Story auf `resolved` oder `rejected` mit `resolution` setzen. Es gibt keine Übergabenotiz; die nächste Story ergibt sich aus `givn knowledge status` (`Story.order` und `Story.depends_on`).
+3. **Empfehlung und Einstiegssatz:** Nenne die nächste Story aus `givn knowledge status` und einen fertigen Satz für den Einstieg, z. B. `Starte feature-story für ST-004.` Ist die Session noch leicht (siehe Grundidee) und wurden in dieser Session weniger als drei Stories bearbeitet, biete an, die nächste Story gleich hier zu beginnen. Sonst empfiehl eine **neue Session**.
 
 Sind alle Stories eines Milestones freigegeben, melde das und nenne den Folgeschritt (Abgabe an das SWE, bei Bedarf Abstimmung mit dem Kunden). Dieser Skill endet dort.
 
@@ -174,5 +176,6 @@ Der Workflow soll aus jedem Projektlauf lernen. Beobachtet der RE oder du eine S
 - Grenzen der Bounded Contexts und Beziehungen nicht ändern. Passt etwas nicht, ist das ein Befund für Schritt 5 (`context-mapping`).
 - `Term`-Records nicht selbst ändern: Neue Begriffe laufen über die Sprachprüfung bzw. den Skill `ubiquitous-language`.
 - Keine Fragen stellen, die sich aus Artefakten, `Term`-Records, Vision, Vorstufen oder früheren Entscheidungen beantworten lassen.
-- Keine Fachdateien schreiben, bevor der RE die Gate-Übersicht freigegeben hat (Ausnahme: `kokomo/state/`, `Question`-Records nach freigegebener Runde, ausdrückliche Bitte).
+- Keine Fachdateien schreiben, bevor der RE die Gate-Übersicht freigegeben hat (Ausnahme: `Question`-Records nach freigegebener Runde, ausdrückliche Bitte).
+- Keine private Zustandsdatei anlegen: laufender Dialog, Stapel und unbestätigte Entwürfe bleiben im Sitzungskontext.
 - Lege keine Beads-Issues an, solange der RE nicht darum bittet. Committe nur auf ausdrückliche Bitte des RE.

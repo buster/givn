@@ -1,6 +1,6 @@
 # Vorlagen (Schritt 5)
 
-Alle Dateien liegen unter `knowledge/`, der Dialogzustand unter `kokomo/state/`. Die Beispiele sind neutral und gehören zu keinem Projekt. Knowledge-Records tragen `id`, `type`, `title`, `description`, `owner`, `status`, `confidence` und typisierte Relationen als `[[Ziel-ID]]`-Wikilinks.
+Alle Dateien liegen unter `knowledge/`; der laufende Dialog bleibt im Sitzungskontext. Die Beispiele sind neutral und gehören zu keinem Projekt. Knowledge-Records tragen `id`, `type`, `title`, `description`, `owner`, `status`, `confidence` und typisierte Relationen als `[[Ziel-ID]]`-Wikilinks.
 
 ## Kontext-, Subdomänen-, Beziehungs- und Schnittstellen-Records
 
@@ -153,7 +153,7 @@ Schnittstelle zu [[CM-001]]; Upstream und Downstream stehen in der Beziehung. `I
 
 ### Context Map (generierte Sicht)
 
-Die Context Map ist keine eigene Record-Datei. Sie wird aus `BC`, `SD`, `CM` und `IF` erzeugt und im Chat oder in `kokomo/state/` gehalten.
+Die Context Map ist keine eigene Record-Datei. Sie wird aus `BC`, `SD`, `CM` und `IF` erzeugt und im Chat gehalten.
 
 ````markdown
 # Context Map
@@ -226,50 +226,25 @@ affects: ["[[CM-001]]"]
 Frage an den Kunden, ohne DDD-Jargon formulieren.
 ```
 
-## kokomo/state/context-mapping.yaml
+## decisions/DEC-<nr>-<slug>.md (Auszug)
 
-```yaml
-schritt5: in_arbeit          # in_arbeit | abgeschlossen
-runde: 3
-rundenstatus:
-  1: reviewed
-  2: reviewed
-  3: in_arbeit
-  4: offen
-aktuelle_frage:
-  thema: "Richtung zwischen BC-001 und BC-002"
-  anlass: [IF-004, IF-005]
-  nachfragen_gestellt: 1     # höchstens 2 je Thema
-frageschlange:               # intern, nach Wirkung sortiert, nicht dem RE zeigen
-  - {thema: "Zahlungsdienst: ACL?", anlass: [IF-007], art: extern}
-  - {thema: "Rein lesende Beziehungen", anlass: [IF-002, IF-006], art: sammelvorschlag}
-kontexte:                    # Ergebnis Runde 1 (nach Freigabe in bounded-contexts/)
-  - {bc: BC-001, name: Bestellwesen, ergebnis: bestaetigt, kind: internal}
-  - {bc: BC-004, name: Lager, ergebnis: verworfen, grund: "aufgegangen in BC-002"}
-  - {bc: BC-090, name: Zahlungsdienst, ergebnis: extern_neu, kind: external}
-subdomaenen:                 # Entwurf Runde 2 (nach Freigabe in subdomains/)
-  - {sd: SD-001, name: Bestellwesen, kind: core, bc: [BC-001], confidence: confirmed}
-beziehungen:                 # Entwurf Runde 3 (nach Freigabe in context-relationships/)
-  - id: CM-001
-    upstream: BC-001
-    downstream: BC-002
-    muster_u: [open_host_service, published_language]
-    muster_d: [conformist]
-    beidseitig: null         # partnership | shared_kernel | separate_ways
-    begruendung: "Bestellwesen definiert Auftrag, Versand übernimmt unverändert"
-    team: angenommen
-    confidence: assumed
-schnittstellen:              # Entwurf: IF -> CM, nach Freigabe in interfaces/IF-*.md
-  - {if: IF-003, beziehung: CM-001}
-  - {if: IF-004, beziehung: CM-001}
-folgeaenderungen:            # Grenzänderungen mit Wirkung auf Schritt 3 und 4
-  - {aenderung: "BC-004 in BC-002", betrifft: [EV-030, RULE-009, TERM-022], stand: offen}
-offene_fragen: [Q-021]
-entscheidungen:
-  - datum: 2026-11-27
-    runde: 1
-    entscheidung: "BC-004 Lager geht in BC-002 Versand auf"
-    bezug: [BC-002, BC-004]
-zwischenstand: |
-  Freitext: aktuelle Zusammenfassung, noch nicht geschriebene Änderungen
+```markdown
+---
+id: DEC-004
+type: Decision
+title: BC-004 geht in BC-002 auf
+resolves: []
+affects: ["[[BC-001]]", "[[CM-001]]"]
+---
+Begründung, verworfene Alternative und Folgen für die betroffenen Records.
 ```
+
+## Dialogzustand (Sitzungskontext)
+
+Der laufende Dialog (aktuelle Frage, Frageschlange, Kontextliste, Subdomänen- und Beziehungsentwürfe, unbestätigte Änderungen) bleibt im Sitzungskontext und wird nicht als Datei gespeichert. Geschrieben wird erst nach Freigabe des RE in `knowledge/`:
+
+- dauerhafte Entscheidungen als `Decision`-Records (`decisions/DEC-*.md`, `affects` nennt die geänderten Records),
+- offene Fragen als `Question`-Records (`questions/Q-*.md`),
+- offene Änderungsvorschläge als `Feedback`-Records (`feedback/FB-*.md`, `status: open`); nach der Klärung setzt der Skill `status` auf `resolved` oder `rejected` und trägt `resolution` ein.
+
+Die Wiederaufnahme liest `givn knowledge status`, `draft`-Records und offene `Feedback`-Einträge mit `vaultdb`. Im Änderungsmodus setzt der Skill betroffene nachgelagerte Records nach Freigabe auf `status: draft`.
