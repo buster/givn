@@ -276,29 +276,29 @@ Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/m
 - A refused invocation never invokes `coverage.measure_command` or `coverage.merge_command`; `--dry-run` performs the same selector, path, and non-empty-match validation.
 - Components: `ScenarioCoverage::select`, `coverage::tag_expr`; the CLI adapter maps the error to exit 1 and writes stderr.
 
-- [ ] **Scenario: A coverage run without a selector is refused**
+- [x] **Scenario: A coverage run without a selector is refused**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: `givn coverage` with no `PATH...`, no `--tags`, and no `--title` exits non-zero; stderr contains `missing selector` and the accepted selectors; `coverage-invocations.log` shows the coverage measure command was not invoked. At least one of `PATH...`, `--tags`, `--title` is required. Component `ScenarioCoverage::select` / CLI adapter. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `selection-refusals`
+  - [x] COMMIT: 599728248edeb3984051893aa2e47604fccb580e -- Batch: selection-refusals
 
-- [ ] **Scenario: An invalid tag expression is refused**
+- [x] **Scenario: An invalid tag expression is refused**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: `givn coverage --tags "@fast and" features` exits non-zero; stderr contains `invalid tag expression "@fast and"` and the parser reason. Tag parser failures report the required `invalid tag expression "<expr>": <reason>` shape; dangling operators, empty expressions, unmatched parentheses, and unknown tokens are parse errors. Component `coverage::tag_expr`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `selection-refusals`
+  - [x] COMMIT: 599728248edeb3984051893aa2e47604fccb580e -- Batch: selection-refusals
 
-- [ ] **Scenario: A selector that matches no scenario is refused**
+- [x] **Scenario: A selector that matches no scenario is refused**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: `givn coverage --title "no such scenario" features` exits non-zero; stderr contains `no scenarios matched` and names the provided selectors. Zero matches exits non-zero naming the selectors. Component `ScenarioCoverage::select`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `selection-refusals`
+  - [x] COMMIT: 599728248edeb3984051893aa2e47604fccb580e -- Batch: selection-refusals
 
 ---
 
