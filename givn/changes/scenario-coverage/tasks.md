@@ -460,21 +460,21 @@ Owning use case: `givn/specs/fragments/fragment.md` (capability `measure-coverag
 - Component interface: `CoverageLevelEnvironment` (implemented by `measure-coverage.sh` plus the documented contract in `assets/addons/coverage/instructions.md` and `docs/reference.md`).
 - The archive coverage gate does not pass `GIVN_COVERAGE_LEVELS`; the script's `both` default keeps the archive gate unchanged. `docs/reference.md` (environment row), `docs/internals-glossary.md` (`Coverage level`, `Coverage gate` update), `docs/arc42/08-crosscutting-concepts.md` and `docs/arc42/06-runtime-view.md` already record this contract in the working tree; keep them aligned.
 
-- [ ] **Scenario: The repository coverage script measures only the requested coverage level**
+- [x] **Scenario: The repository coverage script measures only the requested coverage level**
 
   Owning use case: `givn/specs/fragments/fragment.md` (capability `measure-coverage-per-project`; delta scenario file `givn/changes/scenario-coverage/specs/fragments/measure-coverage-per-project.feature`).
 
   Design constraints: Scenario Outline over `non-e2e` and `e2e`. With `GIVN_COVERAGE_LEVELS` set to the outlined level, the copied `measure-coverage.sh` measures only that test level: `non-e2e` runs the regular `features_runner` group and writes `$GIVN_COVERAGE_NON_E2E_PATH`; `e2e` builds the instrumented binary and ready fixture, runs `./run-tests.sh --e2e`, and writes `$GIVN_COVERAGE_E2E_PATH`; the other group is skipped. Assertions read the stub invocation log in `tests/steps/coverage_script_workflow_steps.rs`. Component `CoverageLevelEnvironment`. Scenario file: `givn/changes/scenario-coverage/specs/fragments/measure-coverage-per-project.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `coverage-script-levels`
+  - [x] COMMIT: 56bfcc4857b1485cb9f995cd8cd4e84cd0e7fbde -- Batch: coverage-script-levels
 
-- [ ] **Scenario: The repository coverage script measures both coverage levels by default**
+- [x] **Scenario: The repository coverage script measures both coverage levels by default**
 
   Owning use case: `givn/specs/fragments/fragment.md` (capability `measure-coverage-per-project`; delta scenario file `givn/changes/scenario-coverage/specs/fragments/measure-coverage-per-project.feature`).
 
   Design constraints: With `GIVN_COVERAGE_LEVELS` unset (or empty), `measure-coverage.sh` resolves `levels=${GIVN_COVERAGE_LEVELS:-both}` and measures both the non-e2e and e2e test levels, keeping the current two-group flow and writing both reports; the archive gate is unchanged because it does not pass the variable. Component `CoverageLevelEnvironment`. Scenario file: `givn/changes/scenario-coverage/specs/fragments/measure-coverage-per-project.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `coverage-script-levels`
+  - [x] COMMIT: 56bfcc4857b1485cb9f995cd8cd4e84cd0e7fbde -- Batch: coverage-script-levels
 
 ---
 
