@@ -1,6 +1,68 @@
 @givn.delta @check-knowledge-base
 Feature: check-knowledge-base
 
+  @givn.modified @check-knowledge-base
+  Scenario: A change-implemented story passes when its acceptance criteria have tagged scenarios
+    Given  a knowledge-enabled project with a valid knowledge vault
+    And  a knowledge record at "knowledge/changes/CHG-001.md" with:
+      """
+      ---
+      id: CHG-001
+      type: Change
+      title: Fixture change
+      description: Ein Fixture-Change für den Vault.
+      owner: givn
+      status: draft
+      confidence: assumed
+      change_id: fixture-change
+      implements: ["[[ST-001]]"]
+      ---
+      """
+    And  a knowledge record at "knowledge/stories/ST-001.md" with:
+      """
+      ---
+      id: ST-001
+      type: Story
+      title: Einfache Terminbuchung
+      description: Erste Story der Terminbuchung.
+      owner: kokomo
+      status: approved
+      confidence: confirmed
+      epic: "[[EP-001]]"
+      milestone: "[[MS-001]]"
+      processes: ["[[PROC-001]]"]
+      rules: ["[[RULE-001]]"]
+      size: S
+      ---
+      ## Ziel und Wert
+
+      Die Story umfasst die Buchung eines freien Termins.
+
+      ## Definition of Done
+
+      - Alle Akzeptanzkriterien laufen grün.
+      """
+    And  a knowledge record at "knowledge/acceptance-criteria/AC-001.md" with:
+      """
+      ---
+      id: AC-001
+      type: AcceptanceCriterion
+      title: Freier Termin wird gebucht
+      description: Die Kundin bucht einen freien Termin erfolgreich.
+      owner: kokomo
+      status: approved
+      confidence: confirmed
+      story: "[[ST-001]]"
+      verifies: ["[[RULE-001]]"]
+      uses: ["[[CMD-001]]"]
+      ---
+      Eine Kundin bucht einen freien Termin.
+      """
+    And  a Gherkin scenario tagged "@AC-001" exists
+    When  the user runs `givn knowledge check`
+    Then  the command exits 0
+    And  stdout contains "knowledge base valid"
+
   @givn.added @check-knowledge-base
   Scenario: Planning schema fields on Process, Story, and Decision pass validation
     Given  a knowledge-enabled project with a valid knowledge vault

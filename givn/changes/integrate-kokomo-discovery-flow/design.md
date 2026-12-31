@@ -99,7 +99,7 @@ inventory row.
 |---|---|---|
 | govern-knowledge-base rule: the vault validates against the embedded schema and conventions | The schema adds the five optional planning fields; `check_schema_record` validates `type: integer` and enums; `RELATION_TARGETS` and `WIKILINK_LIST_RELATIONS` gain `depends_on` and `affects`. | Delta `Planning schema fields on Process, Story, and Decision pass validation`, `A non-integer planning order is rejected`, and `A story dependency list must contain wikilinks` |
 | govern-knowledge-base rule: Story planning view and status-gated rules | Existing Story planning check stays; `Story.order` uniqueness per milestone and `depends_on` cycle detection extend the Story checks. | Delta `Duplicate story order within the same milestone is rejected` and `A cycle in story dependencies is rejected` |
-| govern-knowledge-base rule: Change index records and change scope | `Change.implements` now requires every implemented Story to be approved with at least one approved AcceptanceCriterion and only non-draft, non-deprecated upstream records. | Delta `A change implementing a draft story is rejected` and `A change implementing an approved story with a draft upstream dependency is rejected` |
+| govern-knowledge-base rule: Change index records and change scope | `Change.implements` now requires every implemented Story to be approved with at least one approved AcceptanceCriterion and only non-draft, non-deprecated upstream records. | Delta `A change implementing a draft story is rejected`, `A change implementing an approved story with a draft upstream dependency is rejected`, and the superseding `A change-implemented story passes when its acceptance criteria have tagged scenarios` |
 | govern-knowledge-base rule: one stored link direction, one owner | Reviewed or approved records may not reference deprecated targets; Kokomo-owned and shared records still never link to Givn records. | Delta `A reviewed record referencing a deprecated target is rejected` |
 | govern-knowledge-base minimal guarantee: findings exit non-zero without modifying records | The vault check is read-only; `givn new` checks the vault before creating a change directory; the checks never write records. | Delta `Creating a change in knowledge mode refuses an invalid knowledge vault` and the non-zero check scenarios |
 | govern-knowledge-base capability `check-knowledge-base` | `givn knowledge check` keeps its report and gains the state-directory ban and the new gates. | Permanent `@e2e` scenario `A valid knowledge vault reports a clean check`; delta check scenarios |
@@ -138,8 +138,10 @@ derive-specific phrase added later belongs in the named permanent file.
 | `check-knowledge-base` | `tests/steps/knowledge_vault_steps.rs` | same file |
 | `derive-discovery-flow` | `tests/steps/knowledge_vault_steps.rs` | same file |
 | `derive-discovery-flow` (`@e2e`) | `e2e/tests/steps/knowledge_vault_e2e_steps.rs` | same file |
-| `derive-discovery-flow` shared project fixtures | `tests/steps/default_all_addons_steps.rs`, `tests/steps/knowledge_ideation_isolation_steps.rs`, `tests/steps/enable_optional_addons_ise_steps.rs` | same files |
-| `check-knowledge-base` / `derive-discovery-flow` command and output assertions | shared steps in `tests/steps/mod.rs` | same file |
+| `derive-discovery-flow` shared project fixtures | `tests/steps/default_all_addons_steps.rs` | same file |
+| `derive-discovery-flow` shared project fixtures | `tests/steps/knowledge_ideation_isolation_steps.rs` | same file |
+| `derive-discovery-flow` shared project fixtures | `tests/steps/enable_optional_addons_ise_steps.rs` | same file |
+| `check-knowledge-base` / `derive-discovery-flow` command and output assertions | `tests/steps/mod.rs` | same file |
 
 The knowledge fixture vocabulary (`a knowledge-enabled project with a valid
 knowledge vault`, `a knowledge record at "<path>" with:`, `a Gherkin scenario
@@ -165,13 +167,13 @@ GIVN_TEST_RUNNER=cargo \
   --exact "govern-knowledge-base/check-knowledge-base.feature::A leftover kokomo state directory is rejected"
 ```
 
-Single-scenario run command (`@e2e` change delta):
+Scoped run command (`@e2e` change delta; the e2e runner takes no scenario
+filter and selects every `@e2e` scenario under `GIVN_FEATURES`):
 
 ```sh
 GIVN_FEATURES="$PWD/givn/changes/integrate-kokomo-discovery-flow/specs" \
 GIVN_BIN="$PWD/target/debug/givn" \
-  cargo test --locked --manifest-path e2e/Cargo.toml --test e2e_runner -- \
-  --exact "govern-knowledge-base/derive-discovery-flow.feature::Discovery status reports step progress and next story from the knowledge vault"
+  cargo test --locked --manifest-path e2e/Cargo.toml --test e2e_runner
 ```
 
 ## Test Strategy
@@ -392,7 +394,12 @@ appears.
    In `check_vault`, the Story dependency graph over all `depends_on` links is
    checked for cycles; each cycle is reported once at the lexicographically
    smallest Story path as `story dependency cycle: ST-A -> ST-B -> ST-A`, naming
-   every participating Story ID and the word `cycle`.
+   every participating Story ID and the word `cycle`. The retained permanent
+   scenario `A change-implemented story passes when its acceptance criteria have
+   tagged scenarios` predates this gate: its fixture implements a `reviewed`
+   Story with a `reviewed` acceptance criterion, so the delta supersedes it with
+   a `@givn.modified` scenario whose fixture approves `ST-001` and `AC-001` and
+   keeps the tagged-scenario coverage rule under test.
 4. **Deprecated targets and unique Story order.** For every record with status
    `reviewed` or `approved`, every frontmatter wikilink target that resolves to
    a record with status `deprecated` produces

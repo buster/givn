@@ -33,12 +33,31 @@ fails `givn check tasks`.
   fixtures in `tests/steps/default_all_addons_steps.rs`,
   `tests/steps/knowledge_ideation_isolation_steps.rs`, and
   `tests/steps/enable_optional_addons_ise_steps.rs`.
-- Re-prove strict mode with a temporary probe outside the repository using
-  `GIVN_FEATURES=<probe> GIVN_TEST_RUNNER=cargo cargo test --locked --test features_runner -- --exact "probe.feature::Undefined step probe"`; confirm non-zero exit for the non-e2e runner and the e2e runner (`--manifest-path e2e/Cargo.toml --test e2e_runner`), remove the probe, and re-run to exit 0.
-- Single-scenario commands from design.md:
+- Re-prove strict mode with a temporary probe outside the repository. The
+  non-e2e probe with an undefined step exits 101:
+  ```
+  GIVN_FEATURES=/tmp/strict-probe/probe.feature GIVN_TEST_RUNNER=cargo cargo test --locked --test features_runner -- --exact "probe.feature::Undefined step probe"
+  Feature: Strict probe
+    Scenario: Undefined step probe
+     ✘  Given a phrase no step definition binds
+        Step failed:
+        Defined: tmp/strict-probe/probe.feature:3:5
+        Step doesn't match any function
+  [Summary]
+  1 feature
+  1 scenario (1 failed)
+  1 step (1 failed)
+  exit=101
+  ```
+  The `@e2e` probe (an `@e2e` feature with the same undefined step) exits 1
+  with the same `Step doesn't match any function` step failure;
+  `e2e_runner` accepts no scenario filter and selects every `@e2e` scenario
+  under `GIVN_FEATURES`. Both probes are removed after the run; the delta
+  baseline returns to exit 0.
+- Run commands from design.md:
   `GIVN_FEATURES="$PWD/givn/changes/integrate-kokomo-discovery-flow/specs" GIVN_TEST_RUNNER=cargo cargo test --locked --test features_runner -- --exact "govern-knowledge-base/check-knowledge-base.feature::A leftover kokomo state directory is rejected"`
   and
-  `GIVN_FEATURES="$PWD/givn/changes/integrate-kokomo-discovery-flow/specs" GIVN_BIN="$PWD/target/debug/givn" cargo test --locked --manifest-path e2e/Cargo.toml --test e2e_runner -- --exact "govern-knowledge-base/derive-discovery-flow.feature::Discovery status reports step progress and next story from the knowledge vault"`.
+  `GIVN_FEATURES="$PWD/givn/changes/integrate-kokomo-discovery-flow/specs" GIVN_BIN="$PWD/target/debug/givn" cargo test --locked --manifest-path e2e/Cargo.toml --test e2e_runner`.
 
 ## Batch: knowledge-schema-and-gates
 
@@ -221,6 +240,40 @@ Scenario files: `check-knowledge-base.feature` and `derive-discovery-flow.featur
 
   Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowledge-base/derive-discovery-flow.feature`.
   - [x] COMMIT: `7c52fba4c93a1de5ab19c93a2b038134bb8a287e` -- Batch: `knowledge-schema-and-gates`
+
+## Batch: retained-scenario-alignment
+
+Owning use case: `givn/specs/govern-knowledge-base/usecase.md`.
+
+Scenario file: `check-knowledge-base.feature`.
+
+**Design constraints shared by the batch**
+
+- The retained permanent scenario `A change-implemented story passes when its
+  acceptance criteria have tagged scenarios` predates the `Change.implements`
+  approval gate: its fixture implements a `reviewed` Story with a `reviewed`
+  acceptance criterion, so the merged corpus would fail it.
+- The delta supersedes it with a `@givn.modified` scenario of the same title
+  whose fixture approves `ST-001` and `AC-001` (upstream `EP-001`, `MS-001`,
+  `PROC-001`, `RULE-001`, `CMD-001`, `BC-001`, and `SD-001` stay `reviewed`);
+  the tagged-scenario coverage rule stays under test and `givn knowledge check`
+  exits 0 with stdout `knowledge base valid`.
+- Component interface: `KnowledgeVaultCheck` (`cli::knowledge::check_givn_contracts`).
+
+- [ ] **Scenario: A change-implemented story passes when its acceptance criteria have tagged scenarios**
+
+  Owning use case: `givn/specs/govern-knowledge-base/usecase.md`.
+
+  **Design constraints**
+  - Component interface: `KnowledgeVaultCheck` (`cli::knowledge::check_givn_contracts`).
+  - `CHG-001.implements` resolves `ST-001`; the overridden `ST-001` is `approved`
+    and `AC-001` is `approved` with `story: "[[ST-001]]"`, so the Story maturity,
+    approved-acceptance-criterion, and upstream checks all pass.
+  - The `@AC-001` tagged Gherkin scenario resolves to the approved `AC-001`
+    record, so change-scoped acceptance coverage passes; the command exits 0 and
+    stdout contains `knowledge base valid`.
+
+  Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowledge-base/check-knowledge-base.feature`.
 
 ## Batch: discovery-status-and-new-gate
 
