@@ -260,7 +260,7 @@ Scenario file: `check-knowledge-base.feature`.
   exits 0 with stdout `knowledge base valid`.
 - Component interface: `KnowledgeVaultCheck` (`cli::knowledge::check_givn_contracts`).
 
-- [ ] **Scenario: A change-implemented story passes when its acceptance criteria have tagged scenarios**
+- [x] **Scenario: A change-implemented story passes when its acceptance criteria have tagged scenarios**
 
   Owning use case: `givn/specs/govern-knowledge-base/usecase.md`.
 
@@ -274,6 +274,7 @@ Scenario file: `check-knowledge-base.feature`.
     stdout contains `knowledge base valid`.
 
   Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowledge-base/check-knowledge-base.feature`.
+  - [x] COMMIT: `49a7eec23f69cc8e4b4f4c1d4bc2c17d646c6ec7` -- Batch: `retained-scenario-alignment`
 
 ## Batch: discovery-status-and-new-gate
 
