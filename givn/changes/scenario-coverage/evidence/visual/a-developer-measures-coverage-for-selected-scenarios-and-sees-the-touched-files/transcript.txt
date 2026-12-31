@@ -1,0 +1,14 @@
+Scenario: A developer measures coverage for selected scenarios and sees the touched files
+argv: givn coverage
+cwd (fixture project root): /tmp/.tmpdxrKxg
+exit code: 0
+--- stdout ---
+Selected scenarios (2, level: non-e2e):
+  features/checkout.feature :: apply a discount code
+  features/checkout.feature :: reject an expired discount code
+
+Touched files (covered/valid lines):
+  src/checkout/pricing.rs  31/37  L45-62, L118-130
+
+--- stderr ---
+

@@ -183,6 +183,8 @@ pub struct GivnWorld {
     pub(crate) default_rebuild: Option<default_rebuild_e2e_support::State>,
     /// The open browser session a `record visual reference` step captures from.
     pub(crate) visual_browser: Option<harness::browser::BrowserDriver>,
+    /// State for the scenario-coverage fixtures.
+    pub(crate) scenario_coverage: scenario_coverage_e2e_steps::ScenarioCoverageState,
 }
 
 pub(crate) fn fixture_routing_proposal(cap: &str) -> String {
