@@ -99,7 +99,7 @@ Scenario files: `check-knowledge-base.feature` and `derive-discovery-flow.featur
 - `givn knowledge check` remains read-only; a valid vault exits 0 and stdout
   contains `knowledge base valid`.
 
-- [ ] **Scenario: Planning schema fields on Process, Story, and Decision pass validation**
+- [x] **Scenario: Planning schema fields on Process, Story, and Decision pass validation**
 
   Owning use case: `givn/specs/govern-knowledge-base/usecase.md`.
 
@@ -111,9 +111,9 @@ Scenario files: `check-knowledge-base.feature` and `derive-discovery-flow.featur
   - `givn knowledge check` exits 0 and stdout contains `knowledge base valid`.
 
   Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowledge-base/check-knowledge-base.feature`.
-  COMMIT: `<hash>` -- Batch: `knowledge-schema-and-gates`
+  - [x] COMMIT: `7c52fba4c93a1de5ab19c93a2b038134bb8a287e` -- Batch: `knowledge-schema-and-gates`
 
-- [ ] **Scenario: A leftover kokomo state directory is rejected**
+- [x] **Scenario: A leftover kokomo state directory is rejected**
 
   Owning use case: `givn/specs/govern-knowledge-base/usecase.md`.
 
@@ -123,9 +123,9 @@ Scenario files: `check-knowledge-base.feature` and `derive-discovery-flow.featur
   - `src/cli/addons.rs` `refresh_kokomo_assets` stops creating `kokomo/state`; the repository's empty `kokomo/state` directory is deleted in this batch so the repository vault passes the ban.
 
   Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowledge-base/check-knowledge-base.feature`.
-  COMMIT: `<hash>` -- Batch: `knowledge-schema-and-gates`
+  - [x] COMMIT: `7c52fba4c93a1de5ab19c93a2b038134bb8a287e` -- Batch: `knowledge-schema-and-gates`
 
-- [ ] **Scenario: A change implementing a draft story is rejected**
+- [x] **Scenario: A change implementing a draft story is rejected**
 
   Owning use case: `givn/specs/govern-knowledge-base/usecase.md`.
 
@@ -136,9 +136,9 @@ Scenario files: `check-knowledge-base.feature` and `derive-discovery-flow.featur
   - The command exits non-zero, stdout contains `ST-001` and `draft`, and the check modifies no record.
 
   Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowledge-base/check-knowledge-base.feature`.
-  COMMIT: `<hash>` -- Batch: `knowledge-schema-and-gates`
+  - [x] COMMIT: `7c52fba4c93a1de5ab19c93a2b038134bb8a287e` -- Batch: `knowledge-schema-and-gates`
 
-- [ ] **Scenario: A change implementing an approved story with a draft upstream dependency is rejected**
+- [x] **Scenario: A change implementing an approved story with a draft upstream dependency is rejected**
 
   Owning use case: `givn/specs/govern-knowledge-base/usecase.md`.
 
@@ -148,9 +148,9 @@ Scenario files: `check-knowledge-base.feature` and `derive-discovery-flow.featur
   - The fixture provides `ST-001` approved, `ST-002` draft, and approved `AC-001` with the `@AC-001` tagged scenario; the command exits non-zero and stdout contains `ST-002` and `draft`.
 
   Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowledge-base/check-knowledge-base.feature`.
-  COMMIT: `<hash>` -- Batch: `knowledge-schema-and-gates`
+  - [x] COMMIT: `7c52fba4c93a1de5ab19c93a2b038134bb8a287e` -- Batch: `knowledge-schema-and-gates`
 
-- [ ] **Scenario: A cycle in story dependencies is rejected**
+- [x] **Scenario: A cycle in story dependencies is rejected**
 
   Owning use case: `givn/specs/govern-knowledge-base/usecase.md`.
 
@@ -160,9 +160,9 @@ Scenario files: `check-knowledge-base.feature` and `derive-discovery-flow.featur
   - The command exits non-zero and stdout contains `cycle`, `ST-001`, and `ST-002`.
 
   Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowledge-base/check-knowledge-base.feature`.
-  COMMIT: `<hash>` -- Batch: `knowledge-schema-and-gates`
+  - [x] COMMIT: `7c52fba4c93a1de5ab19c93a2b038134bb8a287e` -- Batch: `knowledge-schema-and-gates`
 
-- [ ] **Scenario: A reviewed record referencing a deprecated target is rejected**
+- [x] **Scenario: A reviewed record referencing a deprecated target is rejected**
 
   Owning use case: `givn/specs/govern-knowledge-base/usecase.md`.
 
@@ -172,9 +172,9 @@ Scenario files: `check-knowledge-base.feature` and `derive-discovery-flow.featur
   - The command exits non-zero and stdout contains `ST-001`, `EP-001`, and `deprecated`.
 
   Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowledge-base/check-knowledge-base.feature`.
-  COMMIT: `<hash>` -- Batch: `knowledge-schema-and-gates`
+  - [x] COMMIT: `7c52fba4c93a1de5ab19c93a2b038134bb8a287e` -- Batch: `knowledge-schema-and-gates`
 
-- [ ] **Scenario: Duplicate story order within the same milestone is rejected**
+- [x] **Scenario: Duplicate story order within the same milestone is rejected**
 
   Owning use case: `givn/specs/govern-knowledge-base/usecase.md`.
 
@@ -184,9 +184,9 @@ Scenario files: `check-knowledge-base.feature` and `derive-discovery-flow.featur
   - The command exits non-zero and stdout contains `order`, `ST-001`, and `ST-002`.
 
   Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowledge-base/check-knowledge-base.feature`.
-  COMMIT: `<hash>` -- Batch: `knowledge-schema-and-gates`
+  - [x] COMMIT: `7c52fba4c93a1de5ab19c93a2b038134bb8a287e` -- Batch: `knowledge-schema-and-gates`
 
-- [ ] **Scenario: A non-integer planning order is rejected**
+- [x] **Scenario: A non-integer planning order is rejected**
 
   Owning use case: `givn/specs/govern-knowledge-base/usecase.md`.
 
@@ -196,9 +196,9 @@ Scenario files: `check-knowledge-base.feature` and `derive-discovery-flow.featur
   - The command exits non-zero and stdout contains `field \`order\` must be an integer`.
 
   Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowledge-base/check-knowledge-base.feature`.
-  COMMIT: `<hash>` -- Batch: `knowledge-schema-and-gates`
+  - [x] COMMIT: `7c52fba4c93a1de5ab19c93a2b038134bb8a287e` -- Batch: `knowledge-schema-and-gates`
 
-- [ ] **Scenario: A story dependency list must contain wikilinks**
+- [x] **Scenario: A story dependency list must contain wikilinks**
 
   Owning use case: `givn/specs/govern-knowledge-base/usecase.md`.
 
@@ -208,9 +208,9 @@ Scenario files: `check-knowledge-base.feature` and `derive-discovery-flow.featur
   - The command exits non-zero and stdout contains that finding.
 
   Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowledge-base/check-knowledge-base.feature`.
-  COMMIT: `<hash>` -- Batch: `knowledge-schema-and-gates`
+  - [x] COMMIT: `7c52fba4c93a1de5ab19c93a2b038134bb8a287e` -- Batch: `knowledge-schema-and-gates`
 
-- [ ] **Scenario: Enabling the knowledge addon does not create a kokomo state directory**
+- [x] **Scenario: Enabling the knowledge addon does not create a kokomo state directory**
 
   Owning use case: `givn/specs/govern-knowledge-base/usecase.md`.
 
@@ -220,7 +220,7 @@ Scenario files: `check-knowledge-base.feature` and `derive-discovery-flow.featur
   - Session-only discovery state: no private state file is created; `knowledge/` is the only discovery state store.
 
   Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowledge-base/derive-discovery-flow.feature`.
-  COMMIT: `<hash>` -- Batch: `knowledge-schema-and-gates`
+  - [x] COMMIT: `7c52fba4c93a1de5ab19c93a2b038134bb8a287e` -- Batch: `knowledge-schema-and-gates`
 
 ## Batch: discovery-status-and-new-gate
 
