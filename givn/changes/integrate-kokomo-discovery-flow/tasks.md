@@ -352,7 +352,7 @@ Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowle
   knowledge mode. When the addon is disabled, neither the `Discovery` text nor
   the `discovery` JSON is emitted and no vault file is read.
 
-- [ ] **Scenario: Instructions in knowledge mode guide to the earliest incomplete discovery step**
+- [x] **Scenario: Instructions in knowledge mode guide to the earliest incomplete discovery step**
 
   Owning use case: `givn/specs/govern-knowledge-base/usecase.md`.
 
@@ -362,9 +362,9 @@ Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowle
   - `givn instructions` exits 0 and stdout contains `ubiquitous-language` and `TERM-002`; the step checklist also covers steps 3 through 8 and the JSON response adds `discovery` in knowledge mode.
 
   Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowledge-base/derive-discovery-flow.feature`.
-  COMMIT: `<hash>` -- Batch: `instructions-status-discovery`
+  - [x] COMMIT: `5df7d6b85bfd781407375c772f0269a464822ff2` -- Batch: `instructions-status-discovery`
 
-- [ ] **Scenario: Instructions in knowledge mode surface open feedback and draft records for incremental feature requests**
+- [x] **Scenario: Instructions in knowledge mode surface open feedback and draft records for incremental feature requests**
 
   Owning use case: `givn/specs/govern-knowledge-base/usecase.md`.
 
@@ -374,9 +374,9 @@ Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowle
   - `givn instructions` exits 0 and stdout contains `FB-001`, `ST-001`, and `draft`; open feedback and draft records drive the incremental feature-request path.
 
   Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowledge-base/derive-discovery-flow.feature`.
-  COMMIT: `<hash>` -- Batch: `instructions-status-discovery`
+  - [x] COMMIT: `5df7d6b85bfd781407375c772f0269a464822ff2` -- Batch: `instructions-status-discovery`
 
-- [ ] **Scenario: Status in knowledge mode reports discovery progress without leaking into ideation mode**
+- [x] **Scenario: Status in knowledge mode reports discovery progress without leaking into ideation mode**
 
   Owning use case: `givn/specs/govern-knowledge-base/usecase.md`.
 
@@ -386,7 +386,7 @@ Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowle
   - After `givn addons disable knowledge`, `givn status` exits 0 and stdout contains neither `Discovery` nor `ST-001`; JSON views add the top-level `discovery` object only in knowledge mode and no vault file is read when the addon is disabled.
 
   Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowledge-base/derive-discovery-flow.feature`.
-  COMMIT: `<hash>` -- Batch: `instructions-status-discovery`
+  - [x] COMMIT: `5df7d6b85bfd781407375c772f0269a464822ff2` -- Batch: `instructions-status-discovery`
 
 ## Batch: kokomo-assets-and-docs
 
