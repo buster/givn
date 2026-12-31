@@ -282,7 +282,7 @@ Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowle
   in `e2e/tests/steps/mod.rs`; no classic unit test duplicates CLI-observable
   behavior.
 
-- [ ] **Scenario: Knowledge status is refused when the knowledge addon is disabled**
+- [x] **Scenario: Knowledge status is refused when the knowledge addon is disabled**
 
   Owning use case: `givn/specs/govern-knowledge-base/usecase.md`.
 
@@ -292,9 +292,9 @@ Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowle
   - `givn knowledge status` exits non-zero and stderr contains `knowledge addon is disabled`; no vault file is read and no discovery output is emitted.
 
   Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowledge-base/derive-discovery-flow.feature`.
-  COMMIT: `<hash>` -- Batch: `discovery-status-and-new-gate`
+  - [x] COMMIT: `2565a8634290b53d46a93d898c0568765cc9edbd` -- Batch: `discovery-status-and-new-gate`
 
-- [ ] **Scenario: Creating a change in knowledge mode refuses an invalid knowledge vault**
+- [x] **Scenario: Creating a change in knowledge mode refuses an invalid knowledge vault**
 
   Owning use case: `givn/specs/govern-knowledge-base/usecase.md`.
 
@@ -305,9 +305,9 @@ Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowle
   - When `addons.knowledge` is disabled no vault gate runs.
 
   Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowledge-base/derive-discovery-flow.feature`.
-  COMMIT: `<hash>` -- Batch: `discovery-status-and-new-gate`
+  - [x] COMMIT: `2565a8634290b53d46a93d898c0568765cc9edbd` -- Batch: `discovery-status-and-new-gate`
 
-- [ ] **@e2e Scenario: Discovery status reports step progress and next story from the knowledge vault**
+- [x] **@e2e Scenario: Discovery status reports step progress and next story from the knowledge vault**
 
   Owning use case: `givn/specs/govern-knowledge-base/usecase.md`.
 
@@ -318,7 +318,7 @@ Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowle
   - E2E runner `./run-tests.sh --e2e`; step definitions live in `e2e/tests/steps/knowledge_vault_e2e_steps.rs` and shared bindings in `e2e/tests/steps/mod.rs`; the scenario spawns the built `GIVN_BIN` binary and asserts its real stdout and exit status, never an internal stub or repository-only state.
 
   Scenario file: `givn/changes/integrate-kokomo-discovery-flow/specs/govern-knowledge-base/derive-discovery-flow.feature`.
-  COMMIT: `<hash>` -- Batch: `discovery-status-and-new-gate`
+  - [x] COMMIT: `2565a8634290b53d46a93d898c0568765cc9edbd` -- Batch: `discovery-status-and-new-gate`
 
 ## Batch: instructions-status-discovery
 
