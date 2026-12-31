@@ -323,37 +323,37 @@ Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/m
 - Component interface: `ScenarioCoverage::measure` (orchestrated by `ScenarioCoverage::run`); `CoberturaReport` (`src/cobertura.rs`) as the report parser.
 - Documentation in this batch: `assets/addons/coverage/instructions.md` documents `GIVN_COVERAGE_LEVELS` (values, default `both`), temporary `GIVN_FEATURES` and report paths for `givn coverage`, and the single-level merge skip; `assets/commands.yaml.tmpl` mentions `GIVN_COVERAGE_LEVELS` beside the existing coverage environment comment. `docs/reference.md` and `docs/internals-glossary.md` already carry the environment contract in the working tree; keep them aligned.
 
-- [ ] **Scenario: The filtered feature corpus preserves the feature header, tags, background, and examples**
+- [x] **Scenario: The filtered feature corpus preserves the feature header, tags, background, and examples**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: `givn coverage --title "discount" --title "quantity"` exits 0; `GIVN_FEATURES` received by the measure command points at a temporary feature corpus (logged path outside the project root, was a directory, and `recorded-corpus/` holds the filtered files); the temporary corpus keeps the feature header and `@shop` tag of `features/checkout.feature`, keeps its `Background:`, keeps the scenario outline `set the quantity to <count>` with its `Examples` rows, and omits the scenario `add an item`. Materialization is the source-block splice rules above; the fixture `a Givn project with script-based coverage commands that record the feature corpus they receive` copies `$GIVN_FEATURES` to `recorded-corpus/`. Component `ScenarioCoverage::measure`; `coverage::corpus`; `gherkin::merge::scenario_start`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `filtered-corpus-and-measurement`
+  - [x] COMMIT: aa037f042c3f983d56ab918008b8065c2c8dd648 -- Batch: filtered-corpus-and-measurement
 
-- [ ] **Scenario: The measure command receives the detected coverage level**
+- [x] **Scenario: The measure command receives the detected coverage level**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: Scenario Outline: `features/checkout.feature` -> `non-e2e`; `features/payment.feature` -> `e2e`; `features` -> `both`. The measure command receives `GIVN_COVERAGE_LEVELS` set to the detected level from the level detection table (all non-e2e / all `@e2e` feature- or scenario-level / both); the fixture `a Givn project with script-based coverage commands that record the coverage environment` logs the received environment and writes the level-appropriate template to the matching temporary path. Component `ScenarioCoverage::measure`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `filtered-corpus-and-measurement`
+  - [x] COMMIT: aa037f042c3f983d56ab918008b8065c2c8dd648 -- Batch: filtered-corpus-and-measurement
 
-- [ ] **Scenario: The coverage merge command runs only for a both-level measurement**
+- [x] **Scenario: The coverage merge command runs only for a both-level measurement**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: Scenario Outline: `features/checkout.feature` (`non-e2e`) and `features/payment.feature` (`e2e`) -> the merge command was not invoked; `features` (`both`) -> the merge command was invoked. A single-level measurement parses only that level's Cobertura report and skips `coverage.merge_command`; a `both` measurement parses both reports, runs `coverage.merge_command` once with the same environment, and reports from the merged output report. Component `ScenarioCoverage::measure`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `filtered-corpus-and-measurement`
+  - [x] COMMIT: aa037f042c3f983d56ab918008b8065c2c8dd648 -- Batch: filtered-corpus-and-measurement
 
-- [ ] **Scenario: The measurement leaves the archive coverage files and README.md untouched**
+- [x] **Scenario: The measurement leaves the archive coverage files and README.md untouched**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: The fixture `the project has archive coverage files and a README coverage summary` writes `coverage/non-e2e-cobertura.xml`, `coverage/e2e-cobertura.xml`, `coverage/cobertura-coverage.xml`, and a README with the managed coverage blocks and records their bytes; `givn coverage features/checkout.feature` exits 0 and the archive coverage files and `README.md` are byte-for-byte unchanged. The measurement uses temporary report paths only; `TempDir` owns the temporary corpus and reports and removes them on drop. Component `ScenarioCoverage::measure`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `filtered-corpus-and-measurement`
+  - [x] COMMIT: aa037f042c3f983d56ab918008b8065c2c8dd648 -- Batch: filtered-corpus-and-measurement
 
 ---
 
