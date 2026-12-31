@@ -446,6 +446,18 @@ fn coverage_command_invalid(world: &mut GivnWorld, report: String) {
         .env
         .as_ref()
         .expect("a project root is required first");
+    let scenario_fault = match report.as_str() {
+        "no non-e2e Cobertura report" => Some("missing"),
+        "a malformed non-e2e Cobertura report" => Some("malformed"),
+        "an empty non-e2e Cobertura report" => Some("empty"),
+        _ => None,
+    };
+    if let Some(marker) = scenario_fault {
+        let fixture_dir = env.path("coverage-fixture");
+        std::fs::create_dir_all(&fixture_dir).expect("create coverage fixture dir");
+        std::fs::write(fixture_dir.join("fault"), marker).expect("write scenario coverage fault");
+        return;
+    }
     let body = match report.as_str() {
         "malformed coverage output" => {
             "printf '<coverage line-rate=\"oops\"' > \"$GIVN_COVERAGE_NON_E2E_PATH\"\ncp \"$GIVN_COVERAGE_NON_E2E_PATH\" \"$GIVN_COVERAGE_E2E_PATH\"".to_string()

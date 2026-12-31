@@ -110,7 +110,10 @@ Technical reference for Givn's CLI, configuration, harness, file-format, and rep
 | **Single-source architecture documentation** | Facts, behavior, implementation, process, and decision rationale each have one authoritative home. |
 | **Arc42 implementation conformance** | Human review of durable Arc42 chapters and the change assessment against design, tasks, and implementation, plus affected-file integrity checks. |
 | **Lint (`givn lint`)** | Static feature, use-case, overlap, seed, and persona checks plus the projected inventory for `--change`; it runs no project tests. |
-| **Coverage gate** | Optional archive-level validation of measurement and merge commands and Cobertura output; operational governance, not an ADR. |
+| **Coverage gate** | Optional archive-level validation of measurement and merge commands and Cobertura output; the coverage command contract also carries `GIVN_COVERAGE_LEVELS` and temporary report paths for `givn coverage`; operational governance, not an ADR. |
+| **Coverage level** | The `GIVN_COVERAGE_LEVELS` value of a measurement: `non-e2e`, `e2e`, or `both`, derived from the selected scenarios' inherited `@e2e` tag. |
+| **Filtered feature corpus** | The temporary `GIVN_FEATURES` tree holding only the selected scenarios: feature tags, header, description, `Background:`, and matched scenario blocks with `Examples`; unmatched features and scenarios are absent. |
+| **Touched file** | A source file in the measured Cobertura report with at least one covered line; rendered with its covered/valid line counts and compact `L<a>-<b>` line ranges, sorted by covered lines descending then path. |
 | **Managed block** | A README region Givn rewrites wholesale between fenced markers; outside content is untouched. |
 | **Open placeholder** | A `givn:todo` request-for-content left by scaffolding; a README without them is complete. Anti-term: todo comment. |
 | **README check** | `givn readme check`: a deterministic report of open placeholders and damaged markers; non-zero while any remain, never rewrites. |

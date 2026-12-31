@@ -20,6 +20,7 @@ flowchart TB
         RUNNERS[ise, run, readme, test_result]
         REPORTS[history, timeline, outline]
         GUIDE[instructions, skills, addons]
+        COVERAGE[cli::coverage, coverage]
     end
     subgraph LIFE[Lifecycle and State]
         STATE[state, change lock]
@@ -85,6 +86,8 @@ flowchart TB
 | `cli::visual` | CLI adapter for `givn visual request\|approve\|reject`; enforces the `tty` interactive-terminal channel check. | [6.23](06-runtime-view.md#623-declared-visual-interface-contract), [8.17](08-crosscutting-concepts.md#817-visual-review-discipline) |
 | `visual` (`tokens`, `screens`, `contract`, `reference_steps`, `approval`, `review`, `diff`, `rebuild`, `archive`, `retention`, `migration`, `paths`, `image`) | Durable visual contract validation, change contract, reference-step scan, TUI cell-to-pixel capture resolution, approval request/receipt/digest, evidence gate, embed-aware diff report, rebuild comparison, archive promotion, retention check, visual migration metadata/change detection, and internal path and image helpers. | [8.17](08-crosscutting-concepts.md#817-visual-review-discipline) |
 | `gherkin::parse`, `gherkin::content`, `gherkin::delta`, `gherkin::merge` | Parse features, encode executable content, interpret deltas, merge. | [8.3](08-crosscutting-concepts.md#83-the-gherkin-delta-model) |
+| `cli::coverage`, `coverage` | Scenario selection (paths, tag expression, title substring, level detection), temporary filtered feature corpus, temporary coverage command execution, and text/JSON touched-file report. | [6.27](06-runtime-view.md#627-givn-coverage), [8.9](08-crosscutting-concepts.md#89-coverage-gate) |
+| `cobertura` | Cobertura XML parsing and validation, per-file line hit retention, touched-file counts and compact line ranges, and report rendering. | [8.9](08-crosscutting-concepts.md#89-coverage-gate), [6.27](06-runtime-view.md#627-givn-coverage) |
 | `gherkin::usecase_md`, `gherkin::interaction` | Parse use cases and fragments; check interaction inventories. | [8.21](08-crosscutting-concepts.md#821-use-case-model-discipline) |
 | `spec::merge_plan`, `spec::corpus`, `spec::projection` | One merge-text path, in-memory corpus, pre-acceptance projection. | [8.3c](08-crosscutting-concepts.md#83c-projected-interaction-integrity) |
 | `spec::owner`, `spec::route`, `spec::tree`, `spec::routing_table` | Ownership, advisory routing, permanent tree, grouped diagnostics. | [6.17](06-runtime-view.md#617-givn-spec-route) |

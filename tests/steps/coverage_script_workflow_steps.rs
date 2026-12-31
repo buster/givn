@@ -62,3 +62,28 @@ fn archive_fails_at_merge(world: &mut GivnWorld) {
         "archive output did not identify merge failure: {combined}"
     );
 }
+
+#[given("the repository coverage script")]
+fn repository_coverage_script(_world: &mut GivnWorld) {
+    unimplemented!("TODO")
+}
+
+#[when(regex = r#"^the script runs with `GIVN_COVERAGE_LEVELS` set to "([^"]+)"$"#)]
+fn script_runs_with_level(_world: &mut GivnWorld, _level: String) {
+    unimplemented!("TODO")
+}
+
+#[when("the script runs without `GIVN_COVERAGE_LEVELS`")]
+fn script_runs_without_level(_world: &mut GivnWorld) {
+    unimplemented!("TODO")
+}
+
+#[then(regex = r"^the script measures only the (.+) test level$")]
+fn script_measures_only_level(_world: &mut GivnWorld, _level: String) {
+    unimplemented!("TODO")
+}
+
+#[then("the script measures the non-e2e and e2e test levels")]
+fn script_measures_both_levels(_world: &mut GivnWorld) {
+    unimplemented!("TODO")
+}

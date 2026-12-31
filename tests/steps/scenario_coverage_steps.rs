@@ -1,0 +1,557 @@
+//! Fixtures and assertions for the `measure-scenario-coverage` capability.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+
+use cucumber::{given, then};
+
+use crate::common;
+use crate::steps::GivnWorld;
+
+const DEFAULT_TEMPLATE: &str = r#"<?xml version="1.0"?>
+<coverage line-rate="0.5" branch-rate="0" lines-covered="1" lines-valid="2" branches-covered="0" branches-valid="0" timestamp="0" version="1">
+  <packages />
+</coverage>
+"#;
+
+const README_WITH_COVERAGE_BLOCKS: &str = r#"# Scenario Coverage Fixture
+
+<!-- givn:begin:coverage-badge -->
+<!-- givn:end:coverage-badge -->
+
+<!-- givn:begin:coverage -->
+## Coverage
+
+Merged report: [coverage/cobertura-coverage.xml](coverage/cobertura-coverage.xml)
+
+Line coverage: 50% (1/2)
+Branch coverage: n/a (0/0)
+<!-- givn:end:coverage -->
+"#;
+
+const MEASURE_SCRIPT: &str = r#"#!/bin/sh
+set -eu
+log=coverage-invocations.log
+is_dir=no
+if [ -d "${GIVN_FEATURES:-}" ]; then
+    is_dir=yes
+fi
+{
+    printf 'MEASURE\n'
+    printf 'GIVN_FEATURES=%s\n' "${GIVN_FEATURES:-}"
+    printf 'GIVN_FEATURES_WAS_DIRECTORY=%s\n' "$is_dir"
+    printf 'GIVN_COVERAGE_LEVELS=%s\n' "${GIVN_COVERAGE_LEVELS:-}"
+    printf 'GIVN_COVERAGE_NON_E2E_PATH=%s\n' "${GIVN_COVERAGE_NON_E2E_PATH:-}"
+    printf 'GIVN_COVERAGE_E2E_PATH=%s\n' "${GIVN_COVERAGE_E2E_PATH:-}"
+    printf 'GIVN_COVERAGE_OUTPUT_PATH=%s\n' "${GIVN_COVERAGE_OUTPUT_PATH:-}"
+} >> "$log"
+if [ "$is_dir" = yes ]; then
+    mkdir -p recorded-corpus
+    cp -R "$GIVN_FEATURES"/. recorded-corpus/
+fi
+marker=
+if [ -f coverage-fixture/fault ]; then
+    marker=$(cat coverage-fixture/fault)
+fi
+if [ "$marker" = failure ]; then
+    exit 7
+fi
+write_report() {
+    template=$1
+    destination=$2
+    mkdir -p "$(dirname "$destination")"
+    case "$marker" in
+        missing)
+            rm -f "$destination"
+            ;;
+        malformed)
+            printf '<coverage line-rate="oops"' > "$destination"
+            ;;
+        empty)
+            : > "$destination"
+            ;;
+        *)
+            cp "$template" "$destination"
+            ;;
+    esac
+}
+levels=${GIVN_COVERAGE_LEVELS:-}
+case "$levels" in
+    non-e2e)
+        write_report coverage-fixture/non-e2e.xml "$GIVN_COVERAGE_NON_E2E_PATH"
+        ;;
+    e2e)
+        write_report coverage-fixture/e2e.xml "$GIVN_COVERAGE_E2E_PATH"
+        ;;
+    both)
+        write_report coverage-fixture/non-e2e.xml "$GIVN_COVERAGE_NON_E2E_PATH"
+        write_report coverage-fixture/e2e.xml "$GIVN_COVERAGE_E2E_PATH"
+        ;;
+    *)
+        printf 'unknown GIVN_COVERAGE_LEVELS value: %s\n' "$levels" >&2
+        exit 2
+        ;;
+esac
+"#;
+
+const MERGE_SCRIPT: &str = r#"#!/bin/sh
+set -eu
+printf 'MERGE\n' >> coverage-invocations.log
+mkdir -p "$(dirname "$GIVN_COVERAGE_OUTPUT_PATH")"
+cp coverage-fixture/non-e2e.xml "$GIVN_COVERAGE_OUTPUT_PATH"
+"#;
+
+const CHECKOUT_FEATURE: &str = r#"@shop
+Feature: Checkout
+
+  Background:
+    Given the checkout is open
+
+  @fast
+  Scenario: apply a discount code
+    Given the cart has an item
+    When the developer applies a discount
+    Then the total is reduced
+    And the receipt shows:
+      """
+      discount applied
+      """
+    And the cart lines are:
+      | item   | quantity |
+      | widget | 1        |
+
+  @slow
+  Scenario: reject an expired discount code
+    Given the cart has an item
+    When the developer applies an expired discount
+    Then the total is unchanged
+"#;
+
+const CART_FEATURE: &str = r#"Feature: Cart
+
+  @fast
+  Scenario: add an item
+    Given the cart is empty
+    When the developer adds an item
+    Then the cart has one item
+
+  Scenario: remove an item
+    Given the cart has an item
+    When the developer removes an item
+    Then the cart is empty
+
+  Scenario Outline: set the quantity to <count>
+    Given the cart has an item
+    When the developer sets the quantity to <count>
+    Then the cart has <count> items
+
+    Examples:
+      | count |
+      | 2     |
+      | 3     |
+"#;
+
+const PAYMENT_FEATURE: &str = r#"Feature: Payment
+
+  @e2e
+  Scenario: pay by card
+    Given the cart has an item
+    When the developer pays by card
+    Then the payment succeeds
+"#;
+
+#[derive(Debug, Default)]
+pub struct ScenarioCoverageState {
+    pub(crate) coverage_configured: bool,
+    pub(crate) features_path: Option<String>,
+    pub(crate) report_files: BTreeMap<String, ReportFilePlan>,
+    pub(crate) archive_snapshot: Option<Vec<(String, Vec<u8>)>>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub(crate) struct ReportFilePlan {
+    covered: u64,
+    valid: u64,
+    ranges: Vec<(u64, u64)>,
+}
+
+fn make_executable(path: &std::path::Path) {
+    let mut permissions = fs::metadata(path).expect("script metadata").permissions();
+    permissions.set_mode(0o755);
+    fs::set_permissions(path, permissions).expect("make script executable");
+}
+
+fn write_commands(env: &common::TestEnv, features_path: Option<&str>, coverage_configured: bool) {
+    let mut yaml = String::from(
+        "verify:\n  command: \"./run-tests.sh --non-e2e\"\n  e2e_command: \"./run-tests.sh --e2e\"\n",
+    );
+    if let Some(path) = features_path {
+        yaml.push_str(&format!("  features_path: \"{path}\"\n"));
+    }
+    if coverage_configured {
+        yaml.push_str(
+            "coverage:\n  measure_command: \"./measure-coverage.sh\"\n  \
+             merge_command: \"./merge-coverages.sh\"\n  \
+             non_e2e_path: \"coverage/non-e2e-cobertura.xml\"\n  \
+             e2e_path: \"coverage/e2e-cobertura.xml\"\n  \
+             output_path: \"coverage/cobertura-coverage.xml\"\n",
+        );
+    } else {
+        yaml.push_str(
+            "coverage:\n  measure_command: \"givn missing-coverage\"\n  \
+             merge_command: \"givn missing-coverage\"\n",
+        );
+    }
+    common::write_commands_yaml(&env.path("givn/commands.yaml"), &yaml);
+}
+
+fn build_script_project(world: &mut GivnWorld) {
+    world.env = Some(common::make_init_root());
+    world.scenario_coverage = ScenarioCoverageState {
+        coverage_configured: true,
+        ..Default::default()
+    };
+    let env = world.env.as_ref().expect("environment is set");
+    write_commands(env, None, true);
+    for (name, content) in [
+        ("measure-coverage.sh", MEASURE_SCRIPT),
+        ("merge-coverages.sh", MERGE_SCRIPT),
+    ] {
+        let path = env.path(name);
+        fs::write(&path, content).expect("write coverage script");
+        make_executable(&path);
+    }
+    let fixture_dir = env.path("coverage-fixture");
+    fs::create_dir_all(&fixture_dir).expect("create coverage fixture dir");
+    fs::write(fixture_dir.join("non-e2e.xml"), DEFAULT_TEMPLATE).expect("write non-e2e template");
+    fs::write(fixture_dir.join("e2e.xml"), DEFAULT_TEMPLATE).expect("write e2e template");
+}
+
+fn write_corpus(env: &common::TestEnv, root: &str) {
+    let directory = env.path(root);
+    fs::create_dir_all(&directory).expect("create corpus directory");
+    for (name, content) in [
+        ("checkout.feature", CHECKOUT_FEATURE),
+        ("cart.feature", CART_FEATURE),
+        ("payment.feature", PAYMENT_FEATURE),
+    ] {
+        fs::write(directory.join(name), content).expect("write corpus feature");
+    }
+}
+
+fn write_corpus_at_configured_path(world: &mut GivnWorld, root: &str) {
+    let env = world.env.as_ref().expect("environment is set");
+    write_corpus(env, root);
+    let configured = world.scenario_coverage.coverage_configured;
+    write_commands(env, Some(root), configured);
+    world.scenario_coverage.features_path = Some(root.to_string());
+}
+
+#[given("a Givn project with script-based coverage commands")]
+fn script_based_project(world: &mut GivnWorld) {
+    build_script_project(world);
+}
+
+#[given("a Givn project with script-based coverage commands that record every invocation")]
+fn script_based_project_recording_invocations(world: &mut GivnWorld) {
+    build_script_project(world);
+}
+
+#[given(
+    "a Givn project with script-based coverage commands that record the feature corpus they receive"
+)]
+fn script_based_project_recording_corpus(world: &mut GivnWorld) {
+    build_script_project(world);
+}
+
+#[given("a Givn project with script-based coverage commands that record the coverage environment")]
+fn script_based_project_recording_environment(world: &mut GivnWorld) {
+    build_script_project(world);
+}
+
+#[given("a Givn project with unconfigured coverage commands")]
+fn unconfigured_coverage_project(world: &mut GivnWorld) {
+    world.env = Some(common::make_init_root());
+    world.scenario_coverage = ScenarioCoverageState {
+        coverage_configured: false,
+        ..Default::default()
+    };
+    let env = world.env.as_ref().expect("environment is set");
+    write_commands(env, None, false);
+}
+
+#[given("a Givn project whose coverage measure command fails")]
+fn failing_measure_project(world: &mut GivnWorld) {
+    build_script_project(world);
+    let env = world.env.as_ref().expect("environment is set");
+    let fixture_dir = env.path("coverage-fixture");
+    fs::create_dir_all(&fixture_dir).expect("create coverage fixture dir");
+    fs::write(fixture_dir.join("fault"), "failure").expect("write failure marker");
+}
+
+#[given("a scenario coverage corpus")]
+fn scenario_coverage_corpus(world: &mut GivnWorld) {
+    write_corpus_at_configured_path(world, "features");
+}
+
+#[given("a scenario coverage corpus at the configured features path")]
+fn scenario_coverage_corpus_at_configured_path(world: &mut GivnWorld) {
+    write_corpus_at_configured_path(world, "specs");
+}
+
+#[given("the project has archive coverage files and a README coverage summary")]
+fn archive_coverage_files(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("environment is set");
+    let mut snapshot = Vec::new();
+    for (relative, content) in [
+        ("coverage/non-e2e-cobertura.xml", DEFAULT_TEMPLATE),
+        ("coverage/e2e-cobertura.xml", DEFAULT_TEMPLATE),
+        ("coverage/cobertura-coverage.xml", DEFAULT_TEMPLATE),
+        ("README.md", README_WITH_COVERAGE_BLOCKS),
+    ] {
+        let path = env.path(relative);
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).expect("create archive coverage directory");
+        }
+        fs::write(&path, content).expect("write archive coverage fixture");
+        snapshot.push((
+            relative.to_string(),
+            fs::read(&path).expect("record archive fixture bytes"),
+        ));
+    }
+    world.scenario_coverage.archive_snapshot = Some(snapshot);
+}
+
+fn parse_ranges(ranges: &str) -> Vec<(u64, u64)> {
+    ranges
+        .split(" and ")
+        .map(|raw| {
+            let range = raw.trim().trim_matches('"');
+            match range.split_once('-') {
+                Some((start, end)) => (
+                    start.trim().parse().expect("range start"),
+                    end.trim().parse().expect("range end"),
+                ),
+                None => {
+                    let line: u64 = range.parse().expect("range line");
+                    (line, line)
+                }
+            }
+        })
+        .collect()
+}
+
+fn render_report_xml(files: &BTreeMap<String, ReportFilePlan>) -> String {
+    let total_covered: u64 = files.values().map(|plan| plan.covered).sum();
+    let total_valid: u64 = files.values().map(|plan| plan.valid).sum();
+    let line_rate = if total_valid == 0 {
+        0.0
+    } else {
+        total_covered as f64 / total_valid as f64
+    };
+    let mut xml = format!(
+        "<?xml version=\"1.0\"?>\n<coverage line-rate=\"{line_rate:.6}\" branch-rate=\"0\" \
+         lines-covered=\"{total_covered}\" lines-valid=\"{total_valid}\" branches-covered=\"0\" \
+         branches-valid=\"0\" timestamp=\"0\" version=\"1\">\n  <packages>\n    \
+         <package name=\"scenario\">\n      <classes>\n"
+    );
+    for (path, plan) in files {
+        let mut covered_lines = BTreeSet::new();
+        for (start, end) in &plan.ranges {
+            for line in *start..=*end {
+                covered_lines.insert(line);
+            }
+        }
+        let uncovered_count = plan.valid.saturating_sub(plan.covered);
+        let mut uncovered_lines = Vec::new();
+        let mut candidate = 1u64;
+        while (uncovered_lines.len() as u64) < uncovered_count {
+            if !covered_lines.contains(&candidate) {
+                uncovered_lines.push(candidate);
+            }
+            candidate += 1;
+        }
+        let mut lines: Vec<(u64, u64)> = covered_lines.iter().map(|line| (*line, 1)).collect();
+        lines.extend(uncovered_lines.into_iter().map(|line| (line, 0)));
+        lines.sort();
+        xml.push_str(&format!(
+            "        <class name=\"{path}\" filename=\"{path}\">\n          <lines>\n"
+        ));
+        for (number, hits) in lines {
+            xml.push_str(&format!(
+                "            <line number=\"{number}\" hits=\"{hits}\"/>\n"
+            ));
+        }
+        xml.push_str("          </lines>\n        </class>\n");
+    }
+    xml.push_str("      </classes>\n    </package>\n  </packages>\n</coverage>\n");
+    xml
+}
+
+fn regenerate_report_templates(env: &common::TestEnv, files: &BTreeMap<String, ReportFilePlan>) {
+    let xml = render_report_xml(files);
+    fs::write(env.path("coverage-fixture/non-e2e.xml"), &xml)
+        .expect("write non-e2e report template");
+    fs::write(env.path("coverage-fixture/e2e.xml"), &xml).expect("write e2e report template");
+}
+
+#[given(
+    regex = r#"^the coverage report covers (\d+) of (\d+) valid lines of "([^"]+)" at lines (.+)$"#
+)]
+fn coverage_report_covers(
+    world: &mut GivnWorld,
+    covered: u64,
+    valid: u64,
+    path: String,
+    ranges: String,
+) {
+    let parsed = parse_ranges(&ranges);
+    let total: u64 = parsed.iter().map(|(start, end)| end - start + 1).sum();
+    assert_eq!(
+        total, covered,
+        "covered ranges {ranges:?} span {total} lines, not {covered}"
+    );
+    assert!(valid >= covered, "covered {covered} exceeds valid {valid}");
+    world.scenario_coverage.report_files.insert(
+        path,
+        ReportFilePlan {
+            covered,
+            valid,
+            ranges: parsed,
+        },
+    );
+    let env = world.env.as_ref().expect("environment is set");
+    regenerate_report_templates(env, &world.scenario_coverage.report_files);
+}
+
+fn selected_entries(world: &GivnWorld) -> Vec<String> {
+    let out = crate::steps::stdout(world);
+    let mut entries = Vec::new();
+    let mut in_block = false;
+    for line in out.lines() {
+        if line.starts_with("Selected scenarios (") {
+            in_block = true;
+            continue;
+        }
+        if in_block {
+            let Some(entry) = line.strip_prefix("  ") else {
+                break;
+            };
+            if !entry.trim().is_empty() {
+                entries.push(entry.trim().to_string());
+            }
+        }
+    }
+    entries
+}
+
+#[then(regex = r#"^the selected scenarios include "([^"]+)"$"#)]
+fn selected_scenarios_include(world: &mut GivnWorld, entry: String) {
+    let entries = selected_entries(world);
+    assert!(
+        entries.iter().any(|candidate| candidate.contains(&entry)),
+        "selected scenarios {entries:?} do not include {entry:?}: {}",
+        crate::steps::stdout(world)
+    );
+}
+
+#[then(regex = r#"^the selected scenarios do not include "([^"]+)"$"#)]
+fn selected_scenarios_do_not_include(world: &mut GivnWorld, entry: String) {
+    let entries = selected_entries(world);
+    assert!(
+        !entries.iter().any(|candidate| candidate.contains(&entry)),
+        "selected scenarios {entries:?} unexpectedly include {entry:?}: {}",
+        crate::steps::stdout(world)
+    );
+}
+
+#[then(regex = r#"^the selected scenarios exclude "([^"]+)"$"#)]
+fn selected_scenarios_exclude(world: &mut GivnWorld, entry: String) {
+    selected_scenarios_do_not_include(world, entry);
+}
+
+#[then(regex = r#"^the scenario "([^"]+)" is not selected$"#)]
+fn scenario_is_not_selected(world: &mut GivnWorld, entry: String) {
+    selected_scenarios_do_not_include(world, entry);
+}
+
+#[then(regex = r#"^the selected scenario titles include "([^"]+)"$"#)]
+fn selected_titles_include(world: &mut GivnWorld, text: String) {
+    let entries = selected_entries(world);
+    assert!(
+        entries.iter().any(|candidate| candidate.contains(&text))
+            || entries.iter().any(|candidate| {
+                candidate
+                    .split_once(" :: ")
+                    .is_some_and(|(_, title)| title.contains(&text))
+            }),
+        "selected scenario titles {entries:?} do not include {text:?}: {}",
+        crate::steps::stdout(world)
+    );
+}
+
+#[then(regex = r#"^the selected scenario titles exclude "([^"]+)"$"#)]
+fn selected_titles_exclude(world: &mut GivnWorld, text: String) {
+    let entries = selected_entries(world);
+    assert!(
+        !entries.iter().any(|candidate| candidate.contains(&text))
+            && !entries.iter().any(|candidate| {
+                candidate
+                    .split_once(" :: ")
+                    .is_some_and(|(_, title)| title.contains(&text))
+            }),
+        "selected scenario titles {entries:?} unexpectedly include {text:?}: {}",
+        crate::steps::stdout(world)
+    );
+}
+
+#[then("the selected scenarios resolve under the configured features path")]
+fn selected_scenarios_resolve_under_configured_path(world: &mut GivnWorld) {
+    let entries = selected_entries(world);
+    assert!(
+        !entries.is_empty(),
+        "no selected scenarios to resolve: {}",
+        crate::steps::stdout(world)
+    );
+    let configured = world
+        .scenario_coverage
+        .features_path
+        .clone()
+        .expect("the scenario coverage corpus records the configured features path");
+    for entry in &entries {
+        let feature = entry
+            .split_once(" :: ")
+            .map(|(feature, _)| feature)
+            .expect("selected entry has a feature path and title");
+        assert!(
+            feature.starts_with(&format!("{configured}/")),
+            "selected entry {entry:?} does not resolve under the configured features path {configured:?}"
+        );
+    }
+}
+
+#[then("the coverage measure command was not invoked")]
+fn coverage_measure_not_invoked(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("environment is set");
+    let log = fs::read_to_string(env.path("coverage-invocations.log")).unwrap_or_default();
+    assert!(
+        !log.lines().any(|line| line.trim() == "MEASURE"),
+        "coverage measure command was invoked: {log}"
+    );
+}
+
+#[then("the archive coverage files and README.md are byte-for-byte unchanged")]
+fn archive_coverage_unchanged(world: &mut GivnWorld) {
+    let snapshot = world
+        .scenario_coverage
+        .archive_snapshot
+        .clone()
+        .expect("the archive coverage snapshot is recorded");
+    let env = world.env.as_ref().expect("environment is set");
+    for (relative, before) in snapshot {
+        let after = fs::read(env.path(&relative))
+            .unwrap_or_else(|error| panic!("read {relative}: {error}"));
+        assert_eq!(after, before, "{relative} changed");
+    }
+}

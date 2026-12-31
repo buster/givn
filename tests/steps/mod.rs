@@ -85,6 +85,7 @@ pub mod run_execution_steps;
 pub mod run_execution_support;
 pub mod run_readme_steps;
 pub mod run_upgrade_steps;
+pub mod scenario_coverage_steps;
 pub mod scm_backend_selection_steps;
 pub mod screen_descriptions_steps;
 pub mod screen_reference_promotion_steps;
@@ -239,6 +240,8 @@ pub struct GivnWorld {
     pub(crate) default_rebuild: Option<default_rebuild_support::State>,
     /// State for the declared visual interface contract scenarios.
     pub(crate) visual_contract: visual_contract_support::VisualContractState,
+    /// State for the scenario-coverage scenarios.
+    pub(crate) scenario_coverage: scenario_coverage_steps::ScenarioCoverageState,
 }
 
 /// A readiness probe running on a background thread.

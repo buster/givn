@@ -186,6 +186,23 @@ enum Commands {
     },
     /// Re-render managed config scaffold, preserve user overrides, bump version.
     Upgrade,
+    /// Measure code coverage for selected Gherkin scenarios.
+    Coverage {
+        /// .feature files or directories resolved relative to the project root.
+        paths: Vec<String>,
+        /// Boolean tag expression over feature and scenario tags.
+        #[arg(long)]
+        tags: Option<String>,
+        /// Case-insensitive substring match against scenario titles (repeatable).
+        #[arg(long)]
+        title: Vec<String>,
+        /// Print the JSON report.
+        #[arg(long)]
+        json: bool,
+        /// Print the selected scenarios and level without running coverage.
+        #[arg(long)]
+        dry_run: bool,
+    },
     /// Read the advisory code-structure report.
     Outline {
         #[command(subcommand)]
@@ -747,6 +764,13 @@ fn dispatch(cli: Cli) -> anyhow::Result<()> {
             }
         },
         Commands::Upgrade => cli::upgrade::run(),
+        Commands::Coverage {
+            paths,
+            tags,
+            title,
+            json,
+            dry_run,
+        } => cli::coverage::run(paths, tags, title, json, dry_run),
         Commands::Outline { command } => match command {
             OutlineCommands::Report { json, out, paths } => {
                 cli::outline::run_report(json, out, paths)

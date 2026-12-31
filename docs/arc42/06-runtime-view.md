@@ -670,3 +670,41 @@ flowchart TD
 | `givn instructions` (no active change) | Earliest incomplete Kokomo skill, draft records with `(Type, draft)`, open feedback IDs, `givn-start` fallback when all steps are done |
 | `givn status` | Compact `Discovery` text block and `discovery` JSON object only in knowledge mode |
 | `givn new` | Vault check before the clean-trunk guard and the change directory; invalid findings stop the command |
+
+## 6.27 `givn coverage`
+
+`givn coverage [PATH...] [--tags <EXPR>] [--title <TEXT>...] [--json] [--dry-run]`
+selects scenarios in Givn, materializes a temporary filtered feature corpus,
+runs the configured coverage commands against temporary report paths, and
+prints the selected scenarios and touched files.
+
+```mermaid
+flowchart TD
+    A["givn coverage PATH... --tags EXPR --title TEXT --json --dry-run"] --> B["ScenarioCoverage::select"]
+    B --> C{"matched scenarios?"}
+    C -->|none| R["refuse naming the selectors"]
+    C -->|matched| D["detect level: non-e2e, e2e, or both"]
+    D -->|"--dry-run"| P["print selected scenarios and level; exit 0"]
+    D -->|run| E["materialize temporary filtered feature corpus"]
+    E --> F["run coverage.measure_command with GIVN_FEATURES, GIVN_COVERAGE_LEVELS, temporary report paths"]
+    F -->|non-e2e or e2e| G["parse and validate that level's Cobertura report"]
+    F -->|both| H["parse both reports, run coverage.merge_command, parse merged report"]
+    G --> I["render text or JSON: scenarios, level, touched files"]
+    H --> I
+```
+
+| Input or output | Rule |
+|---|---|
+| Selectors | Paths or directories (default `verify.features_path`), `--tags` boolean expression (`and`, `or`, `not`, parentheses, feature plus scenario tag inheritance), repeatable case-insensitive `--title` substring. Same-kind OR, different-kind AND, at least one selector, `@givn.removed` excluded. |
+| Level | `non-e2e` when all matched scenarios are non-e2e, `e2e` when all inherit `@e2e`, `both` when mixed. |
+| Temporary corpus | `<temp>/corpus/<relative path>` with feature tags, header, description, `Background:`, and matched `Scenario`/`Scenario Outline` blocks with `Examples`; features with no match are omitted. |
+| Environment | `GIVN_FEATURES` points at the temporary corpus; `GIVN_COVERAGE_LEVELS` carries the level; `GIVN_COVERAGE_NON_E2E_PATH`, `GIVN_COVERAGE_E2E_PATH`, and `GIVN_COVERAGE_OUTPUT_PATH` are temporary paths. |
+| Single level | Parse and validate only that level's report; skip `coverage.merge_command`. |
+| `both` | Parse both reports, run `coverage.merge_command`, parse and validate the merged report. |
+| Text report | `Selected scenarios (<n>, level: <level>):` lines `<feature> :: <title>`, then `Touched files (covered/valid lines):` lines sorted by covered lines descending then path, omitting files with zero covered lines, with `covered/valid` counts and compact ranges such as `L45-62, L118-130`. |
+| JSON report | `level`, `scenarios` (`feature`, `title`, `level`), `files` (`path`, `covered`, `valid`, `covered_lines`, `line_ranges`); `files` is omitted for `--dry-run`. |
+| Archive files | The configured archive coverage files and `README.md` are never written; temporary paths live under a `tempfile::TempDir` removed at exit. |
+
+The archive coverage gate in [6.7](#67-givn-archive---change-id) keeps its
+configured project report paths and distinctness check. `measure-coverage.sh`
+reads `GIVN_COVERAGE_LEVELS` with default `both`.

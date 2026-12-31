@@ -21,6 +21,7 @@ Current implementation strategy. Decision rationale lives in the
 | Working-tree rebuild with a frozen Specification | Rebuild the source while the contract stays fixed. | ADR-081 |
 | Declared user interfaces, durable visual contract, and visual approval | Fail-closed visual evidence and configurable digest-bound human approval for declared `web`/`tui` projects, with Givn 1.1.0 rejecting the undeclared legacy path and preparing a normal visual migration change for projects below 1.1.0. | ADR-010, ADR-028, ADR-023 |
 | Standalone `e2e` workspace package | Black-box acceptance is a separate build and dependency authority. | ADR-079 |
+| Runner-independent scenario coverage through a temporary filtered feature corpus | One environment contract works across BDD frameworks; no per-runner filter adapters or commands schema change. | Canonical contract in `docs/reference.md` and chapter 8.9 |
 
 ## 4.2 Quality Goals to Mechanisms
 
@@ -37,6 +38,14 @@ flowchart LR
     C4 --> A4[ADR-070, ADR-072]
     C5 --> A5[ADR-048, ADR-075]
 ```
+
+Scenario coverage resolves selectors in Givn (paths, boolean tag expressions,
+case-insensitive title substrings), materializes a temporary filtered feature
+corpus by source-block splice, and drives the existing
+`coverage.measure_command` and `coverage.merge_command` contract with
+`GIVN_COVERAGE_LEVELS` and temporary report paths. Selection stays
+runner-independent and reuses the Gherkin parser; the archive coverage gate
+keeps its configured project paths and distinctness rule.
 
 One merge-text implementation (`spec::merge_plan`) serves projection and
 publication. Review, change-scoped lint, and archive run the same projection

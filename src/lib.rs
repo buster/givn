@@ -8,6 +8,7 @@ pub mod clean_trunk;
 pub mod cli;
 pub mod cobertura;
 pub mod config;
+pub mod coverage;
 pub mod error;
 pub mod fossil;
 pub mod gherkin;

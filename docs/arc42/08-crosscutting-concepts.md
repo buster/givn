@@ -184,6 +184,43 @@ validates both, requires them to differ, and validates the merge before
 publishing; arithmetic belongs to the project. A failure leaves the candidate
 unproven, and a zero branch denominator renders `n/a`.
 
+The coverage command environment is shared by the archive gate and
+`givn coverage`:
+
+| Variable | Archive gate | `givn coverage` |
+|---|---|---|
+| `GIVN_FEATURES` | `givn/specs` (relative) | temporary filtered feature corpus (absolute) |
+| `GIVN_COVERAGE_LEVELS` | not passed (script default `both`) | `non-e2e`, `e2e`, or `both` |
+| `GIVN_COVERAGE_NON_E2E_PATH`, `GIVN_COVERAGE_E2E_PATH`, `GIVN_COVERAGE_OUTPUT_PATH` | configured project paths (relative, no `..`) | temporary paths under the run's `TempDir` (absolute) |
+
+Scenario coverage (`givn coverage`) selects scenarios with path selectors
+(feature files or directories, default `verify.features_path`), a boolean tag
+expression (`and`, `or`, `not`, parentheses, `@tag`; feature tags apply to every
+scenario), and repeatable case-insensitive title substrings. Same-kind selectors
+combine with OR and different kinds with AND; at least one selector is required;
+`@givn.removed` records are excluded; zero matches exit non-zero naming the
+selectors. The level comes from the selected scenarios' inherited `@e2e` tag.
+
+The filtered corpus is materialized by source-block splice: feature tags,
+`Feature:` header, description, and `Background:` verbatim, then the matched
+`Scenario`/`Scenario Outline` blocks with their tags, steps, docstrings, data
+tables, and `Examples`; unmatched scenarios and features are absent. A
+single-level run parses and validates only that level's report and skips
+`coverage.merge_command`; `both` parses both reports and runs the merge command.
+A missing, malformed, or empty report and a non-zero command exit fail without
+writing the archive coverage files or `README.md`.
+
+`CoberturaReport` retains per-file `@number` and `@hits` values and sums hits per
+`(filename, line number)` across duplicate classes and duplicate lines. The
+touched-file report omits files with zero covered lines, sorts by covered lines
+descending then filename ascending, and compresses covered line numbers into
+`L<a>-<b>` runs (`L<a>` for a single line) joined with `", "`.
+
+The repository coverage script reads `GIVN_COVERAGE_LEVELS` with default `both`:
+`non-e2e` runs only the regular instrumented group and writes the non-e2e report,
+`e2e` builds the instrumented binary and ready fixture and runs only the e2e
+group, and `both` runs both groups. An unknown value exits 2.
+
 ## 8.9a README Completeness Gate and Managed Blocks
 
 | Marker | Role |

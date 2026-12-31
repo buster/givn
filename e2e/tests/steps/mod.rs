@@ -87,6 +87,7 @@ pub mod run_execution_e2e_steps;
 pub mod run_execution_steps;
 pub mod run_execution_support;
 pub mod run_upgrade_steps;
+pub mod scenario_coverage_e2e_steps;
 pub mod scm_backend_selection_e2e_steps;
 pub mod scm_backend_selection_steps;
 pub mod screen_descriptions_e2e_steps;
