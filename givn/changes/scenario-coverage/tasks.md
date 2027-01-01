@@ -7,7 +7,7 @@ contract `givn/specs/fragments/fragment.md` for capability
 `measure-coverage-per-project` (delta scenario file
 `givn/changes/scenario-coverage/specs/fragments/measure-coverage-per-project.feature`).
 
-This change adds 26 delta scenarios: 25 non-`@e2e` and 1 `@e2e`
+This change adds 30 delta scenarios: 29 non-`@e2e` and 1 `@e2e`
 (`A developer measures coverage for selected scenarios and sees the touched
 files`). All scenarios are `@givn.added`; none is `@givn.removed`. Non-`@e2e`
 batches run first, then the E2E setup task and the `@e2e` batch. The project's
@@ -535,4 +535,69 @@ Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/m
 
 ---
 
-**Done when:** all 26 scenario boxes are checked with their batch commit, the setup task and E2E setup task proofs are pasted, `./run-tests.sh --non-e2e` and `./run-tests.sh --e2e` both exit 0 on the full suite, and every step phrase bound by the delta step files is bound in the permanent test tree.
+## Batch: coverage-refusal-and-json-variants
+
+Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
+Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
+
+**Design constraints (shared by the batch)**
+
+- Review remediation batch: the delta now drives every path-selection and tag-expression refusal
+  message, the no-match refusal for a tag selector, and the `--dry-run --json` composition that
+  design.md's CLI surface records (`--dry-run` and `--json` compose; the JSON carries `scenarios`
+  and `level` and omits `files`).
+- `An invalid tag expression is refused` becomes a Scenario Outline over the malformed
+  expressions `@fast and`, `@fast @slow`, `@fast)`, `@`, `@fast $x`, `(@fast`, `and @fast`, and
+  the empty expression; each example asserts exit non-zero and `invalid tag expression
+  "<expression>": <reason>` on stderr.
+- New step bindings in `tests/steps/scenario_coverage_steps.rs`:
+  `stderr names the invalid tag expression "<expression>"` (parameterized over the outline
+  expressions), `stderr names the unmatched selector "<selector>"`, and
+  `the JSON report omits the touched files`. Reused shared steps: `the user runs \`...\``,
+  `the command exits non-zero`, `stderr contains "..."`, `stdout is valid JSON`.
+- Components: `ScenarioCoverage::select`, `coverage::tag_expr`, `coverage::selection`,
+  `coverage::report`, CLI adapter exit 1 with stderr.
+
+- [x] **Scenario: An invalid tag expression is refused**
+
+  Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
+
+  Design constraints: the outline covers the dangling operator, a trailing tag, an unmatched `)`, an empty tag, an unknown token, an unmatched `(`, an operator in operand position, and the empty expression; every example exits non-zero and stderr carries `invalid tag expression "<expression>": <reason>`. Component `coverage::tag_expr`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
+
+  - [x] COMMIT: a7dd91627b3ab8c3685c81382d7b026e3c4fdea2 -- Batch: coverage-refusal-and-json-variants
+
+- [x] **Scenario: A path selector that names no feature file is refused**
+
+  Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
+
+  Design constraints: `givn coverage features/missing.feature` exits non-zero; stderr contains `does not exist`; the coverage measure command was not invoked. Component `coverage::selection`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
+
+  - [x] COMMIT: a7dd91627b3ab8c3685c81382d7b026e3c4fdea2 -- Batch: coverage-refusal-and-json-variants
+
+- [x] **Scenario: A path selector that is not a feature file or directory is refused**
+
+  Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
+
+  Design constraints: `givn coverage givn/commands.yaml` exits non-zero; stderr contains `is not a .feature file or directory`; the coverage measure command was not invoked. Component `coverage::selection`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
+
+  - [x] COMMIT: a7dd91627b3ab8c3685c81382d7b026e3c4fdea2 -- Batch: coverage-refusal-and-json-variants
+
+- [x] **Scenario: A tag selector that matches no scenario is refused**
+
+  Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
+
+  Design constraints: `givn coverage --tags "@nomatch" features` exits non-zero; stderr contains `no scenarios matched` and names the provided `--tags "@nomatch"` selector. Component `ScenarioCoverage::select` / `coverage::selection`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
+
+  - [x] COMMIT: a7dd91627b3ab8c3685c81382d7b026e3c4fdea2 -- Batch: coverage-refusal-and-json-variants
+
+- [x] **Scenario: A dry run with JSON output carries the selected scenarios and level**
+
+  Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
+
+  Design constraints: `givn coverage --dry-run --json features/checkout.feature` exits 0; stdout is valid JSON carrying the selected scenarios and the detected level `non-e2e`; the JSON omits the touched files; the coverage measure command was not invoked. Component `ScenarioCoverage::report` / `coverage::report`. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
+
+  - [x] COMMIT: a7dd91627b3ab8c3685c81382d7b026e3c4fdea2 -- Batch: coverage-refusal-and-json-variants
+
+---
+
+**Done when:** all 30 scenario boxes are checked with their batch commit, the setup task and E2E setup task proofs are pasted, `./run-tests.sh --non-e2e` and `./run-tests.sh --e2e` both exit 0 on the full suite, and every step phrase bound by the delta step files is bound in the permanent test tree.
