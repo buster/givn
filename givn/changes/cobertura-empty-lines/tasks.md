@@ -34,8 +34,26 @@ checks the implementation and tests.
 
 The existing component runner is already strict: `tests/features_runner.rs`
 uses cucumber-rs `.fail_on_skipped()` and exits non-zero when failed or skipped
-scenarios exist. The new Given step is bound with `unimplemented!()` during RED
-and fails the scenario until implemented; no empty step body is used.
+scenarios exist. Proof with an undefined step:
+
+```
+$ GIVN_FEATURES=/tmp/strict-probe cargo test --locked --test features_runner
+Feature: Strict mode probe
+  Scenario: Undefined step fails
+   ✘  Given an undefined strict mode probe step
+      Step failed:
+      Defined: tmp/strict-probe/probe.feature:4:5
+      Step doesn't match any function
+[Summary]
+1 feature
+1 scenario (1 failed)
+1 step (1 failed)
+error: test failed, to rerun pass `--test features_runner`
+exit status: 1
+```
+
+The new Given step is bound in the real fixture implementation; no empty step
+body is used.
 
 ---
 
