@@ -208,12 +208,41 @@ Feature: Measure scenario coverage
     And the coverage measure command was not invoked
 
   @givn.added
-  Scenario: An invalid tag expression is refused
+  Scenario Outline: An invalid tag expression is refused
     Given a Givn project with script-based coverage commands
     And a scenario coverage corpus
-    When the user runs `givn coverage --tags "@fast and" features`
+    When the user runs `givn coverage --tags "<expression>" features`
     Then the command exits non-zero
-    And stderr names the invalid tag expression
+    And stderr names the invalid tag expression "<expression>"
+
+    Examples:
+      | expression  |
+      | @fast and   |
+      | @fast @slow |
+      | @fast)      |
+      | @           |
+      | @fast $x    |
+      | (@fast      |
+      | and @fast   |
+      |             |
+
+  @givn.added
+  Scenario: A path selector that names no feature file is refused
+    Given a Givn project with script-based coverage commands
+    And a scenario coverage corpus
+    When the user runs `givn coverage features/missing.feature`
+    Then the command exits non-zero
+    And stderr contains "does not exist"
+    And the coverage measure command was not invoked
+
+  @givn.added
+  Scenario: A path selector that is not a feature file or directory is refused
+    Given a Givn project with script-based coverage commands
+    And a scenario coverage corpus
+    When the user runs `givn coverage givn/commands.yaml`
+    Then the command exits non-zero
+    And stderr contains "is not a .feature file or directory"
+    And the coverage measure command was not invoked
 
   @givn.added
   Scenario: A selector that matches no scenario is refused
@@ -222,6 +251,25 @@ Feature: Measure scenario coverage
     When the user runs `givn coverage --title "no such scenario" features`
     Then the command exits non-zero
     And stderr names the selectors that matched no scenario
+
+  @givn.added
+  Scenario: A tag selector that matches no scenario is refused
+    Given a Givn project with script-based coverage commands
+    And a scenario coverage corpus
+    When the user runs `givn coverage --tags "@nomatch" features`
+    Then the command exits non-zero
+    And stderr names the unmatched selector "@nomatch"
+
+  @givn.added
+  Scenario: A dry run with JSON output carries the selected scenarios and level
+    Given a Givn project with script-based coverage commands
+    And a scenario coverage corpus
+    When the user runs `givn coverage --dry-run --json features/checkout.feature`
+    Then the command exits 0
+    And stdout is valid JSON
+    And the JSON report carries the selected scenarios and the detected coverage level "non-e2e"
+    And the JSON report omits the touched files
+    And the coverage measure command was not invoked
 
   @givn.added
   Scenario: Unconfigured coverage commands are refused

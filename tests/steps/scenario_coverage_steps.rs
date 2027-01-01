@@ -584,16 +584,29 @@ fn stderr_names_missing_selector(world: &mut GivnWorld) {
     }
 }
 
-#[then("stderr names the invalid tag expression")]
-fn stderr_names_invalid_tag_expression(world: &mut GivnWorld) {
+#[then(regex = r#"^stderr names the invalid tag expression "([^"]*)"$"#)]
+fn stderr_names_invalid_tag_expression(world: &mut GivnWorld, expression: String) {
     let error = crate::steps::stderr(world);
-    let marker = "invalid tag expression \"@fast and\": ";
-    let Some(rest) = error.split_once(marker).map(|(_, rest)| rest) else {
-        panic!("stderr does not name the invalid tag expression: {error}");
+    let marker = format!("invalid tag expression \"{expression}\": ");
+    let Some(rest) = error.split_once(&marker).map(|(_, rest)| rest) else {
+        panic!("stderr does not name the invalid tag expression {expression:?}: {error}");
     };
     assert!(
         !rest.trim().is_empty(),
         "stderr does not name the parser reason: {error}"
+    );
+}
+
+#[then(regex = r#"^stderr names the unmatched selector "([^"]+)"$"#)]
+fn stderr_names_unmatched_selector(world: &mut GivnWorld, selector: String) {
+    let error = crate::steps::stderr(world);
+    assert!(
+        error.contains("no scenarios matched"),
+        "stderr does not report a no-match refusal: {error}"
+    );
+    assert!(
+        error.contains(&selector),
+        "stderr does not name the unmatched selector {selector:?}: {error}"
     );
 }
 
@@ -895,6 +908,15 @@ fn json_report_carries_touched_file(
         entry["line_ranges"],
         serde_json::json!(line_ranges),
         "unexpected line ranges for {path}: {entry}"
+    );
+}
+
+#[then("the JSON report omits the touched files")]
+fn json_report_omits_touched_files(world: &mut GivnWorld) {
+    let value = stdout_json(world);
+    assert!(
+        value.get("files").is_none(),
+        "JSON report carries touched files without a measurement: {value}"
     );
 }
 
