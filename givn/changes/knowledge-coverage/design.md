@@ -204,6 +204,9 @@ cargo test --test features_runner -- --name "<title>"
 |---|---|---|
 | Path-qualified and aliased wikilinks (`[[folder/AC-001|label]]`) resolve by last path segment stem exactly like `givn knowledge check` | The scenario vault fixture uses plain `[[ID]]` links and the delta scenarios assert the resolved trace, not link parsing variants | `resolves_path_qualified_and_aliased_wikilinks_by_stem` in `src/coverage/knowledge.rs` |
 | Malformed or unclosed frontmatter returns an error naming the record file instead of silently skipping the record | The delta scenarios cover valid vault refusals; vault corruption is a read error path outside the specified behaviours | `malformed_frontmatter_names_the_record_file` in `src/coverage/knowledge.rs` |
+| Two records sharing one `id` are refused naming both files | Vault corruption: the fixture vault and the repository vault hold unique IDs, so no scenario can reach the duplicate index entry | `rejects_duplicate_record_ids` in `src/coverage/knowledge.rs` |
+| Hidden directories and markdown files without frontmatter or `id` are skipped | The fixture vault writes only resolvable records; a `.obsidian` directory and `CONVENTIONS.md` are vault furniture no scenario creates | `ignores_hidden_directories_and_files_without_frontmatter` in `src/coverage/knowledge.rs` |
+| A record ID requested twice appears once in the trace | No delta scenario repeats one `--knowledge` value; the OR scenario requests two distinct IDs | `deduplicates_repeatedly_requested_records` in `src/coverage/knowledge.rs` |
 
 ## Strict Mode (mandatory)
 

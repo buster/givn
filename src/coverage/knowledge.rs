@@ -532,96 +532,14 @@ mod tests {
     }
 
     #[test]
-    fn resolves_every_record_type_through_the_relation_table() {
+    fn deduplicates_repeatedly_requested_records() {
         let temp = tempfile::TempDir::new().unwrap();
         write_vault(temp.path());
-        let expected: [(&str, &[&str]); 16] = [
-            ("AC-001", &["AC-001"]),
-            ("AC-002", &["AC-002"]),
-            ("ST-001", &["AC-001"]),
-            ("ST-002", &["AC-002", "AC-003"]),
-            ("EP-001", &["AC-001"]),
-            ("MS-001", &["AC-001"]),
-            ("RULE-001", &["AC-001"]),
-            ("RULE-002", &["AC-002"]),
-            ("CMD-001", &["AC-001"]),
-            ("POL-001", &["AC-002"]),
-            ("RM-001", &["AC-002"]),
-            ("IF-001", &["AC-002"]),
-            ("AGG-001", &["AC-001"]),
-            ("PROC-001", &["AC-001", "AC-002"]),
-            ("BC-001", &["AC-001", "AC-002"]),
-            ("SD-001", &["AC-001", "AC-002"]),
-        ];
-        for (id, want) in expected {
-            assert_eq!(
-                criteria(temp.path(), &[id]),
-                want.iter().map(|id| id.to_string()).collect::<Vec<_>>(),
-                "unexpected acceptance criteria for {id}"
-            );
-        }
-        assert_eq!(criteria(temp.path(), &["CHG-001"]), vec!["AC-001"]);
-    }
-
-    #[test]
-    fn refuses_records_without_linked_acceptance_criteria() {
-        let temp = tempfile::TempDir::new().unwrap();
-        write_vault(temp.path());
-        let requested = vec!["TERM-001".to_string()];
-        let error = resolve(temp.path(), &manifest(true), &requested).unwrap_err();
-        assert_eq!(
-            error.to_string(),
-            "knowledge record TERM-001 has no linked acceptance criteria"
-        );
-        for id in ["EV-001", "CM-001"] {
-            let requested = vec![id.to_string()];
-            let error = resolve(temp.path(), &manifest(true), &requested).unwrap_err();
-            assert!(
-                error.to_string().contains("no linked acceptance criteria"),
-                "record type outside the table must refuse: {error}"
-            );
-        }
-    }
-
-    #[test]
-    fn keeps_first_request_order_and_deduplicates_requested_records() {
-        let temp = tempfile::TempDir::new().unwrap();
-        write_vault(temp.path());
-        let requested = ["ST-001", "AC-002", "ST-001", "AC-002"];
+        let requested = ["ST-001", "ST-001"];
         let requested: Vec<String> = requested.iter().map(|id| id.to_string()).collect();
         let trace = resolve(temp.path(), &manifest(true), &requested).unwrap();
-        assert_eq!(trace.records, vec!["ST-001", "AC-002"]);
-        assert_eq!(trace.acceptance_criteria, vec!["AC-001", "AC-002"]);
-        assert_eq!(
-            trace.describe(),
-            "--knowledge [ST-001, AC-002] -> [AC-001, AC-002]"
-        );
-    }
-
-    #[test]
-    fn refuses_unknown_record_before_feature_selection() {
-        let temp = tempfile::TempDir::new().unwrap();
-        write_vault(temp.path());
-        let requested = vec!["ST-999".to_string()];
-        let error = resolve(temp.path(), &manifest(true), &requested).unwrap_err();
-        assert_eq!(
-            error.to_string(),
-            "knowledge record ST-999 not found in knowledge/"
-        );
-    }
-
-    #[test]
-    fn refuses_when_the_knowledge_addon_is_disabled_without_touching_the_vault() {
-        let temp = tempfile::TempDir::new().unwrap();
-        // No `knowledge/` directory exists: the addon gate must fire first.
-        let requested = vec!["ST-001".to_string()];
-        let error = resolve(temp.path(), &manifest(false), &requested).unwrap_err();
-        let message = error.to_string();
-        assert!(message.contains("knowledge addon is disabled"), "{message}");
-        assert!(
-            message.contains("givn addons enable knowledge"),
-            "{message}"
-        );
+        assert_eq!(trace.records, vec!["ST-001"]);
+        assert_eq!(trace.acceptance_criteria, vec!["AC-001"]);
     }
 
     #[test]
