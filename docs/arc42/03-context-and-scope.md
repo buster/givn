@@ -30,7 +30,7 @@ during sync; the current optional presentation block is `communication-policy`.
 
 | Interface | Direction | Contract | Owner doc |
 |---|---|---|---|
-| CLI arguments and exit status | in | `clap` subcommands, options, and documented exit codes, including the enforced `givn check design` when the project is on, the change lock is not false, and opt-in is active, and the opt-in-only `givn instructions implement` id, and the `givn coverage [PATH...] [--tags <EXPR>] [--title <TEXT>...] [--json] [--dry-run]` scenario coverage command. A project that disables `ise` omits the `ise` command from help and treats the word as an unrecognized subcommand; `givn instructions ise` is unknown and no enable tip is printed. While the knowledge addon is enabled, `givn knowledge status [--json]` reports discovery progress, `givn instructions` and `givn status` add knowledge-mode discovery guidance, `givn new` refuses an invalid vault, and `givn addons enable knowledge` creates no `kokomo/state` directory. | [Reference](../reference.md) |
+| CLI arguments and exit status | in | `clap` subcommands, options, and documented exit codes, including the enforced `givn check design` when the project is on, the change lock is not false, and opt-in is active, and the opt-in-only `givn instructions implement` id, and the `givn coverage [PATH...] [--tags <EXPR>] [--title <TEXT>...] [--knowledge <ID>...] [--json] [--dry-run]` scenario coverage command. A project that disables `ise` omits the `ise` command from help and treats the word as an unrecognized subcommand; `givn instructions ise` is unknown and no enable tip is printed. While the knowledge addon is enabled, `givn knowledge status [--json]` reports discovery progress, `givn instructions` and `givn status` add knowledge-mode discovery guidance, `givn new` refuses an invalid vault, and `givn addons enable knowledge` creates no `kokomo/state` directory. | [Reference](../reference.md) |
 | Project configuration (`givn/config.yaml`, `givn/commands.yaml`, `givn/ise.yaml`) | in/out | Policy and graph, executable settings, the declared `user-interfaces` interface declaration, the `clean-trunk` addon setting, the configuration version, and the declared Specification. Strict schemas refuse misplaced or unknown keys by name; the bare `interfaces` key and invalid declaration values are refused without rewriting the file. A readable `givn_config_version` must match the installed Givn release before a project command runs; an older or unreadable marker permits only `givn upgrade`, and a newer configuration refuses every command. In Givn 1.1.0 the legacy visual path is rejected and upgrade prepares a visual migration change for projects below 1.1.0. `guidance.default_rebuild: true` activates the rebuild-decision gate while `ise` is effective. | [Reference](../reference.md) |
 | Project files and agent targets (`givn/**`, `docs/arc42/`, `docs/design/`, `AGENTS.md`, target skill dirs) | in/out | Managed fenced blocks and selected-target skills only; durable `docs/design/` contract artifacts and canonical screen references are project-owned and validated by the visual contract. No target receives generated command files. | [Chapter 8](08-crosscutting-concepts.md) |
 | Runner contract (`GIVN_FEATURES`, `GIVN_RESULT_FILE`) | in/out | Feature path into the command; fail-closed four-count result back. Two commands partition the `non_e2e` and `e2e` test levels. | [Reference](../reference.md) |
@@ -50,10 +50,11 @@ In scope:
   schema.
 - Static lint, explicit runner commands, mandatory task/review checks, and
   additive post hooks.
-- Scenario coverage: `givn coverage` selection by path, tag expression, or
-  title, temporary filtered feature corpus, level-aware Cobertura report
-  collection, and touched-file text/JSON output; `GIVN_COVERAGE_LEVELS` on the
-  coverage measurement contract.
+- Scenario coverage: `givn coverage` selection by path, tag expression, title,
+  or knowledge record resolved to linked `@AC-*` acceptance criteria,
+  temporary filtered feature corpus, level-aware Cobertura report collection,
+  and knowledge-trace plus touched-file text/JSON output;
+  `GIVN_COVERAGE_LEVELS` on the coverage measurement contract.
 - Run declaration: scaffold, backfill, deterministic validation, README block,
   archive gate, and `givn run`.
 - Addon management, fixed-path Arc42 scaffolding, README enforcement, and the
@@ -93,9 +94,9 @@ Out of scope (limits and deferred work: [chapter 11](11-risks-and-technical-debt
 - A configurable Arc42 output directory or chapter-selection cascade.
 - An outline baseline, watchlist, feedback ledger, review gate, or language
   adapters beyond the supported set.
-- Knowledge-base graph queries resolving Kokomo records to acceptance criteria
-  (follow-up change `knowledge-coverage`), runner-specific filter adapters, and
-  coverage percentage thresholds.
+- General knowledge-graph queries beyond acceptance-criterion resolution for
+  coverage, runner-specific filter adapters, and coverage percentage
+  thresholds.
 - Recording redaction, encryption, retention, or a privacy-filtering guarantee.
 - Multi-repository workflow coordination.
 - Release binaries, Homebrew, and shell-installer infrastructure before it is

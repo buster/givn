@@ -196,10 +196,18 @@ The coverage command environment is shared by the archive gate and
 Scenario coverage (`givn coverage`) selects scenarios with path selectors
 (feature files or directories, default `verify.features_path`), a boolean tag
 expression (`and`, `or`, `not`, parentheses, `@tag`; feature tags apply to every
-scenario), and repeatable case-insensitive title substrings. Same-kind selectors
-combine with OR and different kinds with AND; at least one selector is required;
-`@givn.removed` records are excluded; zero matches exit non-zero naming the
-selectors. The level comes from the selected scenarios' inherited `@e2e` tag.
+scenario), repeatable case-insensitive title substrings, and repeatable
+`--knowledge <ID>` selectors that require the knowledge addon and resolve
+`knowledge/**/*.md` frontmatter records through the canonical relations to
+sorted unique `AC-*` IDs. A scenario matches a knowledge selector when one
+inherited tag equals a resolved acceptance criterion ID; knowledge IDs combine
+with OR. Same-kind selectors combine with OR and different kinds with AND; at
+least one selector is required; `@givn.removed` records are excluded; zero
+matches exit non-zero naming the selectors and, for knowledge selection, the
+requested records and resolved AC IDs. An unknown record, a record with no
+linked acceptance criteria, or a disabled knowledge addon exits non-zero naming
+the record or addon and invokes no coverage command. The level comes from the
+selected scenarios' inherited `@e2e` tag.
 
 The filtered corpus is materialized by source-block splice: feature tags,
 `Feature:` header, description, and `Background:` verbatim, then the matched
@@ -215,6 +223,12 @@ writing the archive coverage files or `README.md`.
 touched-file report omits files with zero covered lines, sorts by covered lines
 descending then filename ascending, and compresses covered line numbers into
 `L<a>-<b>` runs (`L<a>` for a single line) joined with `", "`.
+
+When knowledge selection is used, text output prepends `Knowledge trace:
+<records> -> <acceptance criteria>` before the selected scenarios and touched
+files, and JSON output adds a `knowledge` object with `records` and
+`acceptance_criteria`; runs without `--knowledge` keep the existing text and
+JSON shape.
 
 The repository coverage script reads `GIVN_COVERAGE_LEVELS` with default `both`:
 `non-e2e` runs only the regular instrumented group and writes the non-e2e report,
