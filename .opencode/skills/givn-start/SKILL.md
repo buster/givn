@@ -3,7 +3,7 @@ name: givn-start
 description: >-
   Investigate a problem, question, or improvement and recommend a proportionate
   next step: answer and stop, direct work without a Givn change,
-  Kokomo discovery, or a formal change.
+  structured ideation, or a formal change.
   Use for new or unclassified work when the path
   is not already established. Create no workflow artifacts.
 ---

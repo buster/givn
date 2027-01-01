@@ -105,16 +105,15 @@ Out of scope (limits and deferred work: [chapter 11](11-risks-and-technical-debt
 
 ## Bounded contexts
 
-The domain vocabulary and structural boundaries live in the shared vault under
-`knowledge/`. The authoritative records are `knowledge/bounded-contexts/BC-*.md`,
-`knowledge/subdomains/SD-*.md`, `knowledge/context-relationships/CM-*.md`, and
-`knowledge/interfaces/IF-*.md`; this section is a linked view, not a second
-editable model.
+The knowledge addon is disabled in this checkout, so the shared vault under
+`knowledge/` is not present. The bounded contexts below are the model carried
+from the vault contract in [chapter 8.32](08-crosscutting-concepts.md#832-the-shared-knowledge-vault-contract);
+this section is a summary view, not a second editable model.
 
-| ID | Name | Kind | Subdomain | Responsibility | Record |
-|---|---|---|---|---|---|
-| BC-001 | Terminverwaltung | internal | `SD-001` Terminbuchung (`core`) | Termine reservieren und verwalten | [`knowledge/bounded-contexts/BC-001.md`](../../knowledge/bounded-contexts/BC-001.md) |
-| BC-090 | Zahlungsanbieter | external | none | Zahlungen ausführen | [`knowledge/bounded-contexts/BC-090.md`](../../knowledge/bounded-contexts/BC-090.md) |
+| ID | Name | Kind | Subdomain | Responsibility |
+|---|---|---|---|---|
+| BC-001 | Terminverwaltung | internal | `SD-001` Terminbuchung (`core`) | Termine reservieren und verwalten |
+| BC-090 | Zahlungsanbieter | external | none | Zahlungen ausführen |
 
 ```mermaid
 flowchart LR
@@ -124,8 +123,8 @@ flowchart LR
   BC001 -.->|IF-001 async: Zahlungsstatus| BC090
 ```
 
-Context relationships are recorded in `knowledge/context-relationships/CM-*.md`
-and interfaces in `knowledge/interfaces/IF-*.md`; `givn knowledge check`
+When the knowledge addon is enabled, context relationships are recorded in the
+vault as `CM-*` records and interfaces as `IF-*` records; `givn knowledge check`
 reports a missing bounded-context reference when this section omits a vault
 record.
 
