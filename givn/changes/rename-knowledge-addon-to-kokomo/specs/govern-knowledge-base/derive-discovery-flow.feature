@@ -1,7 +1,7 @@
 @givn.delta @derive-discovery-flow
 Feature: derive-discovery-flow
 
-  @givn.modified @e2e @derive-discovery-flow @wip
+  @givn.modified @e2e @derive-discovery-flow
   Scenario: Discovery status reports step progress and next story from the knowledge vault
     Given  a kokomo-enabled project with a valid knowledge vault
     When  the user runs `givn kokomo status`

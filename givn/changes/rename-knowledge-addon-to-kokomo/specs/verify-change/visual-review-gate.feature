@@ -1,7 +1,7 @@
 @givn.delta @visual-review-gate
 Feature: visual-review-gate
 
-  @givn.modified @visual-review-gate @wip
+  @givn.modified @visual-review-gate
   Scenario: A knowledge-mode visual review resolves a shared persona disposition
     Given  a declared web project with a complete valid visual contract
     And  the project has a valid knowledge vault with the kokomo addon enabled
@@ -15,7 +15,7 @@ Feature: visual-review-gate
     When  the user runs `givn check review --change visual-change`
     Then  the command exits 0
 
-  @givn.modified @visual-review-gate @wip
+  @givn.modified @visual-review-gate
   Scenario: A knowledge-mode visual review rejects a persona missing from the knowledge vault
     Given  a declared web project with a complete valid visual contract
     And  the project has a valid knowledge vault with the kokomo addon enabled

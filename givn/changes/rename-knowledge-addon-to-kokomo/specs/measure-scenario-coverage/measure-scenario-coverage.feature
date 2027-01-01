@@ -1,7 +1,7 @@
 @givn.delta @measure-scenario-coverage
 Feature: measure-scenario-coverage
 
-  @givn.modified @measure-scenario-coverage @wip
+  @givn.modified @measure-scenario-coverage
   Scenario: A knowledge selector resolves a story to its linked acceptance criteria scenarios
     Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
@@ -12,7 +12,7 @@ Feature: measure-scenario-coverage
     And  the selected scenarios exclude "features/booking.feature :: confirm a booking"
     And  the selected scenarios exclude "features/cart.feature :: add an item"
 
-  @givn.modified @measure-scenario-coverage @wip
+  @givn.modified @measure-scenario-coverage
   Scenario: A knowledge record resolves to its linked acceptance criteria
     Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
@@ -39,7 +39,7 @@ Feature: measure-scenario-coverage
       | SD-001 | AC-001, AC-002 |
       | CHG-001 | AC-001 |
 
-  @givn.modified @measure-scenario-coverage @wip
+  @givn.modified @measure-scenario-coverage
   Scenario: Multiple knowledge selectors combine with OR
     Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
@@ -50,7 +50,7 @@ Feature: measure-scenario-coverage
     And  the selected scenarios include "features/booking.feature :: confirm a booking"
     And  the selected scenarios exclude "features/cart.feature :: add an item"
 
-  @givn.modified @measure-scenario-coverage @wip
+  @givn.modified @measure-scenario-coverage
   Scenario: A knowledge selector combines with another selector kind using AND
     Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
@@ -64,7 +64,7 @@ Feature: measure-scenario-coverage
       | BC-001 | --tags "@e2e" | features/booking.feature :: confirm a booking | features/booking.feature :: book an appointment |
       | BC-001 | --title "confirm" | features/booking.feature :: confirm a booking | features/booking.feature :: book an appointment |
 
-  @givn.modified @measure-scenario-coverage @wip
+  @givn.modified @measure-scenario-coverage
   Scenario: A dry run with a knowledge selector prints the knowledge trace without running the coverage command
     Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
@@ -75,7 +75,7 @@ Feature: measure-scenario-coverage
     And  stdout lists "Knowledge trace:" before "Selected scenarios ("
     And  the coverage measure command was not invoked
 
-  @givn.modified @measure-scenario-coverage @wip
+  @givn.modified @measure-scenario-coverage
   Scenario: The text report prints the knowledge trace before the selected scenarios and the touched files
     Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
@@ -87,7 +87,7 @@ Feature: measure-scenario-coverage
     And  stdout lists "Selected scenarios (" before "Touched files (covered/valid lines):"
     And  stdout contains "src/booking/calendar.rs"
 
-  @givn.modified @measure-scenario-coverage @wip
+  @givn.modified @measure-scenario-coverage
   Scenario: The JSON report carries the knowledge trace alongside the selected scenarios
     Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
@@ -97,7 +97,7 @@ Feature: measure-scenario-coverage
     And  the JSON report carries the knowledge record "ST-001" with acceptance criterion "AC-001"
     And  the JSON report carries the selected scenarios and the detected coverage level "non-e2e"
 
-  @givn.modified @measure-scenario-coverage @wip
+  @givn.modified @measure-scenario-coverage
   Scenario: The JSON report carries the knowledge trace alongside the touched files
     Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
@@ -112,7 +112,7 @@ Feature: measure-scenario-coverage
   Scenario: A knowledge selector is refused when the knowledge addon is disabled
     Given  a Givn project
 
-  @givn.added @measure-scenario-coverage @wip
+  @givn.added @measure-scenario-coverage
   Scenario: A knowledge selector is refused when the kokomo addon is disabled
     Given  a Givn project with script-based coverage commands
     And  a scenario coverage corpus
@@ -121,7 +121,7 @@ Feature: measure-scenario-coverage
     And  stderr contains "kokomo addon is disabled"
     And  the coverage measure command was not invoked
 
-  @givn.modified @measure-scenario-coverage @wip
+  @givn.modified @measure-scenario-coverage
   Scenario: A knowledge selector naming an unknown record is refused
     Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
@@ -131,7 +131,7 @@ Feature: measure-scenario-coverage
     And  stderr contains "not found"
     And  the coverage measure command was not invoked
 
-  @givn.modified @measure-scenario-coverage @wip
+  @givn.modified @measure-scenario-coverage
   Scenario: A knowledge record without linked acceptance criteria is refused
     Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
@@ -141,7 +141,7 @@ Feature: measure-scenario-coverage
     And  stderr contains "no linked acceptance criteria"
     And  the coverage measure command was not invoked
 
-  @givn.modified @measure-scenario-coverage @wip
+  @givn.modified @measure-scenario-coverage
   Scenario: A knowledge selector whose resolved acceptance criteria match no scenario is refused
     Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
@@ -151,7 +151,7 @@ Feature: measure-scenario-coverage
     And  stderr contains "AC-003"
     And  the coverage measure command was not invoked
 
-  @givn.modified @measure-scenario-coverage @wip
+  @givn.modified @measure-scenario-coverage
   Scenario: A wikilink outside the relation fields does not add an acceptance criterion to a knowledge selector
     Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
@@ -161,7 +161,7 @@ Feature: measure-scenario-coverage
     And  the selected scenarios include "features/booking.feature :: book an appointment"
     And  the selected scenarios exclude "features/followup.feature :: plan a follow-up appointment"
 
-  @givn.modified @measure-scenario-coverage @wip
+  @givn.modified @measure-scenario-coverage
   Scenario: Aliased and section-anchored relation wikilinks resolve to the linked acceptance criteria
     Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
@@ -174,7 +174,7 @@ Feature: measure-scenario-coverage
       | ST-003 |
       | RULE-003 |
 
-  @givn.modified @measure-scenario-coverage @wip
+  @givn.modified @measure-scenario-coverage
   Scenario: A subdomain resolves through the knowledge graph to the acceptance criteria of its bounded context, epic, and story
     Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus

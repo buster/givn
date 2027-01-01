@@ -550,11 +550,11 @@ fn scenario_coverage_corpus(world: &mut GivnWorld) {
     write_corpus_at_configured_path(world, "features");
 }
 
-#[given("a Givn project with script-based coverage commands and the knowledge addon enabled")]
+#[given("a Givn project with script-based coverage commands and the kokomo addon enabled")]
 fn script_based_project_with_knowledge(world: &mut GivnWorld) {
     build_script_project(world);
     let env = world.env.as_ref().expect("environment is set");
-    common::set_addon(env, "knowledge", true);
+    common::set_addon(env, "kokomo", true);
 }
 
 #[given("a knowledge coverage corpus")]

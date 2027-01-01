@@ -1,7 +1,7 @@
 //! Step definitions for knowledge-mode vs ideation-mode isolation.
 //!
 //! Each scenario builds a real initialized project with every agent target
-//! selected, toggles the knowledge addon through the CLI, and inspects the
+//! selected, toggles the kokomo addon through the CLI, and inspects the
 //! installed skill trees, the project hint, the proposal scaffold, and every
 //! served instruction for terms that belong to the other mode.
 
@@ -94,15 +94,15 @@ fn assert_skill_absent(env: &TestEnv, skill: &str) {
     }
 }
 
-#[given("a Givn project with the knowledge addon enabled and every agent target selected")]
+#[given("a Givn project with the kokomo addon enabled and every agent target selected")]
 fn knowledge_project_with_all_targets(world: &mut GivnWorld) {
     let env = common::make_init_root();
     select_all_targets(&env);
-    run_checked(&env, &["addons", "enable", "knowledge"]);
+    run_checked(&env, &["addons", "enable", "kokomo"]);
     world.env = Some(env);
 }
 
-#[given("a Givn project with the knowledge addon disabled and every agent target selected")]
+#[given("a Givn project with the kokomo addon disabled and every agent target selected")]
 fn ideation_project_with_all_targets(world: &mut GivnWorld) {
     let env = common::make_init_root();
     select_all_targets(&env);
@@ -110,10 +110,10 @@ fn ideation_project_with_all_targets(world: &mut GivnWorld) {
     world.env = Some(env);
 }
 
-#[then("every selected target holds the knowledge skill and every Kokomo discovery skill")]
+#[then("every selected target holds the kokomo skill and every Kokomo discovery skill")]
 fn knowledge_skills_present(world: &mut GivnWorld) {
     let env = env(world);
-    assert_skill_present(env, "givn-knowledge");
+    assert_skill_present(env, "givn-kokomo");
     for skill in KOKOMO_SKILLS {
         assert_skill_present(env, skill);
     }
@@ -129,10 +129,10 @@ fn ideation_skill_present(world: &mut GivnWorld) {
     assert_skill_present(env(world), "givn-ideation");
 }
 
-#[then("no selected target holds the knowledge skill or any Kokomo discovery skill")]
+#[then("no selected target holds the kokomo skill or any Kokomo discovery skill")]
 fn knowledge_skills_absent(world: &mut GivnWorld) {
     let env = env(world);
-    assert_skill_absent(env, "givn-knowledge");
+    assert_skill_absent(env, "givn-kokomo");
     for skill in KOKOMO_SKILLS {
         assert_skill_absent(env, skill);
     }
@@ -151,7 +151,7 @@ fn knowledge_served_instructions_omit_ideation(world: &mut GivnWorld) {
         "review",
         "domain-modeling",
         "arc42-docs",
-        "knowledge",
+        "kokomo",
     ] {
         let content = serve(env, id);
         let lower = content.to_ascii_lowercase();
@@ -190,7 +190,7 @@ fn knowledge_served_instructions_carry_knowledge_mode(world: &mut GivnWorld) {
             vec!["knowledge/terms/TERM-*.md", "knowledge/personas/PER-*.md"],
         ),
         ("arc42-docs", vec!["knowledge/bounded-contexts/"]),
-        ("knowledge", vec!["givn knowledge check"]),
+        ("kokomo", vec!["givn kokomo check"]),
     ] {
         let content = serve(env, id);
         for needle in needles {
@@ -200,7 +200,7 @@ fn knowledge_served_instructions_carry_knowledge_mode(world: &mut GivnWorld) {
             );
         }
     }
-    for id in ["proposal", "specs", "design", "tasks", "knowledge"] {
+    for id in ["proposal", "specs", "design", "tasks", "kokomo"] {
         let content = serve(env, id);
         for forbidden in ["knowledge/usecases/UC-*.md", "Run `givn knowledge sync`"] {
             assert!(
@@ -341,6 +341,23 @@ fn ideation_startup_guidance(world: &mut GivnWorld) {
     assert!(
         !text.to_ascii_lowercase().contains("kokomo"),
         "ideation-mode startup guidance leaks Kokomo discovery: {text}"
+    );
+}
+
+#[then(
+    "requesting the kokomo instructions through the Givn CLI fails without a knowledge-mode route"
+)]
+fn kokomo_instruction_unknown(world: &mut GivnWorld) {
+    let env = env(world);
+    let output = common::run_givn(env, &["instructions", "kokomo"]);
+    assert!(
+        !output.status.success(),
+        "ideation mode served the kokomo instruction"
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("unknown artifact 'kokomo'"),
+        "kokomo request did not fail as an unknown artifact: {stderr}"
     );
 }
 

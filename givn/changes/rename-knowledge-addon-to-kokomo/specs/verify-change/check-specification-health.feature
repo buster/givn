@@ -1,7 +1,7 @@
 @givn.delta @check-specification-health
 Feature: check-specification-health
 
-  @givn.modified @check-specification-health @wip
+  @givn.modified @check-specification-health
   Scenario: A knowledge-mode persona reference resolves a shared persona record
     Given  a project root with givn/ initialised
     And  givn addon "kokomo" is "true"
@@ -11,7 +11,7 @@ Feature: check-specification-health
     Then  the command exits 0
     And  stderr does not contain "PER-001"
 
-  @givn.modified @check-specification-health @wip
+  @givn.modified @check-specification-health
   Scenario: A knowledge-mode persona reference ignores an ideation persona file
     Given  a project root with givn/ initialised
     And  givn addon "kokomo" is "true"

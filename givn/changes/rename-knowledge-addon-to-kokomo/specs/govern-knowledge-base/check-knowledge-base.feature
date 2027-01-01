@@ -1,7 +1,7 @@
 @givn.delta @check-knowledge-base
 Feature: check-knowledge-base
 
-  @givn.modified @e2e @check-knowledge-base @wip
+  @givn.modified @e2e @check-knowledge-base
   Scenario: A valid knowledge vault reports a clean check
     Given  a kokomo-enabled project with a valid knowledge vault
     When  the user runs `givn kokomo check`

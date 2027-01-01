@@ -1,7 +1,7 @@
 @givn.delta @instruction-integrity
 Feature: instruction-integrity
 
-  @givn.modified @instruction-integrity @wip
+  @givn.modified @instruction-integrity
   Scenario: Knowledge mode serves and installs only Kokomo discovery guidance
     Given  a Givn project with the kokomo addon enabled and every agent target selected
     When  the author synchronizes the selected guidance through the Givn CLI
@@ -13,7 +13,7 @@ Feature: instruction-integrity
     And  requesting the ideation instructions through the Givn CLI is refused with the Kokomo discovery route
     And  the knowledge-mode project hint and proposal scaffold name the knowledge mode
 
-  @givn.modified @instruction-integrity @wip
+  @givn.modified @instruction-integrity
   Scenario: Ideation mode serves and installs only the legacy ideation guidance
     Given  a Givn project with the kokomo addon disabled and every agent target selected
     When  the author synchronizes the selected guidance through the Givn CLI
@@ -29,7 +29,7 @@ Feature: instruction-integrity
   Scenario: Disabling the knowledge addon restores the ideation skill set
     Given  a Givn project
 
-  @givn.added @instruction-integrity @wip
+  @givn.added @instruction-integrity
   Scenario: Disabling the kokomo addon restores the ideation skill set
     Given  a Givn project with the kokomo addon enabled and every agent target selected
     When  the user runs `givn addons disable kokomo`
