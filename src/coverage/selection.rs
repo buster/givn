@@ -86,7 +86,7 @@ impl CoverageSelector {
         Ok(())
     }
 
-    fn describe(&self) -> String {
+    fn describe(&self, knowledge: Option<&KnowledgeTrace>) -> String {
         let mut parts = Vec::new();
         if !self.paths.is_empty() {
             parts.push(format!("paths [{}]", self.paths.join(", ")));
@@ -102,6 +102,9 @@ impl CoverageSelector {
                 .collect();
             parts.push(format!("--title {}", titles.join(", ")));
         }
+        if let Some(knowledge) = knowledge {
+            parts.push(knowledge.describe());
+        }
         parts.join("; ")
     }
 }
@@ -115,7 +118,11 @@ pub(crate) fn select(
     let knowledge = if selector.knowledge.is_empty() {
         None
     } else {
-        Some(resolve_knowledge(project_root, &selector.knowledge)?)
+        Some(resolve_knowledge(
+            project_root,
+            manifest,
+            &selector.knowledge,
+        )?)
     };
     let knowledge_tags: BTreeSet<&str> = knowledge
         .as_ref()
@@ -178,7 +185,10 @@ pub(crate) fn select(
         }
     }
     if scenarios.is_empty() {
-        bail!("no scenarios matched: {}", selector.describe());
+        bail!(
+            "no scenarios matched: {}",
+            selector.describe(knowledge.as_ref())
+        );
     }
     let has_non_e2e = scenarios
         .iter()

@@ -13,12 +13,26 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use serde::Serialize;
 
+use crate::config::manifest::Manifest;
+
 /// Requested record IDs in first-request order plus the resolved acceptance
 /// criteria sorted ascending.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct KnowledgeTrace {
     pub records: Vec<String>,
     pub acceptance_criteria: Vec<String>,
+}
+
+impl KnowledgeTrace {
+    /// `--knowledge [<records>] -> [<criteria>]` selector description used by
+    /// the selection diagnostics.
+    pub fn describe(&self) -> String {
+        format!(
+            "--knowledge [{}] -> [{}]",
+            self.records.join(", "),
+            self.acceptance_criteria.join(", ")
+        )
+    }
 }
 
 /// One knowledge vault record with the frontmatter the resolver reads.
@@ -125,7 +139,21 @@ impl Vault {
 }
 
 /// Resolve the requested knowledge IDs to their linked acceptance criteria.
-pub(crate) fn resolve(project_root: &Path, requested: &[String]) -> Result<KnowledgeTrace> {
+///
+/// The knowledge addon gate runs before any `knowledge/` access, every
+/// requested record must exist, and every requested record must resolve to at
+/// least one acceptance criterion.
+pub(crate) fn resolve(
+    project_root: &Path,
+    manifest: &Manifest,
+    requested: &[String],
+) -> Result<KnowledgeTrace> {
+    if !manifest.addons.knowledge {
+        bail!(
+            "knowledge addon is disabled: run `givn addons enable knowledge` before using \
+             --knowledge selectors"
+        );
+    }
     let vault = Vault::read(&project_root.join("knowledge"))?;
     let mut records = Vec::new();
     let mut seen = BTreeSet::new();
@@ -135,11 +163,11 @@ pub(crate) fn resolve(project_root: &Path, requested: &[String]) -> Result<Knowl
             continue;
         }
         let Some(record) = vault.lookup(requested_id) else {
-            continue;
+            bail!("knowledge record {requested_id} not found in knowledge/");
         };
         let resolved = resolve_record(record, &vault);
         if resolved.is_empty() {
-            continue;
+            bail!("knowledge record {requested_id} has no linked acceptance criteria");
         }
         records.push(requested_id.clone());
         criteria.extend(resolved);
