@@ -480,7 +480,7 @@ The module move and the command surface.
 The served instruction, the addon skill, the retirement of `givn-knowledge`, and
 the 42 template conditionals.
 
-- [ ] Scenario: `Knowledge mode serves and installs only Kokomo discovery guidance`
+- [x] Scenario: `Knowledge mode serves and installs only Kokomo discovery guidance`
   - Owning contract: `givn/specs/fragments/fragment.md` (capability `instruction-integrity`).
   - Design constraints:
     - `git mv assets/instructions/knowledge.md assets/instructions/kokomo.md` (heading `# Instruction: kokomo`); `src/cli/instructions.rs:13-32` lists `"kokomo"` in `POLICY_INSTRUCTION_IDS` and `:37` becomes `("kokomo", "kokomo")`; `:84-88` and `:697` read `manifest.addons.kokomo`.
@@ -491,67 +491,67 @@ the 42 template conditionals.
     - `tests/common/instruction_references.rs:40` becomes `("kokomo", "kokomo")`.
     - Unit tests updated in the same batch: `src/skills/targets.rs:1596-1652`, `src/cli/addons.rs:1182-1186`.
   - Files created/modified: `assets/instructions/kokomo.md` (renamed), `assets/skills/givn-kokomo/SKILL.md.tmpl` (renamed), 16 asset files, `src/cli/instructions.rs`, `src/skills/render.rs`, `src/skills/targets.rs`, `tests/steps/knowledge_ideation_isolation_steps.rs`, `tests/common/instruction_references.rs`.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-skills-instructions-and-personas`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-skills-instructions-and-personas`
 
-- [ ] Scenario: `Ideation mode serves and installs only the legacy ideation guidance`
+- [x] Scenario: `Ideation mode serves and installs only the legacy ideation guidance`
   - Owning contract: `givn/specs/fragments/fragment.md` (capability `instruction-integrity`).
   - Design constraints:
     - Same batch implementation: with the `kokomo` addon off, `resolved_skill_names` filters `givn-kokomo` out and keeps `givn-ideation`; `givn instructions kokomo` fails through `unknown_artifact_error` (`src/cli/instructions.rs:208-217`) whose refusal lists the known ids.
     - The scenario's `requesting the kokomo instructions through the Givn CLI fails without a knowledge-mode route` step asserts `unknown artifact 'kokomo'`; bind the edited phrase in `tests/steps/knowledge_ideation_isolation_steps.rs` (`:348-365` keeps the `knowledge` request wording for the predecessor scenario and gains the `kokomo` assertion).
   - Files created/modified: `tests/steps/knowledge_ideation_isolation_steps.rs`.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-skills-instructions-and-personas`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-skills-instructions-and-personas`
 
-- [ ] Scenario: `Disabling the kokomo addon restores the ideation skill set`
+- [x] Scenario: `Disabling the kokomo addon restores the ideation skill set`
   - Owning contract: `givn/specs/fragments/fragment.md` (capability `instruction-integrity`).
   - Design constraints:
     - `givn addons disable kokomo` (`src/cli/addons.rs:604-610`) removes the `givn-kokomo` skill and every `.givn-kokomo`-marked Kokomo copy from each target; `reconcile_addon_artifacts` (`src/skills/targets.rs:398-438`) removes `givn-kokomo` while disabled and restores `givn-ideation` on the next sync.
     - This scenario is also the retirement evidence for `givn-knowledge`: after the rename no target holds `givn-knowledge`, `givn-kokomo`, or a Kokomo discovery skill.
   - Files created/modified: `src/cli/addons.rs`.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-skills-instructions-and-personas`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-skills-instructions-and-personas`
 
-- [ ] Scenario: `A knowledge-mode persona reference resolves a shared persona record`
+- [x] Scenario: `A knowledge-mode persona reference resolves a shared persona record`
   - Owning contract: `givn/specs/verify-change/usecase.md` (capability `check-specification-health`).
   - Design constraints:
     - `src/cli/lint/hygiene.rs:137` resolves personas through `crate::kokomo::persona_ids`; the gate itself is unchanged.
     - The scenario's precondition is the generic step `givn addon "kokomo" is "true"` (`tests/steps/mod.rs:1136`), and `a shared knowledge persona record "PER-001" exists` is already bound at `tests/steps/knowledge_vault_steps.rs:165`.
   - Files created/modified: `src/cli/lint/hygiene.rs`.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-skills-instructions-and-personas`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-skills-instructions-and-personas`
 
-- [ ] Scenario: `A knowledge-mode persona reference ignores an ideation persona file`
+- [x] Scenario: `A knowledge-mode persona reference ignores an ideation persona file`
   - Owning contract: `givn/specs/verify-change/usecase.md` (capability `check-specification-health`).
   - Design constraints:
     - Same `crate::kokomo::persona_ids` resolver; with the `kokomo` addon on, `givn/personas/<id>.md` is not consulted and the `[PERS ]` finding still fires.
   - Files created/modified: none beyond the previous task.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-skills-instructions-and-personas`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-skills-instructions-and-personas`
 
-- [ ] Scenario: `A knowledge-mode visual review resolves a shared persona disposition`
+- [x] Scenario: `A knowledge-mode visual review resolves a shared persona disposition`
   - Owning contract: `givn/specs/verify-change/usecase.md` (capability `visual-review-gate`).
   - Design constraints:
     - `src/visual/review.rs:465-468` resolves personas through `crate::kokomo::persona_ids`.
     - The scenario's precondition is the renamed phrase `the project has a valid knowledge vault with the kokomo addon enabled`, bound at `tests/steps/knowledge_vault_steps.rs:116` (body runs `givn addons enable kokomo`).
   - Files created/modified: `src/visual/review.rs`, `tests/steps/knowledge_vault_steps.rs`.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-skills-instructions-and-personas`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-skills-instructions-and-personas`
 
-- [ ] Scenario: `A knowledge-mode visual review rejects a persona missing from the knowledge vault`
+- [x] Scenario: `A knowledge-mode visual review rejects a persona missing from the knowledge vault`
   - Owning contract: `givn/specs/verify-change/usecase.md` (capability `visual-review-gate`).
   - Design constraints:
     - Same resolver and shared vault precondition; the `knowledge/personas` and `PER-999` stderr text is unchanged.
   - Files created/modified: none beyond the previous task.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-skills-instructions-and-personas`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-skills-instructions-and-personas`
 
 ---
 
@@ -560,156 +560,160 @@ the 42 template conditionals.
 The coverage addon gate, the coverage scenarios, and the remaining `@e2e`
 scenarios.
 
-- [ ] Scenario: `A knowledge selector is refused when the kokomo addon is disabled`
+- [x] Scenario: `A knowledge selector is refused when the kokomo addon is disabled`
   - Owning contract: `givn/specs/measure-scenario-coverage/usecase.md` (capability `measure-scenario-coverage`).
   - Design constraints:
     - `src/coverage/knowledge.rs:426-431` gates on `manifest.addons.kokomo` and bails `kokomo addon is disabled: run \`givn addons enable kokomo\` before using --knowledge selectors`; no vault access happens before the gate and the measure command is not invoked.
     - The scenario's precondition `a Givn project with script-based coverage commands` and the `a scenario coverage corpus` step are already bound; no new step is needed.
     - `src/coverage/knowledge.rs:552` unit-test fixture sets `manifest.addons.kokomo`.
   - Files created/modified: `src/coverage/knowledge.rs`.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-coverage-gate-and-e2e`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-coverage-gate-and-e2e`
 
-- [ ] Scenario: `A knowledge selector resolves a story to its linked acceptance criteria scenarios`
+- [x] Scenario: `A knowledge selector resolves a story to its linked acceptance criteria scenarios`
   - Owning contract: `givn/specs/measure-scenario-coverage/usecase.md` (capability `measure-scenario-coverage`).
   - Design constraints:
     - The precondition phrase `a Givn project with script-based coverage commands and the kokomo addon enabled` replaces the `knowledge addon` wording at `tests/steps/scenario_coverage_steps.rs:553`; `:557` `common::set_addon(env, "kokomo", true)`.
     - The `--knowledge` flag, the `Knowledge trace:` text, and the resolution graph are unchanged.
   - Files created/modified: `tests/steps/scenario_coverage_steps.rs`.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-coverage-gate-and-e2e`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-coverage-gate-and-e2e`
 
-- [ ] Scenario: `A knowledge record resolves to its linked acceptance criteria`
+- [x] Scenario: `A knowledge record resolves to its linked acceptance criteria`
   - Owning contract: `givn/specs/measure-scenario-coverage/usecase.md` (capability `measure-scenario-coverage`).
   - Design constraints:
     - Shared renamed precondition binding; the 17-row Examples table and the resolver are unchanged.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-coverage-gate-and-e2e`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-coverage-gate-and-e2e`
 
-- [ ] Scenario: `Multiple knowledge selectors combine with OR`
+- [x] Scenario: `Multiple knowledge selectors combine with OR`
   - Owning contract: `givn/specs/measure-scenario-coverage/usecase.md` (capability `measure-scenario-coverage`).
   - Design constraints:
     - Shared renamed precondition binding; same-kind OR combination is unchanged.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-coverage-gate-and-e2e`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-coverage-gate-and-e2e`
 
-- [ ] Scenario: `A knowledge selector combines with another selector kind using AND`
+- [x] Scenario: `A knowledge selector combines with another selector kind using AND`
   - Owning contract: `givn/specs/measure-scenario-coverage/usecase.md` (capability `measure-scenario-coverage`).
   - Design constraints:
     - Shared renamed precondition binding; different-kind AND combination is unchanged.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-coverage-gate-and-e2e`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-coverage-gate-and-e2e`
 
-- [ ] Scenario: `A dry run with a knowledge selector prints the knowledge trace without running the coverage command`
+- [x] Scenario: `A dry run with a knowledge selector prints the knowledge trace without running the coverage command`
   - Owning contract: `givn/specs/measure-scenario-coverage/usecase.md` (capability `measure-scenario-coverage`).
   - Design constraints:
     - Shared renamed precondition binding; `--dry-run` ordering is unchanged.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-coverage-gate-and-e2e`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-coverage-gate-and-e2e`
 
-- [ ] Scenario: `The text report prints the knowledge trace before the selected scenarios and the touched files`
+- [x] Scenario: `The text report prints the knowledge trace before the selected scenarios and the touched files`
   - Owning contract: `givn/specs/measure-scenario-coverage/usecase.md` (capability `measure-scenario-coverage`).
   - Design constraints:
     - Shared renamed precondition binding; text ordering is unchanged.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-coverage-gate-and-e2e`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-coverage-gate-and-e2e`
 
-- [ ] Scenario: `The JSON report carries the knowledge trace alongside the selected scenarios`
+- [x] Scenario: `The JSON report carries the knowledge trace alongside the selected scenarios`
   - Owning contract: `givn/specs/measure-scenario-coverage/usecase.md` (capability `measure-scenario-coverage`).
   - Design constraints:
     - Shared renamed precondition binding; the JSON `knowledge` object keeps its name (see design.md carried decision).
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-coverage-gate-and-e2e`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-coverage-gate-and-e2e`
 
-- [ ] Scenario: `The JSON report carries the knowledge trace alongside the touched files`
+- [x] Scenario: `The JSON report carries the knowledge trace alongside the touched files`
   - Owning contract: `givn/specs/measure-scenario-coverage/usecase.md` (capability `measure-scenario-coverage`).
   - Design constraints:
     - Shared renamed precondition binding; the `knowledge` object and `files` shape are unchanged.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-coverage-gate-and-e2e`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-coverage-gate-and-e2e`
 
-- [ ] Scenario: `A knowledge selector naming an unknown record is refused`
+- [x] Scenario: `A knowledge selector naming an unknown record is refused`
   - Owning contract: `givn/specs/measure-scenario-coverage/usecase.md` (capability `measure-scenario-coverage`).
   - Design constraints:
     - Shared renamed precondition binding; the unknown-record refusal is unchanged.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-coverage-gate-and-e2e`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-coverage-gate-and-e2e`
 
-- [ ] Scenario: `A knowledge record without linked acceptance criteria is refused`
+- [x] Scenario: `A knowledge record without linked acceptance criteria is refused`
   - Owning contract: `givn/specs/measure-scenario-coverage/usecase.md` (capability `measure-scenario-coverage`).
   - Design constraints:
     - Shared renamed precondition binding; the empty-resolution refusal is unchanged.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-coverage-gate-and-e2e`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-coverage-gate-and-e2e`
 
-- [ ] Scenario: `A knowledge selector whose resolved acceptance criteria match no scenario is refused`
+- [x] Scenario: `A knowledge selector whose resolved acceptance criteria match no scenario is refused`
   - Owning contract: `givn/specs/measure-scenario-coverage/usecase.md` (capability `measure-scenario-coverage`).
   - Design constraints:
     - Shared renamed precondition binding; the no-match refusal is unchanged.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-coverage-gate-and-e2e`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-coverage-gate-and-e2e`
 
-- [ ] Scenario: `A wikilink outside the relation fields does not add an acceptance criterion to a knowledge selector`
+- [x] Scenario: `A wikilink outside the relation fields does not add an acceptance criterion to a knowledge selector`
   - Owning contract: `givn/specs/measure-scenario-coverage/usecase.md` (capability `measure-scenario-coverage`).
   - Design constraints:
     - Shared renamed precondition binding; the relation-only projection is unchanged.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-coverage-gate-and-e2e`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-coverage-gate-and-e2e`
 
-- [ ] Scenario: `Aliased and section-anchored relation wikilinks resolve to the linked acceptance criteria`
+- [x] Scenario: `Aliased and section-anchored relation wikilinks resolve to the linked acceptance criteria`
   - Owning contract: `givn/specs/measure-scenario-coverage/usecase.md` (capability `measure-scenario-coverage`).
   - Design constraints:
     - Shared renamed precondition binding; `vaultdb-core` link normalization is unchanged.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-coverage-gate-and-e2e`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-coverage-gate-and-e2e`
 
-- [ ] Scenario: `A subdomain resolves through the knowledge graph to the acceptance criteria of its bounded context, epic, and story`
+- [x] Scenario: `A subdomain resolves through the knowledge graph to the acceptance criteria of its bounded context, epic, and story`
   - Owning contract: `givn/specs/measure-scenario-coverage/usecase.md` (capability `measure-scenario-coverage`).
   - Design constraints:
     - Shared renamed precondition binding; the multi-hop chain is unchanged.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-coverage-gate-and-e2e`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-coverage-gate-and-e2e`
 
 ---
 
 ## E2E Smoke Tests
 
-- [ ] Bring up the local environment (design.md's Local Runnability section):
+- [x] Bring up the local environment (design.md's Local Runnability section):
       there is no multi-service stack, server, container, or digital twin. Run
       `./run-tests.sh --non-e2e` once to confirm the built product and the
       component runner start cleanly.
       ```
-      <paste the command and its summary>
+      $ GIVN_FEATURES=givn/changes/rename-knowledge-addon-to-kokomo/specs cargo test --locked --test features_runner -- --tags 'not @e2e'
+      [Summary]
+      7 features
+      83 scenarios (83 passed)
+      521 steps (521 passed)
       ```
-- [ ] Set up e2e test infrastructure and step definitions. No new e2e step file
+- [x] Set up e2e test infrastructure and step definitions. No new e2e step file
       exists: `e2e/tests/steps/knowledge_vault_e2e_steps.rs` and
       `e2e/tests/steps/enable_optional_addons_ise_e2e_steps.rs` are already
       registered in `e2e/tests/steps/mod.rs`. Configure and prove strict mode
@@ -717,7 +721,7 @@ scenarios.
       `:47`, non-zero exit at `:68-70`), confirm `verify.e2e_command` is
       `./run-tests.sh --e2e`, and confirm the runner reaches the built binary
       (`GIVN_BIN`) before writing any scenario step.
-- [ ] Scenario: `A valid knowledge vault reports a clean check` (`@e2e`,
+- [x] Scenario: `A valid knowledge vault reports a clean check` (`@e2e`,
       `check-knowledge-base`)
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
@@ -725,26 +729,26 @@ scenarios.
     - Real interface is the CLI through `GIVN_BIN`; the scenario asserts exit 0 and stdout containing `knowledge base valid`.
     - Run with `GIVN_FEATURES=givn/changes/rename-knowledge-addon-to-kokomo/specs GIVN_CUCUMBER_TAGS='@e2e and @check-knowledge-base' ./run-tests.sh --e2e`.
   - Files created/modified: `e2e/tests/steps/knowledge_vault_e2e_steps.rs`.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-coverage-gate-and-e2e`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-coverage-gate-and-e2e`
 
-- [ ] Scenario: `Discovery status reports step progress and next story from the knowledge vault`
+- [x] Scenario: `Discovery status reports step progress and next story from the knowledge vault`
       (`@e2e`, `derive-discovery-flow`)
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `derive-discovery-flow`).
   - Design constraints:
     - Shares the renamed e2e vault precondition; the scenario runs `givn kokomo status` through `GIVN_BIN` and asserts exit 0 plus stdout containing `process-modelling`, `feature-story`, `ST-001`, and `FB-001`.
     - The `@e2e` corpus run needs the same `GIVN_FEATURES` path; use `GIVN_CUCUMBER_TAGS='@e2e and @derive-discovery-flow'`.
   - Files created/modified: none beyond the shared precondition.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-coverage-gate-and-e2e`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9175ea71eb2f8dbe1f33168b03536e486a96f4ef -- Batch: `kokomo-coverage-gate-and-e2e`
 
 ---
 
 ## Closeout: merged step definitions
 
-- [ ] Every phrase bound by this change is bound in the permanent test tree:
+- [x] Every phrase bound by this change is bound in the permanent test tree:
       `tests/steps/knowledge_vault_steps.rs`,
       `tests/steps/knowledge_ideation_isolation_steps.rs`,
       `tests/steps/scenario_coverage_steps.rs`,
@@ -752,5 +756,5 @@ scenarios.
       exists, so nothing is left to merge. Run `givn archive --change
       rename-knowledge-addon-to-kokomo` only after the archive gate confirms the
       same condition.
-- [ ] Run the full retained corpus once: `./run-tests.sh --non-e2e` and
+- [x] Run the full retained corpus once: `./run-tests.sh --non-e2e` and
       `./run-tests.sh --e2e` both exit 0 with zero failed or skipped scenarios.
