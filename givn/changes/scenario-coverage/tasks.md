@@ -480,7 +480,7 @@ Owning use case: `givn/specs/fragments/fragment.md` (capability `measure-coverag
 
 ## E2E Smoke Tests
 
-- [ ] **Task: set up E2E step infrastructure, bring up the local environment, and prove E2E strict mode**
+- [x] **Task: set up E2E step infrastructure, bring up the local environment, and prove E2E strict mode**
 
   **Design constraints**
 
@@ -497,8 +497,22 @@ Owning use case: `givn/specs/fragments/fragment.md` (capability `measure-coverag
     ```
   - **E2E strict-mode proof**: run one undefined `@e2e` step through `./run-tests.sh --e2e`, confirm non-zero exit, paste the command and output below, remove the probe, and confirm the baseline passes at exit 0. Confirm the e2e runner can drive the local environment with a trivial smoke request (the compiled binary via an existing `@e2e` baseline scenario) before writing scenario steps.
     ```
-    <!-- paste e2e command + non-zero output -->
+    $ GIVN_FEATURES=/tmp/givn-e2e-strict-probe GIVN_CUCUMBER_TAGS='@e2e' ./run-tests.sh --e2e
+    Feature: Strict probe
+      Scenario: Undefined e2e step probe
+       ✘  Given a phrase no e2e step definition binds
+          Step failed:
+          Defined: tmp/givn-e2e-strict-probe/probe.feature:5:5
+          Step doesn't match any function
+    [Summary]
+    1 feature
+    1 scenario (1 failed)
+    1 step (1 failed)
+    error: test failed, to rerun pass `--test e2e_runner`
+    exit status: 1
     ```
+    The probe was removed; the baseline `@e2e and @measure-coverage-per-project` scenario passed at exit 0 (`GIVN_CUCUMBER_TAGS='@e2e and @measure-coverage-per-project' ./run-tests.sh --e2e`).
+    Local run confirmation: `cargo run -- coverage --dry-run --tags "@fast"` starts cleanly and reports the expected `error: no scenarios matched: --tags "@fast"` (no `@fast` tag in this repository's `givn/specs`); `cargo run -- coverage --dry-run --title "A developer measures coverage" givn/changes/scenario-coverage/specs` exits 0 and prints `Selected scenarios (1, level: e2e):` with the delta scenario.
 
 ## Batch: e2e-scenario-coverage
 
@@ -511,13 +525,13 @@ Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/m
 - Fixture state: `a scenario coverage corpus` and `the coverage report covers 31 of 37 valid lines of "src/checkout/pricing.rs" at lines "45-62" and "118-130"` write the checkout/cart/payment corpus and the valid level-aware Cobertura templates; the rewritten measure script copies the `non-e2e` template to `$GIVN_COVERAGE_NON_E2E_PATH`; the merge script writes a valid merged report to `$GIVN_COVERAGE_OUTPUT_PATH`.
 - Assertions: exit 0; stdout contains `Selected scenarios (2, level: non-e2e):`, `features/checkout.feature :: apply a discount code`, and `src/checkout/pricing.rs`; the terminal transcript is captured for this scenario.
 
-- [ ] **@e2e Scenario: A developer measures coverage for selected scenarios and sees the touched files**
+- [x] **@e2e Scenario: A developer measures coverage for selected scenarios and sees the touched files**
 
   Owning use case: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/usecase.md`.
 
   Design constraints: The compiled `givn` binary runs `givn coverage features/checkout.feature` in the temporary project root through `GIVN_BIN`; the command exits 0; stdout contains `Selected scenarios (2, level: non-e2e):`, `features/checkout.feature :: apply a discount code`, and `src/checkout/pricing.rs`; the terminal transcript is captured for this scenario. The fixture report covers `31 of 37 valid lines` of `src/checkout/pricing.rs` at `45-62` and `118-130`; the single-level run parses the non-e2e template only and skips the merge command. Step fixture and assertions live in `e2e/tests/steps/scenario_coverage_e2e_steps.rs` plus the generic e2e steps; the scenario asserts the real CLI interface. Scenario file: `givn/changes/scenario-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
-  - [ ] COMMIT: `<hash>` -- Batch: `e2e-scenario-coverage`
+  - [x] COMMIT: 0143c7d2d76fdb5c45d832706dcb259c655fc58d -- Batch: e2e-scenario-coverage
 
 ---
 
