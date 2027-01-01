@@ -1,5 +1,7 @@
 # vaultdb schema for the shared Kokomo/Givn knowledge base.
 # Collection = folder under knowledge/. Record = <ID>-<slug>.md (or legacy <ID>.md).
+# Relation metadata: a relation field carries `targets: [...]` (the record types
+# it may link) and, when the coverage graph traverses it, `coverage_trace: true`.
 collections:
   vision:
     description: "Vision records (VIS-*)"
@@ -14,8 +16,8 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      goals: {type: list}
-      personas: {type: list}
+      goals: {type: list, targets: [Goal]}
+      personas: {type: list, targets: [Persona]}
   eventstorming:
     description: "Event Storming inputs and generated artifacts (no records)"
     folder: eventstorming
@@ -50,7 +52,7 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      represents: {type: wikilink}
+      represents: {type: wikilink, targets: [Persona]}
   terms:
     description: "Term records (TERM-*)"
     folder: terms
@@ -67,9 +69,9 @@ collections:
       anti_terms: {type: list}
       code_name: {type: string}
       value_range: {type: string}
-      context: {type: wikilink}
+      context: {type: wikilink, targets: [BoundedContext]}
       states: {type: list}
-      see_also: {type: list}
+      see_also: {type: list, targets: [Term]}
   subdomains:
     description: "Subdomain records (SD-*)"
     folder: subdomains
@@ -98,7 +100,7 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      subdomain: {type: wikilink}
+      subdomain: {type: wikilink, targets: [Subdomain], coverage_trace: true}
       responsibility: {type: string}
   aggregates:
     description: "Aggregate records (AGG-*)"
@@ -113,7 +115,7 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      context: {type: wikilink}
+      context: {type: wikilink, targets: [BoundedContext], coverage_trace: true}
   context-relationships:
     description: "ContextRelationship records (CM-*)"
     folder: context-relationships
@@ -127,8 +129,8 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      upstream: {type: wikilink}
-      downstream: {type: wikilink}
+      upstream: {type: wikilink, targets: [BoundedContext], coverage_trace: true}
+      downstream: {type: wikilink, targets: [BoundedContext], coverage_trace: true}
       pattern: {type: string, enum: [partnership, shared_kernel, customer_supplier, conformist, anticorruption_layer, open_host_service, published_language, separate_ways]}
   interfaces:
     description: "ContextInterface records (IF-*)"
@@ -143,7 +145,10 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      relationship: {type: wikilink}
+      relationship:
+        type: wikilink
+        targets: [ContextRelationship]
+        coverage_trace: true
       kind: {type: string, enum: [sync, async]}
       subject: {type: string}
   processes:
@@ -159,8 +164,8 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      context: {type: wikilink}
-      trigger: {type: list}
+      context: {type: wikilink, targets: [BoundedContext], coverage_trace: true}
+      trigger: {type: list, targets: [Event]}
       backbone_order: {type: integer}
       backbone_role: {type: string, enum: [fluss, rand]}
   commands:
@@ -176,9 +181,9 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      actor: {type: wikilink}
-      process: {type: wikilink}
-      produces: {type: list}
+      actor: {type: wikilink, targets: [Actor]}
+      process: {type: wikilink, targets: [Process], coverage_trace: true}
+      produces: {type: list, targets: [Event]}
   policies:
     description: "Policy records (POL-*)"
     folder: policies
@@ -192,9 +197,9 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      process: {type: wikilink}
-      trigger: {type: list}
-      result: {type: list}
+      process: {type: wikilink, targets: [Process], coverage_trace: true}
+      trigger: {type: list, targets: [Event]}
+      result: {type: list, targets: [Command]}
   events:
     description: "Event records (EV-*)"
     folder: events
@@ -208,9 +213,9 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      process: {type: wikilink}
-      data: {type: list}
-      next: {type: list}
+      process: {type: wikilink, targets: [Process], coverage_trace: true}
+      data: {type: list, targets: [Term]}
+      next: {type: list, targets: [Event]}
   read-models:
     description: "ReadModel records (RM-*)"
     folder: read-models
@@ -224,8 +229,8 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      users: {type: list}
-      source_events: {type: list}
+      users: {type: list, targets: [Actor]}
+      source_events: {type: list, targets: [Event], coverage_trace: true}
   rules:
     description: "Rule records (RULE-*)"
     folder: rules
@@ -239,8 +244,11 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      context: {type: wikilink}
-      constrains: {type: list}
+      context: {type: wikilink, targets: [BoundedContext], coverage_trace: true}
+      constrains:
+        type: list
+        targets: [Command, Aggregate, Policy, Rule]
+        coverage_trace: true
   goals:
     description: "Goal records (GOAL-*)"
     folder: goals
@@ -268,7 +276,7 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      goals: {type: list}
+      goals: {type: list, targets: [Goal]}
   epics:
     description: "Epic records (EP-*)"
     folder: epics
@@ -282,8 +290,8 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      context: {type: wikilink}
-      goals: {type: list}
+      context: {type: wikilink, targets: [BoundedContext], coverage_trace: true}
+      goals: {type: list, targets: [Goal]}
   stories:
     description: "Story records (ST-*)"
     folder: stories
@@ -297,12 +305,12 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      epic: {type: wikilink}
-      milestone: {type: wikilink}
-      processes: {type: list}
-      rules: {type: list}
+      epic: {type: wikilink, targets: [Epic], coverage_trace: true}
+      milestone: {type: wikilink, targets: [Milestone], coverage_trace: true}
+      processes: {type: list, targets: [Process], coverage_trace: true}
+      rules: {type: list, targets: [Rule]}
       order: {type: integer}
-      depends_on: {type: list}
+      depends_on: {type: list, targets: [Story]}
       size: {type: string, enum: [S, M, L]}
   acceptance-criteria:
     description: "AcceptanceCriterion records (AC-*)"
@@ -317,9 +325,12 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      story: {type: wikilink}
-      verifies: {type: list}
-      uses: {type: list}
+      story: {type: wikilink, targets: [Story], coverage_trace: true}
+      verifies: {type: list, targets: [Rule], coverage_trace: true}
+      uses:
+        type: list
+        targets: [Command, Policy, ReadModel, ContextInterface]
+        coverage_trace: true
   questions:
     description: "Question records (Q-*)"
     folder: questions
@@ -333,7 +344,9 @@ collections:
       status: {type: string, enum: [open, answered, blocked]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      affects: {type: list}
+      affects:
+        type: list
+        targets: [Vision, Persona, Actor, Term, Subdomain, BoundedContext, Aggregate, ContextRelationship, ContextInterface, Process, Command, Policy, Event, ReadModel, Rule, Goal, Milestone, Epic, Story, AcceptanceCriterion, Question, Decision, Evidence]
       addressee: {type: string, enum: [RE, customer]}
       answer: {type: string}
       assumption: {type: string}
@@ -350,11 +363,13 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      resolves: {type: list}
-      context: {type: wikilink}
+      resolves: {type: list, targets: [Question]}
+      context: {type: wikilink, targets: [BoundedContext]}
       rationale: {type: string}
       options: {type: list}
-      affects: {type: list}
+      affects:
+        type: list
+        targets: [Vision, Persona, Actor, Term, Subdomain, BoundedContext, Aggregate, ContextRelationship, ContextInterface, Process, Command, Policy, Event, ReadModel, Rule, Goal, Milestone, Epic, Story, AcceptanceCriterion, Question, Decision, Evidence]
   evidence:
     description: "Evidence records (EVID-*) for customer answers, workshops, interviews, documents, and observations"
     folder: evidence
@@ -371,7 +386,9 @@ collections:
       kind: {type: string, enum: [customer_answer, workshop, interview, document, observation, other]}
       reference: {type: string}
       captured_at: {type: string}
-      supports: {type: list}
+      supports:
+        type: list
+        targets: [Vision, Persona, Actor, Term, Subdomain, BoundedContext, Aggregate, ContextRelationship, ContextInterface, Process, Command, Policy, Event, ReadModel, Rule, Goal, Milestone, Epic, Story, AcceptanceCriterion, Question, Decision, Evidence]
   changes:
     description: "Change index records (CHG-*) for Givn changes"
     folder: changes
@@ -385,7 +402,7 @@ collections:
       status: {type: string, enum: [draft, reviewed, approved, deprecated]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      implements: {type: list}
+      implements: {type: list, targets: [Story], coverage_trace: true}
       change_id: {type: string}
   feedback:
     description: "Feedback records (FB-*)"
@@ -400,7 +417,9 @@ collections:
       status: {type: string, enum: [open, accepted, rejected, resolved]}
       confidence: {type: string, enum: [confirmed, assumed]}
       tags: {type: list}
-      targets: {type: list}
-      change: {type: wikilink}
+      targets:
+        type: list
+        targets: [Vision, Persona, Actor, Term, Subdomain, BoundedContext, Aggregate, ContextRelationship, ContextInterface, Process, Command, Policy, Event, ReadModel, Rule, Goal, Milestone, Epic, Story, AcceptanceCriterion, Question, Decision, Evidence]
+      change: {type: wikilink, targets: [Change]}
       proposal: {type: string}
       resolution: {type: string}

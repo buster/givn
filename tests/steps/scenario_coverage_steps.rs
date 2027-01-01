@@ -193,9 +193,24 @@ const KNOWLEDGE_CART_FEATURE: &str = r#"Feature: Cart
     Then the cart has one item
 "#;
 
+const KNOWLEDGE_FOLLOWUP_FEATURE: &str = r#"Feature: Follow-up
+
+  @AC-004
+  Scenario: plan a follow-up appointment
+    Given a booked slot
+    When the customer plans the follow-up
+    Then the follow-up is scheduled
+
+  @AC-005
+  Scenario: confirm the follow-up appointment
+    Given a planned follow-up
+    When the customer confirms the follow-up
+    Then the follow-up is confirmed
+"#;
+
 /// The temporary knowledge vault: one record for every record type the
 /// relation table names, plus the helper records the relations need.
-const KNOWLEDGE_VAULT: [(&str, &str); 21] = [
+const KNOWLEDGE_VAULT: [(&str, &str); 30] = [
     (
         "acceptance-criteria/AC-001.md",
         "---\nid: AC-001\ntype: AcceptanceCriterion\ntitle: Termin buchen\n\
@@ -218,6 +233,20 @@ const KNOWLEDGE_VAULT: [(&str, &str); 21] = [
          Ablehnung ohne freien Termin.\n",
     ),
     (
+        "acceptance-criteria/AC-004.md",
+        "---\nid: AC-004\ntype: AcceptanceCriterion\ntitle: Folgetermin planen\n\
+         description: Die Kundin plant einen Folgetermin.\nowner: kokomo\nstatus: reviewed\n\
+         confidence: confirmed\nstory: \"[[ST-003#Acceptance|Booking story]]\"\n\
+         verifies: [\"[[rules/RULE-003#Invariante|Einmalige Buchung]]\"]\n---\n\
+         Plant einen Folgetermin. Der Hinweis auf [[ST-001]] steht nur im Text.\n",
+    ),
+    (
+        "acceptance-criteria/AC-005.md",
+        "---\nid: AC-005\ntype: AcceptanceCriterion\ntitle: Folgetermin bestätigen\n\
+         description: Die Kundin bestätigt den Folgetermin.\nowner: kokomo\nstatus: reviewed\n\
+         confidence: confirmed\nstory: \"[[ST-004]]\"\n---\nBestätigung eines Folgetermins.\n",
+    ),
+    (
         "stories/ST-001.md",
         "---\nid: ST-001\ntype: Story\ntitle: Termin buchen\n\
          description: Erste Story der Terminbuchung.\nowner: kokomo\nstatus: reviewed\n\
@@ -231,10 +260,30 @@ const KNOWLEDGE_VAULT: [(&str, &str); 21] = [
          confidence: confirmed\n---\nBestätigung einer Buchung.\n",
     ),
     (
+        "stories/ST-003.md",
+        "---\nid: ST-003\ntype: Story\ntitle: Folgetermin planen\n\
+         description: Die Kundin plant einen Folgetermin.\nowner: kokomo\nstatus: reviewed\n\
+         confidence: confirmed\n---\nPlant einen Folgetermin. Der Hinweis auf [[ST-001]]\n\
+         steht nur im Text.\n",
+    ),
+    (
+        "stories/ST-004.md",
+        "---\nid: ST-004\ntype: Story\ntitle: Folgetermin bestätigen\n\
+         description: Die Kundin bestätigt den Folgetermin.\nowner: kokomo\nstatus: reviewed\n\
+         confidence: confirmed\nepic: \"[[EP-002]]\"\n---\nBestätigt einen Folgetermin.\n",
+    ),
+    (
         "epics/EP-001.md",
         "---\nid: EP-001\ntype: Epic\ntitle: Terminbuchung\n\
          description: Kundinnen buchen freie Termine.\nowner: kokomo\nstatus: reviewed\n\
          confidence: confirmed\ncontext: \"[[BC-001]]\"\n---\nBuchung und Bestätigung.\n",
+    ),
+    (
+        "epics/EP-002.md",
+        "---\nid: EP-002\ntype: Epic\ntitle: Folgetermine\n\
+         description: Kundinnen planen und bestätigen Folgetermine.\nowner: kokomo\n\
+         status: reviewed\nconfidence: confirmed\ncontext: \"[[BC-002]]\"\n---\n\
+         Folgetermineplanung.\n",
     ),
     (
         "milestones/MS-001.md",
@@ -255,6 +304,13 @@ const KNOWLEDGE_VAULT: [(&str, &str); 21] = [
          description: Jede Buchung erzeugt eine Bestätigung.\nowner: kokomo\n\
          status: reviewed\nconfidence: confirmed\ncontext: \"[[BC-001]]\"\n---\n\
          Jede Buchung wird bestätigt.\n",
+    ),
+    (
+        "rules/RULE-003.md",
+        "---\nid: RULE-003\ntype: Rule\ntitle: Nur ein Folgetermin\n\
+         description: Je Buchung entsteht höchstens ein Folgetermin.\nowner: kokomo\n\
+         status: reviewed\nconfidence: confirmed\n---\n\
+         Eine Buchung führt zu höchstens einem Folgetermin.\n",
     ),
     (
         "commands/CMD-001.md",
@@ -306,10 +362,23 @@ const KNOWLEDGE_VAULT: [(&str, &str); 21] = [
          Die Terminverwaltung ist der Kernkontext der Anwendung.\n",
     ),
     (
+        "bounded-contexts/BC-002.md",
+        "---\nid: BC-002\ntype: BoundedContext\ntitle: Folgetermine\n\
+         description: Verwaltet Folgetermine zu bestehenden Buchungen.\nowner: kokomo\n\
+         status: reviewed\nconfidence: confirmed\nkind: internal\n\
+         subdomain: \"[[SD-002]]\"\n---\n\nDie Folgetermine ergänzen die Terminverwaltung.\n",
+    ),
+    (
         "subdomains/SD-001.md",
         "---\nid: SD-001\ntype: Subdomain\ntitle: Terminbuchung\n\
          description: Kernbereich des Beispiels.\nowner: kokomo\nstatus: reviewed\n\
          confidence: confirmed\nkind: core\n---\nDer Kernbereich wird selbst entwickelt.\n",
+    ),
+    (
+        "subdomains/SD-002.md",
+        "---\nid: SD-002\ntype: Subdomain\ntitle: Folgetermine\n\
+         description: Ergänzender Bereich des Beispiels.\nowner: kokomo\nstatus: reviewed\n\
+         confidence: confirmed\nkind: supporting\n---\n\nFolgetermine werden zugekauft.\n",
     ),
     (
         "changes/CHG-001.md",
@@ -323,6 +392,13 @@ const KNOWLEDGE_VAULT: [(&str, &str); 21] = [
         "---\nid: TERM-001\ntype: Term\ntitle: Termin\n\
          description: Ein Zeitfenster für eine Leistung.\nowner: shared\nstatus: reviewed\n\
          confidence: confirmed\n---\nEin Termin ist ein reservierbares Zeitfenster.\n",
+    ),
+    (
+        "feedback/FB-001.md",
+        "---\nid: FB-001\ntype: Feedback\ntitle: Folgetermin fehlt\n\
+         description: Nach der Buchung fehlt die Möglichkeit eines Folgetermins.\n\
+         owner: kokomo\nstatus: reviewed\nconfidence: confirmed\n\
+         targets: \"[[ST-001]]\"\n---\n\nRückmeldung aus der Nutzung.\n",
     ),
     (
         "events/EV-001.md",
@@ -490,6 +566,7 @@ fn knowledge_coverage_corpus(world: &mut GivnWorld) {
         ("booking.feature", KNOWLEDGE_BOOKING_FEATURE),
         ("rebooking.feature", KNOWLEDGE_REBOOKING_FEATURE),
         ("cart.feature", KNOWLEDGE_CART_FEATURE),
+        ("followup.feature", KNOWLEDGE_FOLLOWUP_FEATURE),
     ] {
         fs::write(directory.join(name), content).expect("write knowledge corpus feature");
     }

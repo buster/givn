@@ -46,12 +46,22 @@ non-relation fields out of the resolution path.
 
 `Cargo.toml` declares `vaultdb-core = "1.6"`, locked to `1.6.1`. The coverage
 resolver builds the vault with `Vault::with_root`, loads records with
-`load_records_with_content`, projects each record to the wikilinks its declared
-relation fields carry (`links::extract_links`), builds the graph with
-`LinkGraph::build_with_root` over those projections, and answers each hop from
-`LinkGraph::incoming_links` bounded by `LinkGraph::traverse(..., 5,
-Direction::Incoming)`. A hop counts only when the source record type and the
-relation field match the canonical relation table.
+`load_records_with_content`, projects each record to the wikilinks its
+`coverage_trace: true` relation fields carry (`links::extract_links`), builds
+the graph with `LinkGraph::build_with_root` over those projections, and answers
+each hop from `LinkGraph::incoming_links` bounded by
+`LinkGraph::traverse(..., 5, Direction::Incoming)`. A hop counts only when the
+source record type and the relation field match the typed edge set the
+projection recorded.
+
+The relation metadata is not hardcoded in Givn. `vaultdb-schema.yaml`
+annotates every relation field with `targets: [...]` (the record types it may
+link, matching `RELATION_TARGETS` in `src/cli/knowledge.rs`) and marks the
+fields that take part in coverage traversal with `coverage_trace: true`. The
+resolver reads `knowledge/vaultdb-schema.yaml` when the project vault carries
+one and otherwise the embedded addon schema
+(`assets/addons/knowledge/vaultdb-schema.yaml`), mapping each collection's
+`fields.type.enum` value to its traced fields.
 
 ### Consequences
 
@@ -67,6 +77,11 @@ relation field match the canonical relation table.
 - Bad, because a `vaultdb-core` update that changes frontmatter parsing or
   link extraction can change resolution; the projection and the typed edge
   check must be re-verified against the delta scenarios.
+- Good, because a project can widen or narrow the coverage-trace relations in
+  its own `knowledge/vaultdb-schema.yaml` without recompiling.
+- Bad, because a project schema that drops the `coverage_trace` marks narrows
+  the trace; a stale `knowledge/vaultdb-schema.yaml` must be refreshed through
+  the knowledge addon.
 - Bad, because `Vault::link_graph(GraphScope::All)` reads full record content
   and is unsafe for this purpose, so the graph is built from projected record
   copies instead of directly from the vault.
@@ -78,7 +93,9 @@ aliased and section-anchored relation links, and the multi-hop chain
 `Subdomain -> BoundedContext -> Epic -> Story -> AcceptanceCriterion`; the
 permanent resolution outline for all 14 record types stays green; the classic
 unit tests pin malformed frontmatter, duplicate identifiers, hidden
-directories, and the projection boundary.
+directories, the projection boundary, the embedded schema's load through
+`vaultdb_core::schema::load_schema`, and a project schema that overrides the
+coverage-trace fields.
 
 ## Pros and Cons of the Options
 

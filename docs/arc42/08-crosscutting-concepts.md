@@ -201,9 +201,12 @@ scenario), repeatable case-insensitive title substrings, and repeatable
 knowledge vault records through the canonical relations to sorted unique `AC-*`
 IDs. The vault is loaded through `vaultdb-core`, and the link graph is built
 over relation-only projections of the records, so a wikilink in a record body
-or in a field outside the relation table creates no edge; a traversed hop
-counts only when the source record type and relation field match the canonical
-relation table. A scenario matches a knowledge selector when one inherited tag
+or in a field the schema does not mark `coverage_trace: true` creates no edge;
+a traversed hop counts only when the source record type and relation field
+match the typed edge set the projection recorded. The traced relation fields
+come from `knowledge/vaultdb-schema.yaml` when the project carries one and
+otherwise from the embedded addon schema. A scenario matches a knowledge
+selector when one inherited tag
 equals a resolved acceptance criterion ID; knowledge IDs combine with OR.
 Same-kind selectors combine with OR and different kinds with AND; at least one
 selector is required; `@givn.removed` records are excluded; zero

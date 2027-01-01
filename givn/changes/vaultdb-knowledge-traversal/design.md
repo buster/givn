@@ -13,13 +13,13 @@ Three boundaries define the work:
    `parse_frontmatter`. Record parsing, hidden-directory skipping, and the
    `parse_errors` diagnostics come from the vault engine.
 2. **Relation graph (`coverage::knowledge::Vault`)**: every record is projected
-   to its declared relation fields only and the `LinkGraph` is built over those
-   projections. Body prose, code blocks, and frontmatter fields outside the
-   relation table cannot create an edge.
+   to the relation fields its vault schema marks `coverage_trace: true`, and the
+   `LinkGraph` is built over those projections. Body prose, code blocks, and
+   frontmatter fields without the schema mark cannot create an edge.
 3. **Typed resolution (`coverage::knowledge::resolve_record`)**: the canonical
-   per-type table stays unchanged, and every hop is answered by the graph's
-   backlink index and verified against the typed edge set (source record type
-   plus relation field) before it counts.
+   per-type transition table stays unchanged, and every hop is answered by the
+   graph's backlink index and verified against the typed edge set (source record
+   type plus relation field) before it counts.
 
 The change is behaviour preserving: the 14 record types, the refusals, the
 `Knowledge trace:` text line, and the JSON `knowledge` object keep their
@@ -53,7 +53,7 @@ review lenses only.
 | Use-case contract element | Technical decision | Capability / E2E evidence |
 |---|---|---|
 | Main flow 1: resolve a knowledge record to its linked acceptance criteria | D2, D3, D4: vault loading through `vaultdb-core`, relation-only link graph, typed per-hop verification | delta scenario `A wikilink outside the relation fields does not add an acceptance criterion to a knowledge selector`; existing resolution outline in the permanent corpus |
-| Rule: a knowledge record resolves through the canonical relations | D3, D4: the relation field table and the unchanged per-type transition table | delta scenarios `Aliased and section-anchored relation wikilinks resolve to the linked acceptance criteria` and `A subdomain resolves through the knowledge graph to the acceptance criteria of its bounded context, epic, and story`; permanent outline rows for all 14 types |
+| Rule: a knowledge record resolves through the canonical relations | D3, D4: the schema-driven coverage-trace relation fields and the unchanged per-type transition table | delta scenarios `Aliased and section-anchored relation wikilinks resolve to the linked acceptance criteria` and `A subdomain resolves through the knowledge graph to the acceptance criteria of its bounded context, epic, and story`; permanent outline rows for all 14 types |
 | Rule: every requested record must exist and resolve to at least one acceptance criterion | D2, D5: unchanged index, existence check, and empty-resolution refusal | existing refusal scenarios in the permanent corpus |
 | Minimal guarantee: refused runs exit non-zero and touch nothing | D2, D5: malformed frontmatter and duplicate identifiers refuse before selection | classic unit tests `malformed_frontmatter_names_the_record_file` and `rejects_duplicate_record_ids` |
 | Success guarantee: trace, selected scenarios, level, touched files | D4: `KnowledgeTrace` and the report contract stay unchanged | existing report scenarios in the permanent corpus |
@@ -84,6 +84,11 @@ recorded. `Cargo.toml` and `Cargo.lock` are inside the existing `keep:` entries,
 and the source edits stay under the existing `source:` (`src/**`, `tests/**`)
 entries; `givn/ise.yaml` is unchanged.
 
+The code review of the first implementation chose Option 1: the relation
+metadata lives in `vaultdb-schema.yaml` instead of a hardcoded field table in
+`src/coverage/knowledge.rs`. D3 records the schema-driven form; the per-type
+transition table, the refusals, and the outputs are unchanged.
+
 - **Decides D1:** `Cargo.toml` adds `vaultdb-core = "1.6"` to
   `[dependencies]`; `Cargo.lock` gains `vaultdb-core 1.6.1` and its
   transitives. The crate is the library engine of the vault format the
@@ -105,21 +110,36 @@ entries; `givn/ise.yaml` is unchanged.
   duplicate frontmatter `id` keeps the refusal naming both paths. Realized in
   `src/coverage/knowledge.rs`; replaces `collect_markdown` and
   `parse_frontmatter`.
-- **Decides D3:** every record is projected to its declared relation fields
-  before the graph is built. For each record, the resolver extracts wikilinks
-  with `vaultdb_core::links::extract_links` from the record's relation field
-  values only (a scalar `Value::String` or a sequence of `Value::String`),
-  resolves each target to a record ID through the filename-stem index (last
-  path segment, then `id_by_stem`, then the raw stem), and stores two things:
-  a typed edge set keyed by `(source record ID, relation field)` and a
-  relation-only copy of the record whose `raw_content` is the extracted targets
-  as `[[target]]` lines. `LinkGraph::build_with_root(&projected,
-  Some(&vault.root))` builds the graph over those copies. The engine's
-  `Vault::link_graph(GraphScope::All)` is deliberately not used: it reads full
-  record content, so a body wikilink would create an edge. The relation field
-  table is exact; any other field or record type contributes no edge:
+- **Decides D3:** every record is projected to its coverage-trace relation
+  fields before the graph is built. For each record, the resolver extracts
+  wikilinks with `vaultdb_core::links::extract_links` from the record's
+  relation field values only (a scalar `Value::String` or a sequence of
+  `Value::String`), resolves each target to a record ID through the
+  filename-stem index (last path segment, then `id_by_stem`, then the raw stem),
+  and stores two things: a typed edge set keyed by
+  `(source record ID, relation field)` and a relation-only copy of the record
+  whose `raw_content` is the extracted targets as `[[target]]` lines.
+  `LinkGraph::build_with_root(&projected, Some(&vault.root))` builds the graph
+  over those copies. The engine's `Vault::link_graph(GraphScope::All)` is
+  deliberately not used: it reads full record content, so a body wikilink would
+  create an edge.
 
-  | Record type | Relation fields |
+  Which fields take part is relation metadata in `vaultdb-schema.yaml`, not a
+  table in code. Every relation field carries `targets: [...]` (the record
+  types it may link, matching `RELATION_TARGETS` in `src/cli/knowledge.rs`) and
+  the fields that participate in coverage graph traversal carry
+  `coverage_trace: true`. `relation_fields(knowledge_root)` reads
+  `<project_root>/knowledge/vaultdb-schema.yaml` when the project vault carries
+  one and otherwise the embedded addon schema
+  (`assets/addons/knowledge/vaultdb-schema.yaml`, `include_str!`), derives each
+  collection's record type from its single `fields.type.enum` value, and
+  collects that collection's `coverage_trace: true` fields. A traced field
+  without `targets`, or a collection with traced fields and no single `type`
+  enum value, refuses naming the schema file. Any other field, and any record
+  type the schema does not mark, contributes no edge. The embedded schema marks
+  exactly:
+
+  | Record type | Coverage-trace relation fields |
   |---|---|
   | `AcceptanceCriterion` | `story`, `verifies`, `uses` |
   | `Story` | `epic`, `milestone`, `processes` |
@@ -195,7 +215,9 @@ cargo test --test features_runner -- --name "<title>"
 | `KnowledgeTrace` | `struct` (`Serialize`) | Requested record IDs in first-request order plus sorted unique resolved `AC-*` IDs; unchanged |
 | `Vault` | `struct` | Loaded records by ID, `id_by_stem`, `stem_by_id`, the relation `LinkGraph`, and the typed edge set |
 | `Vault::read` | `fn` | `Vault::with_root`, `load_records_with_content`, parse-error and unclosed-frontmatter refusals, duplicate-ID refusal, relation projection, `LinkGraph::build_with_root` |
-| `relation_fields` | `fn` | The per-record-type relation field list of D3 |
+| `relation_fields` | `fn` | Loads the coverage-trace relation fields per record type from `knowledge/vaultdb-schema.yaml`, falling back to the embedded addon schema |
+| `RelationFields` | `type` | Record type -> coverage-trace relation fields |
+| `RelationEdges` | `type` | `(source record ID, relation field)` -> linked record IDs |
 | `Vault::linked` | `fn` | Typed edges of one record and field |
 | `Vault::linking_any` | `fn` | Graph backlinks filtered by source type, relation field, and traversal envelope |
 | `resolve_record` | `fn` | Unchanged canonical per-type transition table |
@@ -210,6 +232,9 @@ cargo test --test features_runner -- --name "<title>"
 | Hidden directories and files without frontmatter are ignored | The delta fixture writes no hidden vault directories | `ignores_hidden_directories_and_files_without_frontmatter` in `src/coverage/knowledge.rs` |
 | Path-qualified and aliased wikilinks resolve by filename stem | The delta fixture pins the section-anchored and path-qualified pair on three records; the unit test pins the stem index on its own minimal vault | `resolves_path_qualified_and_aliased_wikilinks_by_stem` in `src/coverage/knowledge.rs` |
 | A body wikilink in a record with an empty relation field creates no edge | The delta scenario reads a full vault fixture; the unit test isolates the projection boundary on one record | `body_wikilinks_create_no_relation_edges` in `src/coverage/knowledge.rs` |
+| The embedded schema parses through `vaultdb_core::schema::load_schema` and declares the coverage-trace table | The delta scenarios read a vault fixture without a schema file, so they exercise the fallback but not the engine's schema loader | `embedded_schema_declares_the_coverage_trace_relation_fields` in `src/coverage/knowledge.rs` |
+| A project schema overrides the embedded coverage-trace fields without recompiling | The delta fixture carries no `knowledge/vaultdb-schema.yaml`; an override has to write its own vault | `project_schema_overrides_the_embedded_coverage_trace_fields` in `src/coverage/knowledge.rs` |
+| A `coverage_trace` field without `targets` refuses naming the schema file | No scenario writes a broken schema | `schema_marks_without_targets_refuse_naming_the_schema` in `src/coverage/knowledge.rs` |
 
 ## Strict Mode (mandatory)
 
@@ -224,7 +249,7 @@ cargo test --test features_runner -- --name "<title>"
 
 | External boundary | Contract source | Operations and fields | Domain mapping | Test-double enforcement |
 |---|---|---|---|---|
-| Knowledge vault (`knowledge/**/*.md`) | `vaultdb-core 1.6.1` (locked in `Cargo.lock`), `assets/addons/knowledge/vaultdb-schema.yaml`, and `knowledge/CONVENTIONS.md` | `Vault::with_root` and `load_records_with_content` return `Record { path, fields, raw_content }` plus `parse_errors`; `fields` carries `id`, `type`, and the relation fields of D3; `links::extract_links` yields wikilink targets with alias, section anchor, and folder prefix stripped by the graph | Relation fields map records to records; the canonical per-type table maps a requested record to `AcceptanceCriterion` IDs; unknown ID and empty resolution refuse | The temporary vault fixture gains `ST-003`, `RULE-003`, `AC-004`, `FB-001`, `SD-002`, `BC-002`, `EP-002`, `ST-004`, and `AC-005`; delta scenarios pin body-link isolation, aliased and section-anchored links, and the multi-hop chain; unit tests pin malformed frontmatter, duplicate IDs, and the projection boundary |
+| Knowledge vault (`knowledge/**/*.md`) | `vaultdb-core 1.6.1` (locked in `Cargo.lock`), `assets/addons/knowledge/vaultdb-schema.yaml`, and `knowledge/CONVENTIONS.md` | `Vault::with_root` and `load_records_with_content` return `Record { path, fields, raw_content }` plus `parse_errors`; `fields` carries `id`, `type`, and the fields of D3; `links::extract_links` yields wikilink targets with alias, section anchor, and folder prefix stripped by the graph | Relation fields map records to records; the schema's `coverage_trace: true` marks select the projected fields and `targets` names the record types they may link; the canonical per-type table maps a requested record to `AcceptanceCriterion` IDs; unknown ID and empty resolution refuse | The temporary vault fixture gains `ST-003`, `RULE-003`, `AC-004`, `FB-001`, `SD-002`, `BC-002`, `EP-002`, `ST-004`, and `AC-005`; delta scenarios pin body-link isolation, aliased and section-anchored links, and the multi-hop chain; unit tests pin malformed frontmatter, duplicate IDs, the projection boundary, and the schema-driven relation metadata |
 
 Boundary cases: wrong identity (unknown `ST-999`, existing refusal), malformed
 shape (unclosed or invalid frontmatter refuses naming the file), empty relation
@@ -326,6 +351,12 @@ its own to the CLI adapter.
   `stem_by_id` for identifier and filename-stem lookup, a typed edge set keyed
   by `(source record ID, relation field)`, and the `LinkGraph` over the
   relation-only record projections.
+- `vaultdb-schema.yaml` carries the relation metadata: `targets: [...]` on
+  every relation field and `coverage_trace: true` on the fields the coverage
+  graph traverses. The schema file is already a project artifact
+  (`knowledge/vaultdb-schema.yaml`); the annotations add keys `vaultdb-core`'s
+  `FieldSchema` ignores, so `vaultdb schema validate` and
+  `vaultdb_core::schema::load_schema` still accept the file.
 - `KnowledgeTrace`, `CoverageSelector`, `ScenarioSelection`, the text output,
   and the JSON output keep their current fields.
 
