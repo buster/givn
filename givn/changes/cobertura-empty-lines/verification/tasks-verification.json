@@ -2,17 +2,17 @@
   "schema": 4,
   "change": "cobertura-empty-lines",
   "status": "passed",
-  "head": "84f50b284e4ce883b7242ed987a3c281724d35db",
+  "head": "a6a2b963a41f734066906c8fc2e5888de008b633",
   "features_path": "givn/changes/cobertura-empty-lines/specs",
-  "features_digest": "4bce91c33563461d177a60a0b2b1131bdce47bfcb16d3b315356d03cb2734fe4",
+  "features_digest": "96b02c9514d6378212eb476fdcfacde4e0c67e4bd4fec24e5c6182414024110f",
   "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
   "command": "./run-tests.sh --non-e2e",
-  "tested_content_digest": "74fd70022f00a81d85a7fc8ea0736e7543f672b2c84353553b7f0700076bae33",
+  "tested_content_digest": "679239062670172c16dc9db6324a4de8053d61ac21b19a7f0879d47ebce1bfeb",
   "content_scope": "change-proof/v1",
   "runner_exit": 0,
   "result": {
-    "total": 1,
-    "passed": 1,
+    "total": 2,
+    "passed": 2,
     "failed": 0,
     "skipped": 0
   },
@@ -27,24 +27,24 @@
     },
     "non_e2e": {
       "status": "passed",
-      "total": 1,
-      "passed": 1,
+      "total": 2,
+      "passed": 2,
       "failed": 0,
       "skipped": 0,
-      "seconds": 17.819499131
+      "seconds": 20.458022693
     }
   },
   "test_level_evidence": {
     "non_e2e": {
       "inputs": {
-        "revision": "84f50b284e4ce883b7242ed987a3c281724d35db",
-        "features_digest": "4bce91c33563461d177a60a0b2b1131bdce47bfcb16d3b315356d03cb2734fe4",
+        "revision": "a6a2b963a41f734066906c8fc2e5888de008b633",
+        "features_digest": "96b02c9514d6378212eb476fdcfacde4e0c67e4bd4fec24e5c6182414024110f",
         "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
-        "content_digest": "74fd70022f00a81d85a7fc8ea0736e7543f672b2c84353553b7f0700076bae33",
+        "content_digest": "679239062670172c16dc9db6324a4de8053d61ac21b19a7f0879d47ebce1bfeb",
         "test_level": "non_e2e"
       },
-      "result_digest": "a7d0baeae51725b56af6b043a5df465e2ab3ad78bc708533994705f3ac8bb560"
+      "result_digest": "634e9a9306b796f1154e0ae0579b6b273f8e79c19f1f1c0d695d20a0ab79ca95"
     }
   },
-  "finished_at_unix": 1798835951
+  "finished_at_unix": 1798839211
 }

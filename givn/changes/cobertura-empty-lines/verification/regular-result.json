@@ -1,1 +1,1 @@
-{"failed":0,"passed":1,"scenarios":["A Cobertura report with a class without executable lines still lists the other touched files"],"skipped":0,"total":1}
+{"failed":0,"passed":2,"scenarios":["A Cobertura report with a class without executable lines still lists the other touched files","A Cobertura report without per-file line data is refused"],"skipped":0,"total":2}
