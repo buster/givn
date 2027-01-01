@@ -267,15 +267,15 @@ struct CoberturaPackages {
     package: Vec<CoberturaPackage>,
 }
 
-#[derive(Debug, serde::Deserialize)]
+#[derive(Debug, Default, serde::Deserialize)]
 struct CoberturaPackage {
-    #[serde(rename = "classes")]
+    #[serde(default, rename = "classes")]
     classes: CoberturaClasses,
 }
 
-#[derive(Debug, serde::Deserialize)]
+#[derive(Debug, Default, serde::Deserialize)]
 struct CoberturaClasses {
-    #[serde(rename = "class")]
+    #[serde(default, rename = "class")]
     class: Vec<CoberturaClass>,
 }
 
@@ -283,13 +283,13 @@ struct CoberturaClasses {
 struct CoberturaClass {
     #[serde(rename = "@filename")]
     filename: String,
-    #[serde(rename = "lines")]
+    #[serde(default, rename = "lines")]
     lines: CoberturaLines,
 }
 
-#[derive(Debug, serde::Deserialize)]
+#[derive(Debug, Default, serde::Deserialize)]
 struct CoberturaLines {
-    #[serde(rename = "line")]
+    #[serde(default, rename = "line")]
     line: Vec<CoberturaLine>,
 }
 
@@ -307,6 +307,9 @@ impl CoberturaXml {
         let mut map = std::collections::BTreeMap::new();
         for package in &self.packages.package {
             for class in &package.classes.class {
+                if class.lines.line.is_empty() {
+                    continue;
+                }
                 let entry = map.entry(class.filename.clone()).or_insert((0, 0));
                 for line in &class.lines.line {
                     entry.1 += 1;
@@ -328,6 +331,9 @@ impl CoberturaXml {
             std::collections::BTreeMap::new();
         for package in &self.packages.package {
             for class in &package.classes.class {
+                if class.lines.line.is_empty() {
+                    continue;
+                }
                 let lines = map.entry(class.filename.clone()).or_default();
                 for line in &class.lines.line {
                     *lines.entry(line.number).or_insert(0) += line.hits;
@@ -574,6 +580,42 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("cobertura.xml");
         write_cobertura(&path, 0.85, 0.72, 340, 400, 36, 50);
+        let report = parse(&path).unwrap();
+        assert!(report.file_lines.is_empty());
+    }
+
+    #[test]
+    fn parse_tolerates_empty_line_and_class_containers() {
+        let dir = std::env::temp_dir().join("givn_cobertura_empty_containers");
+        let classes = r#"        <class name="A" filename="src/agent.rs">
+          <lines>
+            <line number="1" hits="1"/>
+            <line number="2" hits="0"/>
+          </lines>
+        </class>
+        <class name="Empty" filename="src/empty.rs">
+          <lines></lines>
+        </class>"#;
+        let path = write_xml(&dir, "empty-lines.xml", &line_report(classes, 1, 2));
+        let report = parse(&path).unwrap();
+        assert_eq!(report.file_lines.get("src/agent.rs"), Some(&(1, 2)));
+        assert!(!report.file_lines.contains_key("src/empty.rs"));
+        assert!(!report.file_line_hits.contains_key("src/empty.rs"));
+        assert_eq!(report.touched_files().len(), 1);
+
+        let empty_classes = r#"<?xml version="1.0"?>
+<coverage line-rate="0.0" branch-rate="0.0" lines-covered="0" lines-valid="0" branches-covered="0" branches-valid="0">
+  <packages><package><classes></classes></package></packages>
+</coverage>"#;
+        let path = write_xml(&dir, "empty-classes.xml", empty_classes);
+        let report = parse(&path).unwrap();
+        assert!(report.file_lines.is_empty());
+
+        let empty_packages = r#"<?xml version="1.0"?>
+<coverage line-rate="0.0" branch-rate="0.0" lines-covered="0" lines-valid="0" branches-covered="0" branches-valid="0">
+  <packages></packages>
+</coverage>"#;
+        let path = write_xml(&dir, "empty-packages.xml", empty_packages);
         let report = parse(&path).unwrap();
         assert!(report.file_lines.is_empty());
     }

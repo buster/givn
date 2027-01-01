@@ -421,6 +421,7 @@ pub struct ScenarioCoverageState {
     pub(crate) coverage_configured: bool,
     pub(crate) features_path: Option<String>,
     pub(crate) report_files: BTreeMap<String, ReportFilePlan>,
+    pub(crate) empty_report_classes: Vec<String>,
     pub(crate) archive_snapshot: Option<Vec<(String, Vec<u8>)>>,
 }
 
@@ -628,7 +629,7 @@ fn parse_ranges(ranges: &str) -> Vec<(u64, u64)> {
         .collect()
 }
 
-fn render_report_xml(files: &BTreeMap<String, ReportFilePlan>) -> String {
+fn render_report_xml(files: &BTreeMap<String, ReportFilePlan>, empty_classes: &[String]) -> String {
     let total_covered: u64 = files.values().map(|plan| plan.covered).sum();
     let total_valid: u64 = files.values().map(|plan| plan.valid).sum();
     let line_rate = if total_valid == 0 {
@@ -671,12 +672,21 @@ fn render_report_xml(files: &BTreeMap<String, ReportFilePlan>) -> String {
         }
         xml.push_str("          </lines>\n        </class>\n");
     }
+    for path in empty_classes {
+        xml.push_str(&format!(
+            "        <class name=\"{path}\" filename=\"{path}\"><lines></lines></class>\n"
+        ));
+    }
     xml.push_str("      </classes>\n    </package>\n  </packages>\n</coverage>\n");
     xml
 }
 
-fn regenerate_report_templates(env: &common::TestEnv, files: &BTreeMap<String, ReportFilePlan>) {
-    let xml = render_report_xml(files);
+fn regenerate_report_templates(
+    env: &common::TestEnv,
+    files: &BTreeMap<String, ReportFilePlan>,
+    empty_classes: &[String],
+) {
+    let xml = render_report_xml(files, empty_classes);
     fs::write(env.path("coverage-fixture/non-e2e.xml"), &xml)
         .expect("write non-e2e report template");
     fs::write(env.path("coverage-fixture/e2e.xml"), &xml).expect("write e2e report template");
@@ -721,7 +731,22 @@ fn record_report_file(world: &mut GivnWorld, covered: u64, valid: u64, path: Str
         },
     );
     let env = world.env.as_ref().expect("environment is set");
-    regenerate_report_templates(env, &world.scenario_coverage.report_files);
+    regenerate_report_templates(
+        env,
+        &world.scenario_coverage.report_files,
+        &world.scenario_coverage.empty_report_classes,
+    );
+}
+
+#[given(regex = r#"^the coverage report contains a class "([^"]+)" without executable lines$"#)]
+fn coverage_report_empty_class(world: &mut GivnWorld, path: String) {
+    world.scenario_coverage.empty_report_classes.push(path);
+    let env = world.env.as_ref().expect("environment is set");
+    regenerate_report_templates(
+        env,
+        &world.scenario_coverage.report_files,
+        &world.scenario_coverage.empty_report_classes,
+    );
 }
 
 fn selected_entries(world: &GivnWorld) -> Vec<String> {
