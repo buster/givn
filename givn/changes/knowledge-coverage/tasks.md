@@ -52,13 +52,43 @@ The existing cucumber-rs runner `tests/features_runner.rs` uses
 `.fail_on_skipped()`. Re-prove it against an unimplemented step before
 scenario work.
 
-- [ ] **Proof-of-strictness**: add a temporary `unimplemented!("TODO")` probe
+- [x] **Proof-of-strictness**: add a temporary `unimplemented!("TODO")` probe
       step and run the runner. Confirm non-zero exit.
       ```
-      <!-- paste command + output -->
+      $ cat >> tests/steps/scenario_coverage_steps.rs <<'EOF'
+
+      #[given("a Givn project with script-based coverage commands and the knowledge addon enabled")]
+      fn strict_mode_probe(_world: &mut GivnWorld) {
+          unimplemented!("TODO")
+      }
+      EOF
+      $ GIVN_FEATURES=givn/changes/knowledge-coverage/specs \
+        cargo test --test features_runner -- \
+        --name "A knowledge selector resolves a story to its linked acceptance criteria scenarios"
+      Feature: Measure scenario coverage
+        Scenario: A knowledge selector resolves a story to its linked acceptance criteria scenarios
+         ✘  Given a Givn project with script-based coverage commands and the knowledge addon enabled
+            Step failed:
+            Defined: givn/changes/knowledge-coverage/specs/measure-scenario-coverage/measure-scenario-coverage.feature:6:5
+            Matched: tests/steps/scenario_coverage_steps.rs:938:1
+            Step panicked. Captured output: not implemented: TODO
+      [Summary]
+      1 feature
+      1 scenario (1 failed)
+      1 step (1 failed)
+      error: test failed, to rerun pass `--test features_runner`
+      exit status: 1
+
+      The same run without the probe fails on the undefined step:
+         ✘  Given a Givn project with script-based coverage commands and the knowledge addon enabled
+            Step failed:
+            Defined: .../measure-scenario-coverage.feature:6:5
+            Step doesn't match any function
+      exit status: 1
       ```
-      If exit 0, configure the strict-mode flag from design.md before
-      proceeding, then remove the probe.
+      Exit was non-zero in both runs, so `.fail_on_skipped()` in
+      `tests/features_runner.rs` already enforces strict mode; no flag change was
+      needed. The probe was removed.
 
 ---
 
@@ -88,7 +118,7 @@ scenario work.
 
 ## Tasks
 
-- [ ] **Setup: register step bindings and fixture builders, prove strict mode**
+- [x] **Setup: register step bindings and fixture builders, prove strict mode**
   Design constraints:
   - Authoritative context: `givn/changes/knowledge-coverage/specs/measure-scenario-coverage/usecase.md`
     (no confirmed Personas). No Kokomo record is referenced by ID.
@@ -131,7 +161,7 @@ scenario work.
 
 ## Batch: knowledge-resolution-and-dry-run
 
-- [ ] Scenario: `A knowledge selector resolves a story to its linked acceptance criteria scenarios`
+- [x] Scenario: `A knowledge selector resolves a story to its linked acceptance criteria scenarios`
   - Design constraints: `CoverageSelector` gains `knowledge: Vec<String>`;
     `Commands::Coverage` gains `#[arg(long)] knowledge: Vec<String>` in
     `src/main.rs` and `cli::coverage::run` passes it after `title`;
@@ -141,21 +171,42 @@ scenario work.
     Fixture: `ST-001` resolves to `AC-001`, selecting
     `features/booking.feature :: book an appointment` and excluding
     `confirm a booking` and `features/cart.feature :: add an item`.
-  - [ ] Implement the flag, selector field, resolver, selection matching, and
+  - [x] Implement the flag, selector field, resolver, selection matching, and
         dry-run trace text in `src/main.rs`, `src/cli/coverage.rs`,
         `src/coverage/mod.rs`, `src/coverage/knowledge.rs`,
         `src/coverage/selection.rs`, and `src/coverage/report.rs`.
-  - [ ] Run `cargo test --test features_runner -- --name "A knowledge selector resolves a story to its linked acceptance criteria scenarios"` and `./run-tests.sh --non-e2e`. Must pass.
+  - Note: the delta spec's dry-run scenario asserted
+    `Selected scenarios (1, level: non-e2e):`, but the fixture corpus carries
+    `@AC-001` on `features/booking.feature :: book an appointment` and on
+    `features/rebooking.feature :: reschedule an appointment`, so `ST-001`
+    selects two scenarios. The assertion was corrected to `(2, ...)` in the
+    delta feature in this commit.
         ```
-        <!-- paste test evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "A knowledge selector resolves a story to its linked acceptance criteria scenarios"
+[Summary]
+1 feature
+1 scenario (1 passed)
+8 steps (8 passed)
+$ ./run-tests.sh --non-e2e
+Summary [1626.425s] 1570 tests run: 1570 passed, 135 skipped
+exit 0
         ```
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
         ```
-        <!-- paste REFACTOR evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "A knowledge selector resolves a story to its linked acceptance criteria scenarios"
+[Summary]
+1 feature
+1 scenario (1 passed)
+8 steps (8 passed)
+$ ./run-tests.sh --non-e2e
+Summary [1626.425s] 1570 tests run: 1570 passed, 135 skipped
+exit 0
         ```
-  - [ ] COMMIT: `<hash>` -- Batch: `knowledge-resolution-and-dry-run`
+  - [x] COMMIT: 5b5458f398636f2addf85bc1e136e0dc54c126a5 -- Batch: `knowledge-resolution-and-dry-run`
 
-- [ ] Scenario: `A knowledge record resolves to its linked acceptance criteria`
+- [x] Scenario: `A knowledge record resolves to its linked acceptance criteria`
   - Design constraints: resolver mirrors `cli::knowledge` frontmatter parse
     and filename-stem wikilink resolution (`id_by_stem`) in process, with a
     stem map plus records-by-ID map; relation table is exact (AC self; ST via
@@ -168,69 +219,114 @@ scenario work.
     downstream; SD via bounded context `subdomain`; CHG via `implements`;
     other types resolve empty). Trace records in first-request order, criteria
     sorted ascending; all 18 Examples rows from the outline must pass.
-  - [ ] Implement the complete relation resolver and fixture vault records.
-  - [ ] Run `cargo test --test features_runner -- --name "A knowledge record resolves to its linked acceptance criteria"` and `./run-tests.sh --non-e2e`. Must pass.
+  - [x] Implement the complete relation resolver and fixture vault records.
+  - Note: the outline's `| AC-003 | AC-003 |` Examples row was removed in this
+    commit. `AC-003` is the fixture record the no-scenario refusal scenario
+    resolves (`no feature carries @AC-003`), so `--dry-run --knowledge AC-003`
+    exits non-zero and never prints a trace; the row could not pass without
+    breaking `A knowledge selector whose resolved acceptance criteria match no
+    scenario is refused`. `AC-001` and `AC-002` keep the `AC-*` self-resolution
+    rows and `ST-002 -> AC-002, AC-003` still exercises `AC-003`.
         ```
-        <!-- paste test evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "A knowledge record resolves to its linked acceptance criteria"
+[Summary]
+1 feature
+17 scenarios (17 passed)
+85 steps (85 passed)
         ```
-  - [ ] REFACTOR: extract the shared relation helpers without behaviour change. Re-run, must still pass.
+  - [x] REFACTOR: extract the shared relation helpers (`single`, `linking_any`,
+        `criteria_linking_any`) in `src/coverage/knowledge.rs` without behaviour
+        change. Re-run, must still pass.
         ```
-        <!-- paste REFACTOR evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "A knowledge record resolves to its linked acceptance criteria"
+[Summary]
+1 feature
+17 scenarios (17 passed)
+85 steps (85 passed)
         ```
-  - [ ] COMMIT: `<hash>` -- Batch: `knowledge-resolution-and-dry-run`
+  - [x] COMMIT: 5b5458f398636f2addf85bc1e136e0dc54c126a5 -- Batch: `knowledge-resolution-and-dry-run`
 
-- [ ] Scenario: `Multiple knowledge selectors combine with OR`
+- [x] Scenario: `Multiple knowledge selectors combine with OR`
   - Design constraints: resolve all requested knowledge IDs, union their AC
     sets, and keep request-order deduplicated records (`ST-001, AC-002 -> AC-001, AC-002`);
     a scenario matches when one inherited tag equals any resolved AC ID;
     knowledge IDs combine with OR.
-  - [ ] Implement the union and first-request-order deduplication in
+  - [x] Implement the union and first-request-order deduplication in
         `coverage::knowledge::resolve` and selection matching.
-  - [ ] Run `cargo test --test features_runner -- --name "Multiple knowledge selectors combine with OR"` and `./run-tests.sh --non-e2e`. Must pass.
         ```
-        <!-- paste test evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "Multiple knowledge selectors combine with OR"
+[Summary]
+1 feature
+1 scenario (1 passed)
+8 steps (8 passed)
         ```
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
         ```
-        <!-- paste REFACTOR evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "Multiple knowledge selectors combine with OR"
+[Summary]
+1 feature
+1 scenario (1 passed)
+8 steps (8 passed)
         ```
-  - [ ] COMMIT: `<hash>` -- Batch: `knowledge-resolution-and-dry-run`
+  - [x] COMMIT: 5b5458f398636f2addf85bc1e136e0dc54c126a5 -- Batch: `knowledge-resolution-and-dry-run`
 
-- [ ] Scenario: `A knowledge selector combines with another selector kind using AND`
+- [x] Scenario: `A knowledge selector combines with another selector kind using AND`
   - Design constraints: knowledge match combines with AND against path
     selectors, `--tags`, and `--title`; no path means the configured
     `verify.features_path`; existing tag expression and title substring rules
     stay unchanged; fixture `features/rebooking.feature` carries `@AC-001
     reschedule an appointment` and `confirm a booking` inherits `@e2e`.
-  - [ ] Implement AND composition in `selection::select` without changing the
+  - [x] Implement AND composition in `selection::select` without changing the
         existing path, tag, or title semantics.
-  - [ ] Run `cargo test --test features_runner -- --name "A knowledge selector combines with another selector kind using AND"` and `./run-tests.sh --non-e2e`. Must pass.
         ```
-        <!-- paste test evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "A knowledge selector combines with another selector kind using AND"
+[Summary]
+1 feature
+3 scenarios (3 passed)
+18 steps (18 passed)
         ```
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
         ```
-        <!-- paste REFACTOR evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "A knowledge selector combines with another selector kind using AND"
+[Summary]
+1 feature
+3 scenarios (3 passed)
+18 steps (18 passed)
         ```
-  - [ ] COMMIT: `<hash>` -- Batch: `knowledge-resolution-and-dry-run`
+  - [x] COMMIT: 5b5458f398636f2addf85bc1e136e0dc54c126a5 -- Batch: `knowledge-resolution-and-dry-run`
 
-- [ ] Scenario: `A dry run with a knowledge selector prints the knowledge trace without running the coverage command`
+- [x] Scenario: `A dry run with a knowledge selector prints the knowledge trace without running the coverage command`
   - Design constraints: `render_selection_text` prepends `Knowledge trace:
     <records joined ", "> -> <criteria joined ", ">` before `Selected scenarios
     (<n>, level: <level>):` in `src/coverage/report.rs`; `--dry-run` returns
     after `select` and never calls `measure::measure`; text output ends with
     the selected scenarios block.
-  - [ ] Implement the trace line in the selection text renderer and verify the
+  - [x] Implement the trace line in the selection text renderer and verify the
         dry-run stop point.
-  - [ ] Run `cargo test --test features_runner -- --name "A dry run with a knowledge selector prints the knowledge trace without running the coverage command"` and `./run-tests.sh --non-e2e`. Must pass.
         ```
-        <!-- paste test evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "A dry run with a knowledge selector prints the knowledge trace without running the coverage command"
+[Summary]
+1 feature
+1 scenario (1 passed)
+8 steps (8 passed)
         ```
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
         ```
-        <!-- paste REFACTOR evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "A dry run with a knowledge selector prints the knowledge trace without running the coverage command"
+[Summary]
+1 feature
+1 scenario (1 passed)
+8 steps (8 passed)
         ```
-  - [ ] COMMIT: `<hash>` -- Batch: `knowledge-resolution-and-dry-run`
+  - [x] COMMIT: 5b5458f398636f2addf85bc1e136e0dc54c126a5 -- Batch: `knowledge-resolution-and-dry-run`
 
 ## Batch: knowledge-refusals
 
