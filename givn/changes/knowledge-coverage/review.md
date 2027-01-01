@@ -9,7 +9,11 @@ README-IMPACT: none
 ## Revision and preflight
 
 - HEAD at review: `6111e7f8` (remediation batch `resolver-unit-test-removal`).
-- Receipt (tested head): PENDING_RECEIPT.
+- Receipt (tested head): `3efbde06151ce14b100cd5092f8c2df74f2c4dc3`, status
+  passed. The delta `non_e2e` level ran 31 scenarios, 31 passed, 0 failed, 0
+  skipped; the delta declares no `@e2e` scenario, so that level is
+  `not_applicable`. The only commit after the tested head records this receipt
+  and changes only documentation; tested behavior inputs are unchanged.
 - Commands: `verify.command` is `./run-tests.sh --non-e2e` and
   `verify.e2e_command` is `./run-tests.sh --e2e` in `givn/commands.yaml`. The
   delta adds no `@e2e` scenario, so `givn check tasks` records the `non_e2e`
@@ -338,10 +342,27 @@ excused outside the three buckets.
 ## Scenario execution evidence
 
 ```json
-RECEIPT_JSON
+{
+  "schema": 4,
+  "change": "knowledge-coverage",
+  "status": "passed",
+  "head": "3efbde06151ce14b100cd5092f8c2df74f2c4dc3",
+  "features_path": "givn/changes/knowledge-coverage/specs",
+  "command": "./run-tests.sh --non-e2e",
+  "runner_exit": 0,
+  "result": { "total": 31, "passed": 31, "failed": 0, "skipped": 0 },
+  "test_levels": {
+    "non_e2e": { "status": "passed", "total": 31, "passed": 31, "failed": 0, "skipped": 0 },
+    "e2e": { "status": "not_applicable", "total": 0, "passed": 0, "failed": 0, "skipped": 0 }
+  }
+}
 ```
 
-**Receipt status:** RECEIPT_STATUS
+**Receipt status:** passed at `3efbde06` for 31 scenarios with
+zero failed or skipped scenarios; the `e2e` level is `not_applicable` because
+the delta adds no `@e2e` scenario, and the permanent `@e2e` corpus runs under
+`./run-tests.sh --e2e`. The commit after the tested head records this receipt
+and changes only documentation.
 
 ## Overlap dispositions
 

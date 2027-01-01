@@ -2,12 +2,12 @@
   "schema": 4,
   "change": "knowledge-coverage",
   "status": "passed",
-  "head": "4071072e97c4507d345cec6eb80593812838302e",
+  "head": "3efbde06151ce14b100cd5092f8c2df74f2c4dc3",
   "features_path": "givn/changes/knowledge-coverage/specs",
   "features_digest": "ba729d1cb30c28827a049a94a6fc694ae464163c8335ce6917a803f8d13a1dbd",
   "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
   "command": "./run-tests.sh --non-e2e",
-  "tested_content_digest": "ae8b00daca15eb3e720130be6ea20866198e810d378367c14a3b51ce8427df8c",
+  "tested_content_digest": "6d37a1e8fe88e8bc9119fccf6eb5e3a7e1c4d507bab794ebac09018d6f1836b8",
   "content_scope": "change-proof/v1",
   "runner_exit": 0,
   "result": {
@@ -31,20 +31,20 @@
       "passed": 31,
       "failed": 0,
       "skipped": 0,
-      "seconds": 20.725254216
+      "seconds": 21.097191932
     }
   },
   "test_level_evidence": {
     "non_e2e": {
       "inputs": {
-        "revision": "4071072e97c4507d345cec6eb80593812838302e",
+        "revision": "3efbde06151ce14b100cd5092f8c2df74f2c4dc3",
         "features_digest": "ba729d1cb30c28827a049a94a6fc694ae464163c8335ce6917a803f8d13a1dbd",
         "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
-        "content_digest": "ae8b00daca15eb3e720130be6ea20866198e810d378367c14a3b51ce8427df8c",
+        "content_digest": "6d37a1e8fe88e8bc9119fccf6eb5e3a7e1c4d507bab794ebac09018d6f1836b8",
         "test_level": "non_e2e"
       },
       "result_digest": "fa247f78926139d523e8d9c91c6b8e6d79c7e0a3f11662d0b7b2fd3e741178a5"
     }
   },
-  "finished_at_unix": 1798777830
+  "finished_at_unix": 1798778449
 }
