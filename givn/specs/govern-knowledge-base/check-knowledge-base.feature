@@ -3,14 +3,14 @@ Feature: check-knowledge-base
 
   @e2e @check-knowledge-base
   Scenario: A valid knowledge vault reports a clean check
-    Given  a knowledge-enabled project with a valid knowledge vault
-    When  the user runs `givn knowledge check`
+    Given  a kokomo-enabled project with a valid knowledge vault
+    When  the user runs `givn kokomo check`
     Then  the command exits 0
     And  stdout contains "knowledge base valid"
 
   @check-knowledge-base
   Scenario: Term and Persona records require the shared owner
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/terms/TERM-001.md" with:
       """
       ---
@@ -40,14 +40,14 @@ Feature: check-knowledge-base
       ---
       Die Buchungskundin bucht Termine.
       """
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "owner `kokomo` does not match type `Term` (expected `shared`)"
     And  stdout contains "owner `kokomo` does not match type `Persona` (expected `shared`)"
 
   @check-knowledge-base
   Scenario: Process records reject legacy command and policy lists
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/processes/PROC-001.md" with:
       """
       ---
@@ -64,14 +64,14 @@ Feature: check-knowledge-base
       ---
       Der Prozess beschreibt die Buchung eines freien Termins.
       """
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "reverse relation field `commands` is not allowed for type `Process`"
     And  stdout contains "reverse relation field `policies` is not allowed for type `Process`"
 
   @check-knowledge-base
   Scenario: Command and Event records reject a direct context link
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/commands/CMD-001.md" with:
       """
       ---
@@ -105,14 +105,14 @@ Feature: check-knowledge-base
       ---
       Das Ereignis dokumentiert die erfolgreiche Buchung.
       """
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "reverse relation field `context` is not allowed for type `Command`"
     And  stdout contains "reverse relation field `context` is not allowed for type `Event`"
 
   @check-knowledge-base
   Scenario: Policy records reject a mirrored rule list
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/policies/POL-001.md" with:
       """
       ---
@@ -130,13 +130,13 @@ Feature: check-knowledge-base
       ---
       Die Policy reagiert auf das Event Termin gebucht.
       """
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "reverse relation field `rules` is not allowed for type `Policy`"
 
   @check-knowledge-base
   Scenario: A draft story with partial acceptance criteria is not blocked
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/rules/RULE-002.md" with:
       """
       ---
@@ -175,13 +175,13 @@ Feature: check-knowledge-base
 
       - Alle Akzeptanzkriterien laufen grün.
       """
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits 0
     And  stdout contains "knowledge base valid"
 
   @check-knowledge-base
   Scenario: A reviewed story with an uncovered planned rule is rejected
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/rules/RULE-002.md" with:
       """
       ---
@@ -220,13 +220,13 @@ Feature: check-knowledge-base
 
       - Alle Akzeptanzkriterien laufen grün.
       """
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "RULE-002"
 
   @check-knowledge-base
   Scenario: A reviewed story keeps its backbone process when acceptance criteria use a read model
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/read-models/RM-001.md" with:
       """
       ---
@@ -281,13 +281,13 @@ Feature: check-knowledge-base
       ---
       Eine Kundin sieht die Terminübersicht.
       """
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits 0
     And  stdout contains "knowledge base valid"
 
   @check-knowledge-base
   Scenario: A reviewed story missing a derived process is rejected
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/processes/PROC-002.md" with:
       """
       ---
@@ -364,14 +364,14 @@ Feature: check-knowledge-base
       ---
       Eine Kundin bucht einen freien Termin.
       """
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "PROC-002"
     And  stdout contains "PROC-003"
 
   @check-knowledge-base
   Scenario: A story body with a wikilink is rejected
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/stories/ST-001.md" with:
       """
       ---
@@ -391,14 +391,14 @@ Feature: check-knowledge-base
 
       Die Story liefert auf [[GOAL-001]] ein.
       """
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "Story body"
     And  stdout contains "wikilink"
 
   @check-knowledge-base
   Scenario: A story body copying another record's text is rejected
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/questions/Q-001.md" with:
       """
       ---
@@ -487,7 +487,7 @@ Feature: check-knowledge-base
 
       Zahlungsstatus
       """
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "copies"
     And  stdout contains "BC-001"
@@ -498,7 +498,7 @@ Feature: check-knowledge-base
 
   @check-knowledge-base
   Scenario: An obsolete usecases collection record is rejected
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/usecases/UC-001.md" with:
       """
       ---
@@ -511,13 +511,13 @@ Feature: check-knowledge-base
       confidence: assumed
       ---
       """
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "unknown knowledge collection `usecases`"
 
   @check-knowledge-base
   Scenario: A change index record rejects a usecases relation list
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/changes/CHG-001.md" with:
       """
       ---
@@ -533,13 +533,13 @@ Feature: check-knowledge-base
       usecases: ["[[UC-001]]"]
       ---
       """
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "unknown frontmatter field `usecases`"
 
   @check-knowledge-base
   Scenario: Feedback targets are limited to domain records
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/feedback/FB-001.md" with:
       """
       ---
@@ -555,13 +555,13 @@ Feature: check-knowledge-base
       ---
       Evidenz und Auswirkung.
       """
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "relation `targets` points to `CHG-001` of type `Change`"
 
   @check-knowledge-base
   Scenario: A change-implemented story requires tagged Gherkin scenarios for its acceptance criteria
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/changes/CHG-001.md" with:
       """
       ---
@@ -576,13 +576,13 @@ Feature: check-knowledge-base
       implements: ["[[ST-001]]"]
       ---
       """
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "AC-001"
 
   @check-knowledge-base
   Scenario: A change-implemented story passes when its acceptance criteria have tagged scenarios
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/changes/CHG-001.md" with:
       """
       ---
@@ -638,22 +638,22 @@ Feature: check-knowledge-base
       Eine Kundin bucht einen freien Termin.
       """
     And  a Gherkin scenario tagged "@AC-001" exists
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits 0
     And  stdout contains "knowledge base valid"
 
   @check-knowledge-base
   Scenario: A Gherkin acceptance tag without an acceptance criterion record is rejected
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a Gherkin scenario tagged "@AC-999" exists
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "@AC-999"
     And  stdout contains "no knowledge acceptance criterion record"
 
   @check-knowledge-base
   Scenario: A term cross-reference to a non-term record is rejected
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/terms/TERM-001.md" with:
       """
       ---
@@ -669,20 +669,13 @@ Feature: check-knowledge-base
       ---
       Ein Termin ist ein reservierbares Zeitfenster.
       """
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "relation `see_also` points to `BC-001` of type `BoundedContext`"
 
   @check-knowledge-base
-  Scenario: The removed knowledge sync subcommand is refused
-    Given  a knowledge-enabled project with a valid knowledge vault
-    When  the user runs `givn knowledge sync`
-    Then  the command exits non-zero
-    And  stderr contains "sync"
-
-  @check-knowledge-base
   Scenario: Planning schema fields on Process, Story, and Decision pass validation
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/processes/PROC-001.md" with:
       """
       ---
@@ -769,21 +762,21 @@ Feature: check-knowledge-base
       ---
       Die Verschiebung eines Termins wird begrenzt.
       """
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits 0
     And  stdout contains "knowledge base valid"
 
   @check-knowledge-base
   Scenario: A leftover kokomo state directory is rejected
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  the path "kokomo/state" is a directory
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "kokomo/state"
 
   @check-knowledge-base
   Scenario: A change implementing a draft story is rejected
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/changes/CHG-001.md" with:
       """
       ---
@@ -823,14 +816,14 @@ Feature: check-knowledge-base
       - Alle Akzeptanzkriterien laufen grün.
       """
     And  a Gherkin scenario tagged "@AC-001" exists
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "ST-001"
     And  stdout contains "draft"
 
   @check-knowledge-base
   Scenario: A change implementing an approved story with a draft upstream dependency is rejected
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/changes/CHG-001.md" with:
       """
       ---
@@ -911,14 +904,14 @@ Feature: check-knowledge-base
       Eine Kundin bucht einen freien Termin.
       """
     And  a Gherkin scenario tagged "@AC-001" exists
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "ST-002"
     And  stdout contains "draft"
 
   @check-knowledge-base
   Scenario: A cycle in story dependencies is rejected
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/stories/ST-001.md" with:
       """
       ---
@@ -969,7 +962,7 @@ Feature: check-knowledge-base
 
       - Alle Akzeptanzkriterien laufen grün.
       """
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "cycle"
     And  stdout contains "ST-001"
@@ -977,7 +970,7 @@ Feature: check-knowledge-base
 
   @check-knowledge-base
   Scenario: A reviewed record referencing a deprecated target is rejected
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/epics/EP-001.md" with:
       """
       ---
@@ -993,7 +986,7 @@ Feature: check-knowledge-base
       ---
       Das Epic bündelt die erste Terminbuchungs-Story.
       """
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "ST-001"
     And  stdout contains "EP-001"
@@ -1001,7 +994,7 @@ Feature: check-knowledge-base
 
   @check-knowledge-base
   Scenario: Duplicate story order within the same milestone is rejected
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/stories/ST-001.md" with:
       """
       ---
@@ -1052,7 +1045,7 @@ Feature: check-knowledge-base
 
       - Alle Akzeptanzkriterien laufen grün.
       """
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "order"
     And  stdout contains "ST-001"
@@ -1060,7 +1053,7 @@ Feature: check-knowledge-base
 
   @check-knowledge-base
   Scenario: A non-integer planning order is rejected
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/stories/ST-001.md" with:
       """
       ---
@@ -1086,13 +1079,13 @@ Feature: check-knowledge-base
 
       - Alle Akzeptanzkriterien laufen grün.
       """
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "field `order` must be an integer"
 
   @check-knowledge-base
   Scenario: A story dependency list must contain wikilinks
-    Given  a knowledge-enabled project with a valid knowledge vault
+    Given  a kokomo-enabled project with a valid knowledge vault
     And  a knowledge record at "knowledge/stories/ST-001.md" with:
       """
       ---
@@ -1118,6 +1111,30 @@ Feature: check-knowledge-base
 
       - Alle Akzeptanzkriterien laufen grün.
       """
-    When  the user runs `givn knowledge check`
+    When  the user runs `givn kokomo check`
     Then  the command exits non-zero
     And  stdout contains "relation field `depends_on` for `Story` contains non-wikilink value `ST-002`"
+
+  @check-knowledge-base
+  Scenario: The removed kokomo sync subcommand is refused
+    Given  a kokomo-enabled project with a valid knowledge vault
+    When  the user runs `givn kokomo sync`
+    Then  the command exits non-zero
+    And  stderr contains "sync"
+
+  @check-knowledge-base
+  Scenario: The kokomo command is hidden while the kokomo addon is disabled
+    Given  a project root with givn/ initialised
+    And  givn addon "kokomo" is "false"
+    When  the user runs `givn --help`
+    Then  the command exits 0
+    And  stdout does not contain "  kokomo "
+    When  the user runs `givn kokomo check`
+    Then  the command exits non-zero
+    And  stderr contains "unrecognized subcommand 'kokomo'"
+    When  the user runs `givn kokomo status`
+    Then  the command exits non-zero
+    And  stderr contains "unrecognized subcommand 'kokomo'"
+    When  the user runs `givn kokomo --help`
+    Then  the command exits non-zero
+    And  stderr contains "unrecognized subcommand 'kokomo'"

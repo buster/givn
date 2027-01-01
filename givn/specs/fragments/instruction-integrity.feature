@@ -620,9 +620,9 @@ Feature: Instruction and skill guidance remains complete and machine-readable
 
   @instruction-integrity
   Scenario: Knowledge mode serves and installs only Kokomo discovery guidance
-    Given  a Givn project with the knowledge addon enabled and every agent target selected
+    Given  a Givn project with the kokomo addon enabled and every agent target selected
     When  the author synchronizes the selected guidance through the Givn CLI
-    Then  every selected target holds the knowledge skill and every Kokomo discovery skill
+    Then  every selected target holds the kokomo skill and every Kokomo discovery skill
     And  no selected target holds the ideation skill
     And  the knowledge-mode served instructions contain no ideation guidance
     And  the knowledge-mode served instructions carry the Kokomo discovery requirements
@@ -632,19 +632,19 @@ Feature: Instruction and skill guidance remains complete and machine-readable
 
   @instruction-integrity
   Scenario: Ideation mode serves and installs only the legacy ideation guidance
-    Given  a Givn project with the knowledge addon disabled and every agent target selected
+    Given  a Givn project with the kokomo addon disabled and every agent target selected
     When  the author synchronizes the selected guidance through the Givn CLI
     Then  every selected target holds the ideation skill
-    And  no selected target holds the knowledge skill or any Kokomo discovery skill
+    And  no selected target holds the kokomo skill or any Kokomo discovery skill
     And  the ideation-mode served instructions contain no Kokomo knowledge guidance
     And  the ideation-mode served instructions carry the ideation discovery requirements
     And  the ideation-mode startup guidance names ideation and no Kokomo discovery
-    And  requesting the knowledge instructions through the Givn CLI fails without a knowledge-mode route
+    And  requesting the kokomo instructions through the Givn CLI fails without a knowledge-mode route
     And  the ideation-mode project hint and proposal scaffold name the ideation mode
 
   @instruction-integrity
-  Scenario: Disabling the knowledge addon restores the ideation skill set
-    Given  a Givn project with the knowledge addon enabled and every agent target selected
-    When  the user runs `givn addons disable knowledge`
+  Scenario: Disabling the kokomo addon restores the ideation skill set
+    Given  a Givn project with the kokomo addon enabled and every agent target selected
+    When  the user runs `givn addons disable kokomo`
     Then  every selected target holds the ideation skill
-    And  no selected target holds the knowledge skill or any Kokomo discovery skill
+    And  no selected target holds the kokomo skill or any Kokomo discovery skill

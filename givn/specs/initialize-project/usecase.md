@@ -1,3 +1,4 @@
+<!-- givn:base-sha256:672f46f68d72ab6b27b45f76ff36b6e995ac2bf3b520aa83ad334f77a1960b52 -->
 <!-- givn:base-sha256:d962c5f04e3d1759c6d23665e2c3e7e96fe7481e00e417f007246ab25774f68e -->
 # Use case: initialize-project
 
@@ -14,7 +15,7 @@
 
 Set up a Givn project and its agent integrations.
 
-The delta: `ise` and `knowledge` are `Opt-in addon` postures; a fresh initialization never makes them
+The delta: `ise` and `kokomo` are `Opt-in addon` postures; a fresh initialization never makes them
 effective, it depends on no other addon, and the first effective enable leaves
 the project holding the declared Specification.
 
@@ -38,7 +39,7 @@ enables or disables an optional addon.
 2. The system scaffolds project configuration and thin skills with trigger metadata and a direction to the canonical served instruction, without separately authored command files, orchestration, or copied rulebooks.
 3. The system reconciles recognizable generated guidance, removes recognizable generated legacy commands and disabled-addon skills, preserves project-owned replacements and custom commands byte-for-byte, and reports custom commands requiring manual transition.
 4. The system refreshes one managed project-start block beside untouched human-authored instructions. Bootstrap owns loading the effective dialog policy before the first question once per context, reloading if lost, independently of addons and named skills.
-5. The developer initializes a fresh project or accepts the resolved defaults; the system resolves each addon's declared default, writes explicit choices, and preserves existing explicit opt-outs on repeated initialization. A fresh initialization writes an explicit `true` for every addon whose declared default is on and writes no key for `ise` or `knowledge`.
+5. The developer initializes a fresh project or accepts the resolved defaults; the system resolves each addon's declared default, writes explicit choices, and preserves existing explicit opt-outs on repeated initialization. A fresh initialization writes an explicit `true` for every addon whose declared default is on and writes no key for `ise` or `kokomo`.
 6. The developer enables or disables an optional addon; the system applies the setting, runs that addon's one-time materialization, and reports the files it scaffolded. The first effective enable of `ise` leaves the project with the Ise configuration scaffolded from the documented shape and the durable Specification paths that already exist, when the project has none.
 7. The system reports the detected version-control system, installs supported attribution plumbing safely, and names installed or skipped integrations and limitations.
 8. Only after required skill generation succeeds does the system report initialization complete. No initialization or synchronization action implicitly commits project work.
@@ -67,10 +68,10 @@ enables or disables an optional addon.
 - The first insertion of the managed project-start block places it directly below a leading level-one heading, or at the top of the file when no leading heading exists. A later refresh keeps the block where it is and preserves human-authored content above and below it.
 - The managed project-start block derives task-checkoff and revision-message obligations from the same canonical source as served startup instructions.
 - Resynchronization refreshes the block once without changing persisted targets or unrelated configuration.
-- Each registered addon declares its own default posture. `ise` and `knowledge` are the two `Opt-in addon` postures (`default_enabled: false`); the seven other addons keep `true`, including the default-enabled `clean-trunk` addon. An omitted key in a partial `addons:` block resolves to that addon's declared default, and only an explicit `false` disables a default-on addon.
-- A fresh initialization writes an explicit `true` for every addon whose declared default is on and omits the `ise` and `knowledge` keys. `--no-addons` writes an explicit `false` for every addon, `ise` and `knowledge` included.
-- No fresh-initialization flag makes `ise` or `knowledge` effective: `--no-addons` only disables. They become effective through `givn addons enable <name>` or a forced re-initialization that restores an explicit `true` from the project's own settings.
-- `ise` and `knowledge` are independent of every other addon: enabling one needs no other addon, and disabling any other addon leaves its flag unchanged.
+- Each registered addon declares its own default posture. `ise` and `kokomo` are the two `Opt-in addon` postures (`default_enabled: false`); the seven other addons keep `true`, including the default-enabled `clean-trunk` addon. An omitted key in a partial `addons:` block resolves to that addon's declared default, and only an explicit `false` disables a default-on addon.
+- A fresh initialization writes an explicit `true` for every addon whose declared default is on and omits the `ise` and `kokomo` keys. `--no-addons` writes an explicit `false` for every addon, `ise` and `kokomo` included.
+- No fresh-initialization flag makes `ise` or `kokomo` effective: `--no-addons` only disables. They become effective through `givn addons enable <name>` or a forced re-initialization that restores an explicit `true` from the project's own settings.
+- `ise` and `kokomo` are independent of every other addon: enabling one needs no other addon, and disabling any other addon leaves its flag unchanged.
 - A forced re-initialization proposes each addon's declared default, so a locked project is never proposed an `ise` change it did not record.
 - The first effective enable of `ise` materializes `givn/ise.yaml` from its documented shape and a seed of the durable Specification paths that already exist, when the file is absent; it preserves an existing Ise configuration byte-for-byte and reports the scaffold it wrote. The seed is derived from the project, not a final boundary: the project may edit it. A durable path that is absent is not seeded; generated and historical paths are never seeded; `e2e:` and `source:` stay empty. A path occupied by a directory is not an existing Ise configuration: the write is attempted, its failure is reported by name with the reason and the setting already written, and no completion is claimed.
 - `givn addons disable ise` leaves an existing Ise configuration in place and reports it as project-owned; it removes no file.
@@ -78,10 +79,10 @@ enables or disables an optional addon.
 - The Ise configuration scaffold follows the same one-time materialization as the other addon documents, so the initialization path and the explicit enable path produce the same file and a repeated enable changes nothing.
 - Addon edits during an active change keep their existing meaning: the operator-owned lock refuses, and `--operator` without an interactive terminal or with an empty reason is refused too. An override records the addon's resolved value before the change, so `ise` records `false` as its before value.
 - `givn addons list` reports each addon's effective value, and its prose, the scaffolded configuration prose, and the `Addon` and `Addon default` glossary rows state the per-addon declared default. The word `opt-in` names the `Opt-in addon` posture only.
-- The all-default scenarios and the partial-block scenario are read per addon: the enabled set is the seven default-on addons with `ise` and `knowledge` disabled, and an unnamed key resolves that addon's declared default rather than "enabled" unconditionally.
+- The all-default scenarios and the partial-block scenario are read per addon: the enabled set is the seven default-on addons with `ise` and `kokomo` disabled, and an unnamed key resolves that addon's declared default rather than "enabled" unconditionally.
 - `clean-trunk` is a default-enabled addon; an explicit `false` disables its branch checks and branch creation so new-change and archive behavior stay unchanged.
 - `initialize-a-project` is unchanged as a contract: no fresh-initialization path writes the Ise configuration, and setup guidance stays technology-agnostic.
-- All current addons other than `ise` and `knowledge` default enabled. An absent or partial addons block uses the same effective defaults for artifacts, skills, listing, and execution; explicit choices, including opt-outs, survive init reentry and force initialization.
+- All current addons other than `ise` and `kokomo` default enabled. An absent or partial addons block uses the same effective defaults for artifacts, skills, listing, and execution; explicit choices, including opt-outs, survive init reentry and force initialization.
 - `--no-addons` explicitly disables every optional addon but never disables mandatory dialog correctness.
 - The initialization report summarizes the addon selection compactly when the effective values equal the declared defaults (`<N> default enabled, <M> opt-in disabled`), keeps the per-addon list for any deviation, and prints `none` for `--no-addons`.
 - The final report line names the next entry point for the selected target: `/givn-start` for OpenCode and Claude Code, `/skill:givn-start` for OMP, the skill for Maki, and `/givn-start` or `givn instructions` for neutral or multiple targets.
@@ -99,7 +100,7 @@ enables or disables an optional addon.
 - A declared `web` or `tui` project receives guidance naming `docs/design/tokens.json`, `docs/design/design-system.md`, and the first screen description; `none` stays exempt and `cli` keeps the transcript contract.
 ## Examples
 
-- Fresh project: `givn init --agents opencode` writes the seven explicit `true` keys including `clean-trunk`, omits `ise:` and `knowledge:`, writes no `givn/ise.yaml`, and `givn addons list` prints `[disabled]  ise` and `[disabled]  knowledge`.
+- Fresh project: `givn init --agents opencode` writes the seven explicit `true` keys including `clean-trunk`, omits `ise:` and `kokomo:`, writes no `givn/ise.yaml`, and `givn addons list` prints `[disabled]  ise` and `[disabled]  kokomo`.
 - Unset declaration: `givn init --agents opencode` leaves `user-interfaces` absent, warns that the legacy visual path is rejected in Givn 1.1.0, and `givn status` reports `User interfaces: legacy` with the rejection; `givn lint` then refuses until `user-interfaces` is declared.
 - Non-UI project: `givn init --agents opencode --user-interfaces none` records `user-interfaces: [none]` and keeps the project exempt without visual artifacts.
 - First enable: `givn addons enable ise` on that project writes `addons.ise: true` and creates `givn/ise.yaml` with the documented keys, a `keep:` seed naming the durable Specification paths that exist, and empty `e2e:` and `source:` lists.
@@ -109,7 +110,7 @@ enables or disables an optional addon.
 - Old lock: an active change whose `config-lock.yaml` lists only the six default-on addons does not report drift when `ise` is enabled, because the comparison reads the recorded keys.
 - Independent enable: on a project holding `outline: false`, `givn addons enable ise` exits 0, enables `ise`, and leaves `outline` off.
 - Independent disable: on a project holding `ise: true`, `givn addons disable outline` exits 0, disables that addon, and leaves `ise` enabled.
-- Addon-free project: `givn init --no-addons --agents opencode` writes an explicit `false` for all nine addons, including `ise`, `knowledge`, and `clean-trunk`, and the mandatory dialog bootstrap remains installed.
+- Addon-free project: `givn init --no-addons --agents opencode` writes an explicit `false` for all nine addons, including `ise`, `kokomo`, and `clean-trunk`, and the mandatory dialog bootstrap remains installed.
 - Disabled clean-trunk: on a project with `clean-trunk: false`, `givn new` creates no branch and starts even with unarchived changes on the default branch, and `givn archive` accepts the default branch.
 - Untouched project: a project that never enables `ise` initializes, re-synchronizes, and upgrades without an Ise configuration file and without an `ise` gate firing.
 - `givn init --no-addons --agents opencode` installs thin skills and mandatory dialog bootstrap without generated command files or an implicit commit.
@@ -117,7 +118,7 @@ enables or disables an optional addon.
 - Fossil initialization installs no Git hook and reports explicit-path `givn commit` as the attribution path; raw Fossil commits are not stamped.
 - Without SCM, initialization exits 0 with an archive/upgrade warning and still generates skills.
 - A blank interactive target confirmation reopens the list; invalid scripted selection refuses before writes and names valid targets.
-- Repeated init preserves an explicit outline or readme opt-out. A partial addons block disabling outline leaves omitted default-on addons enabled and omits `ise` and `knowledge`.
+- Repeated init preserves an explicit outline or readme opt-out. A partial addons block disabling outline leaves omitted default-on addons enabled and omits `ise` and `kokomo`.
 - A failed required skill destination leaves scaffold files available, reports partial initialization, and directs a retry with `givn skills sync` after the destination is repaired.
 
 ## Minimal guarantee

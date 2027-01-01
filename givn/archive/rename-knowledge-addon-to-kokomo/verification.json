@@ -1,0 +1,45 @@
+{
+  "schema": 4,
+  "change": "rename-knowledge-addon-to-kokomo",
+  "status": "pending",
+  "candidate_revision": null,
+  "tested_revision": null,
+  "test_levels": {},
+  "coverage": null,
+  "test_level_evidence": {},
+  "coverage_inputs": null,
+  "merge_completed": true,
+  "merged_deltas": [
+    "fragments/instruction-integrity.feature",
+    "govern-knowledge-base/check-knowledge-base.feature",
+    "govern-knowledge-base/derive-discovery-flow.feature",
+    "initialize-project/enable-optional-addons.feature",
+    "initialize-project/initialize-a-project.feature",
+    "measure-scenario-coverage/measure-scenario-coverage.feature",
+    "verify-change/check-specification-health.feature",
+    "verify-change/visual-review-gate.feature"
+  ],
+  "merge_in_progress": null,
+  "merge_plan": [
+    "fragments/instruction-integrity.feature",
+    "govern-knowledge-base/check-knowledge-base.feature",
+    "govern-knowledge-base/derive-discovery-flow.feature",
+    "initialize-project/enable-optional-addons.feature",
+    "initialize-project/initialize-a-project.feature",
+    "measure-scenario-coverage/measure-scenario-coverage.feature",
+    "verify-change/check-specification-health.feature",
+    "verify-change/visual-review-gate.feature"
+  ],
+  "merge_targets": {
+    "fragments/instruction-integrity.feature": "givn/specs/fragments/instruction-integrity.feature",
+    "govern-knowledge-base/check-knowledge-base.feature": "givn/specs/govern-knowledge-base/check-knowledge-base.feature",
+    "govern-knowledge-base/derive-discovery-flow.feature": "givn/specs/govern-knowledge-base/derive-discovery-flow.feature",
+    "initialize-project/enable-optional-addons.feature": "givn/specs/initialize-project/enable-optional-addons.feature",
+    "initialize-project/initialize-a-project.feature": "givn/specs/initialize-project/initialize-a-project.feature",
+    "measure-scenario-coverage/measure-scenario-coverage.feature": "givn/specs/measure-scenario-coverage/measure-scenario-coverage.feature",
+    "verify-change/check-specification-health.feature": "givn/specs/verify-change/check-specification-health.feature",
+    "verify-change/visual-review-gate.feature": "givn/specs/verify-change/visual-review-gate.feature"
+  },
+  "started_at_unix": 1798818941,
+  "finished_at_unix": null
+}

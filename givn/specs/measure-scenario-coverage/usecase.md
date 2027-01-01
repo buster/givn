@@ -1,3 +1,4 @@
+<!-- givn:base-sha256:11f3c3114fe3985fafef95a00ed883cc752a0c564cb3c2cc520c2415a05dff43 -->
 <!-- givn:base-sha256:9b95a353bc9dc1f77d578ff1f6533a7a30cd90eb6117f31a080ae6c88d93dc04 -->
 # Use case: measure-scenario-coverage
 
@@ -21,7 +22,7 @@ The developer selects scenarios by path, tag expression, title, or knowledge rec
 
 - An initialized Givn project with configured coverage commands exists.
 - The specification corpus is readable.
-- For knowledge selection, the `knowledge` addon is enabled and the knowledge vault is readable.
+- For knowledge selection, the `kokomo` addon is enabled and the knowledge vault is readable.
 
 ## Main flow
 
@@ -35,7 +36,7 @@ The developer selects scenarios by path, tag expression, title, or knowledge rec
 - 1: no selector is provided → the command refuses the invocation with an actionable diagnostic; protects the minimal guarantee.
 - 1: the tag expression is invalid → the command refuses it naming the expression; protects the minimal guarantee.
 - 1: no scenario matches the selectors → the command exits non-zero with a diagnostic; protects the minimal guarantee.
-- 1: knowledge selection is requested while the `knowledge` addon is disabled → the command refuses it naming the disabled knowledge addon; protects the minimal guarantee.
+- 1: knowledge selection is requested while the `kokomo` addon is disabled → the command refuses it naming the disabled kokomo addon; protects the minimal guarantee.
 - 1: a requested knowledge record does not exist in the knowledge vault → the command refuses it naming the record; protects the minimal guarantee.
 - 1: a requested knowledge record resolves to no acceptance criteria → the command refuses it naming the record; protects the minimal guarantee.
 - 1: the resolved `@AC-*` tags match no scenario in the selected feature corpus → the command refuses it naming the resolved acceptance criteria; protects the minimal guarantee.

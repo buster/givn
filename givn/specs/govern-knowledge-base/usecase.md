@@ -1,3 +1,4 @@
+<!-- givn:base-sha256:28735dc0eca7f272946f96bef00d0d5da9526cf8210ae62f7ed83b38b4dc43a7 -->
 # Use case: govern-knowledge-base
 
 ## Level
@@ -19,7 +20,7 @@ The developer validates the shared knowledge vault.
 
 ## Preconditions
 
-- The knowledge addon is effective and `knowledge/` holds a vaultdb vault.
+- The kokomo addon is effective and `knowledge/` holds a vaultdb vault.
 
 ## Main flow
 
@@ -39,7 +40,8 @@ The developer validates the shared knowledge vault.
 - Rule.constrains targets Command, Aggregate, Policy, or Rule; Policy carries no rule list.
 - Story.rules and Story.processes remain the planning view; the check enforces rule coverage and process inclusion only for `reviewed` or `approved` Stories.
 - Story bodies carry no wikilinks and no copied text from other records; AcceptanceCriterion remains a separate record.
-- The vault contains no usecases index collection and the CLI exposes no knowledge sync command; the canonical use-case contract lives under `givn/specs/<usecase-id>/usecase.md`.
+- The vault contains no usecases index collection and the CLI exposes no kokomo sync command; the canonical use-case contract lives under `givn/specs/<usecase-id>/usecase.md`.
+- The `kokomo` command offers `check` and `status` while the `kokomo` addon is effective; while the addon is disabled the command is absent from the CLI command tree, so its name reads as an unrecognized subcommand and its help text is unavailable. The `--knowledge` selector on `givn coverage` keeps its name and is refused with a message naming the `kokomo` addon.
 - Change index records carry `change_id` and `implements` only; Feedback targets link only Kokomo and shared domain records.
 - Every `@AC-*` tag in the Givn corpus resolves to an AcceptanceCriterion record; coverage is required only for stories implemented by a Change record.
 - Term.see_also targets only Term records; mutual references remain allowed.
@@ -90,7 +92,7 @@ Changing records automatically, migrating other projects' vaults, querying or tr
 
 ```mermaid
 flowchart LR
-  Developer((Developer)) --> Check[[Run knowledge check]]
+  Developer((Developer)) --> Check[[Run kokomo check]]
   Check --> Validate[[Validate vault contract]]
   Validate --> Report[[Report valid or findings]]
 ```

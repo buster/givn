@@ -302,7 +302,7 @@ Feature: Measure scenario coverage
 
   @measure-scenario-coverage
   Scenario: A knowledge selector resolves a story to its linked acceptance criteria scenarios
-    Given  a Givn project with script-based coverage commands and the knowledge addon enabled
+    Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
     When  the user runs `givn coverage --dry-run --knowledge ST-001`
     Then  the command exits 0
@@ -312,8 +312,8 @@ Feature: Measure scenario coverage
     And  the selected scenarios exclude "features/cart.feature :: add an item"
 
   @measure-scenario-coverage
-  Scenario Outline: A knowledge record resolves to its linked acceptance criteria
-    Given  a Givn project with script-based coverage commands and the knowledge addon enabled
+  Scenario: A knowledge record resolves to its linked acceptance criteria
+    Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
     When  the user runs `givn coverage --dry-run --knowledge <record>`
     Then  the command exits 0
@@ -340,7 +340,7 @@ Feature: Measure scenario coverage
 
   @measure-scenario-coverage
   Scenario: Multiple knowledge selectors combine with OR
-    Given  a Givn project with script-based coverage commands and the knowledge addon enabled
+    Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
     When  the user runs `givn coverage --dry-run --knowledge ST-001 --knowledge AC-002`
     Then  the command exits 0
@@ -350,8 +350,8 @@ Feature: Measure scenario coverage
     And  the selected scenarios exclude "features/cart.feature :: add an item"
 
   @measure-scenario-coverage
-  Scenario Outline: A knowledge selector combines with another selector kind using AND
-    Given  a Givn project with script-based coverage commands and the knowledge addon enabled
+  Scenario: A knowledge selector combines with another selector kind using AND
+    Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
     When  the user runs `givn coverage --dry-run --knowledge <record> <selectors>`
     Then  the command exits 0
@@ -365,7 +365,7 @@ Feature: Measure scenario coverage
 
   @measure-scenario-coverage
   Scenario: A dry run with a knowledge selector prints the knowledge trace without running the coverage command
-    Given  a Givn project with script-based coverage commands and the knowledge addon enabled
+    Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
     When  the user runs `givn coverage --dry-run --knowledge ST-001`
     Then  the command exits 0
@@ -376,7 +376,7 @@ Feature: Measure scenario coverage
 
   @measure-scenario-coverage
   Scenario: The text report prints the knowledge trace before the selected scenarios and the touched files
-    Given  a Givn project with script-based coverage commands and the knowledge addon enabled
+    Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
     And  the coverage report covers 31 of 37 valid lines of "src/booking/calendar.rs" at lines "45-62" and "118-130"
     When  the user runs `givn coverage --knowledge ST-001`
@@ -388,7 +388,7 @@ Feature: Measure scenario coverage
 
   @measure-scenario-coverage
   Scenario: The JSON report carries the knowledge trace alongside the selected scenarios
-    Given  a Givn project with script-based coverage commands and the knowledge addon enabled
+    Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
     When  the user runs `givn coverage --dry-run --json --knowledge ST-001`
     Then  the command exits 0
@@ -398,7 +398,7 @@ Feature: Measure scenario coverage
 
   @measure-scenario-coverage
   Scenario: The JSON report carries the knowledge trace alongside the touched files
-    Given  a Givn project with script-based coverage commands and the knowledge addon enabled
+    Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
     And  the coverage report covers 31 of 37 valid lines of "src/booking/calendar.rs" at lines "45-62" and "118-130"
     When  the user runs `givn coverage --json --knowledge ST-001`
@@ -417,17 +417,8 @@ Feature: Measure scenario coverage
     And  the JSON report omits the knowledge trace
 
   @measure-scenario-coverage
-  Scenario: A knowledge selector is refused when the knowledge addon is disabled
-    Given  a Givn project with script-based coverage commands
-    And  a scenario coverage corpus
-    When  the user runs `givn coverage --knowledge ST-001`
-    Then  the command exits non-zero
-    And  stderr contains "knowledge addon is disabled"
-    And  the coverage measure command was not invoked
-
-  @measure-scenario-coverage
   Scenario: A knowledge selector naming an unknown record is refused
-    Given  a Givn project with script-based coverage commands and the knowledge addon enabled
+    Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
     When  the user runs `givn coverage --knowledge ST-999`
     Then  the command exits non-zero
@@ -437,7 +428,7 @@ Feature: Measure scenario coverage
 
   @measure-scenario-coverage
   Scenario: A knowledge record without linked acceptance criteria is refused
-    Given  a Givn project with script-based coverage commands and the knowledge addon enabled
+    Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
     When  the user runs `givn coverage --knowledge TERM-001`
     Then  the command exits non-zero
@@ -447,7 +438,7 @@ Feature: Measure scenario coverage
 
   @measure-scenario-coverage
   Scenario: A knowledge selector whose resolved acceptance criteria match no scenario is refused
-    Given  a Givn project with script-based coverage commands and the knowledge addon enabled
+    Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
     When  the user runs `givn coverage --knowledge AC-003`
     Then  the command exits non-zero
@@ -457,7 +448,7 @@ Feature: Measure scenario coverage
 
   @measure-scenario-coverage
   Scenario: A wikilink outside the relation fields does not add an acceptance criterion to a knowledge selector
-    Given  a Givn project with script-based coverage commands and the knowledge addon enabled
+    Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
     When  the user runs `givn coverage --dry-run --knowledge ST-001`
     Then  the command exits 0
@@ -466,8 +457,8 @@ Feature: Measure scenario coverage
     And  the selected scenarios exclude "features/followup.feature :: plan a follow-up appointment"
 
   @measure-scenario-coverage
-  Scenario Outline: Aliased and section-anchored relation wikilinks resolve to the linked acceptance criteria
-    Given  a Givn project with script-based coverage commands and the knowledge addon enabled
+  Scenario: Aliased and section-anchored relation wikilinks resolve to the linked acceptance criteria
+    Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
     When  the user runs `givn coverage --dry-run --knowledge <record>`
     Then  the command exits 0
@@ -480,9 +471,18 @@ Feature: Measure scenario coverage
 
   @measure-scenario-coverage
   Scenario: A subdomain resolves through the knowledge graph to the acceptance criteria of its bounded context, epic, and story
-    Given  a Givn project with script-based coverage commands and the knowledge addon enabled
+    Given  a Givn project with script-based coverage commands and the kokomo addon enabled
     And  a knowledge coverage corpus
     When  the user runs `givn coverage --dry-run --knowledge SD-002`
     Then  the command exits 0
     And  stdout contains "Knowledge trace: SD-002 -> AC-005"
     And  the selected scenarios include "features/followup.feature :: confirm the follow-up appointment"
+
+  @measure-scenario-coverage
+  Scenario: A knowledge selector is refused when the kokomo addon is disabled
+    Given  a Givn project with script-based coverage commands
+    And  a scenario coverage corpus
+    When  the user runs `givn coverage --knowledge ST-001`
+    Then  the command exits non-zero
+    And  stderr contains "kokomo addon is disabled"
+    And  the coverage measure command was not invoked

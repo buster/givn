@@ -110,7 +110,7 @@ Feature: initialize-a-project
     And  the directory ".agents/skills/givn-propose" does not exist
     And  the active addon settings enable exactly "arc42, communication_policy, readme, coverage, domain_modeling, outline, clean-trunk"
     And  the active addon settings do not name "ise"
-    And  the active addon settings do not name "knowledge"
+    And  the active addon settings do not name "kokomo"
     And  the file "givn/ise.yaml" does not exist
     And  the terminal transcript is captured for this scenario
 

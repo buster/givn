@@ -315,7 +315,7 @@ Feature: enable-optional-addons
     Given  a project root without a givn/ directory
     When  the user runs `givn init --no-addons --agents opencode`
     Then  the command exits 0
-    And  the active addon settings disable exactly "arc42, communication_policy, readme, coverage, domain_modeling, outline, ise, knowledge, clean-trunk"
+    And  the active addon settings disable exactly "arc42, communication_policy, readme, coverage, domain_modeling, outline, ise, kokomo, clean-trunk"
     And  the file "givn/ise.yaml" does not exist
 
   @e2e @enable-optional-addons
@@ -581,9 +581,18 @@ Feature: enable-optional-addons
     And  the active addon settings keep "outline" enabled
 
   @enable-optional-addons
-  Scenario: Enabling the knowledge addon scaffolds the refined vault without a use-case index
+  Scenario: The retired knowledge addon key is refused with the kokomo replacement
+    Given  an initialized project with scaffolding materialized
+    And  the givn config contains the retired key "knowledge"
+    When  the user runs `givn addons list`
+    Then  the command exits non-zero
+    And  stderr names "knowledge" as retired
+    And  stderr names "kokomo" as the replacement
+
+  @enable-optional-addons
+  Scenario: Enabling the kokomo addon scaffolds the refined vault without a use-case index
     Given  a project root with givn/ initialised
-    When  the user runs `givn addons enable knowledge`
+    When  the user runs `givn addons enable kokomo`
     Then  the command exits 0
     And  the file "knowledge/CONVENTIONS.md" exists
     And  the file "knowledge/vaultdb-schema.yaml" exists
