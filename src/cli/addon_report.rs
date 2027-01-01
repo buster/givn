@@ -67,7 +67,7 @@ pub fn build(
             .get(addon.id)
             .unwrap_or(addon.default_enabled);
         let observed = observe(project_root, addon.materialization, selected_targets);
-        let observed = if addon.id == "knowledge" && enabled {
+        let observed = if addon.id == "kokomo" && enabled {
             observe_knowledge(project_root, selected_targets, observed)
         } else {
             observed

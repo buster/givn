@@ -2,7 +2,7 @@
 
 Investigate the problem, question, or improvement and recommend a proportionate
 next step. The default is to investigate.
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 For any behavior, UI/design-contract, specification, or domain-knowledge change,
 the default path is Kokomo discovery when the model or requirements are missing
 or change, followed by a Givn change. Only small local corrections with no such
@@ -21,7 +21,7 @@ artifact-producing phase inside start.
 **Dialog policy:** for every user-facing question, follow the effective policy
 from `givn instructions dialog`; load it before this context's first question.
 
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 ## Kokomo discovery mode
 
 This project uses the shared knowledge base at `knowledge/` through vaultdb.
@@ -29,9 +29,9 @@ Kokomo owns discovery and requirements; Givn starts at `givn-propose`. For new
 or unclassified domain work, route to the Kokomo discovery skills under
 `kokomo/skills/` (process-modelling, ubiquitous-language, context-mapping,
 feature-map, feature-story) and then to `givn-propose`. Read
-`givn instructions knowledge` and `knowledge/CONVENTIONS.md` before writing.
+`givn instructions kokomo` and `knowledge/CONVENTIONS.md` before writing.
 
-Run `givn knowledge status` to inspect discovery state. It derives steps 3
+Run `givn kokomo status` to inspect discovery state. It derives steps 3
 through 8, next step, next story, ready stories, open questions, open feedback,
 and draft records from `knowledge/`. Ongoing dialog (current question, queue,
 unconfirmed drafts) stays in the session context; write records to `knowledge/`
@@ -52,7 +52,7 @@ only after Requirements Engineer approval. Record lasting decisions as
 Open `Feedback` records live in `knowledge/feedback/FB-*.md` (`status: open`).
 The owning skill resolves or rejects each request with the Requirements
 Engineer and records `resolution`; draft records listed by
-`givn knowledge status` mark the resume point for an interrupted step.
+`givn kokomo status` mark the resume point for an interrupted step.
 {{/if}}
 
 ## The four outcomes
@@ -63,7 +63,7 @@ Recommend one of these outcomes. None is a failure to adopt Givn.
 |---|---|---|
 | Answer and stop | Investigation answers the question, or establishes that no worthwhile modification is justified. | Explain an existing configuration option; reject a proposed change whose complexity is not justified by its benefit. |
 | Direct work without a Givn change | Small local correction only: no user-visible behavior, UI/design contract, or spec impact; the formal lifecycle costs more than it contributes. | Correct a documentation typo; restore an existing specified behavior with a focused regression test. |
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 | Kokomo discovery skills | No domain model covers the capability area. | Run process modelling, ubiquitous language, context mapping, feature map, and feature story in `knowledge/` before `givn-propose`. |
 {{else}}
 | `givn-ideation` | No domain model covers the capability area: its actors, rules, vocabulary, and boundaries are unformed, so a change would invent them inline. A new project with no use cases yet is the standing case. | Establish actors, rules, terminology, and boundaries before a first change; explore team approvals in a new repository. |
@@ -76,7 +76,7 @@ change are distinct outcomes. Both are explicit.
 **Default for changes:** adding or changing behavior, a UI or visual design
 contract, a specification, or domain knowledge is never direct work, however
 small the code diff looks.
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 Route through Kokomo discovery when the model, rules, or scenarios are missing
 or change, then through a Givn change (`givn new <change-id>` -> propose -> spec
 -> design -> tasks -> implement -> review -> archive).
@@ -100,7 +100,7 @@ review, and preserving useful implementation evidence.
 Costs: artifact production and maintenance, review effort, latency, and agent
 usage, time, and money.
 
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 Kokomo discovery is not a penalty for vagueness. A vague request can become a
 clear, bounded correction after inspecting the code. Kokomo discovery is
 triggered by a domain model that does not exist yet and that a change would
@@ -119,7 +119,7 @@ specification develops against.
 
 When both outcomes look plausible, route on whether the domain model exists, not
 on which outcome is easier to start.
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 Absent model: Kokomo discovery. Present model with unspecified behavior: propose.
 {{else}}
 Absent model: ideation. Present model with unspecified behavior: propose.
@@ -149,7 +149,7 @@ project rules. For direct work:
   justify taking this path.
 - Remember that authorization to edit is not authorization to commit, push,
   archive, or perform unrelated work.
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 - Stop and route to a Givn change (and Kokomo discovery when needed) if the work
   grows behavior, UI/design-contract, or spec scope.
 {{else}}
@@ -171,7 +171,7 @@ Example recommendation:
 > handling. I recommend a direct fix with a regression test, without creating a
 > Givn change.
 
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 An ordinary request to discuss is not authorization to create a formal change,
 persist Kokomo state, or implement a direct fix. An explicit request such as
 {{else}}
@@ -187,7 +187,7 @@ discussion. That can turn conversation into durable work without consent.
 
 ## Direct entry remains available
 
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 Direct access to the Kokomo discovery skills and `givn-propose`, as well as
 existing change continuation, remains available. Start is a default for new or
 unclassified work, not a gate placed in front of every skill.
@@ -208,7 +208,7 @@ guessing.
    line: whether permanent use cases and feature files exist under `givn/specs`.
 2. Relate it to the request:
    - Explicit continuation of an existing change: follow that change's next step.
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
    - New or unclassified work: use start. When no use case covers the capability
      area, route to the Kokomo discovery skills under `kokomo/skills/` and then
      to `givn-propose`.

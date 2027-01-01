@@ -1,7 +1,7 @@
-//! `givn knowledge check` — validate the shared knowledge vault.
+//! `givn kokomo check` — validate the shared knowledge vault.
 //!
 //! The vault is the single Kokomo/Givn knowledge store (see
-//! `assets/instructions/knowledge.md`). This command is deliberately not a
+//! `assets/instructions/kokomo.md`). This command is deliberately not a
 //! query or graph engine: vaultdb owns querying and graph traversal. It checks
 //! the record contract and delegates schema/link validation to the vaultdb CLI
 //! when it is installed.
@@ -13,9 +13,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// Collection folders defined by the embedded `vaultdb-schema.yaml` and
-/// scaffolded by `givn addons enable knowledge`. `eventstorming` stores the
+/// scaffolded by `givn addons enable kokomo`. `eventstorming` stores the
 /// input artifacts and has no record type.
-pub(crate) const KNOWLEDGE_FOLDERS: &[&str] = &[
+pub const KNOWLEDGE_FOLDERS: &[&str] = &[
     "vision",
     "eventstorming",
     "personas",
@@ -46,7 +46,7 @@ pub(crate) const KNOWLEDGE_FOLDERS: &[&str] = &[
 
 /// Template files owned by the embedded knowledge contract. Scaffolding,
 /// refresh, and drift checks read this one list.
-pub(crate) const KNOWLEDGE_TEMPLATES: &[&str] = &[
+pub const KNOWLEDGE_TEMPLATES: &[&str] = &[
     "RULE.md",
     "PERSONA.md",
     "ACCEPTANCE_CRITERION.md",
@@ -280,7 +280,7 @@ pub fn run_check(json: bool) -> Result<i32> {
     let project_root = std::env::current_dir()?;
     let root = project_root.join("knowledge");
     if !root.is_dir() {
-        bail!("knowledge/ not found; run `givn addons enable knowledge` first");
+        bail!("knowledge/ not found; run `givn addons enable kokomo` first");
     }
     let mut report = check_vault(&root, true)?;
     check_embedded_contract(&project_root, &root, &mut report)?;
@@ -314,13 +314,13 @@ pub fn run_check(json: bool) -> Result<i32> {
 }
 
 /// Run the full vault contract check as a gate for `givn check <artifact>`
-/// (except `rules`) and `givn archive` while the `knowledge` addon is enabled.
-/// The explicit `givn knowledge check` command keeps the detailed report
+/// (except `rules`) and `givn archive` while the `kokomo` addon is enabled.
+/// The explicit `givn kokomo check` command keeps the detailed report
 /// output.
 pub fn verify_project(project_root: &Path, change: Option<&str>) -> Result<()> {
     let root = project_root.join("knowledge");
     if !root.is_dir() {
-        bail!("knowledge/ not found; run `givn addons enable knowledge` first");
+        bail!("knowledge/ not found; run `givn addons enable kokomo` first");
     }
     let mut report = check_vault(&root, true)?;
     check_embedded_contract(project_root, &root, &mut report)?;
@@ -366,7 +366,7 @@ fn check_vault(root: &Path, run_external: bool) -> Result<Report> {
         }
     }
     let schema_source =
-        crate::config::embedded::Assets::get_str("addons/knowledge/vaultdb-schema.yaml")
+        crate::config::embedded::Assets::get_str("addons/kokomo/vaultdb-schema.yaml")
             .context("embedded knowledge schema is missing")?;
     let schema: serde_yaml_ng::Value = serde_yaml_ng::from_str(&schema_source)?;
     let mut files = Vec::new();
@@ -1168,12 +1168,12 @@ fn check_embedded_contract(project_root: &Path, root: &Path, report: &mut Report
     for (relative, asset, label) in [
         (
             "vaultdb-schema.yaml",
-            "addons/knowledge/vaultdb-schema.yaml",
+            "addons/kokomo/vaultdb-schema.yaml",
             "schema",
         ),
         (
             "CONVENTIONS.md",
-            "addons/knowledge/CONVENTIONS.md",
+            "addons/kokomo/CONVENTIONS.md",
             "conventions",
         ),
     ] {
@@ -1193,7 +1193,7 @@ fn check_embedded_contract(project_root: &Path, root: &Path, report: &mut Report
         }
     }
     for name in KNOWLEDGE_TEMPLATES {
-        let asset = format!("addons/knowledge/templates/{name}");
+        let asset = format!("addons/kokomo/templates/{name}");
         let Some(expected) = crate::config::embedded::Assets::get_str(&asset) else {
             continue;
         };
@@ -1223,7 +1223,7 @@ fn check_embedded_contract(project_root: &Path, root: &Path, report: &mut Report
         }
     }
     if crate::config::overlay::load_effective_at(project_root)
-        .map(|manifest| manifest.addons.knowledge)
+        .map(|manifest| manifest.addons.kokomo)
         .unwrap_or(false)
     {
         check_kokomo_target_copies(project_root, report)?;
@@ -1913,7 +1913,7 @@ fn is_scenario_relation_tag(tag: &str) -> bool {
         .any(|prefix| tag.starts_with(prefix))
 }
 
-pub(crate) fn single_wikilink_id(
+pub(super) fn single_wikilink_id(
     frontmatter: &serde_yaml_ng::Value,
     field: &str,
     id_by_stem: &BTreeMap<String, String>,
@@ -1978,7 +1978,7 @@ fn acceptance_criteria_by_story(
     out
 }
 
-pub(crate) fn linked_ids(
+pub(super) fn linked_ids(
     frontmatter: &serde_yaml_ng::Value,
     field: &str,
     id_by_stem: &BTreeMap<String, String>,
@@ -2208,7 +2208,7 @@ fn check_story_copied_text(
 }
 
 /// Persona record ids and filename stems available in the shared knowledge vault.
-pub(crate) fn knowledge_persona_ids(project_root: &Path) -> Vec<String> {
+pub fn knowledge_persona_ids(project_root: &Path) -> Vec<String> {
     let dir = project_root.join("knowledge/personas");
     let mut ids = BTreeSet::new();
     let Ok(entries) = std::fs::read_dir(&dir) else {
@@ -2343,7 +2343,7 @@ fn check_with_vaultdb(root: &Path, report: &mut Report) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn collect_markdown(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
+pub(super) fn collect_markdown(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
     for entry in std::fs::read_dir(dir).with_context(|| format!("read {}", dir.display()))? {
         let entry = entry?;
         let path = entry.path();
@@ -2363,7 +2363,7 @@ pub(crate) fn collect_markdown(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()>
     Ok(())
 }
 
-pub(crate) fn parse_frontmatter(content: &str) -> Result<Option<serde_yaml_ng::Value>> {
+pub(super) fn parse_frontmatter(content: &str) -> Result<Option<serde_yaml_ng::Value>> {
     let mut lines = content.lines();
     if lines.next().map(str::trim) != Some("---") {
         return Ok(None);
@@ -2385,7 +2385,7 @@ pub(crate) fn parse_frontmatter(content: &str) -> Result<Option<serde_yaml_ng::V
     Ok(Some(value))
 }
 
-pub(crate) fn string_field(value: &serde_yaml_ng::Value, key: &str) -> Option<String> {
+pub(super) fn string_field(value: &serde_yaml_ng::Value, key: &str) -> Option<String> {
     value.get(key).and_then(|v| v.as_str()).map(str::to_string)
 }
 
@@ -2705,9 +2705,8 @@ mod tests {
 
     #[test]
     fn embedded_schema_matches_knowledge_folders_and_folder_types() {
-        let schema =
-            crate::config::embedded::Assets::get_str("addons/knowledge/vaultdb-schema.yaml")
-                .expect("embedded knowledge schema");
+        let schema = crate::config::embedded::Assets::get_str("addons/kokomo/vaultdb-schema.yaml")
+            .expect("embedded knowledge schema");
         let parsed: serde_yaml_ng::Value = serde_yaml_ng::from_str(&schema).unwrap();
         let collections = parsed
             .get("collections")
@@ -2961,18 +2960,15 @@ mod tests {
 
     fn write_embedded_contract(root: &Path) {
         for (relative, asset) in [
-            (
-                "vaultdb-schema.yaml",
-                "addons/knowledge/vaultdb-schema.yaml",
-            ),
-            ("CONVENTIONS.md", "addons/knowledge/CONVENTIONS.md"),
+            ("vaultdb-schema.yaml", "addons/kokomo/vaultdb-schema.yaml"),
+            ("CONVENTIONS.md", "addons/kokomo/CONVENTIONS.md"),
         ] {
             let content = crate::config::embedded::Assets::get_str(asset).unwrap();
             write_record(root, relative, &content);
         }
         for name in KNOWLEDGE_TEMPLATES {
             let content = crate::config::embedded::Assets::get_str(&format!(
-                "addons/knowledge/templates/{name}"
+                "addons/kokomo/templates/{name}"
             ))
             .unwrap();
             write_record(root, &format!(".templates/{name}"), &content);
@@ -3270,7 +3266,7 @@ mod tests {
         write_record(
             project.path(),
             "givn/config.yaml",
-            "user-interfaces: [none]\naddons:\n  knowledge: true\nskills:\n  targets: [maki]\n",
+            "user-interfaces: [none]\naddons:\n  kokomo: true\nskills:\n  targets: [maki]\n",
         );
         let kokomo = project.path().join("kokomo");
         for relative in crate::config::embedded::KokomoAssets::iter() {
@@ -3493,13 +3489,11 @@ mod tests {
     fn arc42_assets_are_knowledge_aware() {
         let instruction =
             crate::config::embedded::Assets::get_str("addons/arc42-docs/instructions.md").unwrap();
-        assert!(instruction.contains("{{#if addons.knowledge}}"));
+        assert!(instruction.contains("{{#if addons.kokomo}}"));
         let enabled =
-            crate::skills::render::render_conditionals(&instruction, &[("knowledge", true)])
-                .unwrap();
+            crate::skills::render::render_conditionals(&instruction, &[("kokomo", true)]).unwrap();
         let disabled =
-            crate::skills::render::render_conditionals(&instruction, &[("knowledge", false)])
-                .unwrap();
+            crate::skills::render::render_conditionals(&instruction, &[("kokomo", false)]).unwrap();
         assert!(enabled.contains("knowledge/bounded-contexts/"));
         assert!(enabled.contains("knowledge/terms/TERM-*.md"));
         assert!(!disabled.contains("knowledge/bounded-contexts/"));
@@ -3532,8 +3526,7 @@ mod tests {
     #[test]
     fn embedded_schema_defines_typed_policy_event_evidence_fields() {
         let schema =
-            crate::config::embedded::Assets::get_str("addons/knowledge/vaultdb-schema.yaml")
-                .unwrap();
+            crate::config::embedded::Assets::get_str("addons/kokomo/vaultdb-schema.yaml").unwrap();
         let parsed: serde_yaml_ng::Value = serde_yaml_ng::from_str(&schema).unwrap();
         let collections = &parsed["collections"];
         assert_eq!(
@@ -3566,8 +3559,7 @@ mod tests {
     #[test]
     fn embedded_schema_models_the_renamed_and_cleaned_collections() {
         let schema =
-            crate::config::embedded::Assets::get_str("addons/knowledge/vaultdb-schema.yaml")
-                .unwrap();
+            crate::config::embedded::Assets::get_str("addons/kokomo/vaultdb-schema.yaml").unwrap();
         let parsed: serde_yaml_ng::Value = serde_yaml_ng::from_str(&schema).unwrap();
         let collections = &parsed["collections"];
         for removed in [

@@ -58,7 +58,7 @@ both were discarded before acceptance and their numbers are not reused. The sema
 | Edge | Records |
 |---|---|
 | supersedes | ADR-069 supersedes the semantic-engine records (ADR-039, 041, 044-047, 052, 054-061, 063, 064, 066, 068). ADR-072 generalizes ADR-070's publication consequence. |
-| amends | ADR-010, ADR-013, ADR-023, ADR-028, ADR-070, ADR-071, ADR-083; chapter 9 lists the current amendments. |
+| amends | ADR-010, ADR-013, ADR-023, ADR-028, ADR-070, ADR-071, ADR-083, ADR-084; chapter 9 lists the current amendments. |
 | related | ADR-073 to ADR-013, ADR-014, ADR-028. ADR-075 to ADR-011, ADR-028, ADR-070, ADR-072. ADR-081 to ADR-010, ADR-070, ADR-071. ADR-082 to ADR-010, ADR-071, ADR-080. |
 | retired | ADR-019 to retired ADR-027; the lint naming contract lives in `givn/specs/verify-change/`. |
 
@@ -71,7 +71,7 @@ both were discarded before acceptance and their numbers are not reused. The sema
 | Agent ownership and migration | [`src/skills/targets.rs`](../../../src/skills/targets.rs), [`src/cli/agents_block.rs`](../../../src/cli/agents_block.rs), [`src/cli/project_hint.rs`](../../../src/cli/project_hint.rs), [`assets/migrations/catalog.yaml`](../../../assets/migrations/catalog.yaml), [`docs/migrations/README.md`](../../migrations/README.md) |
 | Development record and report | [`src/history.rs`](../../../src/history.rs), [`src/cli/history.rs`](../../../src/cli/history.rs), [`src/cli/timeline.rs`](../../../src/cli/timeline.rs), [`assets/timeline/report.html`](../../../assets/timeline/report.html), [`assets/agent-integrations/omp/givn-timeline.js`](../../../assets/agent-integrations/omp/givn-timeline.js) |
 | Outline and projection | [`src/outline/`](../../../src/outline/), [`src/cli/outline.rs`](../../../src/cli/outline.rs), [`src/spec/projection.rs`](../../../src/spec/projection.rs), [`src/spec/merge_plan.rs`](../../../src/spec/merge_plan.rs), [`givn/specs/assess-code-structure/outline-report.feature`](../../../givn/specs/assess-code-structure/outline-report.feature) |
-| Shared knowledge vault | [`src/cli/knowledge.rs`](../../../src/cli/knowledge.rs), [`src/coverage/knowledge.rs`](../../../src/coverage/knowledge.rs), [`assets/addons/knowledge/`](../../../assets/addons/knowledge/), [`givn/specs/govern-knowledge-base/usecase.md`](../../../givn/specs/govern-knowledge-base/usecase.md) |
+| Shared knowledge vault | [`src/kokomo/`](../../../src/kokomo/), [`src/coverage/knowledge.rs`](../../../src/coverage/knowledge.rs), [`assets/addons/kokomo/`](../../../assets/addons/kokomo/), [`givn/specs/govern-knowledge-base/usecase.md`](../../../givn/specs/govern-knowledge-base/usecase.md) |
 
 ## Archive Rule
 

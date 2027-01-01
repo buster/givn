@@ -8,7 +8,7 @@ auto-maintained by `givn init` / `givn skills sync`; do not edit it by hand.
   reports the current project state and the next lifecycle step, including
   `--change <CHANGE>` for active changes. A reported step applies when
   continuing that change; it does not authorize unrelated work.
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 - Default path for changes: new or changed user-visible behavior, UI or visual
   design contracts, specifications, domain knowledge, or multi-step work goes
   through Kokomo discovery when the domain model, rules, or requirements are

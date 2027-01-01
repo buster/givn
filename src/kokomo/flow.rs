@@ -1,4 +1,4 @@
-//! `givn knowledge status` — derive Kokomo discovery progress from the vault.
+//! `givn kokomo status` — derive Kokomo discovery progress from the vault.
 //!
 //! Discovery state (steps 3 through 8, the next step, the next story, ready
 //! stories, open questions, open feedback, and draft records) is derived once
@@ -11,7 +11,7 @@ use std::path::Path;
 use anyhow::{Result, bail};
 use serde::Serialize;
 
-use crate::cli::knowledge::{
+use super::check::{
     collect_markdown, linked_ids, parse_frontmatter, single_wikilink_id, string_field,
 };
 
@@ -41,7 +41,7 @@ const BACKLOG_MILESTONE: &str = "MS-999";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum StepStatus {
+pub enum StepStatus {
     Pending,
     InProgress,
     Done,
@@ -58,7 +58,7 @@ impl StepStatus {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub(crate) struct DraftRecord {
+pub struct DraftRecord {
     pub(crate) id: String,
     #[serde(rename = "type")]
     pub(crate) record_type: String,
@@ -72,7 +72,7 @@ impl DraftRecord {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub(crate) struct DiscoveryStep {
+pub struct DiscoveryStep {
     pub(crate) number: u8,
     pub(crate) skill: String,
     pub(crate) status: StepStatus,
@@ -83,7 +83,7 @@ pub(crate) struct DiscoveryStep {
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub(crate) struct DiscoveryState {
+pub struct DiscoveryState {
     pub(crate) steps: Vec<DiscoveryStep>,
     pub(crate) next_step: Option<String>,
     pub(crate) next_story: Option<String>,
@@ -347,7 +347,7 @@ impl DiscoveryState {
         }
     }
 
-    /// Human-readable status report used by `givn knowledge status`.
+    /// Human-readable status report used by `givn kokomo status`.
     pub(crate) fn render_text(&self) -> String {
         let mut out = String::from("Discovery:\n");
         for step in &self.steps {
@@ -472,13 +472,13 @@ fn stories_in_cycles(graph: &BTreeMap<String, BTreeSet<String>>) -> BTreeSet<Str
     in_cycle
 }
 
-/// `givn knowledge status [--json]`. Refuses when the knowledge addon is
+/// `givn kokomo status [--json]`. Refuses when the kokomo addon is
 /// disabled; the vault is not read in that case.
 pub fn run_status(json: bool) -> Result<()> {
     let project_root = std::env::current_dir()?;
     let manifest = crate::config::overlay::load_effective()?;
-    if !manifest.addons.knowledge {
-        bail!("knowledge addon is disabled");
+    if !manifest.addons.kokomo {
+        bail!("kokomo addon is disabled");
     }
     let state = DiscoveryState::from_vault(&project_root)?;
     if json {

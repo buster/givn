@@ -90,12 +90,12 @@ pub const KNOWN_ADDONS: &[AddonSpec] = &[
         materialization: Materialization::Files(&[crate::config::ise::ISE_CONFIG_PATH]),
     },
     AddonSpec {
-        id: "knowledge",
-        description: "Shared Kokomo/Givn knowledge base: scaffolds knowledge/ vaultdb schema and conventions, serves `givn instructions knowledge`, and installs the Kokomo discovery skills plus the Givn knowledge skill; opt-in spike integration",
+        id: "kokomo",
+        description: "Kokomo knowledge base: scaffolds the knowledge/ vaultdb schema and conventions, serves `givn instructions kokomo`, and installs the Kokomo discovery skills plus the givn-kokomo skill; opt-in spike integration",
         default_enabled: false,
         materialization: Materialization::FilesAndSkill {
             files: &["knowledge/vaultdb-schema.yaml", "knowledge/CONVENTIONS.md"],
-            skill: "givn-knowledge",
+            skill: "givn-kokomo",
         },
     },
     AddonSpec {
@@ -145,24 +145,24 @@ mod tests {
     }
 
     #[test]
-    fn ise_and_knowledge_are_the_opt_in_addons() {
+    fn ise_and_kokomo_are_the_opt_in_addons() {
         let ise = KNOWN_ADDONS
             .iter()
             .find(|addon| addon.id == "ise")
             .expect("ise must be registered");
-        let knowledge = KNOWN_ADDONS
+        let kokomo = KNOWN_ADDONS
             .iter()
-            .find(|addon| addon.id == "knowledge")
-            .expect("knowledge must be registered");
+            .find(|addon| addon.id == "kokomo")
+            .expect("kokomo must be registered");
         assert!(!ise.default_enabled);
-        assert!(!knowledge.default_enabled);
+        assert!(!kokomo.default_enabled);
         assert_eq!(AddonSpec::declared_default("ise"), Some(false));
-        assert_eq!(AddonSpec::declared_default("knowledge"), Some(false));
+        assert_eq!(AddonSpec::declared_default("kokomo"), Some(false));
         assert_eq!(AddonSpec::declared_default("outline"), Some(true));
         assert_eq!(AddonSpec::declared_default("unknown"), None);
         for addon in KNOWN_ADDONS
             .iter()
-            .filter(|addon| addon.id != "ise" && addon.id != "knowledge")
+            .filter(|addon| addon.id != "ise" && addon.id != "kokomo")
         {
             assert!(
                 addon.default_enabled,

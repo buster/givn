@@ -1,9 +1,9 @@
-use crate::cli::knowledge_flow::{DiscoveryState, StepStatus};
 use crate::config::ise::{IseConfig, IseGuidance};
 use crate::config::overlay::load_effective;
 use crate::config::user_interfaces::{
     LEGACY_VISUAL_PATH_REFUSAL, UserInterfaceDeclaration, UserInterfaces,
 };
+use crate::kokomo::{DiscoveryState, StepStatus};
 use crate::state::{ChangeState, list_archived, list_changes};
 use anyhow::{Result, bail};
 use std::path::Path;
@@ -21,7 +21,7 @@ const POLICY_INSTRUCTION_IDS: &[&str] = &[
     "specs-reverse",
     "tasks-reverse",
     "ise",
-    "knowledge",
+    "kokomo",
     "steps-rust",
     "steps-python",
     "steps-node",
@@ -34,7 +34,7 @@ const POLICY_INSTRUCTION_IDS: &[&str] = &[
 /// Policy instruction ids served only while a named addon is effective. The
 /// pair is (instruction id, addon id); an effective-off addon refuses the
 /// request by name before the cascade runs.
-const ADDON_BOUND_INSTRUCTION_IDS: &[(&str, &str)] = &[("ise", "ise"), ("knowledge", "knowledge")];
+const ADDON_BOUND_INSTRUCTION_IDS: &[(&str, &str)] = &[("ise", "ise"), ("kokomo", "kokomo")];
 
 /// Instruction ids retired from the callable surface. They are refused before
 /// the cascade so a project-owned override cannot restore an old entry point.
@@ -81,7 +81,7 @@ fn run_artifact(
         );
     }
     let manifest = load_effective()?;
-    if artifact == "ideation" && manifest.addons.knowledge {
+    if artifact == "ideation" && manifest.addons.kokomo {
         bail!(
             "givn-ideation is disabled in Kokomo knowledge mode; use the Kokomo discovery skills under kokomo/skills/ (process-modelling, ubiquitous-language, context-mapping, feature-map, feature-story) and continue with givn-propose"
         );
@@ -694,7 +694,7 @@ fn run_generic(change: Option<&str>, json: bool) -> Result<()> {
 
     match changes.len() {
         0 => {
-            let discovery = knowledge_discovery(&project_root, manifest.addons.knowledge);
+            let discovery = knowledge_discovery(&project_root, manifest.addons.kokomo);
             report_no_active_changes(
                 &archived,
                 &unproven,
@@ -834,7 +834,7 @@ fn count_feature_files(dir: &Path) -> usize {
 /// reader what to do with it.
 fn knowledge_mode() -> bool {
     load_effective()
-        .map(|manifest| manifest.addons.knowledge)
+        .map(|manifest| manifest.addons.kokomo)
         .unwrap_or(false)
 }
 
@@ -901,7 +901,7 @@ fn discovery_guidance(state: &DiscoveryState) -> DiscoveryGuidance {
         };
         return DiscoveryGuidance {
             summary,
-            next_command: "givn knowledge status".to_string(),
+            next_command: "givn kokomo status".to_string(),
             next_skill: Some(skill.to_string()),
             next_line,
         };
@@ -1278,7 +1278,7 @@ fn generic_overview() -> String {
  tasks → implement → review → archive. Consult confirmed Personas as review \
  lenses, not as Gherkin actors. Run `givn status` or `givn status --change <id>` \
  for a full checklist view, or `givn instructions <artifact>` for that artifact's \
- writing instructions. Load `givn instructions knowledge` for the vault \
+ writing instructions. Load `givn instructions kokomo` for the vault \
  conventions and vaultdb commands. For every user-facing question, follow the \
  effective dialog policy from `givn instructions dialog`; load it once per \
  context before the first question. Default path for changes: new or changed \
@@ -2215,7 +2215,7 @@ guidance:
 
     // --- knowledge-mode discovery guidance ---------------------------------
 
-    use crate::cli::knowledge_flow::{DiscoveryStep, DraftRecord};
+    use crate::kokomo::{DiscoveryStep, DraftRecord};
 
     fn discovery_step(number: u8, skill: &str, status: StepStatus) -> DiscoveryStep {
         DiscoveryStep {
@@ -2311,7 +2311,7 @@ guidance:
             Some("ubiquitous-language"),
             "the earliest incomplete step skill must be surfaced"
         );
-        assert_eq!(guidance.next_command, "givn knowledge status");
+        assert_eq!(guidance.next_command, "givn kokomo status");
         for text in [&guidance.summary, &guidance.next_line] {
             assert!(text.contains("ubiquitous-language"), "{text}");
             assert!(text.contains("TERM-002"), "{text}");

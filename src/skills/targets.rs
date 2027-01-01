@@ -259,7 +259,7 @@ pub fn sync(project_root: &Path) -> Result<()> {
     let targets = configured_targets(project_root)?;
 
     let addons = addon_flags(&manifest);
-    let knowledge = manifest.addons.knowledge;
+    let kokomo = manifest.addons.kokomo;
     let skill_names = resolved_skill_names(&manifest);
 
     // Render and write each skill to the configured targets.
@@ -288,8 +288,8 @@ pub fn sync(project_root: &Path) -> Result<()> {
     }
 
     // Kokomo discovery skills are copied as complete skill directories when
-    // the knowledge addon is enabled. The project owns them under kokomo/.
-    sync_kokomo_skills(project_root, &targets, knowledge)?;
+    // the kokomo addon is enabled. The project owns them under kokomo/.
+    sync_kokomo_skills(project_root, &targets, kokomo)?;
 
     // The generated invocation surface is skills-only. Remove recognizable
     // Givn command files from earlier releases and leave custom files alone.
@@ -336,19 +336,19 @@ fn domain_modeling_present(manifest: &crate::config::manifest::Manifest) -> bool
     manifest.addons.domain_modeling
 }
 
-/// The Givn skills active for the project's addon configuration. The knowledge
+/// The Givn skills active for the project's addon configuration. The kokomo
 /// addon replaces Givn ideation with the Kokomo discovery skills; without it,
-/// the knowledge skill is not offered. The two modes never share a discovery
+/// the kokomo skill is not offered. The two modes never share a discovery
 /// skill in the same configuration.
 fn resolved_skill_names(manifest: &crate::config::manifest::Manifest) -> Vec<&'static str> {
     let mut names = default_skill_names();
     if domain_modeling_present(manifest) {
         names.push("givn-domain-modeling");
     }
-    if manifest.addons.knowledge {
+    if manifest.addons.kokomo {
         names.retain(|name| *name != "givn-ideation");
     } else {
-        names.retain(|name| *name != "givn-knowledge");
+        names.retain(|name| *name != "givn-kokomo");
     }
     names
 }
@@ -402,7 +402,7 @@ fn reconcile_addon_artifacts(
 ) -> Result<()> {
     let disabled = [
         ("givn-domain-modeling", !manifest.addons.domain_modeling),
-        ("givn-knowledge", !manifest.addons.knowledge),
+        ("givn-kokomo", !manifest.addons.kokomo),
     ];
     for (skill, remove) in disabled {
         if !remove {
@@ -415,7 +415,7 @@ fn reconcile_addon_artifacts(
             }
         }
     }
-    if manifest.addons.knowledge {
+    if manifest.addons.kokomo {
         // The Kokomo mode replaces Givn ideation. Remove only recognizable
         // generated copies; a project-authored ideation override is preserved.
         for target in targets {
@@ -440,7 +440,7 @@ const KOKOMO_MARKER: &str = ".givn-kokomo";
 
 /// Copy every Kokomo skill directory under `kokomo/skills/` into the selected
 /// agent targets. A marker file makes the copied directories reconcilable when
-/// the knowledge addon is disabled later.
+/// the kokomo addon is disabled later.
 fn sync_kokomo_skills(project_root: &Path, targets: &[AgentTarget], enabled: bool) -> Result<()> {
     if !enabled {
         for target in targets {
@@ -459,12 +459,12 @@ fn sync_kokomo_skills(project_root: &Path, targets: &[AgentTarget], enabled: boo
         return Ok(());
     }
 
-    crate::cli::addons::refresh_kokomo_assets(project_root)?;
-    crate::cli::addons::refresh_knowledge_contract_assets(project_root)?;
+    crate::kokomo::sync_suite(project_root)?;
+    crate::kokomo::refresh_contract_assets(project_root)?;
 
     let kokomo_skills = project_root.join("kokomo").join("skills");
     if !kokomo_skills.is_dir() {
-        println!("  knowledge: kokomo/skills/ not found; Kokomo discovery skills were not synced");
+        println!("  kokomo: kokomo/skills/ not found; Kokomo discovery skills were not synced");
         return Ok(());
     }
 
@@ -524,12 +524,13 @@ fn copy_dir_recursive(source: &Path, dest: &Path) -> Result<()> {
 
 /// Skills that Givn used to generate but no longer does. Their output is
 /// removed only when it is recognizable as generated content.
-const RETIRED_MANAGED_SKILLS: &[&str] = &["givn-explore", "givn-dev-principles"];
+const RETIRED_MANAGED_SKILLS: &[&str] = &["givn-explore", "givn-dev-principles", "givn-knowledge"];
 
 /// The skill that replaces a retired skill in the manual-transition report.
 fn retired_skill_replacement(name: &str) -> &'static str {
     match name {
         "givn-dev-principles" => "givn-steps",
+        "givn-knowledge" => "givn-kokomo",
         _ => "givn-start",
     }
 }
@@ -714,7 +715,7 @@ pub fn managed_generated_paths(project_root: &Path) -> Result<Vec<std::path::Pat
             );
         }
     }
-    if manifest.addons.knowledge {
+    if manifest.addons.kokomo {
         let kokomo_skills = project_root.join("kokomo/skills");
         if let Ok(entries) = std::fs::read_dir(&kokomo_skills) {
             for entry in entries.flatten() {
@@ -1595,15 +1596,15 @@ mod tests {
     #[test]
     fn knowledge_addon_exclusively_selects_the_discovery_skill_family() {
         let mut manifest = crate::config::manifest::Manifest::load_embedded().unwrap();
-        assert!(!manifest.addons.knowledge);
+        assert!(!manifest.addons.kokomo);
         let names = resolved_skill_names(&manifest);
         assert!(names.contains(&"givn-ideation"));
-        assert!(!names.contains(&"givn-knowledge"));
+        assert!(!names.contains(&"givn-kokomo"));
 
-        manifest.addons.knowledge = true;
+        manifest.addons.kokomo = true;
         let names = resolved_skill_names(&manifest);
         assert!(!names.contains(&"givn-ideation"));
-        assert!(names.contains(&"givn-knowledge"));
+        assert!(names.contains(&"givn-kokomo"));
     }
 
     #[test]
@@ -1618,7 +1619,7 @@ mod tests {
         )
         .unwrap();
         let mut manifest = crate::config::manifest::Manifest::load_embedded().unwrap();
-        manifest.addons.knowledge = true;
+        manifest.addons.kokomo = true;
 
         reconcile_addon_artifacts(root, &manifest, &[AgentTarget::Opencode]).unwrap();
         assert!(
@@ -1632,7 +1633,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         std::fs::create_dir_all(root.join("givn")).unwrap();
-        let config = "givn_config_version: \"1.2.0\"\naddons:\n  knowledge: true\nskills:\n  targets: [opencode]\n";
+        let config = "givn_config_version: \"1.2.0\"\naddons:\n  kokomo: true\nskills:\n  targets: [opencode]\n";
         std::fs::write(root.join("givn/config.yaml"), config).unwrap();
 
         let paths = managed_generated_paths(root).unwrap();
@@ -1641,15 +1642,15 @@ mod tests {
             "knowledge mode must not stage the ideation skill: {paths:?}"
         );
         assert!(
-            paths.contains(&root.join(".opencode/skills/givn-knowledge/SKILL.md")),
-            "knowledge mode must stage the knowledge skill: {paths:?}"
+            paths.contains(&root.join(".opencode/skills/givn-kokomo/SKILL.md")),
+            "knowledge mode must stage the kokomo skill: {paths:?}"
         );
 
-        let config = config.replace("knowledge: true", "knowledge: false");
+        let config = config.replace("kokomo: true", "kokomo: false");
         std::fs::write(root.join("givn/config.yaml"), config).unwrap();
         let paths = managed_generated_paths(root).unwrap();
         assert!(paths.contains(&root.join(".opencode/skills/givn-ideation/SKILL.md")));
-        assert!(!paths.contains(&root.join(".opencode/skills/givn-knowledge/SKILL.md")));
+        assert!(!paths.contains(&root.join(".opencode/skills/givn-kokomo/SKILL.md")));
     }
 
     #[test]
@@ -1884,8 +1885,8 @@ mod tests {
         std::fs::create_dir_all(root.join("knowledge")).unwrap();
         std::fs::write(root.join("knowledge/CONVENTIONS.md"), "old conventions\n").unwrap();
 
-        crate::cli::addons::refresh_kokomo_assets(root).unwrap();
-        crate::cli::addons::refresh_knowledge_contract_assets(root).unwrap();
+        crate::kokomo::sync_suite(root).unwrap();
+        crate::kokomo::refresh_contract_assets(root).unwrap();
         let project_skill =
             std::fs::read_to_string(root.join("kokomo/skills/feature-story/SKILL.md")).unwrap();
         assert!(project_skill.contains("@AC-*"));

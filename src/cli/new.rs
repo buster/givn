@@ -24,9 +24,8 @@ pub fn run(id: &str, skip: &[String]) -> Result<()> {
     // Validate the project configuration and declaration before creating the
     // change directory, so a refused declaration leaves no partial scaffold.
     let manifest = load_effective()?;
-    if manifest.addons.knowledge {
-        crate::cli::knowledge::verify_project(&project_root, None)
-            .context("knowledge check failed")?;
+    if manifest.addons.kokomo {
+        crate::kokomo::validate_vault(&project_root, None).context("knowledge check failed")?;
     }
     let user_interfaces = UserInterfaceDeclaration::load(&project_root)?;
     let visual_approval =

@@ -30,9 +30,8 @@ pub fn run(artifact: Option<&str>, change: Option<&str>) -> Result<()> {
         return Ok(());
     }
     let manifest = load_effective()?;
-    if manifest.addons.knowledge {
-        crate::cli::knowledge::verify_project(&project_root, change)
-            .context("knowledge check failed")?;
+    if manifest.addons.kokomo {
+        crate::kokomo::validate_vault(&project_root, change).context("knowledge check failed")?;
     }
 
     // Determine features_path: active change's features, or default specs.

@@ -144,8 +144,8 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
     }
 
     if fresh {
-        if manifest.addons.knowledge {
-            crate::cli::knowledge::verify_project(&project_root, Some(change))
+        if manifest.addons.kokomo {
+            crate::kokomo::validate_vault(&project_root, Some(change))
                 .context("knowledge check failed")?;
         }
         if manifest.addons.clean_trunk {
@@ -426,9 +426,8 @@ pub fn run(change: &str, verbose: bool) -> Result<()> {
     // 7a. The merged permanent corpus is the live source; the archive is never
     //     scanned by the knowledge contract check. A pending archive resume
     //     therefore validates after its merge applied.
-    if manifest.addons.knowledge {
-        crate::cli::knowledge::verify_project(&project_root, None)
-            .context("knowledge check failed")?;
+    if manifest.addons.kokomo {
+        crate::kokomo::validate_vault(&project_root, None).context("knowledge check failed")?;
     }
 
     // 7b. The merged permanent corpus must satisfy the same interaction gate

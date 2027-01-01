@@ -1,7 +1,7 @@
-use crate::cli::knowledge_flow::DiscoveryState;
 use crate::config::overlay::load_effective;
 use crate::config::user_interfaces::{UserInterfaceDeclaration, UserInterfaces};
 use crate::config::visual_approval::VisualApprovalPolicy;
+use crate::kokomo::DiscoveryState;
 use crate::state::{
     ArtifactStatus, ChangeState, ChangedScenarioVerification, list_archived, list_changes,
 };
@@ -22,7 +22,7 @@ pub fn run(change: Option<&str>, json: bool) -> Result<()> {
 
     let manifest = load_effective()?;
     let scm = scm_name(&project_root);
-    let discovery = load_discovery(&project_root, manifest.addons.knowledge)?;
+    let discovery = load_discovery(&project_root, manifest.addons.kokomo)?;
 
     if !json {
         print_scm_line(&project_root);
@@ -563,7 +563,7 @@ fn join_or_none(ids: &[String]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cli::knowledge_flow::{DiscoveryStep, DraftRecord, StepStatus};
+    use crate::kokomo::{DiscoveryStep, DraftRecord, StepStatus};
 
     fn step(number: u8, skill: &str, status: StepStatus, reason: Option<&str>) -> DiscoveryStep {
         DiscoveryStep {

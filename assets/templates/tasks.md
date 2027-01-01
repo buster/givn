@@ -49,7 +49,7 @@ runner rejects an unimplemented step before any scenario work.
 
 ## Domain Constraints
 
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 > Record the owning `usecase.md` and the design constraints the implementer
 > needs. Guarantees, rules, and confirmed Persona constraints stay in their
 > owning documents and are not copied verbatim.

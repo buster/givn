@@ -272,7 +272,7 @@ pub fn run(
         "  1. In your selected agent, load givn-start and describe the problem, question, or improvement."
     );
     let knowledge = crate::config::overlay::load_effective()
-        .map(|manifest| manifest.addons.knowledge)
+        .map(|manifest| manifest.addons.kokomo)
         .unwrap_or(false);
     let outcome = if knowledge {
         "Kokomo discovery"

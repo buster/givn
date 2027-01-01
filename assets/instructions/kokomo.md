@@ -1,4 +1,4 @@
-# Instruction: knowledge
+# Instruction: kokomo
 
 The project's shared knowledge base is a `vaultdb` vault at `knowledge/`. It
 is the single source of truth for Kokomo requirements and domain knowledge and
@@ -23,10 +23,10 @@ vaultdb --vault knowledge links RULE-001 --folder . --recursive --direction both
 vaultdb --vault knowledge traverse BC-001 --folder . --recursive --depth 2
 vaultdb --vault knowledge unresolved . --recursive
 vaultdb --vault knowledge schema validate rules
-givn knowledge check
+givn kokomo check
 ```
 
-There is no `knowledge/usecases/` collection and no `givn knowledge sync`
+There is no `knowledge/usecases/` collection and no `givn kokomo sync`
 command. The canonical use-case contract lives in Givn under
 `givn/specs/<usecase-id>/usecase.md`. MCP clients may run
 `vaultdb-mcp --vault knowledge`. Use the CLI for writes unless the project
@@ -64,7 +64,7 @@ explicitly enables the MCP execute tools.
   proposals go through `feedback/FB-*.md`.
 - Store each relationship once in its canonical direction; read the reverse
   direction with `vaultdb links` or `vaultdb traverse`. The omitted reverse
-  fields fail `givn knowledge check`; see `knowledge/CONVENTIONS.md`.
+  fields fail `givn kokomo check`; see `knowledge/CONVENTIONS.md`.
   `Rule.constrains` targets `Command`, `Aggregate`, `Policy`, or `Rule`.
   `Command.process`, `Policy.process`, and `Event.process` target `Process`;
   only `Process` carries `context`, and Process no longer lists commands or
@@ -91,7 +91,7 @@ explicitly enables the MCP execute tools.
   `Definition` record.
 - `Process.backbone_order` and `Story.order` are optional YAML integers;
   `Process.backbone_role` is `fluss` or `rand`. A non-integer value fails
-  `givn knowledge check` with `field \`<field>\` must be an integer`.
+  `givn kokomo check` with `field \`<field>\` must be an integer`.
   `Story.depends_on` lists Story wikilinks only and must be acyclic;
   `Decision.affects` lists Kokomo and shared domain records the decision
   changes. `Story.order` is unique within the same milestone.
@@ -118,7 +118,7 @@ explicitly enables the MCP execute tools.
 - `Change` index records keep their body empty and carry `change_id` and
   `implements` only; relations live in frontmatter. Stable IDs are referenced
   as wikilinks. Records never store file paths into `givn/` (`path`,
-  `feature_file`, and similar fields fail `givn knowledge check`); Givn
+  `feature_file`, and similar fields fail `givn kokomo check`); Givn
   derives locations from IDs and `change_id`.
 - Filenames are `<ID>-<slug>.md` with the immutable ID in frontmatter. A slug
   may change: use `vaultdb rename <old-stem> <new-stem> --folder <collection>
@@ -167,7 +167,7 @@ explicitly enables the MCP execute tools.
 
 ## Check before commit
 
-Run `givn knowledge check`. It validates frontmatter against the embedded
+Run `givn kokomo check`. It validates frontmatter against the embedded
 schema (required and allowed fields, enums), collection folders (including
 `acceptance-criteria/`, `epics/`, `stories/`, and `milestones/`; no
 `definitions/` and no `usecases/`), relation targets, canonical relation
@@ -192,7 +192,7 @@ unresolved links. `givn skills sync` refreshes `knowledge/vaultdb-schema.yaml`,
 `knowledge/CONVENTIONS.md`, `knowledge/.templates/` (creating a missing
 directory), `kokomo/`, and the configured agent-target copies. `givn check
 <artifact>` (for artifact checks other than `rules`) and `givn archive` run the
-same check while the `knowledge` addon is enabled; `givn archive` checks a
+same check while the `kokomo` addon is enabled; `givn archive` checks a
 fresh change's active delta before mutation and checks the merged permanent
 corpus after the merge without scanning `givn/archive/`. `vaultdb schema
 validate` can return exit code 0 with violations; do not rely on its exit code

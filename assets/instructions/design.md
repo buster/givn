@@ -49,7 +49,7 @@ version-control, build, and cache directories; a durable definition outside
 Add a `## Decisions` section resolving the proposal's open questions. Every
 `D<n>` either appears there as `Decides D<n>: <decision> — <where it is
 realized>`, or is explicitly carried with a named owner.
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 An unresolved, unrecorded `D<n>` is a design-review finding.
 {{else}}
 A question that originated in an ideation seed records the seed reference
@@ -106,7 +106,7 @@ answer, why switching is cheap, and its owner in the Decisions ledger.
 
 ## Use-case traceability
 
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 Read the selected use-case contract (`givn/specs/<usecase-id>/usecase.md`)
 and the Kokomo and shared records it references by ID. Add a table
 mapping use-case guarantees, rules, events, capability ownership, and confirmed

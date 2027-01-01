@@ -10,7 +10,7 @@ informed: none
 
 ## Context and Problem Statement
 
-When the `knowledge` addon is effective, Kokomo and Givn share one vaultdb
+When the `kokomo` addon is effective, Kokomo and Givn share one vaultdb
 vault under `knowledge/`. The earlier model stored mirrored links, generated a
 `knowledge/usecases/UC-*.md` index beside the canonical Givn use-case contracts,
 kept a second persona store under `givn/personas/`, and forced every
@@ -51,7 +51,7 @@ and leaving unstarted Kokomo milestones independent of Givn checks.
   owns `context`, and the mixed process-model cycles disappear.
 - Good, because Rule.constrains owns every constrained element, including
   Policy, and Policy no longer mirrors rule lists.
-- Good, because `knowledge/usecases/` and `givn knowledge sync` are removed;
+- Good, because `knowledge/usecases/` and `givn kokomo sync` are removed;
   the vault no longer stores a generated copy of a Givn contract.
 - Good, because Term and Persona have one shared source under `knowledge/`;
   Givn persona gates and persona-reference hygiene resolve `PER-*` records in
@@ -62,7 +62,7 @@ and leaving unstarted Kokomo milestones independent of Givn checks.
 - Good, because acceptance-criterion coverage applies only to stories
   implemented by a Change record; future milestones are not blocked.
 - Bad, because existing vaults must migrate record fields, owners, and links
-  before `givn knowledge check` passes again.
+  before `givn kokomo check` passes again.
 - Bad, because Givn may write shared Term and Persona records only as draft and
   assumed content; that discipline is carried by instructions and review, not
   provenance enforcement in the vault.
@@ -71,7 +71,7 @@ and leaving unstarted Kokomo milestones independent of Givn checks.
 
 ### Confirmation
 
-`givn knowledge check` enforces the schema, ownership, relation targets,
+`givn kokomo check` enforces the schema, ownership, relation targets,
 canonical directions, Story body and planning rules, and change-scoped
 acceptance-criterion coverage. The `govern-knowledge-base/check-knowledge-base`
 delta scenarios exercise those rules through the CLI, and the embedded asset
@@ -79,14 +79,31 @@ drift check keeps the schema, conventions, templates, and Kokomo suite aligned.
 
 ### Amendment (integrate-kokomo-discovery-flow)
 
-The vault is the sole discovery-state source while the `knowledge` addon is
+The vault is the sole discovery-state source while the `kokomo` addon is
 enabled. The CLI derives discovery steps 3 through 8 from `knowledge/` through
-`cli::knowledge_flow` and exposes the result in `givn knowledge status
-[--json]`, the knowledge-mode no-active-change `givn instructions` branch, and
+`kokomo::flow` and exposes the result in `givn kokomo status [--json]`, the
+knowledge-mode no-active-change `givn instructions` branch, and
 a compact `Discovery` section plus `discovery` JSON field in `givn status`.
 `kokomo/state/` is removed from the addon scaffold and rejected by the vault
 check; the five Kokomo skills resume from the derived status, draft records,
 and open `Feedback` instead of a private handoff file.
+
+### Amendment (rename-knowledge-addon-to-kokomo)
+
+The addon id is `kokomo`: the configuration key is `addons.kokomo`, the CLI
+command is `givn kokomo check|status` (absent from the command tree while the
+addon is disabled, so the word reads as an unrecognized subcommand), the
+instruction id is `kokomo`, and the installed addon skill is `givn-kokomo` with
+`givn-knowledge` retired and removed by the next `givn skills sync`. The vault
+check, the discovery-state derivation, the vault scaffold, and the embedded
+contract documents sit behind one `src/kokomo/` module boundary (façade
+`src/kokomo/mod.rs` over `check.rs`, `flow.rs`, and `vault.rs`), so a later
+extraction of a standalone Kokomo binary removes no core Givn behavior.
+`addons.knowledge` is refused as a retired key naming `kokomo` as its manual
+replacement and no alias is accepted; the `knowledge/` vault directory, its
+contract documents, and every record path keep their names. The `--knowledge`
+flag on `givn coverage` keeps its name and its addon gate reads
+`addons.kokomo`, refusing with `kokomo addon is disabled`.
 
 The planning fields `Process.backbone_order`, `Process.backbone_role`,
 `Story.order`, `Story.depends_on`, and `Decision.affects` join the vault
@@ -143,5 +160,5 @@ milestone.
 - Amendment change: `integrate-kokomo-discovery-flow` (proposal and design in
   the change record).
 - Contract reference: `knowledge/CONVENTIONS.md` and
-  `assets/instructions/knowledge.md`.
+  `assets/instructions/kokomo.md`.
 - Related architecture: chapter 8.32 and chapter 2 constraints TC-60 and TC-61.

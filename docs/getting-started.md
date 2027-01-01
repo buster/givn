@@ -16,7 +16,7 @@ This example selects portable skills for a command-line application. Run `givn i
 
 - **Coding agents:** select at least one. For scripts, pass comma-separated targets such as `--agents claude,omp` or use `--agents all`.
 - **Product interfaces:** select `web` or `tui` for visual evidence, `cli` for transcripts, or `none` for an API or library. Combine interfaces with commas, except `none`. A blank answer leaves the declaration unset and blocks visual checks.
-- **Addons:** seven are enabled by default; `ise` and `knowledge` are opt-in. Pass `--no-addons` to disable all nine. Enable the shared Kokomo/Givn knowledge base with `givn addons enable knowledge`.
+- **Addons:** seven are enabled by default; `ise` and `kokomo` are opt-in. Pass `--no-addons` to disable all nine. Enable the shared Kokomo/Givn knowledge base with `givn addons enable kokomo`, then run `givn kokomo check` or `givn kokomo status`.
 
 Init writes project policy to `givn/config.yaml`, executable settings to `givn/commands.yaml`, and creates `givn/specs/`, `givn/changes/` and `givn/archive/`. It also generates skills, installs integrations such as the Git commit attribution hook, and scaffolds enabled addon files such as `docs/arc42/`. Avoid `--force` unless you intend to overwrite existing settings.
 

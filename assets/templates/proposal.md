@@ -9,7 +9,7 @@
 
 ## Use-Case Context
 
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 > Optional. When this change belongs to an existing permanent contract, record
 > the stable use-case ID and confirmed Persona IDs. Do not copy Persona
 > biographies into the proposal.
@@ -20,7 +20,7 @@
 {{/if}}
 
 - Use-case ID: <usecase-id or none>
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 - Kokomo story and acceptance criterion IDs: <ST-* / AC-* IDs or none>
 {{else}}
 - Ideation topic: <topic-id or none>

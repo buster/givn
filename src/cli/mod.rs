@@ -14,8 +14,6 @@ pub mod history;
 pub mod init;
 pub mod instructions;
 pub mod ise;
-pub mod knowledge;
-pub mod knowledge_flow;
 pub mod lint;
 pub mod migration;
 pub mod missing_run_command;

@@ -99,13 +99,13 @@ fn write_valid_knowledge_vault(root: &Path) {
     }
 }
 
-#[given("a knowledge-enabled project with a valid knowledge vault")]
+#[given("a kokomo-enabled project with a valid knowledge vault")]
 fn knowledge_enabled_project_with_valid_vault(world: &mut GivnWorld) {
     let env = common::make_init_root();
-    let out = common::run_givn(&env, &["addons", "enable", "knowledge"]);
+    let out = common::run_givn(&env, &["addons", "enable", "kokomo"]);
     assert!(
         out.status.success(),
-        "givn addons enable knowledge failed: {}",
+        "givn addons enable kokomo failed: {}",
         String::from_utf8_lossy(&out.stderr)
     );
     write_valid_knowledge_vault(&env.root());

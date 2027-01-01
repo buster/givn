@@ -20,7 +20,7 @@ record TDD order, RED proofs, or test-first evidence in the task list.
 
 ## Setup task (first task, always)
 
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 Before writing scenario tasks, read the owning use-case contract
 (`givn/specs/<usecase-id>/usecase.md`) and the Kokomo and shared records it
 references by ID, its guarantees and rules, and confirmed Persona references.

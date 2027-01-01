@@ -237,7 +237,7 @@ Required branches — cover every one (or explicitly record "no issue found"):
   missing row, as a finding.
 {{/if}}
 {{#if addons.domain_modeling}}
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 - **Ubiquitous language** — confirm that the ubiquitous language is used consistently and recorded in the authoritative glossary (`knowledge/terms/TERM-*.md`) before sign-off. If the design introduces a term the glossary does not hold, or reuses an existing term inconsistently, raise it as a question — do not sign off.
 - **Structural model** — confirm the structural owner (`knowledge/` domain records) reflects the design's boundaries and relationships, and that this change assessed its structural impact. A no-op document edit is not evidence of maintenance.
 {{else}}

@@ -131,10 +131,10 @@ pub(super) fn check_persona_references(
     let project_personas = project_root.join("givn/personas");
     let ideation_root = project_root.join("givn/ideation");
     let knowledge_mode = crate::config::overlay::load_effective_at(project_root)
-        .map(|manifest| manifest.addons.knowledge)
+        .map(|manifest| manifest.addons.kokomo)
         .unwrap_or(false);
     let knowledge_personas = if knowledge_mode {
-        crate::cli::knowledge::knowledge_persona_ids(project_root)
+        crate::kokomo::persona_ids(project_root)
     } else {
         Vec::new()
     };

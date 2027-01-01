@@ -1,6 +1,6 @@
 # Glossary
 
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 `docs/glossary.md` is a pointer to the shared knowledge vault under
 `knowledge/`. The authoritative term records are `knowledge/terms/TERM-*.md`.
 Structure, boundaries, and relationships live in the vault; behaviour lives in

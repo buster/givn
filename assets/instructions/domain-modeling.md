@@ -13,7 +13,7 @@ For every user-facing question, follow the effective policy from
 
 The selected use-case contract (`givn/specs/<usecase-id>/usecase.md`) is the
 domain contract shared by
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 Kokomo discovery, proposal, specs, design, implementation, review, and archive.
 {{else}}
 ideation, proposal, specs, design, implementation, review, and archive.
@@ -24,9 +24,9 @@ roles; do not collapse the two or invent either one.
 
 ## Document ownership
 
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 In knowledge-base mode the sole vocabulary and structural authority is the
-shared vault under `knowledge/` (see `givn instructions knowledge`). Read the
+shared vault under `knowledge/` (see `givn instructions kokomo`). Read the
 vault through vaultdb. `Term` (`knowledge/terms/TERM-*.md`) and `Persona`
 (`knowledge/personas/PER-*.md`) are shared records: Givn may create or update them only
 with `status: draft` and `confidence: assumed`; confirmation and promotion stay
@@ -60,7 +60,7 @@ structural change must not force a model edit. A no-op document edit, a
 timestamp, or a boilerplate rewrite is not evidence of maintenance.
 {{/if}}
 
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 Keep shared `Term` and `Persona` records honest as draft/assumed content when
 Givn learns a gap; propose changes to Kokomo-owned records through `Feedback`
 instead of editing them. Never invent structure to complete a diagram or
@@ -94,7 +94,7 @@ diagram or table.
   and code diverging.
 - **Update the glossary inline.** Capture a resolved term immediately, before
   moving on. Do not batch it to the end.
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
   Update `knowledge/terms/TERM-*.md` as a shared record; when Givn introduces
   or edits it, keep `status: draft` and `confidence: assumed`.
 {{else}}
@@ -103,7 +103,7 @@ diagram or table.
 
 ## Document lifecycle
 
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 - Read the vault; Givn may create or update shared `Term` and `Persona`
   records only with `status: draft` and `confidence: assumed`, and proposes
   changes to Kokomo-owned records through `Feedback`. Create a record only
@@ -140,7 +140,7 @@ diagram or table.
 
 ## Migration from an arc42 glossary
 
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 An older project may still carry term definitions in
 `docs/arc42/12-glossary.md`. Migrate by agent direction, never by an automatic
 rewrite: move each term into `knowledge/terms/TERM-*.md`, preserve wording and
@@ -169,7 +169,7 @@ record where the behavioural material now lives.
 
 ## Glossary maintenance and term introduction
 
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 Record the agreed terms in `knowledge/terms/TERM-*.md` with their definition,
 context, spec wording, code name, and Anti-terms (rejected synonyms). A Term
 written or changed by Givn stays `status: draft` with `confidence: assumed`
@@ -184,7 +184,7 @@ may name the term and link to that owner. It does not become a second home for
 aggregates, boundaries, or lifecycle events.
 {{/if}}
 
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 A term may become `confirmed` in `knowledge/terms/TERM-*.md` only when all
 three exist:
 {{else}}
@@ -206,7 +206,7 @@ must be named separately. Generic words never qualify on their own: `list`,
 
 ## Structural model
 
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 The durable model lives in the vault collections under `knowledge/`
 (`bounded-contexts/`, `aggregates/`, `subdomains/`, `context-relationships/`, and
 `interfaces/`). Query and traverse it through vaultdb; keep collection schemas
@@ -244,7 +244,7 @@ copying them. Do not describe the givn change lifecycle as a domain lifecycle.
 ## Review maintenance
 
 Review and design-review check the owners, not a duplicate model:
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 vocabulary against the term records (`knowledge/terms/TERM-*.md`), structure
 against the structural owner (`knowledge/` domain records), and behaviour
 against the governing use-case contract and specifications. Ask whether the

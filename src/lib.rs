@@ -17,6 +17,7 @@ pub mod history;
 pub mod hooks;
 pub mod integrity_hook;
 pub mod ise;
+pub mod kokomo;
 pub mod outline;
 pub mod overlap;
 pub mod proof;

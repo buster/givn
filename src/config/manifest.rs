@@ -297,10 +297,10 @@ pub struct Addons {
     /// `ise` instruction, adds the three change records to the guidance, and
     /// scaffolds the Ise configuration.
     pub ise: bool,
-    /// Shared Kokomo/Givn knowledge base — opt-in spike; declared default
-    /// `false`. Scaffolds the `knowledge/` vaultdb vault, serves the
-    /// `knowledge` instruction, and installs the Kokomo discovery skills.
-    pub knowledge: bool,
+    /// Kokomo knowledge base — opt-in spike; declared default `false`.
+    /// Scaffolds the `knowledge/` vaultdb vault, serves the `kokomo`
+    /// instruction, and installs the Kokomo discovery skills.
+    pub kokomo: bool,
     /// Clean-trunk branch discipline — default enabled. Requires a clean
     /// default branch with no unarchived change for `givn new`, creates
     /// `givn/<slug>`, and requires `givn archive` on that change branch.
@@ -318,7 +318,7 @@ impl Addons {
         "domain_modeling",
         "outline",
         "ise",
-        "knowledge",
+        "kokomo",
         "clean-trunk",
     ];
 
@@ -327,10 +327,11 @@ impl Addons {
         ["architecture_principles", "dev_principles", "challenge"];
 
     /// Retired addon ids and their manual replacements. No alias is accepted.
-    pub const RETIRED: [(&'static str, &'static str); 3] = [
+    pub const RETIRED: [(&'static str, &'static str); 4] = [
         ("absolute_mode", "communication_policy"),
         ("grill_me", "challenge"),
         ("grill_with_docs", "challenge"),
+        ("knowledge", "kokomo"),
     ];
 
     /// The effective state of every current addon.
@@ -343,7 +344,7 @@ impl Addons {
             ("domain_modeling", self.domain_modeling),
             ("outline", self.outline),
             ("ise", self.ise),
-            ("knowledge", self.knowledge),
+            ("kokomo", self.kokomo),
             ("clean-trunk", self.clean_trunk),
         ]
     }
@@ -399,7 +400,7 @@ impl Default for Addons {
             domain_modeling: true,
             outline: true,
             ise: false,
-            knowledge: false,
+            kokomo: false,
             clean_trunk: true,
         }
     }
@@ -436,7 +437,7 @@ impl<'de> Deserialize<'de> for Addons {
                         "domain_modeling" => addons.domain_modeling = map.next_value()?,
                         "outline" => addons.outline = map.next_value()?,
                         "ise" => addons.ise = map.next_value()?,
-                        "knowledge" => addons.knowledge = map.next_value()?,
+                        "kokomo" => addons.kokomo = map.next_value()?,
                         "clean-trunk" => addons.clean_trunk = map.next_value()?,
                         // Retired addon keys whose behavior is now built-in
                         // core. The value is read so a malformed entry still

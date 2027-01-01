@@ -64,7 +64,7 @@ No model selection is written to project config; Maki gates on `run`,
 1. Validate a non-empty lowercase ASCII id with no edge hyphen; refuse an
    existing directory or an uninitialized `givn/`.
 2. Validate `--skip` ids against the effective manifest.
-3. When the knowledge addon is enabled, run the knowledge vault check before
+3. When the kokomo addon is enabled, run the knowledge vault check before
    any branch or directory mutation; an invalid vault prints its findings and
    returns `knowledge check failed` without creating the change directory.
 4. When `clean-trunk` is enabled, select the SCM backend, resolve the default and current branches, and refuse another or detached branch, a dirty checkout, an active change or unproven archive candidate on the default branch, or an existing `givn/<id>` branch before any mutation; then create and switch to `givn/<id>` from the default branch. Disabled, no SCM branch operation runs.
@@ -111,7 +111,7 @@ serves defaults, exits 0, and writes nothing. Reports direct a fresh context to
 load the dialog policy before its first question.
 
 In knowledge mode with no active change, the no-active branch derives the
-discovery state from `knowledge/` through `cli::knowledge_flow`: it prints the
+discovery state from `knowledge/` through `kokomo::flow`: it prints the
 step list with the earliest incomplete Kokomo skill, lists draft records and
 open `Feedback` records with their IDs, and points to `givn-start` for new
 feature requests or technical changes when all steps are done. The JSON
@@ -177,7 +177,7 @@ Changed-scenario verification:
 that reject a missing or stale change-scoped receipt. `status` itself runs no
 verification and changes no gate outcome.
 
-When the knowledge addon is enabled, `givn status` prints a compact `Discovery`
+When the kokomo addon is enabled, `givn status` prints a compact `Discovery`
 section (next step, next story, open feedback) and JSON views add a top-level
 `discovery` object with the derived steps, next step, next story, ready
 stories, open questions, and open feedback. Ideation mode prints neither and
@@ -645,19 +645,21 @@ context. Exact marker parsing and message shapes are in
 
 ## 6.26 Knowledge-mode discovery flow
 
-While the knowledge addon is enabled, `cli::knowledge_flow` derives the
+While the kokomo addon is enabled, `kokomo::flow` derives the
 knowledge-mode state from the vault and feeds three CLI surfaces. The API
-command is `givn knowledge status [--json]`; `givn instructions` and
+command is `givn kokomo status [--json]`; `givn instructions` and
 `givn status` call the same `DiscoveryState::from_vault` derivation. With the
-addon disabled the derivation is not called and no discovery output appears.
+addon disabled the derivation is not called, no discovery output appears, and
+`givn kokomo` is absent from the command tree so the word parses as an
+unrecognized subcommand.
 
 ```mermaid
 flowchart TD
-    VAULT["knowledge/**/*.md records"] --> CHECK["givn knowledge check"]
+    VAULT["knowledge/**/*.md records"] --> CHECK["givn kokomo check"]
     CHECK -->|invalid| STOP["findings, exit non-zero, no change directory"]
     CHECK -->|valid| NEW["givn new (knowledge mode)"]
-    VAULT --> DERIVE["cli::knowledge_flow::DiscoveryState::from_vault"]
-    DERIVE --> KSTATUS["givn knowledge status [--json]"]
+    VAULT --> DERIVE["kokomo::flow::DiscoveryState::from_vault"]
+    DERIVE --> KSTATUS["givn kokomo status [--json]"]
     DERIVE --> INSTR["givn instructions (no active change)"]
     DERIVE --> STATUS["givn status Discovery section + JSON discovery"]
     INSTR --> SKILLS["Kokomo skill of the earliest incomplete step"]
@@ -666,7 +668,7 @@ flowchart TD
 
 | Surface | Output |
 |---|---|
-| `givn knowledge status [--json]` | Step checklist (steps 3 through 8 with skill names), next step, next story, ready stories, open questions, open feedback, draft records; refuses with stderr `knowledge addon is disabled` when the addon is off |
+| `givn kokomo status [--json]` | Step checklist (steps 3 through 8 with skill names), next step, next story, ready stories, open questions, open feedback, draft records; the `kokomo` command is absent from the command tree while the addon is off, and the library guard refuses with stderr `kokomo addon is disabled` |
 | `givn instructions` (no active change) | Earliest incomplete Kokomo skill, draft records with `(Type, draft)`, open feedback IDs, `givn-start` fallback when all steps are done |
 | `givn status` | Compact `Discovery` text block and `discovery` JSON object only in knowledge mode |
 | `givn new` | Vault check before the clean-trunk guard and the change directory; invalid findings stop the command |
@@ -684,7 +686,7 @@ touched files.
 flowchart TD
     A["givn coverage PATH... --tags EXPR --title TEXT --knowledge ID --json --dry-run"] --> K{"--knowledge used?"}
     K -->|no| B["ScenarioCoverage::select"]
-    K -->|yes| KR["knowledge::resolve: addon gate, vaultdb-core load, relation-only link graph, typed hops"]
+    K -->|yes| KR["coverage::knowledge::resolve: addon gate, vaultdb-core load, relation-only link graph, typed hops"]
     KR -->|"disabled, unknown, or empty"| R["refuse naming the record or addon; exit non-zero"]
     KR -->|resolved trace| B
     B --> C{"matched scenarios?"}
@@ -702,7 +704,7 @@ flowchart TD
 | Input or output | Rule |
 |---|---|
 | Selectors | Paths or directories (default `verify.features_path`), `--tags` boolean expression (`and`, `or`, `not`, parentheses, feature plus scenario tag inheritance), repeatable case-insensitive `--title` substring, repeatable `--knowledge <ID>`. Same-kind OR, different-kind AND, at least one selector, `@givn.removed` excluded. |
-| Knowledge resolution | `--knowledge <ID>` requires the knowledge addon before touching `knowledge/`; the vault is loaded with `vaultdb-core` and each requested record is resolved through the canonical relations to sorted unique `AC-*` IDs. The link graph is built over relation-only record projections, so a body wikilink creates no edge, the traced relation fields come from `knowledge/vaultdb-schema.yaml` when the project carries one and otherwise from the embedded addon schema, and each traversed hop counts only when the source record type and relation field match the typed edge set the projection recorded. An unknown record, an empty resolution, or no matching scenario exits non-zero naming the record or AC ID and invokes no coverage command. |
+| Knowledge resolution | `--knowledge <ID>` requires the kokomo addon before touching `knowledge/`; the vault is loaded with `vaultdb-core` and each requested record is resolved through the canonical relations to sorted unique `AC-*` IDs. The link graph is built over relation-only record projections, so a body wikilink creates no edge, the traced relation fields come from `knowledge/vaultdb-schema.yaml` when the project carries one and otherwise from the embedded addon schema, and each traversed hop counts only when the source record type and relation field match the typed edge set the projection recorded. An unknown record, an empty resolution, or no matching scenario exits non-zero naming the record or AC ID and invokes no coverage command. |
 | Level | `non-e2e` when all matched scenarios are non-e2e, `e2e` when all inherit `@e2e`, `both` when mixed. |
 | Temporary corpus | `<temp>/corpus/<relative path>` with feature tags, header, description, `Background:`, and matched `Scenario`/`Scenario Outline` blocks with `Examples`; features with no match are omitted. |
 | Environment | `GIVN_FEATURES` points at the temporary corpus; `GIVN_COVERAGE_LEVELS` carries the level; `GIVN_COVERAGE_NON_E2E_PATH`, `GIVN_COVERAGE_E2E_PATH`, and `GIVN_COVERAGE_OUTPUT_PATH` are temporary paths. |

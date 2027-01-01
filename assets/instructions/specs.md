@@ -54,12 +54,12 @@ Feature: My Capability
   guarantees, rules, typed relationships, Persona references, and capability
   interaction inventory. Gherkin names domain actors and observable actions;
   it never embeds Persona biographies.
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 - **Shared knowledge base mode.** The canonical use-case contract is the Givn
   document at `givn/specs/<usecase-id>/usecase.md` (or the change delta under
   `givn/changes/<id>/specs/<usecase-id>/usecase.md`); keep the Interaction
   Inventory there. There is no `knowledge/usecases/` collection and no
-  `givn knowledge sync` command. Write `.feature` files under `givn/specs/` as
+  `givn kokomo sync` command. Write `.feature` files under `givn/specs/` as
   usual and tag each scenario only with its `@AC-*` ID from
   `knowledge/acceptance-criteria/`; several Gherkin scenarios may share one
   `@AC-*` ID, and relation tags (`@RULE-*`, `@CMD-*`, `@POL-*`, `@RM-*`,
@@ -72,7 +72,7 @@ Feature: My Capability
   records. When Kokomo requirements are missing or wrong, write a Givn-owned
   `Feedback` record (`knowledge/feedback/FB-*.md`; targets link only Kokomo
   and shared domain records) instead of editing Kokomo-owned records. Run
-  `givn knowledge check` before finishing.
+  `givn kokomo check` before finishing.
 {{/if}}
 
 ## User Interaction Inventory (mandatory, before writing any scenario)

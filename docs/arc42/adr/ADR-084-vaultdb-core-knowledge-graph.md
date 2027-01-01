@@ -56,11 +56,11 @@ projection recorded.
 
 The relation metadata is not hardcoded in Givn. `vaultdb-schema.yaml`
 annotates every relation field with `targets: [...]` (the record types it may
-link, matching `RELATION_TARGETS` in `src/cli/knowledge.rs`) and marks the
+link, matching `RELATION_TARGETS` in `src/kokomo/check.rs`) and marks the
 fields that take part in coverage traversal with `coverage_trace: true`. The
 resolver reads `knowledge/vaultdb-schema.yaml` when the project vault carries
 one and otherwise the embedded addon schema
-(`assets/addons/knowledge/vaultdb-schema.yaml`), mapping each collection's
+(`assets/addons/kokomo/vaultdb-schema.yaml`), mapping each collection's
 `fields.type.enum` value to its traced fields.
 
 ### Consequences
@@ -81,7 +81,7 @@ one and otherwise the embedded addon schema
   its own `knowledge/vaultdb-schema.yaml` without recompiling.
 - Bad, because a project schema that drops the `coverage_trace` marks narrows
   the trace; a stale `knowledge/vaultdb-schema.yaml` must be refreshed through
-  the knowledge addon.
+  the `kokomo` addon.
 - Bad, because `Vault::link_graph(GraphScope::All)` reads full record content
   and is unsafe for this purpose, so the graph is built from projected record
   copies instead of directly from the vault.
@@ -126,3 +126,13 @@ coverage-trace fields.
 - Constraints: chapter 2 TC-62 and TC-63.
 - Runtime and concept views: chapter 6.27 and chapter 8.9.
 - Risks: chapter 11 R-187 and R-188.
+
+### Amendment (rename-knowledge-addon-to-kokomo)
+
+The addon id is `kokomo`. The `--knowledge <ID>` flag, the `Knowledge trace:`
+text line, and the `knowledge` object of the coverage JSON report keep their
+names; only the addon gate reads `addons.kokomo` and refuses with
+`kokomo addon is disabled: run \`givn addons enable kokomo\` before using
+--knowledge selectors`. The embedded schema the resolver falls back to lives at
+`assets/addons/kokomo/vaultdb-schema.yaml`, and the relation metadata it is
+compared against stays in `src/kokomo/check.rs`.

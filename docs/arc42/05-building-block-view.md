@@ -15,8 +15,8 @@ flowchart TB
         MAIN[main, lib]
         SCAFFOLD[init, new, eject, upgrade]
         GATES[check, archive, status, commit]
-        KNOWLEDGE[cli::knowledge]
-        KNOWLEDGE_FLOW[cli::knowledge_flow]
+        KOKOMO["kokomo::check"]
+        KOKOMO_FLOW["kokomo::flow"]
         RUNNERS[ise, run, readme, test_result]
         REPORTS[history, timeline, outline]
         GUIDE[instructions, skills, addons]
@@ -47,9 +47,9 @@ flowchart TB
     subgraph ASSETS[Embedded Assets]
         EMBEDDED[instructions, skills, templates, hooks]
     end
-    GATES --> KNOWLEDGE
-    GATES --> KNOWLEDGE_FLOW
-    GUIDE --> KNOWLEDGE_FLOW
+    GATES --> KOKOMO
+    GATES --> KOKOMO_FLOW
+    GUIDE --> KOKOMO_FLOW
     CLI --> LIFE
     CLI --> SPEC
     CLI --> PROOF
@@ -74,8 +74,9 @@ flowchart TB
 | `cli::agents_block`, `cli::project_hint`, `cli::attribution` | Maintain one fenced block, insert the project block below the leading heading on first insertion, refresh it in place, and write optional attribution. | [8.7](08-crosscutting-concepts.md#87-skill-and-agent-file-generation) |
 | `cli::lint` | Static Gherkin, overlap, seed, persona, Ise, and declared visual contract findings; runs no tests. | [6.4](06-runtime-view.md#64-givn-lint) |
 | `cli::check` | Mandatory design, task, and review checks, including the rebuild-decision and declared visual gates; writes the change receipt. | [6.6](06-runtime-view.md#66-givn-check) |
-| `cli::knowledge` | Shared Kokomo/Givn knowledge vault validation: embedded schema, collection membership, ownership, canonical relation direction, planning fields, Story body and planning rules, hard gates, and Givn boundary. | [8.32](08-crosscutting-concepts.md#832-the-shared-knowledge-vault-contract) |
-| `cli::knowledge_flow` | Read-only discovery-state derivation from the vault: steps 3 through 8, next step, next story, ready stories, open questions, open feedback, and draft records; renders `givn knowledge status`. | [8.32](08-crosscutting-concepts.md#832-the-shared-knowledge-vault-contract), [6.26](06-runtime-view.md#626-knowledge-mode-discovery-flow) |
+| `kokomo::check` (`src/kokomo/check.rs`) | Shared Kokomo/Givn knowledge vault validation: embedded schema, collection membership, ownership, canonical relation direction, planning fields, Story body and planning rules, hard gates, and Givn boundary; renders `givn kokomo check`. | [8.32](08-crosscutting-concepts.md#832-the-shared-knowledge-vault-contract) |
+| `kokomo::flow` (`src/kokomo/flow.rs`) | Read-only discovery-state derivation from the vault: steps 3 through 8, next step, next story, ready stories, open questions, open feedback, and draft records; renders `givn kokomo status`. | [8.32](08-crosscutting-concepts.md#832-the-shared-knowledge-vault-contract), [6.26](06-runtime-view.md#626-knowledge-mode-discovery-flow) |
+| `kokomo::vault` (`src/kokomo/vault.rs`) | Scaffolds and refreshes the `knowledge/` collections, the vault contract documents, and the embedded `kokomo/` suite. | [8.32](08-crosscutting-concepts.md#832-the-shared-knowledge-vault-contract) |
 | `cli::archive`, `cli::status`, `cli::test_result` | Archive stages (including the clean-trunk branch guard), visual promotion and removal, state rendering, four-count runner result. | [6.7](06-runtime-view.md#67-givn-archive---change-id) |
 | `cli::run`, `cli::run_block`, `cli::readme` | Run declaration validation and execution; README scaffold and check. | [8.16](08-crosscutting-concepts.md#816-the-run-declaration-and-givn-run) |
 | `cli::ise`, `ise`, `ise::scaffold`, `ise::enforcement`, `ise::adopt` | Working-tree clean and check; Ise configuration scaffold seed; rebuild decision resolution and the enforced decision/evidence gate; one targeted evidence entry per successful command. | [8.29](08-crosscutting-concepts.md#829-the-working-tree-rebuild-and-the-frozen-specification) |
@@ -97,6 +98,10 @@ flowchart TB
 | `clean_trunk` | Clean-trunk policy: start guard, unarchived-change collection, branch creation, archive branch guard, and guidance text. | [6.2](06-runtime-view.md#62-givn-new-change-id), [6.7](06-runtime-view.md#67-givn-archive---change-id) |
 | `proof`, `hooks`, `integrity_hook`, `review_context` | Receipts, freshness, configured hooks, mandatory evidence checks. | [8.12](08-crosscutting-concepts.md#812-hooks-command-execution-and-mandatory-checks) |
 | `state` | Derive status from paths, markers, skip files, and the manifest graph. | [8.6](08-crosscutting-concepts.md#86-filesystem-derived-state) |
+
+The three `kokomo` files sit behind one `src/kokomo/mod.rs` façade; no core
+`cli`, `skills`, or `visual` module imports `kokomo::check`, `kokomo::flow`, or
+`kokomo::vault` directly.
 
 ## 5.4 Repository-Owned Acceptance Blocks
 

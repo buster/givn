@@ -103,10 +103,11 @@ enum Commands {
         #[arg(long)]
         json: bool,
     },
-    /// Validate the shared Kokomo/Givn knowledge base under `knowledge/`.
-    Knowledge {
+    /// Kokomo knowledge base: validate the vault under `knowledge/` and report
+    /// discovery progress. Available while the `kokomo` addon is enabled.
+    Kokomo {
         #[command(subcommand)]
-        command: KnowledgeCommands,
+        command: KokomoCommands,
     },
     /// Read the development record (ADR-073): one change's or topic's recorded
     /// entries — or, with the `ingest` subcommand, the agent intake that
@@ -465,7 +466,7 @@ enum SkillsCommands {
 }
 
 #[derive(Subcommand)]
-enum KnowledgeCommands {
+enum KokomoCommands {
     /// Validate frontmatter, IDs, wikilinks, ownership, and vaultdb schema.
     Check {
         /// Emit the validation report as JSON.
@@ -611,20 +612,27 @@ fn invocation_label() -> String {
 
 /// The clap tree for this invocation.
 ///
-/// A project that disables `ise` must behave as if the command did not exist:
-/// top-level help, `givn help`, `givn help ise`, `givn ise --help`, parsing,
-/// and shell completions all treat the word as an unrecognized subcommand. The
-/// addon-management surface is never touched. A manifest read failure keeps
-/// the full tree so a broken configuration cannot hide commands.
+/// A project that disables `ise` or `kokomo` must behave as if the command did
+/// not exist: top-level help, `givn help`, `givn help <name>`, `givn <name>
+/// --help`, parsing, and shell completions all treat the word as an
+/// unrecognized subcommand. The addon-management surface is never touched. A
+/// manifest read failure keeps the full tree so a broken configuration cannot
+/// hide commands.
 fn command_tree() -> clap::Command {
     let command = Cli::command();
     let Ok(manifest) = givn::config::overlay::load_effective() else {
         return command;
     };
-    if manifest.addons.ise {
-        return command;
+    let command = if manifest.addons.ise {
+        command
+    } else {
+        without_subcommand(command, "ise")
+    };
+    if manifest.addons.kokomo {
+        command
+    } else {
+        without_subcommand(command, "kokomo")
     }
-    without_subcommand(command, "ise")
 }
 
 /// Rebuild a root command without one subcommand.
@@ -682,15 +690,15 @@ fn dispatch(cli: Cli) -> anyhow::Result<()> {
             cli::check::run(artifact.as_deref(), change.as_deref())
         }
         Commands::Status { change, json } => cli::status::run(change.as_deref(), json),
-        Commands::Knowledge { command } => match command {
-            KnowledgeCommands::Check { json } => {
-                let code = cli::knowledge::run_check(json)?;
+        Commands::Kokomo { command } => match command {
+            KokomoCommands::Check { json } => {
+                let code = givn::kokomo::check(json)?;
                 if code != 0 {
                     std::process::exit(code);
                 }
                 Ok(())
             }
-            KnowledgeCommands::Status { json } => cli::knowledge_flow::run_status(json),
+            KokomoCommands::Status { json } => givn::kokomo::status(json),
         },
         Commands::History {
             command,

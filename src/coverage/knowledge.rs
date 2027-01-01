@@ -25,7 +25,7 @@ const MAX_TRACE_DEPTH: usize = 5;
 
 /// The embedded addon schema, the relation metadata source for a vault that
 /// carries no `vaultdb-schema.yaml`.
-const EMBEDDED_SCHEMA: &str = include_str!("../../assets/addons/knowledge/vaultdb-schema.yaml");
+const EMBEDDED_SCHEMA: &str = include_str!("../../assets/addons/kokomo/vaultdb-schema.yaml");
 
 /// Requested record IDs in first-request order plus the resolved acceptance
 /// criteria sorted ascending.
@@ -423,9 +423,9 @@ pub(crate) fn resolve(
     manifest: &Manifest,
     requested: &[String],
 ) -> Result<KnowledgeTrace> {
-    if !manifest.addons.knowledge {
+    if !manifest.addons.kokomo {
         bail!(
-            "knowledge addon is disabled: run `givn addons enable knowledge` before using \
+            "kokomo addon is disabled: run `givn addons enable kokomo` before using \
              --knowledge selectors"
         );
     }
@@ -549,7 +549,7 @@ mod tests {
 
     fn manifest(knowledge: bool) -> Manifest {
         let mut manifest: Manifest = serde_yaml_ng::from_str("{}").unwrap();
-        manifest.addons.knowledge = knowledge;
+        manifest.addons.kokomo = knowledge;
         manifest
     }
 

@@ -24,7 +24,7 @@ language that a non-technical stakeholder can read and validate.
   in `design.md` MUST execute them via a Gherkin/Cucumber runner — never a
   parallel hand-maintained test file. Keep this in mind: every behaviour you
   describe here must be expressible as a runnable Gherkin scenario.
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 - **Use-case context.** When a change has a permanent use-case ID, read its
   use-case contract (`givn/specs/<usecase-id>/usecase.md`) and record the ID
   and confirmed affected Persona IDs. Never invent or auto-promote Personas;
@@ -41,7 +41,7 @@ language that a non-technical stakeholder can read and validate.
   proposal time and the recorded kind is authoritative after a restart. A
   major change records its reason. If the major-change classification is
   ambiguous, ask the user one question; never infer it silently.
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 - **Question status.** When the proposal references open Kokomo questions,
   record each status in the proposal before specs: **answered** with its
   source, **carried** with an owner and the artifact that will decide it, or
@@ -64,12 +64,12 @@ language that a non-technical stakeholder can read and validate.
   Classify each open question with `givn instructions architecture-principles`;
   a Component interface is not an open question — it follows the consumer use
   case.
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 - **Shared knowledge base mode.** Read approved Kokomo requirements from
   `knowledge/` through vaultdb and record the Kokomo story and acceptance
   criterion IDs in the proposal. The canonical use-case contract is the Givn
   document under `givn/specs/<usecase-id>/usecase.md`; there is no generated
-  knowledge use-case index and no `givn knowledge sync` command. Create or
+  knowledge use-case index and no `givn kokomo sync` command. Create or
   update `knowledge/changes/CHG-*.md` with the required `change_id`,
   `implements` (Story links only), and an empty body. Link `[[RULE-*]]`,
   `[[TERM-*]]`, `[[ACT-*]]`, `[[PER-*]]`, and `[[AC-*]]` by ID; do not copy
@@ -79,7 +79,7 @@ language that a non-technical stakeholder can read and validate.
   and `proposal`; targets link only Kokomo and shared domain records) instead
   of editing Kokomo-owned records. `Term` and `Persona` are shared records;
   Givn may write them only with `status: draft` and `confidence: assumed`.
-  Run `givn knowledge check` before finishing.
+  Run `givn kokomo check` before finishing.
 {{/if}}
 {{#if addons.ise}}
 - **Corrective change.** When the change responds to an observed difference

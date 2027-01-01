@@ -73,10 +73,10 @@ confidence: assumed
   one-sentence description. The generic placeholders from the spike generator
   (`Command im Prozessmodell.`, `Fachliches Ereignis aus dem Big Picture.`,
   `Akzeptanzabsicht aus der Feature Story.`, and similar) fail
-  `givn knowledge check`.
+  `givn kokomo check`.
 - `Term.states` lists lifecycle states as a YAML list and `Term.value_range`
   describes a value format or range (for example `1..5` or `nicht leerer
-  Text`). Do not repeat state names in `value_range`; `givn knowledge check`
+  Text`). Do not repeat state names in `value_range`; `givn kokomo check`
   rejects a `value_range` that repeats a `states` value.
 - `Goal.metric` is the optional success measure (measure and target, for
   example `Doppelbuchungsrate < 1 %`); without a metric the goal stays
@@ -96,7 +96,7 @@ confidence: assumed
   record with `kind: core|supporting|generic`.
 - `Story.rules` and `Story.processes` stay on the story as the planning view
   from `feature-map`. Once the Story is `reviewed` or `approved`,
-  `givn knowledge check` compares `Story.rules` with the union of
+  `givn kokomo check` compares `Story.rules` with the union of
   `AC.verifies` and requires the processes derived from `CMD-*` and `POL-*`
   records in `AC.uses` to be included in `Story.processes`. Draft stories and
   ReadModel- or ContextInterface-only stories are not blocked.
@@ -105,7 +105,7 @@ confidence: assumed
   `Story.order` (integer) is unique within its milestone and
   `Story.depends_on` lists Story wikilinks without cycles. `Decision.affects`
   lists the domain records the decision changes.
-- Hard gates in `givn knowledge check`: `kokomo/state` must not exist because
+- Hard gates in `givn kokomo check`: `kokomo/state` must not exist because
   Kokomo discovery state lives in `knowledge/`; every Story referenced by
   `Change.implements` must be `approved` with at least one approved
   `AcceptanceCriterion` and only non-`draft`, non-`deprecated` upstream
@@ -113,7 +113,7 @@ confidence: assumed
   record; `Story.depends_on` must be acyclic; and `Story.order` is unique per
   milestone.
 - An `Epic` title names a user outcome or capability bracket. Do not copy a
-  `Process`, `Command`, or `Event` title; `givn knowledge check` reports an
+  `Process`, `Command`, or `Event` title; `givn kokomo check` reports an
   exact title collision.
 - An `Aggregate` record (`knowledge/aggregates/AGG-*.md`) is written in
   `process-modelling` round 5 and carries `context` plus its consistency
@@ -276,7 +276,7 @@ vaultdb --vault knowledge links RULE-001 --folder . --recursive --direction both
 vaultdb --vault knowledge traverse BC-001 --folder . --recursive --depth 2
 
 # Check
-givn knowledge check
+givn kokomo check
 vaultdb --vault knowledge unresolved . --recursive
 vaultdb --vault knowledge schema validate rules
 ```
@@ -288,10 +288,10 @@ The canonical use-case contract is the Givn document at
 `givn/changes/<id>/specs/<usecase-id>/usecase.md`. Its `## Interactions`
 inventory is the authority for capabilities and E2E scenarios; the
 `## Capabilities` list must agree with the capabilities named in the table.
-`givn knowledge check` validates the table and compares each declared E2E
+`givn kokomo check` validates the table and compares each declared E2E
 scenario title with the `@e2e` scenarios of the capability feature file.
 
-There is no `knowledge/usecases/` collection and no `givn knowledge sync`
+There is no `knowledge/usecases/` collection and no `givn kokomo sync`
 command. Use-case contracts stay under `givn/specs/` and reference Kokomo and
 shared records by stable IDs only; Kokomo and shared records never point to
 Givn records.
@@ -308,7 +308,7 @@ the catalogue; the `.feature` file is the authoritative executable
 specification. One AcceptanceCriterion maps 1:n to Gherkin scenarios: several
 Gherkin scenarios may carry the same `@AC-*` tag. Gherkin scenarios carry only
 `@AC-*` tags; relation tags (`@RULE-*`, `@CMD-*`, `@POL-*`, `@RM-*`, `@IF-*`)
-are rejected by `givn knowledge check`. Every `@AC-*` tag in the Givn spec
+are rejected by `givn kokomo check`. Every `@AC-*` tag in the Givn spec
 corpus must resolve to an AcceptanceCriterion record. When a Story is
 referenced by a `Change` record's `implements`, its AcceptanceCriterion records
 need at least one tagged Gherkin scenario; criteria outside change scope need

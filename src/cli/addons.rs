@@ -4,7 +4,6 @@
 /// via the `addons:` key in `givn/config.yaml`. See arc42 ch.8.11.
 use anyhow::{Result, bail};
 use std::io::IsTerminal;
-use std::path::Path;
 
 use crate::config::addons::{AddonSpec, KNOWN_ADDONS, Materialization};
 
@@ -182,10 +181,9 @@ pub(crate) fn scaffold_enabled(name: &str) -> Result<()> {
             "  `guidance.default_rebuild` is a project setting, not a per-change skip switch."
         );
         println!("  Read `givn instructions ise` for the canonical obligations.");
-    } else if name == "knowledge" {
-        scaffold_kokomo()?;
+    } else if name == "kokomo" {
+        crate::kokomo::scaffold_vault()?;
         materialize(name)?;
-        scaffold_knowledge_dirs()?;
         println!();
         println!("The combined Kokomo/Givn knowledge base is at `knowledge/`.");
         println!(
@@ -193,7 +191,7 @@ pub(crate) fn scaffold_enabled(name: &str) -> Result<()> {
         );
         println!();
         println!("Next steps:");
-        println!("  Read `givn instructions knowledge` and `knowledge/CONVENTIONS.md`.");
+        println!("  Read `givn instructions kokomo` and `knowledge/CONVENTIONS.md`.");
         println!("  Run `vaultdb --vault knowledge unresolved . --recursive`.");
     }
 
@@ -227,117 +225,16 @@ fn materialize(name: &str) -> Result<()> {
             scaffold_document_at(
                 &std::env::current_dir()?,
                 "knowledge/vaultdb-schema.yaml",
-                "addons/knowledge/vaultdb-schema.yaml",
+                "addons/kokomo/vaultdb-schema.yaml",
                 "knowledge vault schema",
             )?;
         } else if *path == "knowledge/CONVENTIONS.md" {
             scaffold_document_at(
                 &std::env::current_dir()?,
                 "knowledge/CONVENTIONS.md",
-                "addons/knowledge/CONVENTIONS.md",
+                "addons/kokomo/CONVENTIONS.md",
                 "knowledge conventions",
             )?;
-        }
-    }
-    Ok(())
-}
-
-/// Refresh the embedded Kokomo suite under `kokomo/` from this binary. The
-/// suite is vendor material (skills, integration notes, references); Kokomo
-/// discovery state lives in `knowledge/`, so no `kokomo/state/` directory is
-/// created.
-pub(crate) fn refresh_kokomo_assets(project_root: &Path) -> Result<()> {
-    let root = project_root.join("kokomo");
-    for relative in crate::config::embedded::KokomoAssets::iter() {
-        let relative = relative.as_ref();
-        let Some(file) = crate::config::embedded::KokomoAssets::get(relative) else {
-            continue;
-        };
-        let dest = root.join(relative);
-        if let Some(parent) = dest.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        let bytes = file.data.as_ref();
-        if std::fs::read(&dest).is_ok_and(|current| current == bytes) {
-            continue;
-        }
-        std::fs::write(&dest, bytes)?;
-    }
-    Ok(())
-}
-
-/// Refresh the embedded knowledge contract documents when the project has a
-/// knowledge vault. Records stay project-owned; schema, conventions, and
-/// templates follow the binary's contract.
-pub(crate) fn refresh_knowledge_contract_assets(project_root: &Path) -> Result<()> {
-    let knowledge = project_root.join("knowledge");
-    if !knowledge.is_dir() {
-        return Ok(());
-    }
-    let assets = [
-        (
-            "knowledge/vaultdb-schema.yaml",
-            "addons/knowledge/vaultdb-schema.yaml",
-        ),
-        (
-            "knowledge/CONVENTIONS.md",
-            "addons/knowledge/CONVENTIONS.md",
-        ),
-    ];
-    for (relative, asset) in assets {
-        let Some(expected) = crate::config::embedded::Assets::get_str(asset) else {
-            continue;
-        };
-        let dest = project_root.join(relative);
-        if std::fs::read_to_string(&dest).is_ok_and(|current| current == expected) {
-            continue;
-        }
-        if let Some(parent) = dest.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        std::fs::write(dest, expected)?;
-    }
-    let templates = knowledge.join(".templates");
-    std::fs::create_dir_all(&templates)?;
-    for name in crate::cli::knowledge::KNOWLEDGE_TEMPLATES {
-        let asset = format!("addons/knowledge/templates/{name}");
-        let Some(expected) = crate::config::embedded::Assets::get_str(&asset) else {
-            continue;
-        };
-        let dest = templates.join(name);
-        if std::fs::read_to_string(&dest).is_ok_and(|current| current == expected) {
-            continue;
-        }
-        std::fs::write(&dest, expected)?;
-    }
-    Ok(())
-}
-
-/// Scaffold or refresh the embedded Kokomo suite under `kokomo/`.
-fn scaffold_kokomo() -> Result<()> {
-    let project_root = std::env::current_dir()?;
-    refresh_kokomo_assets(&project_root)?;
-    refresh_knowledge_contract_assets(&project_root)?;
-    Ok(())
-}
-
-/// Create the collection directories of the shared knowledge vault. Existing
-/// directories and records are preserved.
-fn scaffold_knowledge_dirs() -> Result<()> {
-    let project_root = std::env::current_dir()?;
-    for folder in crate::cli::knowledge::KNOWLEDGE_FOLDERS {
-        std::fs::create_dir_all(project_root.join("knowledge").join(folder))?;
-    }
-    let templates = project_root.join("knowledge/.templates");
-    std::fs::create_dir_all(&templates)?;
-    for name in crate::cli::knowledge::KNOWLEDGE_TEMPLATES {
-        let dest = templates.join(name);
-        if dest.exists() {
-            continue;
-        }
-        let asset = format!("addons/knowledge/templates/{name}");
-        if let Some(content) = crate::config::embedded::Assets::get_str(&asset) {
-            std::fs::write(dest, content)?;
         }
     }
     Ok(())
@@ -601,11 +498,11 @@ pub fn disable_scaffold(name: &str) -> Result<()> {
             println!("  exists   {relative_path}  (project-owned; not removed)");
         }
         println!("The Ise configuration is project-owned and is not removed.");
-    } else if name == "knowledge" {
+    } else if name == "kokomo" {
         println!("The knowledge/ vault and kokomo/ suite are project-owned and are not removed.");
-        println!("Kokomo skill copies and givn-knowledge are removed from every agent target.");
+        println!("Kokomo skill copies and givn-kokomo are removed from every agent target.");
         println!("The Givn ideation skill is restored on the next `givn skills sync`.");
-        remove_skill_addon_files("knowledge");
+        remove_skill_addon_files("kokomo");
     } else if is_skill_addon(name) {
         remove_skill_addon_files(name);
         println!("Removed the '{name}' skill files from every agent target.");
@@ -902,7 +799,7 @@ fn edit_addons_block(content: &str, name: &str, enabled: bool) -> Result<String>
 fn addon_skill_name(name: &str) -> Option<&'static str> {
     match name {
         "domain_modeling" => Some("givn-domain-modeling"),
-        "knowledge" => Some("givn-knowledge"),
+        "kokomo" => Some("givn-kokomo"),
         _ => None,
     }
 }
@@ -923,7 +820,7 @@ fn remove_skill_addon_files(addon: &str) {
         if dir.exists() {
             let _ = std::fs::remove_dir_all(&dir);
         }
-        if addon == "knowledge"
+        if addon == "kokomo"
             && let Ok(entries) = std::fs::read_dir(&skills_root)
         {
             for entry in entries.flatten() {
@@ -1124,17 +1021,14 @@ givn_config_version: \"0.9.9\"
         let root = directory.path();
         std::fs::create_dir_all(root.join("knowledge")).unwrap();
 
-        refresh_knowledge_contract_assets(root).unwrap();
+        crate::kokomo::refresh_contract_assets(root).unwrap();
 
         for (relative, asset) in [
             (
                 "knowledge/vaultdb-schema.yaml",
-                "addons/knowledge/vaultdb-schema.yaml",
+                "addons/kokomo/vaultdb-schema.yaml",
             ),
-            (
-                "knowledge/CONVENTIONS.md",
-                "addons/knowledge/CONVENTIONS.md",
-            ),
+            ("knowledge/CONVENTIONS.md", "addons/kokomo/CONVENTIONS.md"),
         ] {
             let expected = crate::config::embedded::Assets::get_str(asset).unwrap();
             assert_eq!(
@@ -1142,9 +1036,9 @@ givn_config_version: \"0.9.9\"
                 expected
             );
         }
-        for name in crate::cli::knowledge::KNOWLEDGE_TEMPLATES {
+        for name in crate::kokomo::KNOWLEDGE_TEMPLATES {
             let expected = crate::config::embedded::Assets::get_str(&format!(
-                "addons/knowledge/templates/{name}"
+                "addons/kokomo/templates/{name}"
             ))
             .unwrap();
             assert_eq!(
@@ -1179,9 +1073,9 @@ givn_config_version: \"0.9.9\"
     fn glossary_scaffold_template_is_mode_specific() {
         let template = crate::config::embedded::Assets::get_str("templates/glossary.md").unwrap();
         let knowledge =
-            crate::skills::render::render_conditionals(&template, &[("knowledge", true)]).unwrap();
+            crate::skills::render::render_conditionals(&template, &[("kokomo", true)]).unwrap();
         let ideation =
-            crate::skills::render::render_conditionals(&template, &[("knowledge", false)]).unwrap();
+            crate::skills::render::render_conditionals(&template, &[("kokomo", false)]).unwrap();
         assert!(knowledge.contains("knowledge/terms/TERM-*.md"));
         assert!(!knowledge.contains("sole vocabulary authority"));
         assert!(ideation.contains("sole vocabulary authority"));

@@ -462,10 +462,10 @@ fn persona_finding(review: &str, project_root: &Path) -> Option<String> {
         ));
     }
     let knowledge_mode = crate::config::overlay::load_effective_at(project_root)
-        .map(|manifest| manifest.addons.knowledge)
+        .map(|manifest| manifest.addons.kokomo)
         .unwrap_or(false);
     let resolved = if knowledge_mode {
-        crate::cli::knowledge::knowledge_persona_ids(project_root)
+        crate::kokomo::persona_ids(project_root)
             .iter()
             .any(|id| id == value)
     } else {

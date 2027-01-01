@@ -23,7 +23,8 @@ and identity. It does not create a parallel decision.
 | [ADR-070](adr/ADR-070-forward-only-archive-proof.md) | A verification receipt binds a stable execution witness: revision, selected features, command, tested content, and test level. A no-behavior-change declaration reports applicability instead of a fabricated green result. Archive evidence is reused per test level only while inputs and results match. An adopted rebuild also retains the component corpus. |
 | [ADR-072](adr/ADR-072-witness-bounded-publication.md) | Witness-bounded publication is unchanged. `givn commit` additionally uses explicit selected paths on both backends; archive publication remains the archive's own boundary. |
 | [ADR-081](adr/ADR-081-worktree-first-ise-rebuild.md) | The `ise` addon rebuilds replaceable source in the working tree. `givn ise clean` deletes tracked files under `source:` that no `keep:` or `e2e:` entry covers, and `givn ise check --since <revision>` confirms the Specification and end-to-end tests stayed unchanged. The external rebuild directory and its verification keys are retired. |
-| [ADR-083](adr/ADR-083-knowledge-vault-contract.md) | The knowledge vault is the sole Kokomo discovery-state source behind `addons.knowledge`: the CLI derives steps 3 through 8 via `cli::knowledge_flow`, planning fields (`Process.backbone_order`, `Process.backbone_role`, `Story.order`, `Story.depends_on`, `Decision.affects`) join the vault schema, four knowledge-mode hard gates guard the state directory, `givn new`, `Change.implements`, deprecated targets, and per-milestone Story order, and `kokomo/state/` is removed and rejected. |
+| [ADR-083](adr/ADR-083-knowledge-vault-contract.md) | The knowledge vault is the sole Kokomo discovery-state source behind `addons.kokomo`: the CLI derives steps 3 through 8 via `kokomo::flow`, planning fields (`Process.backbone_order`, `Process.backbone_role`, `Story.order`, `Story.depends_on`, `Decision.affects`) join the vault schema, four knowledge-mode hard gates guard the state directory, `givn new`, `Change.implements`, deprecated targets, and per-milestone Story order, and `kokomo/state/` is removed and rejected. The addon's behavior sits behind one `src/kokomo/` facade; the command surface is `givn kokomo check\|status`, absent from the command tree while the addon is disabled, the instruction id is `kokomo`, the installed skill is `givn-kokomo`, and `addons.knowledge` is refused as a retired key with `kokomo` as its manual replacement. |
+| [ADR-084](adr/ADR-084-vaultdb-core-knowledge-graph.md) | `givn coverage --knowledge <ID>` resolves vault records through `vaultdb-core`: the link graph is built over relation-only record projections, each traversed hop is verified against the typed relation fields the schema marks `coverage_trace: true`, and a body wikilink adds no acceptance criterion to a trace. The `--knowledge` flag keeps its name; its addon gate reads `addons.kokomo` and refuses with `kokomo addon is disabled`. |
 
 ## Historical Amendments
 
@@ -31,7 +32,8 @@ ADR-028 was amended by `run-command`, `visual-ui-review`,
 `web-ui-verification-hardening`, and `persona-identity-reuse`. ADR-013 was
 amended by `require-agent-target`, `keep-agent-prompt-open`, `add-omp-agent-target`,
 and `development-timeline`. ADR-070 was amended by `review-friction-hardening`,
-and ADR-071 by `maintain-project`. The individual ADR files and the register
+and ADR-071 by `maintain-project`. ADR-083 and ADR-084 were amended by
+`rename-knowledge-addon-to-kokomo`. The individual ADR files and the register
 carry the detail.
 
 The earlier conditional outline review member and its `add-readability-*`

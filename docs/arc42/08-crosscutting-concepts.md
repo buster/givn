@@ -206,7 +206,7 @@ Scenario coverage (`givn coverage`) selects scenarios with path selectors
 (feature files or directories, default `verify.features_path`), a boolean tag
 expression (`and`, `or`, `not`, parentheses, `@tag`; feature tags apply to every
 scenario), repeatable case-insensitive title substrings, and repeatable
-`--knowledge <ID>` selectors that require the knowledge addon and resolve
+`--knowledge <ID>` selectors that require the kokomo addon and resolve
 knowledge vault records through the canonical relations to sorted unique `AC-*`
 IDs. The vault is loaded through `vaultdb-core`, and the link graph is built
 over relation-only projections of the records, so a wikilink in a record body
@@ -221,7 +221,7 @@ Same-kind selectors combine with OR and different kinds with AND; at least one
 selector is required; `@givn.removed` records are excluded; zero
 matches exit non-zero naming the selectors and, for knowledge selection, the
 requested records and resolved AC IDs. An unknown record, a record with no
-linked acceptance criteria, or a disabled knowledge addon exits non-zero naming
+linked acceptance criteria, or a disabled kokomo addon exits non-zero naming
 the record or addon and invokes no coverage command. The level comes from the
 selected scenarios' inherited `@e2e` tag.
 
@@ -872,10 +872,12 @@ in one process.
 
 ## 8.32 The Shared Knowledge Vault Contract
 
-When the `knowledge` addon is effective, `knowledge/` is a vaultdb vault shared
+When the `kokomo` addon is effective, `knowledge/` is a vaultdb vault shared
 by Kokomo and Givn. The embedded schema, conventions, and templates live under
-`assets/addons/knowledge/` and are refreshed into the project by `givn skills
-sync`; records stay project-owned.
+`assets/addons/kokomo/` and are refreshed into the project by `givn skills
+sync`; records stay project-owned. The vault contract, its validation, the
+discovery-state derivation, and the scaffold live behind one `src/kokomo/`
+module boundary.
 
 Ownership and direction:
 
@@ -898,7 +900,7 @@ Ownership and direction:
 - Givn-owned records may link to Kokomo and shared records; Kokomo and shared
   records never link to Givn-owned records. Change index records carry
   `change_id` and `implements` only; Feedback targets link only domain records.
-- No `usecases` index collection and no `givn knowledge sync` command exist.
+- No `usecases` index collection and no `givn kokomo sync` command exist.
   The canonical use-case contract lives under
   `givn/specs/<usecase-id>/usecase.md`; every `@AC-*` tag in the Givn corpus
   resolves to an AcceptanceCriterion record, and coverage is required only for
@@ -910,7 +912,7 @@ Ownership and direction:
   `rand`), `Story.order` (integer), `Story.depends_on` (list of Story
   wikilinks), and `Decision.affects` (list of domain-record wikilinks). The
   check validates field types, enums, and wikilink lists.
-- Four hard gates apply while the knowledge addon is enabled: a leftover
+- Four hard gates apply while the kokomo addon is enabled: a leftover
   `kokomo/state` directory or file fails the vault check and the addon
   scaffold creates none; `givn new` runs the vault check before the change
   directory exists; a `Change.implements` Story must be approved with at least
@@ -920,20 +922,28 @@ Ownership and direction:
   and `Story.order` is unique per milestone. When the addon is disabled no gate
   runs and no discovery output appears.
 - Discovery state is derived from the vault, never from a state file.
-  `cli::knowledge_flow` maps steps 3 through 8 (`process-modelling`,
+  `kokomo::flow` (`src/kokomo/flow.rs`) maps steps 3 through 8 (`process-modelling`,
   `ubiquitous-language`, `context-mapping`, two `feature-map` steps, and
   `feature-story`) from record presence and status: missing required record
   types make a step pending, draft records or open `Feedback` targeting the
   step make it in progress, and complete reviewed records make it done. The same
   derivation names the next step, next story, ready stories, open questions,
-  and open feedback, and feeds `givn knowledge status [--json]`, the
+  and open feedback, and feeds `givn kokomo status [--json]`, the
   knowledge-mode no-active-change `givn instructions` branch, and the compact
   `Discovery` section plus `discovery` JSON field of `givn status`. The
   Kokomo skills resume from this output and the draft records or open
   `Feedback` in `knowledge/`; `kokomo/state/` is not created and is rejected.
 
-`givn knowledge check` validates this contract and runs as part of `givn check`
+`givn kokomo check` validates this contract and runs as part of `givn check`
 (other than `rules`), `givn archive`, and the knowledge-mode `givn new` gate.
+The command surface is `givn kokomo check|status` while the `kokomo` addon is
+effective; while the addon is disabled the word `kokomo` is absent from the
+command tree and reads as an unrecognized subcommand. The `--knowledge`
+selector on `givn coverage` keeps its name and is refused with a message
+naming the `kokomo` addon when it is disabled. A synchronization on a project
+set up before the rename removes the retired `givn-knowledge` skill from every
+selected target, and `addons.knowledge` is refused as a retired key with
+`kokomo` as its manual replacement.
 The ownership, link-direction, and discovery-flow decisions are recorded in
 [ADR-083](adr/ADR-083-knowledge-vault-contract.md).
 

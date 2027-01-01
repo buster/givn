@@ -46,7 +46,7 @@
 
 ## Use-Case Traceability
 
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 > Owning use-case ID: <usecase-id or none>
 > Kokomo story and acceptance criterion IDs: <ST-* / AC-* IDs or none>
 > Confirmed Persona IDs: <ids or none>
@@ -85,7 +85,7 @@
 
 ## Decisions
 
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 > The ledger resolving the proposal's open questions. One entry per question
 > ID; every `D<n>` either appears here or is explicitly carried with a named
 > owner.
@@ -97,7 +97,7 @@
 {{/if}}
 
 - Decides D1: <decision> — <where it is realized>
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 - Carried D2: <why it stays open> — owner: <who>, decided in: <artifact>
 {{else}}
 - Carried D2 (seed Q5): <why it stays open> — owner: <who>, decided in: <artifact>

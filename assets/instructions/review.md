@@ -286,7 +286,7 @@ continue with the coverage classification.
 {{#if addons.domain_modeling}}
 ## Ubiquitous language conformance
 
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 Before sign-off, confirm that specs, design, and code reuse the durable
 glossary's exact terms; the ubiquitous language is used consistently everywhere
 and recorded in the authoritative glossary (`knowledge/terms/TERM-*.md`). Every
@@ -378,7 +378,7 @@ A deferral of a mandatory check without a recorded operator decision fails the r
 
 ## Use-case and Persona conformance
 
-{{#if addons.knowledge}}
+{{#if addons.kokomo}}
 Read the owning use-case contract (`givn/specs/<usecase-id>/usecase.md`) and the
 proposal's use-case context. Confirm the implementation preserves guarantees,
 rules, typed relationships, capability ownership, and confirmed
