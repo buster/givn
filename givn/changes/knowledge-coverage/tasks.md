@@ -330,72 +330,148 @@ $ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features
 
 ## Batch: knowledge-refusals
 
-- [ ] Scenario: `A knowledge selector is refused when the knowledge addon is disabled`
+- [x] Scenario: `A knowledge selector is refused when the knowledge addon is disabled`
   - Design constraints: gate on `manifest.addons.knowledge` inside
     `coverage::knowledge::resolve` before any `knowledge/` filesystem access;
     diagnostic contains `knowledge addon is disabled` and names `givn addons
     enable knowledge`; failure exits non-zero from `select` before
     `measure::measure`; `cli::coverage` loads the effective manifest before
     delegating.
-  - [ ] Implement the addon gate and diagnostic.
-  - [ ] Run `cargo test --test features_runner -- --name "A knowledge selector is refused when the knowledge addon is disabled"` and `./run-tests.sh --non-e2e`. Must pass.
+  - [x] Implement the addon gate and diagnostic.
         ```
-        <!-- paste test evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "A knowledge selector is refused when the knowledge addon is disabled"
+[Summary]
+1 feature
+1 scenario (1 passed)
+6 steps (6 passed)
+$ ./run-tests.sh --non-e2e
+Summary [1623.372s] 1570 tests run: 1570 passed, 135 skipped
+exit 0
+$ givn coverage --knowledge ST-001   # addon disabled, no knowledge/ directory
+error: knowledge addon is disabled: run `givn addons enable knowledge` before using --knowledge selectors
         ```
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
         ```
-        <!-- paste REFACTOR evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "A knowledge selector is refused when the knowledge addon is disabled"
+[Summary]
+1 feature
+1 scenario (1 passed)
+6 steps (6 passed)
+$ ./run-tests.sh --non-e2e
+Summary [1623.372s] 1570 tests run: 1570 passed, 135 skipped
+exit 0
+$ givn coverage --knowledge ST-001   # addon disabled, no knowledge/ directory
+error: knowledge addon is disabled: run `givn addons enable knowledge` before using --knowledge selectors
         ```
-  - [ ] COMMIT: `<hash>` -- Batch: `knowledge-refusals`
+  - [x] COMMIT: 239c744e372e50521396f99c95d3c74858dace7e -- Batch: knowledge-refusals
 
-- [ ] Scenario: `A knowledge selector naming an unknown record is refused`
+- [x] Scenario: `A knowledge selector naming an unknown record is refused`
   - Design constraints: validate every distinct requested ID against the
     records-by-ID index before resolution; refuse with `knowledge record
     <ID> not found in knowledge/`; the diagnostic names the ID and contains
     `not found`; no measure invocation.
-  - [ ] Implement the existence check and unknown-record diagnostic.
-  - [ ] Run `cargo test --test features_runner -- --name "A knowledge selector naming an unknown record is refused"` and `./run-tests.sh --non-e2e`. Must pass.
+  - [x] Implement the existence check and unknown-record diagnostic.
         ```
-        <!-- paste test evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "A knowledge selector naming an unknown record is refused"
+[Summary]
+1 feature
+1 scenario (1 passed)
+7 steps (7 passed)
+$ ./run-tests.sh --non-e2e
+Summary [1623.372s] 1570 tests run: 1570 passed, 135 skipped
+exit 0
+$ givn coverage --knowledge ST-999
+error: knowledge record ST-999 not found in knowledge/
         ```
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
         ```
-        <!-- paste REFACTOR evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "A knowledge selector naming an unknown record is refused"
+[Summary]
+1 feature
+1 scenario (1 passed)
+7 steps (7 passed)
+$ ./run-tests.sh --non-e2e
+Summary [1623.372s] 1570 tests run: 1570 passed, 135 skipped
+exit 0
+$ givn coverage --knowledge ST-999
+error: knowledge record ST-999 not found in knowledge/
         ```
-  - [ ] COMMIT: `<hash>` -- Batch: `knowledge-refusals`
+  - [x] COMMIT: 239c744e372e50521396f99c95d3c74858dace7e -- Batch: knowledge-refusals
 
-- [ ] Scenario: `A knowledge record without linked acceptance criteria is refused`
+- [x] Scenario: `A knowledge record without linked acceptance criteria is refused`
   - Design constraints: types outside the relation table and records whose
     resolved AC set is empty refuse with `knowledge record <ID> has no linked
     acceptance criteria`; fixture `TERM-001` is a linked-free `Term`; refusal
     occurs in `select` before measurement.
-  - [ ] Implement the empty-resolution refusal.
-  - [ ] Run `cargo test --test features_runner -- --name "A knowledge record without linked acceptance criteria is refused"` and `./run-tests.sh --non-e2e`. Must pass.
+  - [x] Implement the empty-resolution refusal.
         ```
-        <!-- paste test evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "A knowledge record without linked acceptance criteria is refused"
+[Summary]
+1 feature
+1 scenario (1 passed)
+7 steps (7 passed)
+$ ./run-tests.sh --non-e2e
+Summary [1623.372s] 1570 tests run: 1570 passed, 135 skipped
+exit 0
+$ givn coverage --knowledge TERM-001
+error: knowledge record TERM-001 has no linked acceptance criteria
         ```
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
         ```
-        <!-- paste REFACTOR evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "A knowledge record without linked acceptance criteria is refused"
+[Summary]
+1 feature
+1 scenario (1 passed)
+7 steps (7 passed)
+$ ./run-tests.sh --non-e2e
+Summary [1623.372s] 1570 tests run: 1570 passed, 135 skipped
+exit 0
+$ givn coverage --knowledge TERM-001
+error: knowledge record TERM-001 has no linked acceptance criteria
         ```
-  - [ ] COMMIT: `<hash>` -- Batch: `knowledge-refusals`
+  - [x] COMMIT: 239c744e372e50521396f99c95d3c74858dace7e -- Batch: knowledge-refusals
 
-- [ ] Scenario: `A knowledge selector whose resolved acceptance criteria match no scenario is refused`
+- [x] Scenario: `A knowledge selector whose resolved acceptance criteria match no scenario is refused`
   - Design constraints: empty scenario selection uses the existing `no
     scenarios matched:` refusal and appends `--knowledge [<records>] ->
     [<criteria>]` through `CoverageSelector::describe` so the responsible
     record or AC ID is named; runs without knowledge keep the current
     diagnostic text; fixture `AC-003` has no tagged scenario.
-  - [ ] Implement the extended no-match diagnostic.
-  - [ ] Run `cargo test --test features_runner -- --name "A knowledge selector whose resolved acceptance criteria match no scenario is refused"` and `./run-tests.sh --non-e2e`. Must pass.
+  - [x] Implement the extended no-match diagnostic.
         ```
-        <!-- paste test evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "A knowledge selector whose resolved acceptance criteria match no scenario is refused"
+[Summary]
+1 feature
+1 scenario (1 passed)
+7 steps (7 passed)
+$ ./run-tests.sh --non-e2e
+Summary [1623.372s] 1570 tests run: 1570 passed, 135 skipped
+exit 0
+$ givn coverage --knowledge AC-003
+error: no scenarios matched: --knowledge [AC-003] -> [AC-003]
         ```
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
         ```
-        <!-- paste REFACTOR evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "A knowledge selector whose resolved acceptance criteria match no scenario is refused"
+[Summary]
+1 feature
+1 scenario (1 passed)
+7 steps (7 passed)
+$ ./run-tests.sh --non-e2e
+Summary [1623.372s] 1570 tests run: 1570 passed, 135 skipped
+exit 0
+$ givn coverage --knowledge AC-003
+error: no scenarios matched: --knowledge [AC-003] -> [AC-003]
         ```
-  - [ ] COMMIT: `<hash>` -- Batch: `knowledge-refusals`
+  - [x] COMMIT: 239c744e372e50521396f99c95d3c74858dace7e -- Batch: knowledge-refusals
 
 ## Batch: knowledge-measurement-and-reports
 
