@@ -1,6 +1,6 @@
 Scenario: A developer measures coverage for selected scenarios and sees the touched files
 argv: givn coverage
-cwd (fixture project root): /tmp/.tmpdxrKxg
+cwd (fixture project root): /tmp/.tmpiTsQBO
 exit code: 0
 --- stdout ---
 Selected scenarios (2, level: non-e2e):
