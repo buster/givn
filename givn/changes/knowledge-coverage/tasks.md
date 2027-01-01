@@ -475,75 +475,166 @@ error: no scenarios matched: --knowledge [AC-003] -> [AC-003]
 
 ## Batch: knowledge-measurement-and-reports
 
-- [ ] Scenario: `The text report prints the knowledge trace before the selected scenarios and the touched files`
+- [x] Scenario: `The text report prints the knowledge trace before the selected scenarios and the touched files`
   - Design constraints: `render_report_text` composes `render_selection_text`
     (trace then selected scenarios) followed by `Touched files (covered/valid
     lines):`; trace precedes `Selected scenarios (` which precedes `Touched
     files (covered/valid lines):`; measurement uses the existing
     `measure::measure`; report fixture covers 31 of 37 valid lines of
     `src/booking/calendar.rs` at lines 45-62 and 118-130.
-  - [ ] Implement the measurement text composition.
-  - [ ] Run `cargo test --test features_runner -- --name "The text report prints the knowledge trace before the selected scenarios and the touched files"` and `./run-tests.sh --non-e2e`. Must pass.
+  - [x] Implement the measurement text composition. `render_report_text` starts from
+        `render_selection_text`, so the trace line precedes `Selected scenarios (`
+        which precedes `Touched files (covered/valid lines):`.
         ```
-        <!-- paste test evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "The text report prints the knowledge trace before the selected scenarios and the touched files"
+[Summary]
+1 feature
+1 scenario (1 passed)
+9 steps (9 passed)
+$ ./run-tests.sh --non-e2e
+Summary [1620.909s] 1570 tests run: 1570 passed, 135 skipped
+exit 0
         ```
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
         ```
-        <!-- paste REFACTOR evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "The text report prints the knowledge trace before the selected scenarios and the touched files"
+[Summary]
+1 feature
+1 scenario (1 passed)
+9 steps (9 passed)
+$ ./run-tests.sh --non-e2e
+Summary [1620.909s] 1570 tests run: 1570 passed, 135 skipped
+exit 0
         ```
-  - [ ] COMMIT: `<hash>` -- Batch: `knowledge-measurement-and-reports`
+  - [x] COMMIT: f02d159541ad15339b3221c45e7b709e5fa55823 -- Batch: knowledge-measurement-and-reports
 
-- [ ] Scenario: `The JSON report carries the knowledge trace alongside the selected scenarios`
+- [x] Scenario: `The JSON report carries the knowledge trace alongside the selected scenarios`
   - Design constraints: `SelectionJson` adds `knowledge: Option<&KnowledgeTrace>`
     with `#[serde(skip_serializing_if = "Option::is_none")]`; JSON object has
     `records` and `acceptance_criteria`; existing `level`, `scenarios`
     (`feature`, `title`, `level`), and `--dry-run` omission of `files` stay
     unchanged; add Then steps in `tests/steps/scenario_coverage_steps.rs` for
     the knowledge record and criterion and for omission.
-  - [ ] Implement the selection JSON field and the two JSON Then bindings.
-  - [ ] Run `cargo test --test features_runner -- --name "The JSON report carries the knowledge trace alongside the selected scenarios"` and `./run-tests.sh --non-e2e`. Must pass.
+  - [x] Implement the selection JSON field (`SelectionJson.knowledge` with
+        `skip_serializing_if = "Option::is_none"` after `scenarios`); the two JSON
+        Then bindings were registered with the step fixture in the setup commit
+        `5b5458f398636f2addf85bc1e136e0dc54c126a5`.
         ```
-        <!-- paste test evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "The JSON report carries the knowledge trace alongside the selected scenarios"
+[Summary]
+1 feature
+1 scenario (1 passed)
+7 steps (7 passed)
+$ ./run-tests.sh --non-e2e
+Summary [1620.909s] 1570 tests run: 1570 passed, 135 skipped
+exit 0
         ```
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
         ```
-        <!-- paste REFACTOR evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "The JSON report carries the knowledge trace alongside the selected scenarios"
+[Summary]
+1 feature
+1 scenario (1 passed)
+7 steps (7 passed)
+$ ./run-tests.sh --non-e2e
+Summary [1620.909s] 1570 tests run: 1570 passed, 135 skipped
+exit 0
         ```
-  - [ ] COMMIT: `<hash>` -- Batch: `knowledge-measurement-and-reports`
+  - [x] COMMIT: f02d159541ad15339b3221c45e7b709e5fa55823 -- Batch: knowledge-measurement-and-reports
 
-- [ ] Scenario: `The JSON report carries the knowledge trace alongside the touched files`
+- [x] Scenario: `The JSON report carries the knowledge trace alongside the touched files`
   - Design constraints: `ReportJson` adds the same optional `knowledge` object
     between `scenarios` and `files`; touched file entry keeps `path`,
     `covered`, `valid`, `covered_lines` (`"31/37"`), and `line_ranges`
     (`"L45-62, L118-130"`); measurement path and temporary report handling
     unchanged.
-  - [ ] Implement the measurement JSON field.
-  - [ ] Run `cargo test --test features_runner -- --name "The JSON report carries the knowledge trace alongside the touched files"` and `./run-tests.sh --non-e2e`. Must pass.
+  - [x] Implement the measurement JSON field (`ReportJson.knowledge` between
+        `scenarios` and `files`); file fields, measurement path, and temporary report
+        handling are unchanged.
         ```
-        <!-- paste test evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "The JSON report carries the knowledge trace alongside the touched files"
+[Summary]
+1 feature
+1 scenario (1 passed)
+8 steps (8 passed)
+$ ./run-tests.sh --non-e2e
+Summary [1620.909s] 1570 tests run: 1570 passed, 135 skipped
+exit 0
         ```
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
         ```
-        <!-- paste REFACTOR evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "The JSON report carries the knowledge trace alongside the touched files"
+[Summary]
+1 feature
+1 scenario (1 passed)
+8 steps (8 passed)
+$ ./run-tests.sh --non-e2e
+Summary [1620.909s] 1570 tests run: 1570 passed, 135 skipped
+exit 0
         ```
-  - [ ] COMMIT: `<hash>` -- Batch: `knowledge-measurement-and-reports`
+  - [x] COMMIT: f02d159541ad15339b3221c45e7b709e5fa55823 -- Batch: knowledge-measurement-and-reports
 
-- [ ] Scenario: `The JSON report omits the knowledge trace when no knowledge selector is used`
+- [x] Scenario: `The JSON report omits the knowledge trace when no knowledge selector is used`
   - Design constraints: `ScenarioSelection.knowledge` is `None` without
     `--knowledge`, and `skip_serializing_if = "Option::is_none"` omits the
     `knowledge` key in both JSON shapes; existing scenario coverage corpus and
     `features/checkout.feature` dry-run JSON keep current fields (`level`,
     `scenarios`) and bytes.
-  - [ ] Implement and verify omission for both JSON renderers.
-  - [ ] Run `cargo test --test features_runner -- --name "The JSON report omits the knowledge trace when no knowledge selector is used"` and `./run-tests.sh --non-e2e`. Must pass.
+  - [x] Implement and verify omission for both JSON renderers; `ScenarioSelection.knowledge`
+        stays `None` without `--knowledge`, so text and JSON bytes without a knowledge
+        selector are unchanged. This commit also adds the resolver unit tests
+        (`resolves_every_record_type_through_the_relation_table`,
+        `refuses_records_without_linked_acceptance_criteria`,
+        `keeps_first_request_order_and_deduplicates_requested_records`,
+        `refuses_unknown_record_before_feature_selection`,
+        `refuses_when_the_knowledge_addon_is_disabled_without_touching_the_vault`,
+        `resolves_path_qualified_and_aliased_wikilinks_by_stem`,
+        `malformed_frontmatter_names_the_record_file`, `rejects_duplicate_record_ids`,
+        `ignores_hidden_directories_and_files_without_frontmatter`).
         ```
-        <!-- paste test evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "The JSON report omits the knowledge trace when no knowledge selector is used"
+[Summary]
+1 feature
+1 scenario (1 passed)
+6 steps (6 passed)
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner
+[Summary]
+1 feature
+31 scenarios (31 passed)
+184 steps (184 passed)
+$ cargo test --locked --lib coverage::knowledge
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 784 filtered out
+$ ./run-tests.sh --non-e2e
+Summary [1620.909s] 1570 tests run: 1570 passed, 135 skipped
+exit 0
         ```
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
         ```
-        <!-- paste REFACTOR evidence -->
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner -- \
+  --name "The JSON report omits the knowledge trace when no knowledge selector is used"
+[Summary]
+1 feature
+1 scenario (1 passed)
+6 steps (6 passed)
+$ GIVN_FEATURES=givn/changes/knowledge-coverage/specs cargo test --test features_runner
+[Summary]
+1 feature
+31 scenarios (31 passed)
+184 steps (184 passed)
+$ cargo test --locked --lib coverage::knowledge
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 784 filtered out
+$ ./run-tests.sh --non-e2e
+Summary [1620.909s] 1570 tests run: 1570 passed, 135 skipped
+exit 0
         ```
-  - [ ] COMMIT: `<hash>` -- Batch: `knowledge-measurement-and-reports`
+  - [x] COMMIT: f02d159541ad15339b3221c45e7b709e5fa55823 -- Batch: knowledge-measurement-and-reports
 
 ---
 
@@ -557,9 +648,14 @@ touched files` in
 remains the capability acceptance smoke test and stays green through
 `./run-tests.sh --e2e`.
 
-- [ ] Confirm `./run-tests.sh --e2e` exits 0 against the existing `@e2e` corpus after the batches.
+- [x] Confirm `./run-tests.sh --e2e` exits 0 against the existing `@e2e` corpus after the batches.
       ```
-      <!-- paste e2e evidence -->
+      $ ./run-tests.sh --e2e
+      [Summary]
+      69 features
+      143 scenarios (143 passed)
+      1013 steps (1013 passed)
+      exit 0
       ```
 
 ---
