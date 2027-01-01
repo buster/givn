@@ -1,3 +1,4 @@
+<!-- givn:base-sha256:9183426b6a37ce8c497771dc1458644ef89004f9279f27405e56af3ec6c9a3a0 -->
 <!-- givn:base-sha256:743c12e62070c587d0e3695b6c0f7da8bdee9001636a67efbaf8df008ed66f6d -->
 # Fragment: support
 
@@ -61,6 +62,7 @@
 | show-coverage-in-the-readme | place the coverage badge after the README title | Coverage-enabled project is guided to place the coverage badge directly after the README title |
 | verify-repository-ownership | archive and publish consolidated permanent specifications | Archive publishes consolidated permanent specifications |
 | verify-repository-ownership | accept explicit overlap dispositions in repository-wide review | Repository-wide review accepts explicit overlap dispositions |
+| rules-policy | synchronize Claude Code guidance | Consumer synchronizes Claude Code guidance and the shared settings file carries the hook registrations |
 
 ## Diagram
 
