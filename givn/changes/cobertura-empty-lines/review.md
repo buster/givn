@@ -9,18 +9,22 @@ README-IMPACT: none
 ## Implementation evidence check
 
 - **Empty step bodies:** 0 empty step bodies found in
-  `tests/steps/scenario_coverage_steps.rs`; the new Given step calls the
-  existing fixture regeneration helper and has no empty or bare-return body.
-- **@e2e tag integrity:** the delta contains one non-@e2e `@givn.added`
-  scenario; no @e2e tag was removed or downgraded.
+  `tests/steps/scenario_coverage_steps.rs`; the new Given steps write fixture
+  templates and call the existing fixture regeneration helper, with no empty
+  or bare-return body.
+- **@e2e tag integrity:** the delta contains two non-@e2e `@givn.added`
+  scenarios; no @e2e tag was removed or downgraded.
 - **Scenario commit evidence:** `84788ec09faf571e803a66397890b76ee2453b9b`
-  contains `src/cobertura.rs`, `tests/steps/scenario_coverage_steps.rs`, and
-  the delta feature. The production change adds serde defaults and empty-class
-  skipping; the test change binds the fixture step.
+  contains the parser defaults, empty-class fixture step, and first delta
+  scenario; `c7bc8c3ce4e81fc2ebdd523a67a7ad3476aefca9` contains the validation
+  guard, aggregate-only fixture step, positive-counter fixture updates, and
+  regression coverage. Both are production/test commits.
 - **Promised primitives exist:** serde defaults and `Default` derives are on
   `CoberturaPackage`, `CoberturaClasses`, `CoberturaClass.lines`, and
-  `CoberturaLines`; `ScenarioCoverageState.empty_report_classes` and
-  `render_report_xml` include the empty-class fixture path.
+  `CoberturaLines`; `validate` rejects positive valid lines without per-file
+  line data; `ScenarioCoverageState.empty_report_classes` and
+  `render_report_xml` include the empty-class fixture path; the aggregate-only
+  Given writes the counters-only fixture.
 - **Strict-mode proof:** recorded in `tasks.md` with the undefined-step probe
   (`GIVN_FEATURES=/tmp/strict-probe cargo test --locked --test features_runner`)
   exiting 1 with `Step doesn't match any function`.
@@ -33,8 +37,8 @@ README-IMPACT: none
 - **Test-level isolation:** `./run-tests.sh --non-e2e` excludes `@e2e` and
   `@givn.removed`; `./run-tests.sh --e2e` selects only `@e2e`; both receive the
   same `GIVN_FEATURES` path. Change receipt
-  `verification/tasks-verification.json` records 1 scenario, 0 failed, 0
-  skipped at `84f50b28`; HEAD is documentation-only after that test.
+  `verification/tasks-verification.json` records 2 scenarios, 0 failed, 0
+  skipped at `a6a2b963`; HEAD is documentation-only after that test.
 - **Design conformance:** implementation matches `design.md` file layout,
   commands, and technology choices; no substantive deviation.
 
@@ -82,12 +86,15 @@ covered lines, and line ranges are existing terms in `docs/glossary.md` and
 ## External contract conformance
 
 The Cobertura XML boundary is covered by the fixture writer in
-`tests/steps/scenario_coverage_steps.rs` and parser unit tests in
+`tests/steps/scenario_coverage_steps.rs` and parser/validator unit tests in
 `src/cobertura.rs`. The fixture emits the standard
 `coverage`/`packages`/`package`/`classes`/`class`/`lines`/`line` shape with
 `filename`, `number`, and `hits`; malformed, missing, and empty reports remain
-rejected by the existing permanent scenarios and classic tests. No external
-service or protocol adapter is introduced.
+rejected by the existing permanent scenarios and classic tests; an
+aggregate-only report with positive valid lines and no per-file line data is
+rejected by the new delta scenario and validator unit test. Positive-counter
+fixtures in `tests/steps/` and `e2e/tests/steps/` now carry a per-file class
+and line. No external service or protocol adapter is introduced.
 
 ## Coverage
 
@@ -98,10 +105,13 @@ empty-container parsing:
 
 1. **Dead code (YAGNI/KISS):** none; every added default corresponds to a
    Cobertura container element and every field is read by the existing parser.
-2. **Missing test coverage:** none. The delta scenario covers the observable
-   CLI report; `parse_tolerates_empty_line_and_class_containers` covers the
-   empty `<lines>`, `<classes>`, and `<packages>` parser paths; existing
-   malformed/empty/missing scenarios protect refusal behavior.
+2. **Missing test coverage:** none. The delta scenarios cover the observable
+   CLI report and aggregate-only refusal;
+   `parse_tolerates_empty_line_and_class_containers` covers the empty
+   `<lines>`, `<classes>`, and `<packages>` parser paths;
+   `validate_rejects_aggregate_only_report_without_file_line_data` covers the
+   validator guard; existing malformed/empty/missing scenarios protect refusal
+   behavior.
 3. **Legitimately hard to test:** none.
 
 The classic unit test is justified because it isolates three container shapes
@@ -118,8 +128,7 @@ CLI text output and a Cobertura XML file input, with no rendered page.
 
 ## Deferrals
 
-None. Aggregate-only Cobertura validation hardening is explicitly out of scope
-in the proposal and is not a deferral of a mandatory check.
+None. The aggregate-only validation hardening is part of this change.
 
 ## Use-case and Persona conformance
 
