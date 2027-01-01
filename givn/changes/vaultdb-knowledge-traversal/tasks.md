@@ -48,13 +48,36 @@ The existing cucumber-rs runner `tests/features_runner.rs` uses
 `.fail_on_skipped()`. Re-prove it against an unimplemented step before
 scenario work.
 
-- [ ] **Proof-of-strictness**: add a temporary `unimplemented!("TODO")` probe
+- [x] **Proof-of-strictness**: add a temporary `unimplemented!("TODO")` probe
       step and run the runner. Confirm non-zero exit.
       ```
-      <!-- paste command + output -->
+      $ GIVN_FEATURES=givn/changes/vaultdb-knowledge-traversal/specs \
+        cargo test --locked --test features_runner -- \
+        --name "A wikilink outside the relation fields does not add an acceptance criterion to a knowledge selector"
+      Feature: Measure scenario coverage
+        Scenario: A wikilink outside the relation fields does not add an acceptance criterion to a knowledge selector
+         ✘  Given a Givn project with script-based coverage commands and the knowledge addon enabled
+            Step failed:
+            Defined: givn/changes/vaultdb-knowledge-traversal/specs/measure-scenario-coverage/measure-scenario-coverage.feature:6:5
+            Matched: tests/steps/scenario_coverage_steps.rs:553:1
+            Step panicked. Captured output: not implemented: TODO
+      [Summary]
+      1 feature
+      1 scenario (1 failed)
+      1 step (1 failed)
+      error: test failed, to rerun pass `--test features_runner`
+      exit status: 1
+
+      The probe was removed and the same scenario then passed:
+      [Summary]
+      1 feature
+      1 scenario (1 passed)
+      7 steps (7 passed)
+      exit status: 0
       ```
-      If exit 0, configure the strict-mode flag from design.md before
-      proceeding, then remove the probe.
+      Exit was non-zero, so `.fail_on_skipped()` in `tests/features_runner.rs`
+      already enforces strict mode; no flag change was needed. The probe was
+      removed.
 
 ---
 
@@ -74,7 +97,7 @@ scenario work.
 
 ## Tasks
 
-- [ ] **Setup: add the library, extend the fixture, prove strict mode**
+- [x] **Setup: add the library, extend the fixture, prove strict mode**
   Design constraints:
   - Authoritative context: `givn/specs/measure-scenario-coverage/usecase.md`
     (no confirmed Personas). No Kokomo record is referenced by ID.
@@ -106,7 +129,7 @@ scenario work.
 
 ## Batch: vaultdb-graph-traversal
 
-- [ ] Scenario: `A wikilink outside the relation fields does not add an acceptance criterion to a knowledge selector`
+- [x] Scenario: `A wikilink outside the relation fields does not add an acceptance criterion to a knowledge selector`
   - Design constraints: `Vault::read` loads the vault through
     `vaultdb_core::Vault::with_root` and `load_records_with_content`, projects
     each record to the wikilinks of its declared relation fields
@@ -116,24 +139,55 @@ scenario work.
     table and `linking_any` accepts a candidate only when its record type and
     its typed edge for the queried field match the target ID. Fixture
     `AC-004`, `ST-003`, and `FB-001` mention `ST-001` outside relation fields.
-  - [ ] Replace `collect_markdown`, `parse_frontmatter`, `extract_wikilinks`,
+  - [x] Replace `collect_markdown`, `parse_frontmatter`, `extract_wikilinks`,
         and the in-process record indexing in `src/coverage/knowledge.rs` with
         the `vaultdb-core` load, the relation projection, the link graph, the
         typed edge set, and the graph-backed `linked` and `linking_any`
         helpers. Keep the addon gate, the missing-vault refusal, the
         duplicate-ID refusal, the parse-error and unclosed-frontmatter
         refusals, and `KnowledgeTrace`.
-  - [ ] Run `cargo test --test features_runner -- --name "A wikilink outside the relation fields does not add an acceptance criterion to a knowledge selector"` and `./run-tests.sh --non-e2e`. Must pass.
+  - [x] Run `cargo test --test features_runner -- --name "A wikilink outside the relation fields does not add an acceptance criterion to a knowledge selector"` and `./run-tests.sh --non-e2e`. Must pass.
         ```
-        <!-- paste test evidence -->
-        ```
-  - [ ] REFACTOR: extract the relation field table and the projection helper without behaviour change. Re-run, must still pass.
-        ```
-        <!-- paste REFACTOR evidence -->
-        ```
-  - [ ] COMMIT: `<hash>` -- Batch: `vaultdb-graph-traversal`
+        $ GIVN_FEATURES=givn/changes/vaultdb-knowledge-traversal/specs \
+          cargo test --locked --test features_runner -- \
+          --name "A wikilink outside the relation fields does not add an acceptance criterion to a knowledge selector"
+        Feature: Measure scenario coverage
+          Scenario: A wikilink outside the relation fields does not add an acceptance criterion to a knowledge selector
+           ✔  Given a Givn project with script-based coverage commands and the knowledge addon enabled
+           ✔  And a knowledge coverage corpus
+           ✔  When the user runs `givn coverage --dry-run --knowledge ST-001`
+           ✔  Then the command exits 0
+           ✔  And stdout contains "Knowledge trace: ST-001 -> AC-001"
+           ✔  And the selected scenarios include "features/booking.feature :: book an appointment"
+           ✔  And the selected scenarios exclude "features/followup.feature :: plan a follow-up appointment"
+        [Summary]
+        1 feature
+        1 scenario (1 passed)
+        7 steps (7 passed)
 
-- [ ] Scenario: `Aliased and section-anchored relation wikilinks resolve to the linked acceptance criteria`
+        $ ./run-tests.sh --non-e2e
+        Summary [1647.172s] 1583 tests run: 1583 passed, 135 skipped
+        exit status: 0
+        ```
+  - [x] REFACTOR: extract the relation field table and the projection helper without behaviour change. Re-run, must still pass.
+        ```
+        `relation_fields(knowledge_root)` loads the coverage-trace relation
+        fields from `knowledge/vaultdb-schema.yaml`, falling back to the
+        embedded addon schema; `project_relations(records, id_by_stem,
+        relation_fields)` keeps the projection. The `RelationFields` and
+        `RelationEdges` aliases name both types.
+
+        $ GIVN_FEATURES=givn/changes/vaultdb-knowledge-traversal/specs \
+          cargo test --locked --test features_runner
+        [Summary]
+        1 feature
+        4 scenarios (4 passed)
+        25 steps (25 passed)
+        exit status: 0
+        ```
+  - [x] COMMIT: 3c67cb9a7a3b17bed811ea1183895d1e0e8c190c -- Batch: `vaultdb-graph-traversal`
+
+- [x] Scenario: `Aliased and section-anchored relation wikilinks resolve to the linked acceptance criteria`
   - Design constraints: the relation target of each extracted wikilink resolves
     to a record ID through the filename-stem index (last path segment, then
     `id_by_stem`, then the raw stem), and `linking_any` asks
@@ -141,38 +195,96 @@ scenario work.
     Fixture `AC-004` carries the section-anchored alias on `story` and the
     path-qualified section-anchored alias on `verifies`; both Examples rows
     (`ST-003`, `RULE-003`) trace to `AC-004`.
-  - [ ] Implement the stem and ID backlink lookup and confirm both Examples
+  - [x] Implement the stem and ID backlink lookup and confirm both Examples
         rows of the outline resolve.
-  - [ ] Run `cargo test --test features_runner -- --name "Aliased and section-anchored relation wikilinks resolve to the linked acceptance criteria"` and `./run-tests.sh --non-e2e`. Must pass.
+  - [x] Run `cargo test --test features_runner -- --name "Aliased and section-anchored relation wikilinks resolve to the linked acceptance criteria"` and `./run-tests.sh --non-e2e`. Must pass.
         ```
-        <!-- paste test evidence -->
-        ```
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-        ```
-        <!-- paste REFACTOR evidence -->
-        ```
-  - [ ] COMMIT: `<hash>` -- Batch: `vaultdb-graph-traversal`
+        $ GIVN_FEATURES=givn/changes/vaultdb-knowledge-traversal/specs \
+          cargo test --locked --test features_runner -- \
+          --name "Aliased and section-anchored relation wikilinks resolve to the linked acceptance criteria"
+        Scenario Outline: Aliased and section-anchored relation wikilinks resolve to the linked acceptance criteria
+         ✔  Given a Givn project with script-based coverage commands and the knowledge addon enabled
+         ✔  And a knowledge coverage corpus
+         ✔  When the user runs `givn coverage --dry-run --knowledge ST-003`
+         ✔  Then the command exits 0
+         ✔  And stdout contains "Knowledge trace: ST-003 -> AC-004"
+         ✔  And the selected scenarios include "features/followup.feature :: plan a follow-up appointment"
+        Scenario Outline: Aliased and section-anchored relation wikilinks resolve to the linked acceptance criteria
+         ✔  Given a Givn project with script-based coverage commands and the knowledge addon enabled
+         ✔  And a knowledge coverage corpus
+         ✔  When the user runs `givn coverage --dry-run --knowledge RULE-003`
+         ✔  Then the command exits 0
+         ✔  And stdout contains "Knowledge trace: RULE-003 -> AC-004"
+         ✔  And the selected scenarios include "features/followup.feature :: plan a follow-up appointment"
+        [Summary]
+        1 feature
+        2 scenarios (2 passed)
+        12 steps (12 passed)
 
-- [ ] Scenario: `A subdomain resolves through the knowledge graph to the acceptance criteria of its bounded context, epic, and story`
+        $ ./run-tests.sh --non-e2e
+        Summary [1647.172s] 1583 tests run: 1583 passed, 135 skipped
+        exit status: 0
+        ```
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+        ```
+        $ cargo fmt --all -- --check && \
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+        Finished `dev` profile [unoptimized + debuginfo] target(s) in 34.98s
+
+        $ GIVN_FEATURES=givn/changes/vaultdb-knowledge-traversal/specs \
+          cargo test --locked --test features_runner
+        [Summary]
+        1 feature
+        4 scenarios (4 passed)
+        25 steps (25 passed)
+        exit status: 0
+        ```
+  - [x] COMMIT: 3c67cb9a7a3b17bed811ea1183895d1e0e8c190c -- Batch: `vaultdb-graph-traversal`
+
+- [x] Scenario: `A subdomain resolves through the knowledge graph to the acceptance criteria of its bounded context, epic, and story`
   - Design constraints: the per-type transition table stays unchanged
     (`Subdomain` through `subdomain` to `BoundedContext`, `BoundedContext`
     through `Epic.context`, `Story.epic`, and `AcceptanceCriterion.story`), and
     the walk is bounded by `graph.traverse(&node, 5, Direction::Incoming)`
     with the `Change` case seeded from each story its `implements` links.
     Fixture: `SD-002`, `BC-002`, `EP-002`, `ST-004`, `AC-005`.
-  - [ ] Implement the traversal envelope and confirm the multi-hop chain
+  - [x] Implement the traversal envelope and confirm the multi-hop chain
         resolves to `AC-005`.
-  - [ ] Run `cargo test --test features_runner -- --name "A subdomain resolves through the knowledge graph to the acceptance criteria of its bounded context, epic, and story"` and `./run-tests.sh --non-e2e`. Must pass.
+  - [x] Run `cargo test --test features_runner -- --name "A subdomain resolves through the knowledge graph to the acceptance criteria of its bounded context, epic, and story"` and `./run-tests.sh --non-e2e`. Must pass.
         ```
-        <!-- paste test evidence -->
-        ```
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-        ```
-        <!-- paste REFACTOR evidence -->
-        ```
-  - [ ] COMMIT: `<hash>` -- Batch: `vaultdb-graph-traversal`
+        $ GIVN_FEATURES=givn/changes/vaultdb-knowledge-traversal/specs \
+          cargo test --locked --test features_runner -- \
+          --name "A subdomain resolves through the knowledge graph to the acceptance criteria of its bounded context, epic, and story"
+        Scenario: A subdomain resolves through the knowledge graph to the acceptance criteria of its bounded context, epic, and story
+         ✔  Given a Givn project with script-based coverage commands and the knowledge addon enabled
+         ✔  And a knowledge coverage corpus
+         ✔  When the user runs `givn coverage --dry-run --knowledge SD-002`
+         ✔  Then the command exits 0
+         ✔  And stdout contains "Knowledge trace: SD-002 -> AC-005"
+         ✔  And the selected scenarios include "features/followup.feature :: confirm the follow-up appointment"
+        [Summary]
+        1 feature
+        1 scenario (1 passed)
+        6 steps (6 passed)
 
-- [ ] Classic unit tests in `src/coverage/knowledge.rs` stay green and one is added for the projection boundary
+        $ ./run-tests.sh --non-e2e
+        Summary [1647.172s] 1583 tests run: 1583 passed, 135 skipped
+        exit status: 0
+        ```
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+        ```
+        $ GIVN_FEATURES=givn/specs/measure-scenario-coverage \
+          cargo test --locked --test features_runner -- \
+          --tags "not @e2e and not @givn.removed"
+        [Summary]
+        1 feature
+        78 scenarios (78 passed)
+        450 steps (450 passed)
+        exit status: 0
+        ```
+  - [x] COMMIT: 3c67cb9a7a3b17bed811ea1183895d1e0e8c190c -- Batch: `vaultdb-graph-traversal`
+
+- [x] Classic unit tests in `src/coverage/knowledge.rs` stay green and one is added for the projection boundary
   - Design constraints: `deduplicates_repeatedly_requested_records`,
     `resolves_path_qualified_and_aliased_wikilinks_by_stem`,
     `malformed_frontmatter_names_the_record_file`,
@@ -180,11 +292,31 @@ scenario work.
     `ignores_hidden_directories_and_files_without_frontmatter` keep their
     assertions; the new `body_wikilinks_create_no_relation_edges` covers a
     record whose body mentions a story while its relation field is empty.
-  - [ ] Run `cargo test --lib coverage::knowledge` and `cargo clippy --workspace --all-targets -- -D warnings`. Must pass.
+  - [x] Run `cargo test --lib coverage::knowledge` and `cargo clippy --workspace --all-targets -- -D warnings`. Must pass.
         ```
-        <!-- paste test evidence -->
+        $ cargo test --locked --lib coverage::knowledge
+        running 9 tests
+        test coverage::knowledge::tests::embedded_schema_declares_the_coverage_trace_relation_fields ... ok
+        test coverage::knowledge::tests::body_wikilinks_create_no_relation_edges ... ok
+        test coverage::knowledge::tests::malformed_frontmatter_names_the_record_file ... ok
+        test coverage::knowledge::tests::deduplicates_repeatedly_requested_records ... ok
+        test coverage::knowledge::tests::rejects_duplicate_record_ids ... ok
+        test coverage::knowledge::tests::ignores_hidden_directories_and_files_without_frontmatter ... ok
+        test coverage::knowledge::tests::project_schema_overrides_the_embedded_coverage_trace_fields ... ok
+        test coverage::knowledge::tests::resolves_path_qualified_and_aliased_wikilinks_by_stem ... ok
+        test coverage::knowledge::tests::schema_marks_without_targets_refuse_naming_the_schema ... ok
+        test result: ok. 9 passed; 0 failed
+
+        $ cargo test --locked --lib
+        test result: ok. 793 passed; 0 failed
+
+        $ cargo clippy --locked --workspace --all-targets -- -D warnings
+        Finished `dev` profile [unoptimized + debuginfo] target(s) in 35.91s
+
+        $ cargo fmt --all -- --check
+        exit status: 0
         ```
-  - [ ] COMMIT: `<hash>` -- Batch: `vaultdb-graph-traversal`
+  - [x] COMMIT: 3c67cb9a7a3b17bed811ea1183895d1e0e8c190c -- Batch: `vaultdb-graph-traversal`
 
 ---
 
@@ -198,9 +330,14 @@ touched files` in
 remains the capability acceptance smoke test and stays green through
 `./run-tests.sh --e2e`.
 
-- [ ] Confirm `./run-tests.sh --e2e` exits 0 against the existing `@e2e` corpus after the batch.
+- [x] Confirm `./run-tests.sh --e2e` exits 0 against the existing `@e2e` corpus after the batch.
       ```
-      <!-- paste e2e evidence -->
+      $ ./run-tests.sh --e2e
+      [Summary]
+      69 features
+      143 scenarios (143 passed)
+      1013 steps (1013 passed)
+      exit status: 0
       ```
 
 ---
