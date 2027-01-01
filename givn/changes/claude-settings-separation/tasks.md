@@ -3,7 +3,7 @@
 Behavior batches. Non-@e2e first, then @e2e. One commit may serve several
 scenarios in a batch.
 
-Legend: `[ ]` pending · `[x]` done only when the batch commit is filled in.
+Legend: an unchecked box is pending · `[x]` done only when the batch commit is filled in.
 Check boxes immediately after each batch — tasks.md must always reflect true
 state.
 
