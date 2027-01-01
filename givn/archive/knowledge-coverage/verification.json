@@ -1,0 +1,24 @@
+{
+  "schema": 4,
+  "change": "knowledge-coverage",
+  "status": "pending",
+  "candidate_revision": null,
+  "tested_revision": null,
+  "test_levels": {},
+  "coverage": null,
+  "test_level_evidence": {},
+  "coverage_inputs": null,
+  "merge_completed": true,
+  "merged_deltas": [
+    "measure-scenario-coverage/measure-scenario-coverage.feature"
+  ],
+  "merge_in_progress": null,
+  "merge_plan": [
+    "measure-scenario-coverage/measure-scenario-coverage.feature"
+  ],
+  "merge_targets": {
+    "measure-scenario-coverage/measure-scenario-coverage.feature": "givn/specs/measure-scenario-coverage/measure-scenario-coverage.feature"
+  },
+  "started_at_unix": 1798779433,
+  "finished_at_unix": null
+}
