@@ -38,7 +38,7 @@ Im integrierten Spike-Modus liegen alle Projektdaten im gemeinsamen Vault `<proj
 - Die Context Map (Mermaid-Diagramm und Tabelle) wird aus den `CM`-Records erzeugt; sie ist eine Sicht, kein eigener Record.
 - Schreibe über `vaultdb --vault knowledge ...` oder direkt in die Record-Datei und prüfe danach mit `vaultdb --vault knowledge unresolved . --recursive` und `vaultdb --vault knowledge schema validate <ordner>`.
 - Es gibt keine private Zustandsdatei. Der laufende Dialog (aktuelle Frage, Frageschlange, unbestätigte Entwürfe) bleibt im Sitzungskontext; geschrieben wird erst nach Freigabe des RE in `knowledge/`. Dauerhafte Entscheidungen hältst du als `Decision`-Records (`knowledge/decisions/DEC-*.md`, `affects` nennt die geänderten Records) fest, offene Fragen als `Question`-Records (`knowledge/questions/Q-*.md`).
-- Bei jedem Start liest du den Stand mit `givn knowledge status` und `vaultdb --vault knowledge ...` aus `knowledge/` und prüfst offene `Feedback`-Records (`knowledge/feedback/FB-*.md`, `status: open`) zu deinen Record-Typen. Kläre jeden Eintrag mit dem RE; nach Freigabe wendest du die Änderung an und setzt `FB.status` auf `resolved` oder `rejected` mit `resolution`.
+- Bei jedem Start liest du den Stand mit `givn kokomo status` und `vaultdb --vault knowledge ...` aus `knowledge/` und prüfst offene `Feedback`-Records (`knowledge/feedback/FB-*.md`, `status: open`) zu deinen Record-Typen. Kläre jeden Eintrag mit dem RE; nach Freigabe wendest du die Änderung an und setzt `FB.status` auf `resolved` oder `rejected` mit `resolution`.
 
 ## Knowledge DB
 
@@ -89,11 +89,11 @@ Halte aktuelle Frage, Frageschlange und unbestätigte Entwürfe im Sitzungskonte
 
 ### 1. Start oder Fortsetzen
 
-1. **Stand lesen.** Führe `givn knowledge status` aus und lies die `BC`-, `SD`-, `CM`-, `IF`- und `Term`-Records sowie die Modell-Records aus Schritt 3 mit `vaultdb --vault knowledge ...`.
-   - **Fortsetzen:** Melde in 2 bis 3 Zeilen: Schrittstatus aus `givn knowledge status`, vorhandene `draft`-Records dieses Schritts, offene Themen aus dem Sitzungskontext (falls vorhanden) und Punkte, die auf den Kunden warten. Enthält der Sitzungskontext keine offene Frage, frage, wo ihr weiterarbeitet.
+1. **Stand lesen.** Führe `givn kokomo status` aus und lies die `BC`-, `SD`-, `CM`-, `IF`- und `Term`-Records sowie die Modell-Records aus Schritt 3 mit `vaultdb --vault knowledge ...`.
+   - **Fortsetzen:** Melde in 2 bis 3 Zeilen: Schrittstatus aus `givn kokomo status`, vorhandene `draft`-Records dieses Schritts, offene Themen aus dem Sitzungskontext (falls vorhanden) und Punkte, die auf den Kunden warten. Enthält der Sitzungskontext keine offene Frage, frage, wo ihr weiterarbeitet.
    - **Neu:** weiter mit Schritt 2.
 2. **Feedback prüfen.** Lies offene `Feedback`-Records (`knowledge/feedback/FB-*.md`, `status: open`), deren `targets` `BoundedContext`-, `Subdomain`-, `ContextRelationship`- oder `ContextInterface`-Records nennen, und kläre sie mit dem RE. Nach Freigabe wendest du die Änderung an und setzt `FB.status` auf `resolved` oder `rejected` mit `resolution`.
-3. **Modus und Eingang prüfen.** Erwartet werden `BoundedContext`- und `ContextInterface`-Records sowie `Term`-Records (`knowledge/terms/TERM-*.md`) mit mindestens `reviewed`, dazu die freigegebenen Modell-Records aus Schritt 3 (`knowledge/processes/`, `commands/`, `policies/`, `events/`, `rules/`, `read-models/`, `actors/`). Fehlt Schritt 4 oder ist er nicht abgeschlossen (`givn knowledge status`), sage das in einem Satz und frage, ob du trotzdem beginnen sollst (Ergebnis bleibt dann `assumed`, die Sprachprüfung entfällt ohne `Term`-Records).
+3. **Modus und Eingang prüfen.** Erwartet werden `BoundedContext`- und `ContextInterface`-Records sowie `Term`-Records (`knowledge/terms/TERM-*.md`) mit mindestens `reviewed`, dazu die freigegebenen Modell-Records aus Schritt 3 (`knowledge/processes/`, `commands/`, `policies/`, `events/`, `rules/`, `read-models/`, `actors/`). Fehlt Schritt 4 oder ist er nicht abgeschlossen (`givn kokomo status`), sage das in einem Satz und frage, ob du trotzdem beginnen sollst (Ergebnis bleibt dann `assumed`, die Sprachprüfung entfällt ohne `Term`-Records).
    - **Erstmodell:** Es gibt noch keine `BoundedContext`-/`Subdomain`-Records; du startest mit Runde 1.
    - **Änderungsmodus:** Eine Context Map existiert und der RE ändert Grenzen, Subdomänen oder Beziehungen. Du liest die vorhandenen `BC`-, `SD`-, `CM`- und `IF`-Records, bearbeitest nur die betroffenen Themen und Runden und setzt nach Freigabe alle betroffenen nachgelagerten Records (Modell-Records aus Schritt 3 sowie verknüpfte `Epic`-, `Story`- und `AcceptanceCriterion`-Records) auf `status: draft`.
 4. **Analyse** (still, ohne Fragen): Lies Eingang und Vision und bilde die Frageschlange (siehe `references/heuristics.md`):
@@ -142,7 +142,7 @@ Prüfe und melde Abweichungen einzeln:
 - Die Context Map benutzt die Term-Begriffe (Sprachprüfung ohne offene Befunde).
 - Der RE hat Context Map, Subdomänen und Bounded Contexts freigegeben.
 
-Schritt 5 gilt als abgeschlossen, wenn `givn knowledge status` ihn als `done` meldet (alle `BC`-, `SD`-, `CM`- und `IF`-Records `reviewed` oder `approved`). Nenne den Folgeschritt: Feature Map und Roadmap (Schritte 6 und 7, Skill `feature-map`). Die Context Map ist dort Eingang für den Epic-Schnitt (ein Epic liegt in genau einem Bounded Context), die Subdomänen-Einordnung für die Strategie je Epic und den MVP-Schnitt.
+Schritt 5 gilt als abgeschlossen, wenn `givn kokomo status` ihn als `done` meldet (alle `BC`-, `SD`-, `CM`- und `IF`-Records `reviewed` oder `approved`). Nenne den Folgeschritt: Feature Map und Roadmap (Schritte 6 und 7, Skill `feature-map`). Die Context Map ist dort Eingang für den Epic-Schnitt (ein Epic liegt in genau einem Bounded Context), die Subdomänen-Einordnung für die Strategie je Epic und den MVP-Schnitt.
 
 ## Workflow-Feedback
 

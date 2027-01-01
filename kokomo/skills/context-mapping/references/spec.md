@@ -71,14 +71,14 @@ ID-Präfixe: `SD` Subdomäne, `CM` Beziehung, `BC` Bounded Context, `IF` Schnitt
 
 ### Start
 
-1. KI liest den Stand aus `givn knowledge status`, die `BC`-, `SD`-, `CM`-, `IF`- und `Term`-Records sowie die Artefakte aus Schritt 3 und die Vision mit `vaultdb --vault knowledge ...`.
+1. KI liest den Stand aus `givn kokomo status`, die `BC`-, `SD`-, `CM`-, `IF`- und `Term`-Records sowie die Artefakte aus Schritt 3 und die Vision mit `vaultdb --vault knowledge ...`.
 2. Offene `Feedback`-Einträge (`knowledge/feedback/FB-*.md`, `status: open`) zu ihren Record-Typen klärt die KI mit dem RE und setzt sie nach Freigabe auf `resolved` oder `rejected` mit `resolution`.
 3. Neues Modell: Analyse ohne Fragen, Zusammenfassung in max. 10 Zeilen. Fortsetzung: KI nennt Schrittstatus, `draft`-Records und offene Themen aus dem Sitzungskontext.
 4. Der RE bestätigt den Start von Runde 1.
 
 ### Änderungsmodus
 
-Existiert bereits eine Context Map und ändert der RE Grenzen, Subdomänen oder Beziehungen, startet der Skill im Änderungsmodus: Er liest `givn knowledge status`, die vorhandenen `BC`-, `SD`-, `CM`- und `IF`-Records und offene `Feedback`-Einträge und bearbeitet nur die betroffenen Runden und Themen. Nach Freigabe setzt er betroffene nachgelagerte Records (Modell-Records aus Schritt 3 sowie verknüpfte `Epic`-, `Story`- und `AcceptanceCriterion`-Records) auf `status: draft` und nennt die Folgen.
+Existiert bereits eine Context Map und ändert der RE Grenzen, Subdomänen oder Beziehungen, startet der Skill im Änderungsmodus: Er liest `givn kokomo status`, die vorhandenen `BC`-, `SD`-, `CM`- und `IF`-Records und offene `Feedback`-Einträge und bearbeitet nur die betroffenen Runden und Themen. Nach Freigabe setzt er betroffene nachgelagerte Records (Modell-Records aus Schritt 3 sowie verknüpfte `Epic`-, `Story`- und `AcceptanceCriterion`-Records) auf `status: draft` und nennt die Folgen.
 
 ### Regeln für alle Runden
 
@@ -109,7 +109,7 @@ Siehe `heuristics.md`. Kernfragen je Beziehung:
 
 ## 6. Pause, Fortsetzen, Blockaden
 
-- Laufender Dialog (aktuelle Frage, Frageschlange, Kontextliste, Subdomänen- und Beziehungsentwürfe, unbestätigte Änderungen) bleibt im Sitzungskontext. Wiederaufnahme über `givn knowledge status`, `draft`-Records und offene `Feedback`-Einträge; Entscheidungen als `Decision` (`DEC-*`, `affects`), offene Fragen als `Question` (`Q-*`).
+- Laufender Dialog (aktuelle Frage, Frageschlange, Kontextliste, Subdomänen- und Beziehungsentwürfe, unbestätigte Änderungen) bleibt im Sitzungskontext. Wiederaufnahme über `givn kokomo status`, `draft`-Records und offene `Feedback`-Einträge; Entscheidungen als `Decision` (`DEC-*`, `affects`), offene Fragen als `Question` (`Q-*`).
 - Fortsetzen meldet Schrittstatus, offene Themen und wartende Kundenfragen.
 - Offene Kundenfragen (häufig zu Teams, Fremdsystemen, Zukaufbarkeit) blockieren die Runde nicht, wenn eine Annahme vorliegt. Betroffene `CM` oder `SD` behalten `confidence: assumed`.
 

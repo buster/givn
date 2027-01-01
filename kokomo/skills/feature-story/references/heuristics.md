@@ -114,5 +114,5 @@ Jede Antwort "nein" ist ein Befund. Du legst ihn als Position `G<n>` mit Vorschl
 ## Umgang mit Neuplanung und Änderungen
 
 - Ändert `feature-map` Umfang, Milestone oder Schnitt einer Story mit Story, nennt der Skill die betroffenen `AC`/Gherkin-Szenarien und setzt die Story nach der Freigabe der Neuplanung auf `draft`.
-- Im Änderungsmodus setzt `feature-story` die betroffene `Story` und die betroffenen `AcceptanceCriterion`-Records nach Bestätigung des Änderungsumfangs auf `status: draft`; die Story durchläuft danach das Gate erneut. Die nächste Story ergibt sich aus `givn knowledge status` (`Story.order` und `Story.depends_on`, ohne `MS-999`).
+- Im Änderungsmodus setzt `feature-story` die betroffene `Story` und die betroffenen `AcceptanceCriterion`-Records nach Bestätigung des Änderungsumfangs auf `status: draft`; die Story durchläuft danach das Gate erneut. Die nächste Story ergibt sich aus `givn kokomo status` (`Story.order` und `Story.depends_on`, ohne `MS-999`).
 - Wird ein `AcceptanceCriterion` geändert oder entfernt, behält die `AC`-ID ihre Nummer. Entfernte `AC`-Records bekommen `status: deprecated`, damit Verweise nicht ins Leere laufen; Gherkin-Szenarien werden über ihre `@AC-*`-Tags nachgeführt.

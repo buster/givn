@@ -11,7 +11,7 @@ Status: Entwurf (MVP). Schritt 3 steht in [Spezifikation Schritt 3](../skills/pr
 - **Kundenfragen** gehen in `Question`-Records (`knowledge/questions/Q-*.md`) mit Adressat, Annahme und betroffenen Records. Die Arbeit läuft mit Annahme weiter.
 - **Dialog statt Dump:** Skills stellen **genau eine Frage pro Nachricht** mit Default-Vorschlag. Rückfragen zu einer Antwort kommen ebenfalls einzeln und sofort (höchstens 2 je Thema, danach Annahme). Die Frageschlange liegt intern im Sitzungskontext; der RE sieht nur Fokus und Fortschritt.
 - **IDs immer mit Inhalt (v0.7.1):** Nennt ein Skill IDs aus der Knowledge DB, zeigt er ihren Inhalt mit (Tabelle `Bezüge` mit ID und Inhalt vor der Frage, bei einer ID in Klammern), damit der RE nicht nachschlagen muss.
-- **Kein privater Zustand**: laufender Dialog und unbestätigte Entwürfe bleiben im Sitzungskontext; geschrieben wird erst nach RE-Freigabe in `knowledge/`. Pause und Fortsetzen stützen sich auf `givn knowledge status`, `draft`-Records und offene `Feedback`-Einträge (`FB-*`).
+- **Kein privater Zustand**: laufender Dialog und unbestätigte Entwürfe bleiben im Sitzungskontext; geschrieben wird erst nach RE-Freigabe in `knowledge/`. Pause und Fortsetzen stützen sich auf `givn kokomo status`, `draft`-Records und offene `Feedback`-Einträge (`FB-*`).
 - **Sprache:** Mix. Fachbegriffe der Domäne in der Sprache des Kunden (Deutsch), Strukturbegriffe englisch (Event, Command, Policy, Aggregate, Bounded Context, Epic, Story, AcceptanceCriterion, Milestone, Given/When/Then).
 - **Traceability:** Vision-Ziel → Epic (`EP-*`) → Story (`ST-*`) → AcceptanceCriterion (`AC-*`) → Command/Event ist über IDs verlinkt; Givn-Gherkin-Szenarien tragen `@AC-*`-Tags.
 - **Querschnitt:** Der Domain-Critic und der Consistency-Checker (siehe Abschnitt 9) können nach jedem Schritt aufgerufen werden.
@@ -21,10 +21,10 @@ ID-Präfixe: `VIS` Visionselement, `GOAL` Ziel, `PER` Persona, `EV`, `CMD`, `POL
 
 ## 0.1 Givn-Integration: Stand, Planungsfelder, Gates
 
-- **Status:** `givn knowledge status [--json]` leitet Schritte 3 bis 8 aus `knowledge/` ab (nächster Schritt, nächste Story, offene Fragen, offenes Feedback, `draft`-Records) und ist die kanonische Sicht auf den Discovery-Stand.
+- **Status:** `givn kokomo status [--json]` leitet Schritte 3 bis 8 aus `knowledge/` ab (nächster Schritt, nächste Story, offene Fragen, offenes Feedback, `draft`-Records) und ist die kanonische Sicht auf den Discovery-Stand.
 - **Sitzungskontext:** Laufender Dialog und unbestätigte Entwürfe bleiben in der Session; geschrieben wird erst nach RE-Freigabe in `knowledge/`. Dauerhafte Entscheidungen stehen als `Decision` (`DEC-*`, `affects`), offene Fragen als `Question` (`Q-*`). Offene `Feedback`-Einträge (`FB-*`, `status: open`) klärt der zuständige Skill mit dem RE und setzt `status` auf `resolved` oder `rejected` mit `resolution`.
 - **Planungsfelder:** `Process.backbone_order`, `Process.backbone_role` (`fluss`/`rand`), `Story.order` (eindeutig je Milestone), `Story.depends_on` (azyklisch) und `Decision.affects`.
-- **Harte Gates in `givn knowledge check`:** `kokomo/state` darf nicht existieren; `givn new` prüft den Vault vor dem Change-Ordner; `Change.implements` verlangt eine `approved`-Story mit mindestens einem `approved`-AcceptanceCriterion und keinen `draft`-/`deprecated`-Vorgängern; `reviewed`/`approved`-Records dürfen nicht auf `deprecated`-Records verweisen; `Story.order` ist je Milestone eindeutig.
+- **Harte Gates in `givn kokomo check`:** `kokomo/state` darf nicht existieren; `givn new` prüft den Vault vor dem Change-Ordner; `Change.implements` verlangt eine `approved`-Story mit mindestens einem `approved`-AcceptanceCriterion und keinen `draft`-/`deprecated`-Vorgängern; `reviewed`/`approved`-Records dürfen nicht auf `deprecated`-Records verweisen; `Story.order` ist je Milestone eindeutig.
 - **Inkrementelle Anfragen:** technische Änderung ohne Modelländerung -> `givn-propose`/`givn new`; neue Funktion im bestehenden Modell -> `feature-map` (Neuplanung) -> `feature-story` -> `givn new`; Änderung einer freigegebenen Story -> `feature-story` (Änderungsmodus) -> `givn new`; neue Prozesse, Begriffe oder Grenzen -> beim frühesten betroffenen Skill starten (`process-modelling` inkrementell -> `ubiquitous-language` -> `context-mapping` -> `feature-map` -> `feature-story`); offenes `Feedback` (`FB-*`) -> der zuständige Skill klärt es mit dem RE und setzt `status` auf `resolved` oder `rejected` mit `resolution`.
 
 ## 1. Product Vision Workshop → Product Vision
@@ -64,7 +64,7 @@ Siehe [Spezifikation Schritt 3](../skills/process-modelling/references/spec.md).
 
 ## 4. Definition of Ubiquitous Language → `Term`-Records
 
-Siehe [Spezifikation Schritt 4](../skills/ubiquitous-language/references/spec.md). Skill: `ubiquitous-language` mit zwei Modi. Modus B gilt, sobald `givn knowledge status` Schritt 4 als `done` meldet (alle `Term`-Records `reviewed` oder `approved`), sonst Modus A.
+Siehe [Spezifikation Schritt 4](../skills/ubiquitous-language/references/spec.md). Skill: `ubiquitous-language` mit zwei Modi. Modus B gilt, sobald `givn kokomo status` Schritt 4 als `done` meldet (alle `Term`-Records `reviewed` oder `approved`), sonst Modus A.
 
 - **Modus A Definieren (Schritt 4):** Begriffsernte aus Schritt 3 und Vision, Konflikte (Synonyme, Homonyme, unscharfe Begriffe), Definitionen, Code-Namen, Rückschreiben in die Artefakte. Output: `Term`-Records (`knowledge/terms/TERM-*.md`, Kontext je Begriff, Homonyme als getrennte Einträge). Ab dann sind die `Term`-Records führend für Begriffe, Definitionen sowie Datenfelder und Wertebereiche; `Definition`-Records entfallen.
 - **Modus B Sprachwächter (ab Schritt 4, querschnittlich):** Jeder Skill prüft seinen Entwurf vor der Freigabefrage gegen die `Term`-Records (`references/language-check.md`). Eindeutiges (verbotene Synonyme, Schreibvarianten, Umbenennungen) wird selbständig korrigiert und protokolliert, Konflikte und Unsicherheiten führen zu Rückfragen.
@@ -99,7 +99,7 @@ Beide Schritte laufen in einem Skill (`feature-map`, Entscheidung RE 2026-11-27)
 
 ## 8. BDD → ACs → Story-Beschreibung (low level)
 
-**Skill:** `feature-story` (v0.7.0), Spezifikation siehe [Spezifikation Feature Story](../skills/feature-story/references/spec.md). Eigener Workflowabschnitt nach der Discovery-Phase (Schritte 1 bis 7), startet in einer neuen Session. Läuft je Milestone, **je Session eine Story** (bei leichter Session bis zu drei) in der Reihenfolge der Feature Map, in 3 Runden mit **Stapelfreigabe**: Entscheidungsvorlage (Lücken und Detail), Akzeptanzkriterien-Katalog, Gate und Freigabe. Der RE gibt jede Runde pauschal oder mit Ausnahmen frei (`ok außer E4`), nur Weichenstellungen werden einzeln gefragt. Die nächste Story ergibt sich aus `givn knowledge status` (`Story.order`, `Story.depends_on`, ohne `MS-999`). Im Änderungsmodus setzt der Skill betroffene `Story`- und `AcceptanceCriterion`-Records auf `draft`.
+**Skill:** `feature-story` (v0.7.0), Spezifikation siehe [Spezifikation Feature Story](../skills/feature-story/references/spec.md). Eigener Workflowabschnitt nach der Discovery-Phase (Schritte 1 bis 7), startet in einer neuen Session. Läuft je Milestone, **je Session eine Story** (bei leichter Session bis zu drei) in der Reihenfolge der Feature Map, in 3 Runden mit **Stapelfreigabe**: Entscheidungsvorlage (Lücken und Detail), Akzeptanzkriterien-Katalog, Gate und Freigabe. Der RE gibt jede Runde pauschal oder mit Ausnahmen frei (`ok außer E4`), nur Weichenstellungen werden einzeln gefragt. Die nächste Story ergibt sich aus `givn kokomo status` (`Story.order`, `Story.depends_on`, ohne `MS-999`). Im Änderungsmodus setzt der Skill betroffene `Story`- und `AcceptanceCriterion`-Records auf `draft`.
 
 **Ziel:** Selbsttragende Feature Story mit BDD-Specs **je Story** (`ST-*`, früher Ausbaustufe), die ein KI-Agent im SWE ohne Rückfragen umsetzen kann.
 

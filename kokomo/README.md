@@ -15,7 +15,7 @@ Dieses Verzeichnis ist die angepasste Kokomo-Suite für die gemeinsame
 - Ein Wissensobjekt ist ein Record `<ID>-<slug>.md` mit YAML-Frontmatter und
   typisierten Beziehungen als `[[Ziel-ID]]`-Wikilinks. Konsolidierte
   Sammeldateien werden im integrierten Modus nicht mehr gepflegt.
-- Es gibt keine private Zustandsdatei: laufender Dialog und unbestätigte Entwürfe bleiben im Sitzungskontext, geschrieben wird erst nach RE-Freigabe in `knowledge/`. Den Stand liefert `givn knowledge status` aus dem Vault; dauerhafte Entscheidungen stehen als `Decision` (`DEC-*`, `affects`), offene Fragen als `Question` (`Q-*`), offene Änderungsvorschläge als `Feedback` (`FB-*`, `status: open`).
+- Es gibt keine private Zustandsdatei: laufender Dialog und unbestätigte Entwürfe bleiben im Sitzungskontext, geschrieben wird erst nach RE-Freigabe in `knowledge/`. Den Stand liefert `givn kokomo status` aus dem Vault; dauerhafte Entscheidungen stehen als `Decision` (`DEC-*`, `affects`), offene Fragen als `Question` (`Q-*`), offene Änderungsvorschläge als `Feedback` (`FB-*`, `status: open`).
 - Kokomo liefert den Akzeptanzkriterien-Katalog (`AC-*`,
   `AcceptanceCriterion`). Givn besitzt die ausführbaren `.feature`-Dateien
   unter `givn/specs/`; jedes Gherkin-Szenario trägt seinen `@AC-*`-Tag,
@@ -28,7 +28,7 @@ Dieses Verzeichnis ist die angepasste Kokomo-Suite für die gemeinsame
 
 ## Vault-basierter Stand (Givn-Integration)
 
-- **Status:** `givn knowledge status [--json]` leitet Schritte 3 bis 8 aus
+- **Status:** `givn kokomo status [--json]` leitet Schritte 3 bis 8 aus
   `knowledge/` ab (nächster Schritt, nächste Story, offene Fragen, offenes
   Feedback, `draft`-Records) und ist die kanonische Sicht auf den Discovery-Stand.
 - **Sitzungskontext:** Laufender Dialog (aktuelle Frage, Frageschlange,
@@ -38,7 +38,7 @@ Dieses Verzeichnis ist die angepasste Kokomo-Suite für die gemeinsame
 - **Planungsfelder:** `Process.backbone_order`, `Process.backbone_role`
   (`fluss`/`rand`), `Story.order` (eindeutig je Milestone), `Story.depends_on`
   (azyklisch) und `Decision.affects`.
-- **Harte Gates in `givn knowledge check`:** `kokomo/state` darf nicht existieren;
+- **Harte Gates in `givn kokomo check`:** `kokomo/state` darf nicht existieren;
   `givn new` prüft den Vault vor dem Anlegen des Change-Ordners; `Change.implements`
   verlangt eine `approved`-Story mit mindestens einem `approved`-AcceptanceCriterion
   und keinen `draft`-/`deprecated`-Vorgängern; `reviewed`/`approved`-Records

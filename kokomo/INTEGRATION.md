@@ -28,7 +28,7 @@ vaultdb --vault knowledge schema validate rules
 Kokomo keeps no second knowledge store and no private state directory. The
 ongoing dialogue (current question, queue, unconfirmed drafts) stays in the
 session context; only RE-approved results are written as records under
-`knowledge/`. Resume from `givn knowledge status` plus draft records and open
+`knowledge/`. Resume from `givn kokomo status` plus draft records and open
 `Feedback` records; record lasting decisions as `Decision` (`DEC-*`, `affects`)
 and open questions as `Question` (`Q-*`).
 
@@ -114,7 +114,7 @@ story-owned content (goal and value, UX notes, out of scope and assumptions,
 definition of done): it contains no wikilinks and copies no text from other
 records. AcceptanceCriteria stay separate records and are not linked from the
 Story body; Gherkin stays in Givn. There is no `knowledge/usecases/` collection
-and no `givn knowledge sync` command. `knowledge/changes/CHG-*.md` indexes a
+and no `givn kokomo sync` command. `knowledge/changes/CHG-*.md` indexes a
 Givn change through the required `change_id` without storing paths
 (`implements` targets Stories only) and keeps its body empty; a `Change` has
 no `milestone` field (milestones are derived through
@@ -157,7 +157,7 @@ for `Vision`, `Persona`, `Goal`, `Aggregate`, `Decision`, `Evidence`, `Rule`,
 
 ## Discovery state and planning
 
-`givn knowledge status [--json]` is the canonical view of discovery progress.
+`givn kokomo status [--json]` is the canonical view of discovery progress.
 It derives steps 3 through 8, the next step, next story, ready stories, open
 questions, open feedback, and draft records from `knowledge/`; the same
 derivation feeds `givn instructions` and `givn status`. A missing `knowledge/`
@@ -180,9 +180,9 @@ Planning fields belong to the vault schema:
 | `Story` | `depends_on` | Acyclic list of Story wikilinks |
 | `Decision` | `affects` | List of changed Kokomo and shared records |
 
-Hard gates enforced while the knowledge addon is enabled:
+Hard gates enforced while the kokomo addon is enabled:
 
-1. `kokomo/state` must not exist; `givn knowledge check` rejects a leftover directory or file.
+1. `kokomo/state` must not exist; `givn kokomo check` rejects a leftover directory or file.
 2. `givn new` validates the knowledge vault before it creates the change directory.
 3. `Change.implements` requires every implemented Story to be `approved` with at
    least one approved `AcceptanceCriterion` and no `draft` or `deprecated`

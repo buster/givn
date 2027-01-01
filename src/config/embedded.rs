@@ -6,7 +6,7 @@ use rust_embed::Embed;
 pub struct Assets;
 
 /// Embedded Kokomo discovery suite used to scaffold a fresh project when the
-/// `knowledge` addon is enabled. Existing project files are never overwritten.
+/// `kokomo` addon is enabled. Existing project files are never overwritten.
 #[derive(Embed)]
 #[folder = "kokomo/"]
 pub struct KokomoAssets;

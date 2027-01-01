@@ -88,7 +88,7 @@ Die Feature Map (Backbone × Milestones), der Abhängigkeitsgraph und die Roadma
 | `milestone` | `[[MS-*]]`-Wikilink (kanonisch `STORY.milestone`, nicht `MILESTONE.stories`) |
 | `order` | optionaler Integer; Reihenfolge innerhalb des Milestones, je Milestone eindeutig |
 | `depends_on` | optionale Liste von `[[ST-*]]`-Wikilinks; azyklisch; Voraussetzungen der Story |
-| `processes`, `rules`, `size` | beteiligte Modell-IDs; Größe S / M / L (relativ, L wird geteilt). `rules`/`processes` sind die Planungsrelationen aus `feature-map`; nach der Feature Story prüft `givn knowledge check` sie gegen `AC.verifies`/`AC.uses` |
+| `processes`, `rules`, `size` | beteiligte Modell-IDs; Größe S / M / L (relativ, L wird geteilt). `rules`/`processes` sind die Planungsrelationen aus `feature-map`; nach der Feature Story prüft `givn kokomo check` sie gegen `AC.verifies`/`AC.uses` |
 | Nutzen | was der Nutzer nach dieser Story kann |
 | Umfang | Commands, Regeln, Varianten, Rollen dieser Story (IDs, Stichworte) |
 | Bewusst ausgelassen | was erst eine spätere Story bringt, inkl. Übergangslösung |
@@ -107,7 +107,7 @@ Die Feature Map (Backbone × Milestones), der Abhängigkeitsgraph und die Roadma
 
 ### Start
 
-1. KI liest den Stand aus `givn knowledge status`, die Planungs- und Modell-Records (`EP`, `ST`, `MS`, `GOAL`, `CM`, `SD`, `BC`, `IF`, `TERM`, `PROC`, `CMD`, `POL`, `EV`, `RM`, `RULE`, `ACT`) mit `vaultdb --vault knowledge ...` und die Vision.
+1. KI liest den Stand aus `givn kokomo status`, die Planungs- und Modell-Records (`EP`, `ST`, `MS`, `GOAL`, `CM`, `SD`, `BC`, `IF`, `TERM`, `PROC`, `CMD`, `POL`, `EV`, `RM`, `RULE`, `ACT`) mit `vaultdb --vault knowledge ...` und die Vision.
 2. Offene `Feedback`-Einträge (`knowledge/feedback/FB-*.md`, `status: open`) zu Prozess-, Epic-, Story- oder Milestone-Records klärt die KI mit dem RE und setzt sie nach Freigabe auf `resolved` oder `rejected` mit `resolution`.
 3. Neues Modell: Analyse ohne Fragen, Zusammenfassung in max. 10 Zeilen. Fortsetzung: KI nennt Schrittstatus, `draft`-Records und offene Themen aus dem Sitzungskontext. Neuplanung: was hat sich geändert, Einstieg in die passende Runde; betroffene `Story`- und `AcceptanceCriterion`-Records gehen nach Freigabe auf `status: draft`.
 4. Der RE bestätigt den Start von Runde 1.
@@ -144,7 +144,7 @@ Details und Signale: `heuristics.md`.
 
 ## 6. Pause, Fortsetzen, Blockaden
 
-- Laufender Dialog (aktuelle Frage, Frageschlange, Backbone, Ziele, Epic- und Story-Entwürfe, Kriterien, Milestones, unbestätigte Änderungen) bleibt im Sitzungskontext. Wiederaufnahme über `givn knowledge status`, `draft`-Records und offene `Feedback`-Einträge; Entscheidungen als `Decision` (`DEC-*`, `affects`), offene Fragen als `Question` (`Q-*`).
+- Laufender Dialog (aktuelle Frage, Frageschlange, Backbone, Ziele, Epic- und Story-Entwürfe, Kriterien, Milestones, unbestätigte Änderungen) bleibt im Sitzungskontext. Wiederaufnahme über `givn kokomo status`, `draft`-Records und offene `Feedback`-Einträge; Entscheidungen als `Decision` (`DEC-*`, `affects`), offene Fragen als `Question` (`Q-*`).
 - Fortsetzen meldet Schrittstatus, offene Themen und wartende Kundenfragen.
 - Offene Kundenfragen (häufig zu Zukauf, Prioritäten, Milestone-Zielen) blockieren die Runde nicht, wenn eine Annahme vorliegt. Betroffene Epics und Milestones behalten `confidence: assumed`.
 

@@ -28,7 +28,7 @@ Eingang ist die freigegebene Feature Map. Konkret:
 
 **Entscheidung (Vorschlag der KI, vom RE zu bestätigen): `AcceptanceCriterion`-IDs `AC-*` flach**, z. B. `AC-001`, `AC-002`. Die ID ist stabil und wird nie wiederverwendet; eine Kopplung an die Story-ID entfällt. Ein `AcceptanceCriterion` kann 1:n zu Gherkin-Szenarien stehen: mehrere Gherkin-Szenarien dürfen denselben `@AC-*`-Tag tragen; AC-Titel müssen nicht mit Gherkin-Szenarientiteln übereinstimmen. Gherkin trägt nur `@AC-*`; `AC.verifies` und `AC.uses` sind die alleinige Quelle der Modellrelationen.
 
-**Entscheidung (Vorschlag der KI, vom RE zu bestätigen): Je Session eine Story** (Feedback Nr. 15, Nr. 6). Die Wiederaufnahme liest `givn knowledge status`, `draft`-Records und offene `Feedback`-Einträge; es gibt keine Übergabenotiz in einer Zustandsdatei. Nach jeder freigegebenen Story empfiehlt der Skill einen Commit und eine neue Session mit fertigem Einstiegssatz. **Geändert in v0.7.0:** Mit der Stapelfreigabe ist der Dialog je Story kürzer. Ist die Session nach dem Gate noch leicht, darf der Skill bis zu drei Stories in einer Session anbieten. Die Grenze wird nach dem ersten Lauf mit v0.7.0 überprüft.
+**Entscheidung (Vorschlag der KI, vom RE zu bestätigen): Je Session eine Story** (Feedback Nr. 15, Nr. 6). Die Wiederaufnahme liest `givn kokomo status`, `draft`-Records und offene `Feedback`-Einträge; es gibt keine Übergabenotiz in einer Zustandsdatei. Nach jeder freigegebenen Story empfiehlt der Skill einen Commit und eine neue Session mit fertigem Einstiegssatz. **Geändert in v0.7.0:** Mit der Stapelfreigabe ist der Dialog je Story kürzer. Ist die Session nach dem Gate noch leicht, darf der Skill bis zu drei Stories in einer Session anbieten. Die Grenze wird nach dem ersten Lauf mit v0.7.0 überprüft.
 
 **Entscheidung (RE, 2026-12-06): Stapelfreigabe statt Einzelbestätigung** (Feedback Nr. 16). Im ersten Lauf (`MS-001` im Beispielprojekt) hat der RE fast alle Empfehlungen einzeln mit "ja" bestätigt, und der Kunde hat alle Annahmen so beantwortet, wie sie getroffen waren. Das einzelne Bestätigen war der größte Zeitaufwand im ganzen Workflow. Darum gilt:
 
@@ -74,14 +74,14 @@ Die Abdeckung wird im Gate aus den `AcceptanceCriterion`-Records und den Gherkin
 - Grenzprobleme zwischen Kontexten: Befund für `context-mapping`.
 - Bei Neuplanung durch `feature-map` nennt dieser Skill (bzw. `feature-map`) die betroffenen Stories. Ihr Status geht nach Freigabe der Neuplanung auf `draft`. Im Änderungsmodus setzt `feature-story` die betroffene `Story` und die betroffenen `AcceptanceCriterion`-Records nach Bestätigung des Änderungsumfangs auf `status: draft`.
 
-**Dialogzustand:** Laufender Dialog (aktuelle Frage, Stapel, Frageschlange, unbestätigte Entwürfe, Prüfprotokoll) bleibt im Sitzungskontext. Geschrieben wird erst nach Freigabe in `knowledge/`; dauerhafte Entscheidungen stehen als `Decision`-Records (`DEC-*`, `affects`), offene Fragen als `Question` (`Q-*`), offene Änderungsvorschläge als `Feedback` (`FB-*`, `status: open`; nach Klärung `resolved` oder `rejected` mit `resolution`). Die Wiederaufnahme liest `givn knowledge status`, `draft`-Records und offene `Feedback`-Einträge.
+**Dialogzustand:** Laufender Dialog (aktuelle Frage, Stapel, Frageschlange, unbestätigte Entwürfe, Prüfprotokoll) bleibt im Sitzungskontext. Geschrieben wird erst nach Freigabe in `knowledge/`; dauerhafte Entscheidungen stehen als `Decision`-Records (`DEC-*`, `affects`), offene Fragen als `Question` (`Q-*`), offene Änderungsvorschläge als `Feedback` (`FB-*`, `status: open`; nach Klärung `resolved` oder `rejected` mit `resolution`). Die Wiederaufnahme liest `givn kokomo status`, `draft`-Records und offene `Feedback`-Einträge.
 
 ## Noch offen (beim Test klären)
 
 1. Trägt die Systematik der Ableitung von AcceptanceCriteria und Gherkin-Szenarien (Core, Supporting, Generic) oder entstehen zu viele oder zu wenige `AC`/Szenarien je Story?
 2. Ist die Story für den KI-Agenten im SWE wirklich selbsttragend? (Prüfen mit einem echten Umsetzungsversuch, später.)
 3. Umfang der UX-Inhalte in der Story.
-4. Reicht `givn knowledge status` zusammen mit `draft`-Records und offenen `Feedback`-Einträgen für den Sessionwechsel? Wachsen Story-Records so, dass das Wiederlesen teuer wird?
+4. Reicht `givn kokomo status` zusammen mit `draft`-Records und offenen `Feedback`-Einträgen für den Sessionwechsel? Wachsen Story-Records so, dass das Wiederlesen teuer wird?
 5. Braucht es einen maschinellen Export nach `.feature`-Dateien?
 6. AcceptanceCriteria/Gherkin-Szenarien der Übergangslösungen: genügt ein eigenes `AC`/Szenario oder braucht es einen Ablöse-Hinweis in der späteren Story?
 7. Stapelfreigabe (v0.7.0): Übersieht der RE im Stapel etwas, das er früher einzeln bemerkt hätte? Hilft ⚑ bei der Auswahl? Sind 15 Positionen je Nachricht und 25 Katalogzeilen gut lesbar? Wie viele Stories passen in eine Session?

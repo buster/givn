@@ -344,4 +344,4 @@ Der laufende Dialog (aktuelle Frage, Frageschlange, Backbone, Ziele, Epic- und S
 - `Question`-Records (`questions/Q-*.md`),
 - offene Änderungsvorschläge als `Feedback`-Records (`feedback/FB-*.md`, `status: open`); nach der Klärung setzt der Skill `status` auf `resolved` oder `rejected` und trägt `resolution` ein.
 
-Die Wiederaufnahme liest `givn knowledge status`, `draft`-Records und offene `Feedback`-Einträge mit `vaultdb`.
+Die Wiederaufnahme liest `givn kokomo status`, `draft`-Records und offene `Feedback`-Einträge mit `vaultdb`.

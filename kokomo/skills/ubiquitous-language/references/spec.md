@@ -57,11 +57,11 @@ knowledge/
 
 ## 4. Modus A: Definieren (Dialogablauf)
 
-Modus A (`definieren`) gilt, solange `givn knowledge status` Schritt 4 als `pending` oder `in_progress` meldet oder keine `Term`-Records mit `reviewed` oder `approved` existieren; sonst gilt Modus B (`pruefen`). Ein ausdrücklicher Wunsch des RE geht vor.
+Modus A (`definieren`) gilt, solange `givn kokomo status` Schritt 4 als `pending` oder `in_progress` meldet oder keine `Term`-Records mit `reviewed` oder `approved` existieren; sonst gilt Modus B (`pruefen`). Ein ausdrücklicher Wunsch des RE geht vor.
 
 ### Start
 
-1. KI liest den Stand aus `givn knowledge status` und die `Term`- sowie Modell-Records mit `vaultdb --vault knowledge ...`. Offene `Feedback`-Einträge (`knowledge/feedback/FB-*.md`, `status: open`) zu `Term`-Records klärt sie mit dem RE und setzt sie nach Freigabe auf `resolved` oder `rejected` mit `resolution`.
+1. KI liest den Stand aus `givn kokomo status` und die `Term`- sowie Modell-Records mit `vaultdb --vault knowledge ...`. Offene `Feedback`-Einträge (`knowledge/feedback/FB-*.md`, `status: open`) zu `Term`-Records klärt sie mit dem RE und setzt sie nach Freigabe auf `resolved` oder `rejected` mit `resolution`.
 2. Neuer Start: Begriffsernte ohne Fragen, Zusammenfassung in max. 10 Zeilen (Anzahl Kandidaten, Konflikte je Art, Kontexte). Fortsetzung: KI nennt Schrittstatus, `draft`-Records und offene Themen aus dem Sitzungskontext.
 3. Der RE bestätigt den Start von Runde 1.
 
@@ -116,7 +116,7 @@ Vision, SVG, `big-picture.yaml`, wörtliche Zitate, Kundenantworten und bereits 
 
 ## 6. Pause, Fortsetzen, Blockaden
 
-- Laufender Dialog (aktuelle Frage, Frageschlange, Begriffsernte, unbestätigte Entwürfe) und Korrekturprotokoll bleiben im Sitzungskontext. Wiederaufnahme über `givn knowledge status`, `draft`-Records und offene `Feedback`-Einträge; dauerhafte Entscheidungen als `Decision` (`DEC-*`, `affects`), offene Fragen und Befunde als `Question` (`Q-*`).
+- Laufender Dialog (aktuelle Frage, Frageschlange, Begriffsernte, unbestätigte Entwürfe) und Korrekturprotokoll bleiben im Sitzungskontext. Wiederaufnahme über `givn kokomo status`, `draft`-Records und offene `Feedback`-Einträge; dauerhafte Entscheidungen als `Decision` (`DEC-*`, `affects`), offene Fragen und Befunde als `Question` (`Q-*`).
 - Fortsetzen meldet Schrittstatus, offene Themen und wartende Kundenfragen.
 - Offene Kundenfragen blockieren die Runde nicht, wenn eine Annahme vorliegt. Betroffene `TERM` behalten `confidence: assumed`.
 

@@ -74,7 +74,7 @@ Regel: Alles, was nicht vom RE bestätigt ist, bleibt `confidence: assumed`. Zu 
 
 ### Start
 
-1. KI liest den Stand aus `givn knowledge status` und den Modell-Records mit `vaultdb --vault knowledge ...`; vorhandene `draft`-Records und offene `Feedback`-Einträge (`knowledge/feedback/FB-*.md`, `status: open`) zu den Modell-Records zeigen den Einstieg. Fortsetzung: KI nennt Schrittstatus, offene Themen aus dem Sitzungskontext und wartende Kundenfragen.
+1. KI liest den Stand aus `givn kokomo status` und den Modell-Records mit `vaultdb --vault knowledge ...`; vorhandene `draft`-Records und offene `Feedback`-Einträge (`knowledge/feedback/FB-*.md`, `status: open`) zu den Modell-Records zeigen den Einstieg. Fortsetzung: KI nennt Schrittstatus, offene Themen aus dem Sitzungskontext und wartende Kundenfragen.
 2. Neues Modell: KI wandelt das SVG per Skript in `big-picture.yaml`, prüft die Plausibilität (isolierte Events, fehlende Akteure, Textfehler), legt die Frageschlange an und fasst das Board in max. 10 Zeilen zusammen. Der RE korrigiert.
 3. Inkrementelle Erweiterung: Existieren bereits Modell-Records und ergänzt der RE neue Prozesse, Events, Commands, Policies oder Regeln, startet die KI ohne Big-Picture-SVG aus dem vorhandenen Modell und den offenen `Feedback`-Einträgen. Sie bearbeitet nur die betroffenen Themen.
 4. Der RE wählt Runde oder bestätigt den Vorschlag.
@@ -120,8 +120,8 @@ Diese Liste ist ein Startpunkt und wird beim Test mit dem Beispielprojekt ergän
 
 ## 6. Pause, Fortsetzen, Blockaden
 
-- Der laufende Dialog (aktuelle Frage, Frageschlange, unbestätigte Entwürfe) bleibt im Sitzungskontext. Den Stand für die Wiederaufnahme liefern `givn knowledge status`, `draft`-Records und offene `Feedback`-Einträge; getroffene Entscheidungen stehen als `Decision`-Records (`DEC-*`), offene Fragen als `Question`-Records (`Q-*`).
-- Der Skill kann jederzeit unterbrochen werden. Beim Wiederaufruf meldet er den Schrittstatus aus `givn knowledge status`, vorhandene `draft`-Records und Punkte, die auf den Kunden warten.
+- Der laufende Dialog (aktuelle Frage, Frageschlange, unbestätigte Entwürfe) bleibt im Sitzungskontext. Den Stand für die Wiederaufnahme liefern `givn kokomo status`, `draft`-Records und offene `Feedback`-Einträge; getroffene Entscheidungen stehen als `Decision`-Records (`DEC-*`), offene Fragen als `Question`-Records (`Q-*`).
+- Der Skill kann jederzeit unterbrochen werden. Beim Wiederaufruf meldet er den Schrittstatus aus `givn kokomo status`, vorhandene `draft`-Records und Punkte, die auf den Kunden warten.
 - Offene `Feedback`-Einträge zu Modell-Records klärt die KI beim Start mit dem RE; nach Freigabe setzt sie `FB.status` auf `resolved` oder `rejected` mit `resolution`.
 - Eine Runde gilt als **abgeschlossen**, wenn der RE sie freigibt. Offene Kundenfragen blockieren die Runde nicht, wenn eine Annahme vorliegt. Betroffene Artefakte behalten `confidence: assumed`.
 - Auf Wunsch erzeugt der Skill aus den `Question`-Records (`knowledge/questions/Q-*.md`) eine **Fragenliste für den Kunden** (kurz, verständlich, ohne DDD-Jargon, mit Kontext je Frage).

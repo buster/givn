@@ -20,9 +20,9 @@ Sprache: Deutsch für Dialog und Fachbegriffe der Domäne, englisch für Struktu
 | **A Definieren** | Schritt 4, nach dem Process Modelling. Erneut, wenn größere Änderungen am Modell neue Begriffe bringen. | Freigegebene `Term`-Records (`knowledge/terms/TERM-*.md`), Artefakte aus Schritt 3 an die Sprache angepasst |
 | **B Prüfen** (Sprachwächter) | Sobald `Term`-Records existieren: auf Aufruf eines anderen Skills vor dem Schreiben, auf Wunsch des RE ("Sprache prüfen", "Sprache prüfen <Datei>"), nach jeder Term-Änderung | Selbständige Korrekturen bei Eindeutigem, Rückfragen bei Konflikten und Unsicherheiten, Term-Ergänzungen |
 
-Modus wählen: `givn knowledge status` meldet Schritt 4 als `done`, sobald `Term`-Records existieren und alle `Term`-Records `reviewed` oder `approved` sind. Ist Schritt 4 `pending` oder `in_progress` (keine oder noch `draft`-`Term`-Records), gilt Modus A (`definieren`). Ist er `done`, gilt Modus B (`pruefen`). Ein ausdrücklicher Wunsch des RE ("Glossar überarbeiten", "Sprache prüfen") geht vor.
+Modus wählen: `givn kokomo status` meldet Schritt 4 als `done`, sobald `Term`-Records existieren und alle `Term`-Records `reviewed` oder `approved` sind. Ist Schritt 4 `pending` oder `in_progress` (keine oder noch `draft`-`Term`-Records), gilt Modus A (`definieren`). Ist er `done`, gilt Modus B (`pruefen`). Ein ausdrücklicher Wunsch des RE ("Glossar überarbeiten", "Sprache prüfen") geht vor.
 
-Bei jedem Start: Führe `givn knowledge status` aus, lies die `Term`-Records mit `vaultdb --vault knowledge ...` und prüfe offene `Feedback`-Records (`knowledge/feedback/FB-*.md`, `status: open`) zu `Term`-Records. Kläre jeden Eintrag mit dem RE; nach Freigabe wendest du die Änderung an und setzt `FB.status` auf `resolved` oder `rejected` mit `resolution`.
+Bei jedem Start: Führe `givn kokomo status` aus, lies die `Term`-Records mit `vaultdb --vault knowledge ...` und prüfe offene `Feedback`-Records (`knowledge/feedback/FB-*.md`, `status: open`) zu `Term`-Records. Kläre jeden Eintrag mit dem RE; nach Freigabe wendest du die Änderung an und setzt `FB.status` auf `resolved` oder `rejected` mit `resolution`.
 
 ## Givn-Integration: gemeinsame Knowledge Base
 
@@ -80,11 +80,11 @@ Halte aktuelle Frage, Frageschlange, Begriffsernte und unbestätigte Entwürfe i
 
 ### 1. Start oder Fortsetzen
 
-1. **Stand lesen.** Führe `givn knowledge status` aus und lies die `Term`-Records sowie die Modell-Records aus Schritt 3 mit `vaultdb --vault knowledge ...`.
-   - **Fortsetzen:** Melde in 2 bis 3 Zeilen: Schrittstatus aus `givn knowledge status`, vorhandene `draft`-Records dieses Schritts, offene Themen aus dem Sitzungskontext (falls vorhanden) und Punkte, die auf den Kunden warten. Enthält der Sitzungskontext keine offene Frage, frage, wo ihr weiterarbeitet.
+1. **Stand lesen.** Führe `givn kokomo status` aus und lies die `Term`-Records sowie die Modell-Records aus Schritt 3 mit `vaultdb --vault knowledge ...`.
+   - **Fortsetzen:** Melde in 2 bis 3 Zeilen: Schrittstatus aus `givn kokomo status`, vorhandene `draft`-Records dieses Schritts, offene Themen aus dem Sitzungskontext (falls vorhanden) und Punkte, die auf den Kunden warten. Enthält der Sitzungskontext keine offene Frage, frage, wo ihr weiterarbeitet.
    - **Neu:** weiter mit Schritt 2.
 2. **Feedback prüfen.** Lies offene `Feedback`-Records (`knowledge/feedback/FB-*.md`, `status: open`), deren `targets` `Term`-Records nennen, und kläre sie mit dem RE. Nach Freigabe wendest du die Änderung an und setzt `FB.status` auf `resolved` oder `rejected` mit `resolution`.
-3. **Eingang prüfen.** Erwartet werden die Modell-Records aus Schritt 3 (`processes/`, `commands/`, `policies/`, `events/`, `actors/`, `read-models/`, `rules/`, `bounded-contexts/`, `interfaces/`) und die Vision. Fehlt Schritt 3 oder ist er nicht freigegeben (`givn knowledge status`), sage das in einem Satz und frage, ob du trotzdem beginnen sollst (Ergebnis bleibt dann `assumed`).
+3. **Eingang prüfen.** Erwartet werden die Modell-Records aus Schritt 3 (`processes/`, `commands/`, `policies/`, `events/`, `actors/`, `read-models/`, `rules/`, `bounded-contexts/`, `interfaces/`) und die Vision. Fehlt Schritt 3 oder ist er nicht freigegeben (`givn kokomo status`), sage das in einem Satz und frage, ob du trotzdem beginnen sollst (Ergebnis bleibt dann `assumed`).
 4. **Begriffsernte** (still, ohne Fragen): Sammle Begriffskandidaten aus allen Eingängen mit Fundstellen, fasse Schreibvarianten zusammen und markiere Verdachtsfälle für Konflikte (siehe `references/heuristics.md`). Die Kandidaten bleiben im Sitzungskontext; unbestätigte Kandidaten werden nicht in den Vault geschrieben.
 5. **Zusammenfassung** in höchstens 10 Zeilen: Anzahl Kandidaten, Herkunft, auffällige Konflikte (Anzahl je Art), Kontexte. Schließe mit einer Frage: Passt das Bild, sollen wir mit Runde 1 beginnen?
 
@@ -124,7 +124,7 @@ Prüfe und melde Abweichungen einzeln:
 - Es gibt keine `Definition`-Records; Datenfelder und Wertebereiche stehen am `Term`.
 - Der RE hat die `Term`-Records freigegeben.
 
-Ab jetzt gilt Modus B (`pruefen`): `givn knowledge status` meldet Schritt 4 als `done`, sobald alle `Term`-Records `reviewed` oder `approved` sind. Nenne den Folgeschritt (Context Mapping, Schritt 5, Skill `context-mapping`) und erkläre in einem Satz, dass du ab jetzt bei jedem Schreiben in die Knowledge DB die Sprache prüfst. Prüfprotokoll und laufende Korrekturen bleiben im Sitzungskontext; dauerhafte Sprachregeln oder Entscheidungen hältst du als `Decision`-Records (`DEC-*`, mit `affects`) fest.
+Ab jetzt gilt Modus B (`pruefen`): `givn kokomo status` meldet Schritt 4 als `done`, sobald alle `Term`-Records `reviewed` oder `approved` sind. Nenne den Folgeschritt (Context Mapping, Schritt 5, Skill `context-mapping`) und erkläre in einem Satz, dass du ab jetzt bei jedem Schreiben in die Knowledge DB die Sprache prüfst. Prüfprotokoll und laufende Korrekturen bleiben im Sitzungskontext; dauerhafte Sprachregeln oder Entscheidungen hältst du als `Decision`-Records (`DEC-*`, mit `affects`) fest.
 
 ## Modus B: Prüfen (Sprachwächter)
 

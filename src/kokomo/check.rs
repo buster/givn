@@ -1188,7 +1188,7 @@ fn check_embedded_contract(project_root: &Path, root: &Path, report: &mut Report
             std::fs::read_to_string(&path).with_context(|| format!("read {}", path.display()))?;
         if actual != expected {
             report.findings.push(format!(
-                "knowledge/{relative} differs from the embedded knowledge {label}; run the knowledge addon refresh"
+                "knowledge/{relative} differs from the embedded kokomo {label}; run `givn skills sync`"
             ));
         }
     }
@@ -1201,7 +1201,7 @@ fn check_embedded_contract(project_root: &Path, root: &Path, report: &mut Report
         let actual = std::fs::read_to_string(&path).unwrap_or_default();
         if actual != expected {
             report.findings.push(format!(
-                "knowledge/.templates/{name} differs from the embedded template; run the knowledge addon refresh"
+                "knowledge/.templates/{name} differs from the embedded template; run `givn skills sync`"
             ));
         }
     }

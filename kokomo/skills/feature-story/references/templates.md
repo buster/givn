@@ -239,4 +239,4 @@ Der laufende Dialog (aktuelle Frage, Stapel, Frageschlange, Positionen, Ausnahme
 - offene Fragen als `Question`-Records (`questions/Q-*.md`),
 - offene Änderungsvorschläge als `Feedback`-Records (`feedback/FB-*.md`, `status: open`); nach der Klärung setzt der Skill `status` auf `resolved` oder `rejected` und trägt `resolution` ein.
 
-Die Wiederaufnahme liest `givn knowledge status`, `draft`-Records und offene `Feedback`-Einträge mit `vaultdb`. Die nächste Story ergibt sich aus `givn knowledge status` (`Story.order` und `Story.depends_on`, ohne `MS-999`). Im Änderungsmodus setzt der Skill die betroffene `Story` und die betroffenen `AcceptanceCriterion`-Records nach Bestätigung des Änderungsumfangs auf `status: draft`.
+Die Wiederaufnahme liest `givn kokomo status`, `draft`-Records und offene `Feedback`-Einträge mit `vaultdb`. Die nächste Story ergibt sich aus `givn kokomo status` (`Story.order` und `Story.depends_on`, ohne `MS-999`). Im Änderungsmodus setzt der Skill die betroffene `Story` und die betroffenen `AcceptanceCriterion`-Records nach Bestätigung des Änderungsumfangs auf `status: draft`.

@@ -26,7 +26,7 @@ Das Big Picture ist eine **grobe Skizze, kein fertiges Modell**. Erwarte:
 
 **Deine Aufgabe in diesem Schritt ist, das auszuspezifizieren**, nicht nur zu sortieren. Behandle die Skizze nie als vollständig und schließe keine Lücke stillschweigend. Jede Lücke wird entweder mit dem RE geklärt oder als Annahme plus `Q`-Eintrag festgehalten.
 
-**Inkrementelle Erweiterung:** Existieren bereits Modell-Records im Vault und ergänzt der RE neue Prozesse, Events, Commands, Policies oder Regeln, ist kein Big-Picture-SVG nötig. Eingang sind dann die vorhandenen Records, `givn knowledge status` und offene `Feedback`-Einträge (`FB-*`). Du bearbeitest nur die betroffenen Themen und Runden.
+**Inkrementelle Erweiterung:** Existieren bereits Modell-Records im Vault und ergänzt der RE neue Prozesse, Events, Commands, Policies oder Regeln, ist kein Big-Picture-SVG nötig. Eingang sind dann die vorhandenen Records, `givn kokomo status` und offene `Feedback`-Einträge (`FB-*`). Du bearbeitest nur die betroffenen Themen und Runden.
 
 ## Givn-Integration: gemeinsame Knowledge Base
 
@@ -39,7 +39,7 @@ Im integrierten Spike-Modus liegen alle Projektdaten im gemeinsamen Vault `<proj
 - Runde 5 schreibt `Aggregate`-Records (`knowledge/aggregates/AGG-*.md`, `context` + Konsistenzgrenze im Body). RE-Entscheidungen werden als `Decision`-Records (`knowledge/decisions/DEC-*.md`, owner `shared`) mit `resolves` festgehalten; verknüpfte `Question`-Records gehen auf `status: answered`. Kundenantworten und Workshop-Belege werden als `Evidence`-Records (`knowledge/evidence/EVID-*.md`, owner `shared`) mit `supports` abgelegt. Vorlagen liegen in `knowledge/.templates/` (`VISION.md`, `GOAL.md`, `AGGREGATE.md`, `DECISION.md`, `EVIDENCE.md`).
 - Schreibe über `vaultdb --vault knowledge ...` oder direkt in die Record-Datei und prüfe danach mit `vaultdb --vault knowledge unresolved . --recursive` und `vaultdb --vault knowledge schema validate <ordner>`.
 - Es gibt keine private Zustandsdatei. Der laufende Dialog (aktuelle Frage, Frageschlange, unbestätigte Entwürfe) bleibt im Sitzungskontext; geschrieben wird erst nach Freigabe des RE in `knowledge/`. Dauerhafte Entscheidungen hältst du als `Decision`-Records (`knowledge/decisions/DEC-*.md`, `affects` nennt die geänderten Records) fest, offene Fragen als `Question`-Records (`knowledge/questions/Q-*.md`).
-- Bei jedem Start liest du den Stand mit `givn knowledge status` und `vaultdb --vault knowledge ...` aus `knowledge/` und prüfst offene `Feedback`-Records (`knowledge/feedback/FB-*.md`, `status: open`) zu deinen Record-Typen. Kläre jeden Eintrag mit dem RE; nach Freigabe wendest du die Änderung an und setzt `FB.status` auf `resolved` oder `rejected` mit `resolution`.
+- Bei jedem Start liest du den Stand mit `givn kokomo status` und `vaultdb --vault knowledge ...` aus `knowledge/` und prüfst offene `Feedback`-Records (`knowledge/feedback/FB-*.md`, `status: open`) zu deinen Record-Typen. Kläre jeden Eintrag mit dem RE; nach Freigabe wendest du die Änderung an und setzt `FB.status` auf `resolved` oder `rejected` mit `resolution`.
 
 ## Knowledge DB
 
@@ -97,8 +97,8 @@ Halte aktuelle Frage, Frageschlange und unbestätigte Entwürfe im Sitzungskonte
 
 ### 1. Start oder Fortsetzen
 
-1. **Stand lesen.** Führe `givn knowledge status` aus und lies die Modell-Records mit `vaultdb --vault knowledge ...` (`knowledge/processes/`, `commands/`, `policies/`, `events/`, `actors/`, `read-models/`, `rules/`, `aggregates/`, `bounded-contexts/`, `interfaces/`, `terms/`, `decisions/`, `questions/`).
-   - **Fortsetzen:** Melde in 2 bis 3 Zeilen: Schrittstatus aus `givn knowledge status`, vorhandene `draft`-Records dieses Schritts, offene Themen aus dem Sitzungskontext (falls vorhanden) und Punkte, die auf den Kunden warten (`Q-*` mit `addressee: customer`). Enthält der Sitzungskontext keine offene Frage, frage, wo ihr weiterarbeitet.
+1. **Stand lesen.** Führe `givn kokomo status` aus und lies die Modell-Records mit `vaultdb --vault knowledge ...` (`knowledge/processes/`, `commands/`, `policies/`, `events/`, `actors/`, `read-models/`, `rules/`, `aggregates/`, `bounded-contexts/`, `interfaces/`, `terms/`, `decisions/`, `questions/`).
+   - **Fortsetzen:** Melde in 2 bis 3 Zeilen: Schrittstatus aus `givn kokomo status`, vorhandene `draft`-Records dieses Schritts, offene Themen aus dem Sitzungskontext (falls vorhanden) und Punkte, die auf den Kunden warten (`Q-*` mit `addressee: customer`). Enthält der Sitzungskontext keine offene Frage, frage, wo ihr weiterarbeitet.
    - **Neu:** weiter mit Schritt 3.
 2. **Feedback prüfen.** Lies offene `Feedback`-Records (`knowledge/feedback/FB-*.md`, `status: open`), deren `targets` Prozessmodell-Records nennen. Kläre jeden Eintrag mit dem RE. Nach Freigabe wendest du die Änderung nach dem Rundenabschluss an und setzt `FB.status` auf `resolved` oder `rejected` mit `resolution`; bis dahin bleibt die Änderung Entwurf im Sitzungskontext.
 3. **Eingang und Modus prüfen.**

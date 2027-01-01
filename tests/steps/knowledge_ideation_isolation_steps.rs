@@ -202,7 +202,7 @@ fn knowledge_served_instructions_carry_knowledge_mode(world: &mut GivnWorld) {
     }
     for id in ["proposal", "specs", "design", "tasks", "kokomo"] {
         let content = serve(env, id);
-        for forbidden in ["knowledge/usecases/UC-*.md", "Run `givn knowledge sync`"] {
+        for forbidden in ["knowledge/usecases/UC-*.md", "givn knowledge"] {
             assert!(
                 !content.contains(forbidden),
                 "knowledge-mode {id} instruction leaks removed contract {forbidden:?}: {content}"
@@ -358,27 +358,6 @@ fn kokomo_instruction_unknown(world: &mut GivnWorld) {
     assert!(
         stderr.contains("unknown artifact 'kokomo'"),
         "kokomo request did not fail as an unknown artifact: {stderr}"
-    );
-}
-
-#[then(
-    "requesting the knowledge instructions through the Givn CLI fails without a knowledge-mode route"
-)]
-fn knowledge_instruction_unknown(world: &mut GivnWorld) {
-    let env = env(world);
-    let output = common::run_givn(env, &["instructions", "knowledge"]);
-    assert!(
-        !output.status.success(),
-        "ideation mode served the knowledge instruction"
-    );
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        stderr.contains("unknown artifact 'knowledge'"),
-        "knowledge request did not fail as an unknown artifact: {stderr}"
-    );
-    assert!(
-        !stderr.to_ascii_lowercase().contains("kokomo"),
-        "knowledge refusal leaks a Kokomo route: {stderr}"
     );
 }
 

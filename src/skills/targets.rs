@@ -497,10 +497,7 @@ fn sync_kokomo_skills(project_root: &Path, targets: &[AgentTarget], enabled: boo
                 }
             }
             copy_dir_recursive(&source, &dest)?;
-            std::fs::write(
-                dest.join(KOKOMO_MARKER),
-                "managed by givn knowledge addon\n",
-            )?;
+            std::fs::write(dest.join(KOKOMO_MARKER), "managed by givn kokomo addon\n")?;
         }
         println!("  synced Kokomo skill: {name}");
     }
