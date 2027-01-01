@@ -36,13 +36,25 @@ checks the implementation and tests.
 Empty/no-op steps are indistinguishable from PASS in most runners. Prove the
 runner rejects an unimplemented step before any scenario work.
 
-- [ ] **Proof-of-strictness**: run the runner against a step using the
+- [x] **Proof-of-strictness**: run the runner against a step using the
       not-implemented stub (see design.md) and confirm a non-zero exit.
       ```
       $ GIVN_FEATURES=givn/changes/rename-knowledge-addon-to-kokomo/specs \
         cargo test --locked --test features_runner -- \
-        --name "A valid knowledge vault reports a clean check"
-      <paste the failing step and the non-zero summary here>
+        --name "Term and Persona records require the shared owner"
+      Feature: check-knowledge-base
+        Scenario: Term and Persona records require the shared owner
+         ✘  Given a kokomo-enabled project with a valid knowledge vault
+            Step failed:
+            Defined: givn/changes/rename-knowledge-addon-to-kokomo/specs/govern-knowledge-base/check-knowledge-base.feature:13:5
+            Matched: tests/steps/knowledge_vault_steps.rs:103:1
+            Step panicked. Captured output: not yet implemented
+      [Summary]
+      1 feature
+      1 scenario (1 failed)
+      1 step (1 failed)
+      error: test failed, to rerun pass `--test features_runner`
+      exit status: 1
       ```
       Then replace the probe with the real assertion and re-run so the corpus
       returns to its passing baseline. Both runners already enforce strict
@@ -72,7 +84,7 @@ runner rejects an unimplemented step before any scenario work.
 | `visual-review-gate` (2 non-@e2e) | `givn/specs/verify-change/usecase.md` | Same `crate::kokomo::persona_ids` resolver from `src/visual/review.rs`; the vault phrase is the renamed `the project has a valid knowledge vault with the kokomo addon enabled`. |
 | `measure-scenario-coverage` (15 non-@e2e, 1 `@givn.removed` record) | `givn/specs/measure-scenario-coverage/usecase.md` | `src/coverage/knowledge.rs` gate reads `manifest.addons.kokomo` and bails `kokomo addon is disabled: run \`givn addons enable kokomo\` before using --knowledge selectors`; the `--knowledge` flag, the `Knowledge trace:` text, and the JSON `knowledge` object keep their names. |
 
-- [ ] Set up step definitions and configure the runner in strict mode. No new
+- [x] Set up step definitions and configure the runner in strict mode. No new
       step file is created: every phrase edits a durable binding in the file
       that already owns the capability (see `design.md` Step Definitions).
       Proof-of-strictness above must be filled in first.
@@ -94,20 +106,20 @@ runner rejects an unimplemented step before any scenario work.
 The addon id, its config key, its assets, and its declared default. Nothing
 outside the registry, config, and asset layers changes in this batch.
 
-- [ ] Scenario: `givn init --no-addons writes an explicit false for every addon including ise`
+- [x] Scenario: `givn init --no-addons writes an explicit false for every addon including ise`
   - Owning contract: `givn/specs/initialize-project/usecase.md` (capability `enable-optional-addons`).
   - Design constraints:
     - `Addons::NAMES` (`src/config/manifest.rs:313-323`) replaces `"knowledge"` with `"kokomo"` in place (array length stays 9, order unchanged); `Addons::entries` (`:337-349`), `Default` (`:392-406`), and the `Deserialize` arm (`:439`) follow.
     - `assets/default-manifest.yaml:69` and `givn/config.yaml:231` rename the key to `kokomo: false`; `assets/config.yaml.tmpl:202-205` documents `kokomo: false` and `givn addons enable|disable kokomo`.
     - The scenario names the exact registry set; the step at `tests/steps/enable_optional_addons_ise_steps.rs:102` compares the scenario string against `Addons::NAMES`, so this scenario fails until the registry list is renamed.
   - Files created/modified: `src/config/manifest.rs`, `src/config/addons.rs`, `assets/default-manifest.yaml`, `assets/config.yaml.tmpl`, `givn/config.yaml`.
-  - [ ] Implement the scenario and its tests in the order design.md and this
+  - [x] Implement the scenario and its tests in the order design.md and this
         task describe. Files created/modified: see above. Run the scenario.
         Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-addon-registry-and-retirement`
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-addon-registry-and-retirement`
 
-- [ ] Scenario: `The retired knowledge addon key is refused with the kokomo replacement`
+- [x] Scenario: `The retired knowledge addon key is refused with the kokomo replacement`
   - Owning contract: `givn/specs/initialize-project/usecase.md` (capability `enable-optional-addons`).
   - Design constraints:
     - `Addons::RETIRED` (`src/config/manifest.rs:330-334`) gains `("knowledge", "kokomo")`, so `Addons::RETIRED` is `[(&'static str, &'static str); 4]`.
@@ -115,11 +127,11 @@ outside the registry, config, and asset layers changes in this batch.
     - `src/cli/upgrade.rs:276-300` already consults `replacement_for_retired`, so it refuses the old key with no edit.
     - The scenario's steps are already bound (`tests/steps/addon_artifact_report_steps.rs:23,248,168,176`).
   - Files created/modified: `src/config/manifest.rs`.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-addon-registry-and-retirement`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-addon-registry-and-retirement`
 
-- [ ] Scenario: `Enabling the kokomo addon scaffolds the refined vault without a use-case index`
+- [x] Scenario: `Enabling the kokomo addon scaffolds the refined vault without a use-case index`
   - Owning contract: `givn/specs/initialize-project/usecase.md` (capability `enable-optional-addons`).
   - Design constraints:
     - `KNOWN_ADDONS` entry id `"kokomo"`, `default_enabled: false`, `Materialization::FilesAndSkill { files: &["knowledge/vaultdb-schema.yaml", "knowledge/CONVENTIONS.md"], skill: "givn-kokomo" }` (`src/config/addons.rs:92-100`).
@@ -129,11 +141,11 @@ outside the registry, config, and asset layers changes in this batch.
     - Unit tests updated in the same batch: `src/config/addons.rs:147-172` (rename the test and its ids), `src/config/lock.rs:63,302,320,391`, `src/cli/addons.rs:1122-1151`.
     - `src/config/lock.rs:63` opt-in list becomes `["ise", "kokomo"]`.
   - Files created/modified: `src/config/addons.rs`, `src/config/lock.rs`, `src/cli/addons.rs`, `src/cli/addon_report.rs`, `assets/addons/kokomo/**` (renamed), `src/kokomo/vault.rs` (new, moved from `src/cli/addons.rs:244-346`).
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-addon-registry-and-retirement`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-addon-registry-and-retirement`
 
-- [ ] Scenario: `Consumer selects agent targets during interactive init`
+- [x] Scenario: `Consumer selects agent targets during interactive init`
       (`@e2e`, `initialize-a-project`)
   - Owning contract: `givn/specs/initialize-project/usecase.md` (capability `initialize-a-project`).
   - Design constraints:
@@ -142,9 +154,9 @@ outside the registry, config, and asset layers changes in this batch.
     - Real interface is the CLI through a real PTY driven by `script`; `./run-tests.sh --e2e` builds `givn` and exports `GIVN_BIN`; the terminal transcript lands under the change's `evidence/visual/<scenario-slug>/`, which requires `GIVN_FEATURES=givn/changes/rename-knowledge-addon-to-kokomo/specs`.
     - This @e2e scenario belongs to this batch because it asserts the reset addon posture; it passes before the rename and must keep passing after it.
   - Files created/modified: no production file beyond the batch above.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-addon-registry-and-retirement`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-addon-registry-and-retirement`
 
 ---
 
@@ -152,7 +164,7 @@ outside the registry, config, and asset layers changes in this batch.
 
 The module move and the command surface.
 
-- [ ] Scenario: `The kokomo command is hidden while the kokomo addon is disabled`
+- [x] Scenario: `The kokomo command is hidden while the kokomo addon is disabled`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - `src/lib.rs:19` gains `pub mod kokomo;` beside `pub mod ise;`; `src/cli/mod.rs:17-18` removes `pub mod knowledge;` and `pub mod knowledge_flow;`.
@@ -163,302 +175,302 @@ The module move and the command surface.
     - The scenario asserts `stdout does not contain "  kokomo "` (clap's column layout) and `stderr contains "unrecognized subcommand 'kokomo'"` for `givn kokomo check`, `givn kokomo status`, and `givn kokomo --help`.
     - Consumers repointed in the same batch: `src/cli/check.rs:34`, `src/cli/archive.rs:148,430`, `src/cli/new.rs:28`, `src/cli/lint/hygiene.rs:137`, `src/visual/review.rs:468`, `src/cli/status.rs:1,25,566`, `src/cli/instructions.rs:1,2218`, `src/cli/addons.rs:302,328,333,1145`.
   - Files created/modified: `src/lib.rs`, `src/cli/mod.rs`, `src/main.rs`, `src/kokomo/{mod,check,flow}.rs`, and every consumer listed above.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `The removed kokomo sync subcommand is refused`
+- [x] Scenario: `The removed kokomo sync subcommand is refused`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - `KokomoCommands` declares only `Check` and `Status`; there is no `Sync` variant and no hidden alias, so clap reports `unrecognized subcommand 'sync'` on stderr with a non-zero exit while the addon is enabled.
     - No production code beyond batch 2; the scenario protects the absence of the command.
   - Files created/modified: none beyond batch 2.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `Term and Persona records require the shared owner`
+- [x] Scenario: `Term and Persona records require the shared owner`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - The scenario's precondition phrase is `a kokomo-enabled project with a valid knowledge vault`; bind it by renaming `tests/steps/knowledge_vault_steps.rs:103` (`#[given("a knowledge-enabled project with a valid knowledge vault")]`), whose body runs `givn addons enable kokomo` and its assertion message.
     - The finding wording `owner \`kokomo\` does not match type \`Term\` (expected \`shared\`)` is produced by the unchanged ownership check in `src/kokomo/check.rs`; no validation rule changes.
   - Files created/modified: `tests/steps/knowledge_vault_steps.rs`.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `Process records reject legacy command and policy lists`
+- [x] Scenario: `Process records reject legacy command and policy lists`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding from the previous task; the forbidden reverse fields are `FORBIDDEN_REVERSE_FIELDS` in `src/kokomo/check.rs` (unchanged).
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `Command and Event records reject a direct context link`
+- [x] Scenario: `Command and Event records reject a direct context link`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; the `context` reverse-field refusal for `Command` and `Event` stays in `src/kokomo/check.rs`.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `Policy records reject a mirrored rule list`
+- [x] Scenario: `Policy records reject a mirrored rule list`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; the `rules` reverse-field refusal for `Policy` stays in `src/kokomo/check.rs`.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `A draft story with partial acceptance criteria is not blocked`
+- [x] Scenario: `A draft story with partial acceptance criteria is not blocked`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; rule coverage and process inclusion run only for `reviewed`/`approved` Stories (unchanged in `src/kokomo/check.rs`).
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `A reviewed story with an uncovered planned rule is rejected`
+- [x] Scenario: `A reviewed story with an uncovered planned rule is rejected`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; the unreferenced-`RULE-002` finding is produced by the planning consistency check in `src/kokomo/check.rs`.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `A reviewed story keeps its backbone process when acceptance criteria use a read model`
+- [x] Scenario: `A reviewed story keeps its backbone process when acceptance criteria use a read model`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; a ReadModel-backed acceptance criterion does not count as a derived Story process (unchanged in `src/kokomo/check.rs`).
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `A reviewed story missing a derived process is rejected`
+- [x] Scenario: `A reviewed story missing a derived process is rejected`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; the `PROC-002` and `PROC-003` findings come from the Story process inclusion check in `src/kokomo/check.rs`.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `A story body with a wikilink is rejected`
+- [x] Scenario: `A story body with a wikilink is rejected`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; the `Story body` / `wikilink` finding comes from the body hygiene check in `src/kokomo/check.rs`.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `A story body copying another record's text is rejected`
+- [x] Scenario: `A story body copying another record's text is rejected`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; the copied-text finding names the source record and the copied field (`src/kokomo/check.rs`, unchanged).
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `An obsolete usecases collection record is rejected`
+- [x] Scenario: `An obsolete usecases collection record is rejected`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; `KNOWLEDGE_FOLDERS` in `src/kokomo/check.rs` still excludes `usecases`, and `knowledge/usecases` is still absent from the scaffold.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `A change index record rejects a usecases relation list`
+- [x] Scenario: `A change index record rejects a usecases relation list`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; `usecases` is still an unknown frontmatter field for `Change` in `src/kokomo/check.rs`.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `Feedback targets are limited to domain records`
+- [x] Scenario: `Feedback targets are limited to domain records`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; the `Feedback.targets` type restriction stays in `src/kokomo/check.rs`.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `A change-implemented story requires tagged Gherkin scenarios for its acceptance criteria`
+- [x] Scenario: `A change-implemented story requires tagged Gherkin scenarios for its acceptance criteria`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; the `@AC-*` coverage gate for `Change.implements` Stories stays in `src/kokomo/check.rs` and is reached through `givn kokomo check`.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `A change-implemented story passes when its acceptance criteria have tagged scenarios`
+- [x] Scenario: `A change-implemented story passes when its acceptance criteria have tagged scenarios`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; the `@AC-001` Gherkin scenario step at `tests/steps/knowledge_vault_steps.rs:149` is unchanged.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `A Gherkin acceptance tag without an acceptance criterion record is rejected`
+- [x] Scenario: `A Gherkin acceptance tag without an acceptance criterion record is rejected`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; the unresolved-tag finding stays in `src/kokomo/check.rs`.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `A term cross-reference to a non-term record is rejected`
+- [x] Scenario: `A term cross-reference to a non-term record is rejected`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; `Term.see_also` targets only `Term` (unchanged in `src/kokomo/check.rs`).
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `Planning schema fields on Process, Story, and Decision pass validation`
+- [x] Scenario: `Planning schema fields on Process, Story, and Decision pass validation`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; the planning fields (`Process.backbone_order`, `Process.backbone_role`, `Story.order`, `Story.depends_on`, `Decision.affects`) are unchanged in the schema and in `src/kokomo/check.rs`.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `A leftover kokomo state directory is rejected`
+- [x] Scenario: `A leftover kokomo state directory is rejected`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; `kokomo/state` is still rejected by the unchanged state-directory gate in `src/kokomo/check.rs`.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `A change implementing a draft story is rejected`
+- [x] Scenario: `A change implementing a draft story is rejected`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; the `Change.implements` approval gate is unchanged in `src/kokomo/check.rs`.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `A change implementing an approved story with a draft upstream dependency is rejected`
+- [x] Scenario: `A change implementing an approved story with a draft upstream dependency is rejected`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; the draft-upstream gate is unchanged in `src/kokomo/check.rs`.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `A cycle in story dependencies is rejected`
+- [x] Scenario: `A cycle in story dependencies is rejected`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; the `Story.depends_on` cycle detection is unchanged in `src/kokomo/check.rs`.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `A reviewed record referencing a deprecated target is rejected`
+- [x] Scenario: `A reviewed record referencing a deprecated target is rejected`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; the deprecated-target ban is unchanged in `src/kokomo/check.rs`.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `Duplicate story order within the same milestone is rejected`
+- [x] Scenario: `Duplicate story order within the same milestone is rejected`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; the per-milestone `Story.order` uniqueness check is unchanged in `src/kokomo/check.rs`.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `A non-integer planning order is rejected`
+- [x] Scenario: `A non-integer planning order is rejected`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; the `field \`order\` must be an integer` finding is unchanged in `src/kokomo/check.rs`.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `A story dependency list must contain wikilinks`
+- [x] Scenario: `A story dependency list must contain wikilinks`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `check-knowledge-base`).
   - Design constraints:
     - Shared precondition binding; the non-wikilink relation-value finding is unchanged in `src/kokomo/check.rs`.
   - Files created/modified: none beyond the shared binding.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `Instructions in knowledge mode guide to the earliest incomplete discovery step`
+- [x] Scenario: `Instructions in knowledge mode guide to the earliest incomplete discovery step`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `derive-discovery-flow`).
   - Design constraints:
     - `src/cli/instructions.rs:697` and `:835-839` read `manifest.addons.kokomo`; the no-active-change branch renders `kokomo::discovery_state(&project_root)`.
     - The scenario's precondition is the shared `a kokomo-enabled project with a valid knowledge vault` binding; the served instruction output is unchanged apart from the addon id.
   - Files created/modified: `src/cli/instructions.rs`.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `Instructions in knowledge mode surface open feedback and draft records for incremental feature requests`
+- [x] Scenario: `Instructions in knowledge mode surface open feedback and draft records for incremental feature requests`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `derive-discovery-flow`).
   - Design constraints:
     - Same `manifest.addons.kokomo` gate and `kokomo::discovery_state` derivation as the previous task; the `FB-001`/`ST-001`/`draft` output is unchanged.
   - Files created/modified: none beyond the previous task.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `Status in knowledge mode reports discovery progress without leaking into ideation mode`
+- [x] Scenario: `Status in knowledge mode reports discovery progress without leaking into ideation mode`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `derive-discovery-flow`).
   - Design constraints:
     - `src/cli/status.rs:25` gates `load_discovery` on `manifest.addons.kokomo` and imports `DiscoveryState` from `crate::kokomo`.
     - The `givn addons disable kokomo` half of the scenario asserts that the `Discovery` block and `ST-001` disappear once the renamed addon is off.
   - Files created/modified: `src/cli/status.rs`.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `Creating a change in knowledge mode refuses an invalid knowledge vault`
+- [x] Scenario: `Creating a change in knowledge mode refuses an invalid knowledge vault`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `derive-discovery-flow`).
   - Design constraints:
     - `src/cli/new.rs:27` gates the vault check on `manifest.addons.kokomo` and calls `crate::kokomo::validate_vault`; the `knowledge check failed` context name and the `TERM-003` finding are unchanged.
   - Files created/modified: `src/cli/new.rs`.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
-- [ ] Scenario: `Enabling the kokomo addon does not create a kokomo state directory`
+- [x] Scenario: `Enabling the kokomo addon does not create a kokomo state directory`
   - Owning contract: `givn/specs/govern-knowledge-base/usecase.md` (capability `derive-discovery-flow`).
   - Design constraints:
     - `kokomo::scaffold_vault` creates only `knowledge/` collections, templates, and the embedded `kokomo/` suite; it never creates `kokomo/state`.
     - The scenario's `Given an initialized project` step is already bound; the `When`/`Then` are generic.
   - Files created/modified: none beyond the move.
-  - [ ] Implement the scenario and its tests … Must pass.
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
-  - [ ] COMMIT: <revision> — Batch: `kokomo-hermetic-module-and-cli`
+  - [x] Implement the scenario and its tests … Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: 9501e5854e05ac38a36792e5b6e313a739b4307e -- Batch: `kokomo-hermetic-module-and-cli`
 
 
 ---
