@@ -1,0 +1,50 @@
+{
+  "schema": 4,
+  "change": "vaultdb-knowledge-traversal",
+  "status": "passed",
+  "head": "3faae3524aebe76e25be3f891382d9193521dc25",
+  "features_path": "givn/changes/vaultdb-knowledge-traversal/specs",
+  "features_digest": "f84a206d39a2edd2ff54210e5135a7d96032adf4d2309b916756df806a6f1d2c",
+  "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
+  "command": "./run-tests.sh --non-e2e",
+  "tested_content_digest": "ea08f8f4d0cc86834e8af36f4f6f4b2f13fea12961ea2f5132d9091bde61287d",
+  "content_scope": "change-proof/v1",
+  "runner_exit": 0,
+  "result": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0
+  },
+  "test_levels": {
+    "e2e": {
+      "status": "not_applicable",
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0
+    },
+    "non_e2e": {
+      "status": "passed",
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 111.855583387
+    }
+  },
+  "test_level_evidence": {
+    "non_e2e": {
+      "inputs": {
+        "revision": "3faae3524aebe76e25be3f891382d9193521dc25",
+        "features_digest": "f84a206d39a2edd2ff54210e5135a7d96032adf4d2309b916756df806a6f1d2c",
+        "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
+        "content_digest": "ea08f8f4d0cc86834e8af36f4f6f4b2f13fea12961ea2f5132d9091bde61287d",
+        "test_level": "non_e2e"
+      },
+      "result_digest": "be9ac77526e74e270024b0845caa74c4f525a6dfcb341df59140feb38a46df53"
+    }
+  },
+  "finished_at_unix": 1798790678
+}
