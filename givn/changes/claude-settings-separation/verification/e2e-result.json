@@ -1,0 +1,1 @@
+{"failed":0,"passed":1,"product":"/home/buster/projects/givn/target/debug/givn","product_sha256":"577249140ff26edd68282b01a49fc07825ee47b0f0b6c74e1b0b368d04178b8f","scenarios":["Consumer synchronizes Claude Code guidance and the shared settings file carries the hook registrations"],"skipped":0,"total":1}

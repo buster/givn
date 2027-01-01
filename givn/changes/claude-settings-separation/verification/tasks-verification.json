@@ -1,0 +1,60 @@
+{
+  "schema": 4,
+  "change": "claude-settings-separation",
+  "status": "passed",
+  "head": "588b21d00f4443ca996ac5344e934e07cfae5a49",
+  "features_path": "givn/changes/claude-settings-separation/specs",
+  "features_digest": "edebee5a36afa28240d223b3c3544f605e00459de9bff56dbc2cabab90992001",
+  "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
+  "command": "./run-tests.sh --non-e2e",
+  "tested_content_digest": "9018083f10dde93996d25881c13c3bef91feecdc4fe4fc9d5f00756e9f9a918f",
+  "content_scope": "change-proof/v1",
+  "runner_exit": 0,
+  "result": {
+    "total": 2,
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0
+  },
+  "test_levels": {
+    "e2e": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 10.521289313
+    },
+    "non_e2e": {
+      "status": "passed",
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 7.208252208
+    }
+  },
+  "test_level_evidence": {
+    "e2e": {
+      "inputs": {
+        "revision": "588b21d00f4443ca996ac5344e934e07cfae5a49",
+        "features_digest": "edebee5a36afa28240d223b3c3544f605e00459de9bff56dbc2cabab90992001",
+        "command_digest": "d81a6a674480a9b649087ff98e5e170dd9d92d8506b870fbb17fc5eff5999398",
+        "content_digest": "9018083f10dde93996d25881c13c3bef91feecdc4fe4fc9d5f00756e9f9a918f",
+        "test_level": "e2e"
+      },
+      "result_digest": "2b55fa2a22e82a8a0683f477090a8f5a40bb40346a87898690cb50403e1432c4"
+    },
+    "non_e2e": {
+      "inputs": {
+        "revision": "588b21d00f4443ca996ac5344e934e07cfae5a49",
+        "features_digest": "edebee5a36afa28240d223b3c3544f605e00459de9bff56dbc2cabab90992001",
+        "command_digest": "917f6703608df37a10c1669eed1e777a674fb366751a173bb0e097edf9583767",
+        "content_digest": "9018083f10dde93996d25881c13c3bef91feecdc4fe4fc9d5f00756e9f9a918f",
+        "test_level": "non_e2e"
+      },
+      "result_digest": "d252f3d3e717e79a7bc94bcb4f261296f58c9e3f38e22136091f8064832af886"
+    }
+  },
+  "finished_at_unix": 1798808338
+}

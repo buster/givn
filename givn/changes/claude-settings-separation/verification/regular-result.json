@@ -1,0 +1,1 @@
+{"failed":0,"passed":2,"scenarios":["Versioned rules register Claude Code hooks in the shared settings file","Local-only rules register Claude Code hooks in the local settings file"],"skipped":0,"total":2}
