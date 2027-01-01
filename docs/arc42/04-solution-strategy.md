@@ -41,7 +41,8 @@ flowchart LR
 
 Scenario coverage resolves selectors in Givn (paths, boolean tag expressions,
 case-insensitive title substrings, and knowledge records resolved to linked
-`@AC-*` acceptance criteria), materializes a temporary filtered feature
+`@AC-*` acceptance criteria through the `vaultdb-core` link graph over
+relation-only record projections), materializes a temporary filtered feature
 corpus by source-block splice, and drives the existing
 `coverage.measure_command` and `coverage.merge_command` contract with
 `GIVN_COVERAGE_LEVELS` and temporary report paths. Selection stays

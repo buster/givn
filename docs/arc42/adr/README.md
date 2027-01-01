@@ -13,7 +13,7 @@ The complete qualification procedure, LLM verdict schema, routing values, and MA
 ## Active Register
 
 The active register contains only independent durable architecture decisions:
-33 accepted records and no proposed records. ADR-076 and ADR-078 have no record:
+34 accepted records and no proposed records. ADR-076 and ADR-078 have no record:
 both were discarded before acceptance and their numbers are not reused. The semantic-engine records were superseded by [ADR-069](ADR-069-single-feature-free-binary.md) and are not retained in this checkout.
 
 | ID | Status | Decision |
@@ -51,6 +51,7 @@ both were discarded before acceptance and their numbers are not reused. The sema
 | [ADR-081](ADR-081-worktree-first-ise-rebuild.md) | accepted | Rebuild replaceable source in the project working tree and confirm the frozen Specification |
 | [ADR-082](ADR-082-clean-trunk-branch-boundary.md) | accepted | Enforce the clean-trunk branch boundary through a default-enabled addon |
 | [ADR-083](ADR-083-knowledge-vault-contract.md) | accepted | Govern the shared knowledge vault through one stored link direction and shared vocabulary ownership |
+| [ADR-084](ADR-084-vaultdb-core-knowledge-graph.md) | accepted | Resolve knowledge coverage selectors through the vaultdb-core link graph |
 
 ## Relationships
 
@@ -70,7 +71,7 @@ both were discarded before acceptance and their numbers are not reused. The sema
 | Agent ownership and migration | [`src/skills/targets.rs`](../../../src/skills/targets.rs), [`src/cli/agents_block.rs`](../../../src/cli/agents_block.rs), [`src/cli/project_hint.rs`](../../../src/cli/project_hint.rs), [`assets/migrations/catalog.yaml`](../../../assets/migrations/catalog.yaml), [`docs/migrations/README.md`](../../migrations/README.md) |
 | Development record and report | [`src/history.rs`](../../../src/history.rs), [`src/cli/history.rs`](../../../src/cli/history.rs), [`src/cli/timeline.rs`](../../../src/cli/timeline.rs), [`assets/timeline/report.html`](../../../assets/timeline/report.html), [`assets/agent-integrations/omp/givn-timeline.js`](../../../assets/agent-integrations/omp/givn-timeline.js) |
 | Outline and projection | [`src/outline/`](../../../src/outline/), [`src/cli/outline.rs`](../../../src/cli/outline.rs), [`src/spec/projection.rs`](../../../src/spec/projection.rs), [`src/spec/merge_plan.rs`](../../../src/spec/merge_plan.rs), [`givn/specs/assess-code-structure/outline-report.feature`](../../../givn/specs/assess-code-structure/outline-report.feature) |
-| Shared knowledge vault | [`src/cli/knowledge.rs`](../../../src/cli/knowledge.rs), [`assets/addons/knowledge/`](../../../assets/addons/knowledge/), [`givn/specs/govern-knowledge-base/usecase.md`](../../../givn/specs/govern-knowledge-base/usecase.md) |
+| Shared knowledge vault | [`src/cli/knowledge.rs`](../../../src/cli/knowledge.rs), [`src/coverage/knowledge.rs`](../../../src/coverage/knowledge.rs), [`assets/addons/knowledge/`](../../../assets/addons/knowledge/), [`givn/specs/govern-knowledge-base/usecase.md`](../../../givn/specs/govern-knowledge-base/usecase.md) |
 
 ## Archive Rule
 

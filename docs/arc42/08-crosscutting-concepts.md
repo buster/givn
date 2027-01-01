@@ -198,11 +198,15 @@ Scenario coverage (`givn coverage`) selects scenarios with path selectors
 expression (`and`, `or`, `not`, parentheses, `@tag`; feature tags apply to every
 scenario), repeatable case-insensitive title substrings, and repeatable
 `--knowledge <ID>` selectors that require the knowledge addon and resolve
-`knowledge/**/*.md` frontmatter records through the canonical relations to
-sorted unique `AC-*` IDs. A scenario matches a knowledge selector when one
-inherited tag equals a resolved acceptance criterion ID; knowledge IDs combine
-with OR. Same-kind selectors combine with OR and different kinds with AND; at
-least one selector is required; `@givn.removed` records are excluded; zero
+knowledge vault records through the canonical relations to sorted unique `AC-*`
+IDs. The vault is loaded through `vaultdb-core`, and the link graph is built
+over relation-only projections of the records, so a wikilink in a record body
+or in a field outside the relation table creates no edge; a traversed hop
+counts only when the source record type and relation field match the canonical
+relation table. A scenario matches a knowledge selector when one inherited tag
+equals a resolved acceptance criterion ID; knowledge IDs combine with OR.
+Same-kind selectors combine with OR and different kinds with AND; at least one
+selector is required; `@givn.removed` records are excluded; zero
 matches exit non-zero naming the selectors and, for knowledge selection, the
 requested records and resolved AC IDs. An unknown record, a record with no
 linked acceptance criteria, or a disabled knowledge addon exits non-zero naming

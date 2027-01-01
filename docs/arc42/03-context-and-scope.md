@@ -51,7 +51,8 @@ In scope:
 - Static lint, explicit runner commands, mandatory task/review checks, and
   additive post hooks.
 - Scenario coverage: `givn coverage` selection by path, tag expression, title,
-  or knowledge record resolved to linked `@AC-*` acceptance criteria,
+  or knowledge record resolved through the vault link graph to linked `@AC-*`
+  acceptance criteria from its declared relation fields,
   temporary filtered feature corpus, level-aware Cobertura report collection,
   and knowledge-trace plus touched-file text/JSON output;
   `GIVN_COVERAGE_LEVELS` on the coverage measurement contract.

@@ -86,7 +86,7 @@ flowchart TB
 | `cli::visual` | CLI adapter for `givn visual request\|approve\|reject`; enforces the `tty` interactive-terminal channel check. | [6.23](06-runtime-view.md#623-declared-visual-interface-contract), [8.17](08-crosscutting-concepts.md#817-visual-review-discipline) |
 | `visual` (`tokens`, `screens`, `contract`, `reference_steps`, `approval`, `review`, `diff`, `rebuild`, `archive`, `retention`, `migration`, `paths`, `image`) | Durable visual contract validation, change contract, reference-step scan, TUI cell-to-pixel capture resolution, approval request/receipt/digest, evidence gate, embed-aware diff report, rebuild comparison, archive promotion, retention check, visual migration metadata/change detection, and internal path and image helpers. | [8.17](08-crosscutting-concepts.md#817-visual-review-discipline) |
 | `gherkin::parse`, `gherkin::content`, `gherkin::delta`, `gherkin::merge` | Parse features, encode executable content, interpret deltas, merge. | [8.3](08-crosscutting-concepts.md#83-the-gherkin-delta-model) |
-| `cli::coverage`, `coverage` | Scenario selection (paths, tag expression, title substring, knowledge records resolved to `@AC-*` tags through `coverage::knowledge`, level detection), temporary filtered feature corpus, temporary coverage command execution, and text/JSON knowledge-trace and touched-file report. | [6.27](06-runtime-view.md#627-givn-coverage), [8.9](08-crosscutting-concepts.md#89-coverage-gate) |
+| `cli::coverage`, `coverage` | Scenario selection (paths, tag expression, title substring, knowledge records resolved to `@AC-*` tags through `coverage::knowledge`, which reads the vault through `vaultdb-core` and builds its link graph over relation-only record projections, level detection), temporary filtered feature corpus, temporary coverage command execution, and text/JSON knowledge-trace and touched-file report. | [6.27](06-runtime-view.md#627-givn-coverage), [8.9](08-crosscutting-concepts.md#89-coverage-gate), ADR-084 |
 | `cobertura` | Cobertura XML parsing and validation, per-file line hit retention, touched-file counts and compact line ranges, and report rendering. | [8.9](08-crosscutting-concepts.md#89-coverage-gate), [6.27](06-runtime-view.md#627-givn-coverage) |
 | `gherkin::usecase_md`, `gherkin::interaction` | Parse use cases and fragments; check interaction inventories. | [8.21](08-crosscutting-concepts.md#821-use-case-model-discipline) |
 | `spec::merge_plan`, `spec::corpus`, `spec::projection` | One merge-text path, in-memory corpus, pre-acceptance projection. | [8.3c](08-crosscutting-concepts.md#83c-projected-interaction-integrity) |
@@ -121,6 +121,7 @@ of them.
 | `anyhow`, `thiserror` | Application context and typed errors |
 | `rust-embed` | Embedded defaults and addon assets |
 | `quick-xml` | Cobertura coverage parsing |
+| `vaultdb-core` | Knowledge vault record loading, wikilink extraction, and link graph traversal in `coverage::knowledge` (ADR-084) |
 | `sha2` | Tested-content and verification digests |
 | `libc` (unix) | Signal forwarding and process-group control in `givn run` |
 | `tempfile` | Declared under `[dependencies]` because unit tests in `src/` use it; test fixtures and temporary directories |

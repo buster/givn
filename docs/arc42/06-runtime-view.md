@@ -684,7 +684,7 @@ touched files.
 flowchart TD
     A["givn coverage PATH... --tags EXPR --title TEXT --knowledge ID --json --dry-run"] --> K{"--knowledge used?"}
     K -->|no| B["ScenarioCoverage::select"]
-    K -->|yes| KR["knowledge::resolve: addon gate, read vault, resolve AC IDs"]
+    K -->|yes| KR["knowledge::resolve: addon gate, vaultdb-core load, relation-only link graph, typed hops"]
     KR -->|"disabled, unknown, or empty"| R["refuse naming the record or addon; exit non-zero"]
     KR -->|resolved trace| B
     B --> C{"matched scenarios?"}
@@ -702,7 +702,7 @@ flowchart TD
 | Input or output | Rule |
 |---|---|
 | Selectors | Paths or directories (default `verify.features_path`), `--tags` boolean expression (`and`, `or`, `not`, parentheses, feature plus scenario tag inheritance), repeatable case-insensitive `--title` substring, repeatable `--knowledge <ID>`. Same-kind OR, different-kind AND, at least one selector, `@givn.removed` excluded. |
-| Knowledge resolution | `--knowledge <ID>` requires the knowledge addon before touching `knowledge/`; each requested record is read from `knowledge/**/*.md` frontmatter and resolved through the canonical relations to sorted unique `AC-*` IDs. An unknown record, an empty resolution, or no matching scenario exits non-zero naming the record or AC ID and invokes no coverage command. |
+| Knowledge resolution | `--knowledge <ID>` requires the knowledge addon before touching `knowledge/`; the vault is loaded with `vaultdb-core` and each requested record is resolved through the canonical relations to sorted unique `AC-*` IDs. The link graph is built over relation-only record projections, so a body wikilink creates no edge, and each traversed hop counts only when the source record type and relation field match the canonical table. An unknown record, an empty resolution, or no matching scenario exits non-zero naming the record or AC ID and invokes no coverage command. |
 | Level | `non-e2e` when all matched scenarios are non-e2e, `e2e` when all inherit `@e2e`, `both` when mixed. |
 | Temporary corpus | `<temp>/corpus/<relative path>` with feature tags, header, description, `Background:`, and matched `Scenario`/`Scenario Outline` blocks with `Examples`; features with no match are omitted. |
 | Environment | `GIVN_FEATURES` points at the temporary corpus; `GIVN_COVERAGE_LEVELS` carries the level; `GIVN_COVERAGE_NON_E2E_PATH`, `GIVN_COVERAGE_E2E_PATH`, and `GIVN_COVERAGE_OUTPUT_PATH` are temporary paths. |

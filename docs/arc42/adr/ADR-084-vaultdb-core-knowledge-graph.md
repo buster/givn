@@ -1,0 +1,111 @@
+---
+status: accepted
+date: 2027-01-01
+decision-makers: buster (project owner)
+consulted: none
+informed: none
+---
+
+# Resolve knowledge coverage selectors through the vaultdb-core link graph
+
+## Context and Problem Statement
+
+`givn coverage --knowledge <ID>` resolves knowledge records under `knowledge/`
+to their linked acceptance criteria. The vault is a vaultdb vault, and the
+coverage resolver read it with its own markdown walk, YAML frontmatter parse,
+and wikilink extraction inside `src/coverage/knowledge.rs`.
+
+Two readings of one vault can diverge. A wikilink form the vault engine
+resolves (alias, section anchor, path-qualified target) had to be re-implemented
+in Givn, and a vault the engine accepts could resolve differently in coverage
+selection (R-187). The vault link graph also carries links that are not
+relations: a record body can mention another record, and an unrelated note can
+point at a story. A coverage trace must grow only through declared relation
+fields.
+
+## Decision Drivers
+
+- One reader of the vault format for coverage selection.
+- No link outside the declared relation fields may change a trace.
+- The 14 record types and the existing refusals stay stable.
+- In-process reading: no daemon, no cache, no subprocess.
+
+## Considered Options
+
+- Keep the mirrored in-process parser in `src/coverage/knowledge.rs`.
+- Invoke the `vaultdb` CLI as a subprocess and read its JSON output.
+- Link `vaultdb-core` and build the link graph over relation-only record
+  projections, verifying every hop against the typed relation fields.
+
+## Decision Outcome
+
+Chosen option: "Link `vaultdb-core` and build the link graph over relation-only
+record projections, verifying every hop against the typed relation fields",
+because it removes the duplicated vault reader while keeping body prose and
+non-relation fields out of the resolution path.
+
+`Cargo.toml` declares `vaultdb-core = "1.6"`, locked to `1.6.1`. The coverage
+resolver builds the vault with `Vault::with_root`, loads records with
+`load_records_with_content`, projects each record to the wikilinks its declared
+relation fields carry (`links::extract_links`), builds the graph with
+`LinkGraph::build_with_root` over those projections, and answers each hop from
+`LinkGraph::incoming_links` bounded by `LinkGraph::traverse(..., 5,
+Direction::Incoming)`. A hop counts only when the source record type and the
+relation field match the canonical relation table.
+
+### Consequences
+
+- Good, because record loading, frontmatter parsing, hidden-directory walking,
+  and wikilink target normalization come from the vault engine.
+- Good, because relation-only projections keep body wikilinks out of the graph,
+  so an unrelated acceptance criterion cannot enter a trace through prose.
+- Good, because the refusals, the `Knowledge trace:` text line, and the JSON
+  `knowledge` object keep their contract.
+- Bad, because the binary gains a dependency tree (`csv`, `fs2`, `pest`,
+  `pest_derive`, `regex`, `serde_yaml` 0.9, `tracing`, `url`, `walkdir`) and
+  two YAML crates are locked at once.
+- Bad, because a `vaultdb-core` update that changes frontmatter parsing or
+  link extraction can change resolution; the projection and the typed edge
+  check must be re-verified against the delta scenarios.
+- Bad, because `Vault::link_graph(GraphScope::All)` reads full record content
+  and is unsafe for this purpose, so the graph is built from projected record
+  copies instead of directly from the vault.
+
+### Confirmation
+
+The delta scenarios `vaultdb-knowledge-traversal` pin body-link isolation,
+aliased and section-anchored relation links, and the multi-hop chain
+`Subdomain -> BoundedContext -> Epic -> Story -> AcceptanceCriterion`; the
+permanent resolution outline for all 14 record types stays green; the classic
+unit tests pin malformed frontmatter, duplicate identifiers, hidden
+directories, and the projection boundary.
+
+## Pros and Cons of the Options
+
+### Keep the mirrored in-process parser
+
+- Good, because no dependency is added.
+- Bad, because the resolver keeps re-implementing vault parsing and can drift
+  from the engine (R-187).
+
+### Invoke the `vaultdb` CLI as a subprocess
+
+- Good, because resolution uses the engine's own binary.
+- Bad, because `givn coverage` would require an external binary on `PATH`, and
+  the vault would be read twice through a process boundary.
+
+### Link `vaultdb-core` over relation-only projections
+
+- Good, because the engine owns record loading and link normalization in
+  process.
+- Good, because the projection and the typed edge check make the relation-only
+  rule explicit and testable.
+- Bad, because the dependency tree and a second YAML crate enter the binary.
+
+## More Information
+
+- Proposal: `givn/changes/vaultdb-knowledge-traversal/proposal.md`.
+- Design: `givn/changes/vaultdb-knowledge-traversal/design.md`.
+- Constraints: chapter 2 TC-62 and TC-63.
+- Runtime and concept views: chapter 6.27 and chapter 8.9.
+- Risks: chapter 11 R-187 and R-188.
