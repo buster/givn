@@ -37,6 +37,7 @@ pub mod development_report_steps;
 // the fixture builders stay comparable line for line. The scenarios, not the
 // item list, are the acceptance authority.
 pub mod check_frozen_specification_steps;
+pub mod claude_settings_support;
 #[allow(dead_code)]
 pub mod development_timeline_support;
 pub mod enable_optional_addons_ise_steps;

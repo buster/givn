@@ -1,4 +1,4 @@
-use crate::config::overlay::{load_effective, load_effective_at};
+use crate::config::overlay::{RulesPolicy, load_effective, load_effective_at};
 use crate::skills::render::{
     SkillContext, default_skill_names, manifest_addon_enabled, render_template,
     resolve_skill_template,
@@ -270,7 +270,10 @@ pub fn sync(project_root: &Path) -> Result<()> {
         givn_version: version,
     };
 
-    sync_agent_integrations(project_root, &targets)?;
+    // The generated-rules policy selects the Claude Code settings file and
+    // governs the ignore reconciliation below; load it once for both.
+    let policy = crate::config::overlay::load_rules_policy(project_root)?;
+    sync_agent_integrations(project_root, &targets, policy)?;
 
     for name in &skill_names {
         let template = resolve_skill_template_for(name)?;
@@ -310,7 +313,6 @@ pub fn sync(project_root: &Path) -> Result<()> {
 
     // Generated-rules policy: keep the ignore destinations current and make
     // tracked rules local-only. `AGENTS.md` is never staged by Givn.
-    let policy = crate::config::overlay::load_rules_policy(project_root)?;
     crate::skills::rules::write_ignores(project_root, policy)?;
     let removed = crate::skills::rules::reconcile_tracked_rules(project_root, policy)?;
     if !removed.is_empty() {
@@ -693,6 +695,7 @@ fn reconcile_legacy_commands(project_root: &Path, targets: &[AgentTarget]) -> Re
 pub fn managed_generated_paths(project_root: &Path) -> Result<Vec<std::path::PathBuf>> {
     let manifest = load_effective_at(project_root)?;
     let targets = configured_targets(project_root)?;
+    let policy = crate::config::overlay::load_rules_policy(project_root)?;
     let mut paths = vec![
         project_root.join("AGENTS.md"),
         project_root.join(".githooks/commit-msg"),
@@ -745,7 +748,7 @@ pub fn managed_generated_paths(project_root: &Path) -> Result<Vec<std::path::Pat
         for integration in integrations_of(*target) {
             paths.push(project_root.join(integration.relative));
         }
-        if let Some(file) = managed_registration_file(*target) {
+        if let Some(file) = managed_registration_file(*target, policy) {
             paths.push(project_root.join(file));
         }
     }
@@ -837,21 +840,36 @@ fn integrations_of(target: AgentTarget) -> &'static [AgentIntegration] {
     }
 }
 
+/// The Claude Code settings file Givn merges its hook registrations into for
+/// the active rules policy: the shared `.claude/settings.json` when rules are
+/// versioned, and the developer-local `.claude/settings.local.json` under
+/// `local-only`.
+pub fn claude_settings_rel_path(policy: RulesPolicy) -> &'static str {
+    match policy {
+        RulesPolicy::Versioned => ".claude/settings.json",
+        RulesPolicy::LocalOnly => ".claude/settings.local.json",
+    }
+}
+
 /// The merged registration file a target owns that is also a managed generated
-/// path: the Claude Code settings file, which `sync` merges and `givn upgrade`
-/// stages. A target's other merges are user-owned files and are never listed
-/// here.
-fn managed_registration_file(target: AgentTarget) -> Option<&'static str> {
+/// path: the Claude Code settings file selected by the rules policy, which
+/// `sync` merges and `givn upgrade` stages. A target's other merges are
+/// user-owned files and are never listed here.
+fn managed_registration_file(target: AgentTarget, policy: RulesPolicy) -> Option<&'static str> {
     match target {
-        AgentTarget::Claude => Some(".claude/settings.local.json"),
+        AgentTarget::Claude => Some(claude_settings_rel_path(policy)),
         _ => None,
     }
 }
 
+/// One target's merged-file step: the project root plus the active rules
+/// policy. Maki's merges are policy-independent and ignore the argument.
+type TargetMerge = fn(&Path, RulesPolicy) -> Result<()>;
+
 /// The merges a target runs over its own files: the Claude Code settings merge,
 /// and Maki's two merged files (the `plugin.toml` grants and the fence in
 /// `init.lua`), which are user-owned and therefore never generated paths.
-fn target_merges(target: AgentTarget) -> &'static [fn(&Path) -> Result<()>] {
+fn target_merges(target: AgentTarget) -> &'static [TargetMerge] {
     match target {
         AgentTarget::Claude => &[merge_claude_settings],
         AgentTarget::Maki => &[merge_maki_plugin, merge_maki_init],
@@ -859,10 +877,14 @@ fn target_merges(target: AgentTarget) -> &'static [fn(&Path) -> Result<()>] {
     }
 }
 
-fn sync_agent_integrations(project_root: &Path, targets: &[AgentTarget]) -> Result<()> {
+fn sync_agent_integrations(
+    project_root: &Path,
+    targets: &[AgentTarget],
+    policy: RulesPolicy,
+) -> Result<()> {
     let mut installed_reporter = false;
     for target in targets {
-        sync_target_integrations(project_root, *target)?;
+        sync_target_integrations(project_root, *target, policy)?;
         installed_reporter |= !integrations_of(*target).is_empty();
     }
     if installed_reporter {
@@ -871,7 +893,11 @@ fn sync_agent_integrations(project_root: &Path, targets: &[AgentTarget]) -> Resu
     Ok(())
 }
 
-fn sync_target_integrations(project_root: &Path, target: AgentTarget) -> Result<()> {
+fn sync_target_integrations(
+    project_root: &Path,
+    target: AgentTarget,
+    policy: RulesPolicy,
+) -> Result<()> {
     for integration in integrations_of(target) {
         write_embedded_file(
             project_root,
@@ -881,11 +907,11 @@ fn sync_target_integrations(project_root: &Path, target: AgentTarget) -> Result<
         )?;
         println!("  integration: {}", integration.relative);
     }
-    if let Some(file) = managed_registration_file(target) {
+    if let Some(file) = managed_registration_file(target, policy) {
         println!("  integration: {file}");
     }
     for merge in target_merges(target) {
-        merge(project_root)?;
+        merge(project_root, policy)?;
     }
     Ok(())
 }
@@ -1125,7 +1151,7 @@ fn toml_value(line: &str) -> Option<&str> {
 /// `true`, an existing key is never removed or flipped, and an explicit
 /// `session_write = false` is preserved with a warning instead of widening a
 /// user-edited file.
-fn merge_maki_plugin(project_root: &Path) -> Result<()> {
+fn merge_maki_plugin(project_root: &Path, _policy: RulesPolicy) -> Result<()> {
     let path = project_root.join(".maki/plugin.toml");
     if !path.exists() {
         return write_embedded_file(
@@ -1204,7 +1230,7 @@ fn warn_maki_session_write() {
 /// (so a stale body is replaced), appended otherwise — and the rest of the
 /// user's file is never touched. A begin marker without its end marker refuses
 /// before any write.
-fn merge_maki_init(project_root: &Path) -> Result<()> {
+fn merge_maki_init(project_root: &Path, _policy: RulesPolicy) -> Result<()> {
     let path = project_root.join(".maki/init.lua");
     let content = if path.exists() {
         std::fs::read_to_string(&path)?
@@ -1262,8 +1288,8 @@ fn merge_fence(
     Ok(merged)
 }
 
-fn merge_claude_settings(project_root: &Path) -> Result<()> {
-    let path = project_root.join(".claude/settings.local.json");
+fn merge_claude_settings(project_root: &Path, policy: RulesPolicy) -> Result<()> {
+    let path = project_root.join(claude_settings_rel_path(policy));
     let mut settings = if path.exists() {
         let content = std::fs::read_to_string(&path)?;
         serde_json::from_str::<serde_json::Value>(&content)
@@ -1624,6 +1650,224 @@ mod tests {
         let paths = managed_generated_paths(root).unwrap();
         assert!(paths.contains(&root.join(".opencode/skills/givn-ideation/SKILL.md")));
         assert!(!paths.contains(&root.join(".opencode/skills/givn-knowledge/SKILL.md")));
+    }
+
+    #[test]
+    fn claude_settings_rel_path_follows_the_rules_policy() {
+        assert_eq!(
+            claude_settings_rel_path(RulesPolicy::Versioned),
+            ".claude/settings.json"
+        );
+        assert_eq!(
+            claude_settings_rel_path(RulesPolicy::LocalOnly),
+            ".claude/settings.local.json"
+        );
+    }
+
+    #[test]
+    fn managed_generated_paths_follow_the_rules_policy() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("givn")).unwrap();
+        let config =
+            "givn_config_version: \"1.2.0\"\nskills:\n  targets: [claude]\nrules: local-only\n";
+        std::fs::write(root.join("givn/config.yaml"), config).unwrap();
+
+        let paths = managed_generated_paths(root).unwrap();
+        assert!(
+            paths.contains(&root.join(".claude/settings.local.json")),
+            "local-only rules must stage the local settings file: {paths:?}"
+        );
+        assert!(
+            !paths.contains(&root.join(".claude/settings.json")),
+            "local-only rules must not stage the shared settings file: {paths:?}"
+        );
+
+        let config = config.replace("rules: local-only", "rules: versioned");
+        std::fs::write(root.join("givn/config.yaml"), config).unwrap();
+        let paths = managed_generated_paths(root).unwrap();
+        assert!(
+            paths.contains(&root.join(".claude/settings.json")),
+            "versioned rules must stage the shared settings file: {paths:?}"
+        );
+        assert!(
+            !paths.contains(&root.join(".claude/settings.local.json")),
+            "versioned rules must not stage the local settings file: {paths:?}"
+        );
+    }
+
+    /// Assert one parsed settings value carries the attribution entry on
+    /// `PreToolUse`/`Bash` and a reporter registration for every event.
+    fn assert_merged_claude_hooks(settings: &serde_json::Value) {
+        let attribution = "${CLAUDE_PROJECT_DIR}/.claude/hooks/givn-attribution.sh";
+        let pre_tool_use = settings["hooks"]["PreToolUse"]
+            .as_array()
+            .expect("the merged settings carry a PreToolUse array");
+        assert!(
+            pre_tool_use.iter().any(|entry| {
+                entry["matcher"].as_str() == Some("Bash") && points_at(entry, attribution)
+            }),
+            "the attribution hook is not registered on PreToolUse/Bash: {settings}"
+        );
+        for hook in CLAUDE_TIMELINE_HOOKS {
+            let entries = settings["hooks"][hook.event]
+                .as_array()
+                .unwrap_or_else(|| panic!("missing reporter event {}", hook.event));
+            assert!(
+                entries
+                    .iter()
+                    .any(|entry| points_at(entry, CLAUDE_TIMELINE_COMMAND)),
+                "missing reporter entry for {}: {settings}",
+                hook.event
+            );
+        }
+    }
+
+    fn count_command_entries(settings: &serde_json::Value, event: &str, command: &str) -> usize {
+        settings["hooks"][event]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|entry| points_at(entry, command))
+            .count()
+    }
+
+    #[test]
+    fn merge_claude_settings_preserves_user_entries_and_the_other_file() {
+        let user_settings = "{\n  \"permissions\": {\"allow\": [\"Bash(ls)\"]},\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\"matcher\": \"Bash\", \"hooks\": [{\"type\": \"command\", \"command\": \"/usr/local/bin/user-hook.sh\"}]}\n    ]\n  }\n}\n";
+        let other_settings = "{\"unrelated\": \"keep\"}\n";
+        for (policy, selected, other) in [
+            (
+                RulesPolicy::Versioned,
+                ".claude/settings.json",
+                ".claude/settings.local.json",
+            ),
+            (
+                RulesPolicy::LocalOnly,
+                ".claude/settings.local.json",
+                ".claude/settings.json",
+            ),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path();
+            std::fs::create_dir_all(root.join(".claude")).unwrap();
+            std::fs::write(root.join(selected), user_settings).unwrap();
+            std::fs::write(root.join(other), other_settings).unwrap();
+
+            merge_claude_settings(root, policy).unwrap();
+
+            assert_eq!(
+                std::fs::read_to_string(root.join(other)).unwrap(),
+                other_settings,
+                "{} changed the unselected settings file",
+                policy.label()
+            );
+            let merged: serde_json::Value =
+                serde_json::from_str(&std::fs::read_to_string(root.join(selected)).unwrap())
+                    .unwrap();
+            assert_eq!(
+                merged["permissions"],
+                serde_json::json!({"allow": ["Bash(ls)"]}),
+                "{} dropped an unrelated top-level key",
+                policy.label()
+            );
+            let pre_tool_use = merged["hooks"]["PreToolUse"].as_array().unwrap();
+            assert!(
+                pre_tool_use.iter().any(|entry| {
+                    entry["hooks"].as_array().is_some_and(|handlers| {
+                        handlers.iter().any(|handler| {
+                            handler["command"].as_str() == Some("/usr/local/bin/user-hook.sh")
+                        })
+                    })
+                }),
+                "{} dropped the user hook entry: {merged}",
+                policy.label()
+            );
+            assert_merged_claude_hooks(&merged);
+        }
+    }
+
+    #[test]
+    fn merge_claude_settings_is_idempotent() {
+        let attribution = "${CLAUDE_PROJECT_DIR}/.claude/hooks/givn-attribution.sh";
+        for policy in [RulesPolicy::Versioned, RulesPolicy::LocalOnly] {
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path();
+            merge_claude_settings(root, policy).unwrap();
+            let path = root.join(claude_settings_rel_path(policy));
+            let first = std::fs::read_to_string(&path).unwrap();
+
+            merge_claude_settings(root, policy).unwrap();
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                first,
+                "re-merging changed {}",
+                path.display()
+            );
+            let settings: serde_json::Value = serde_json::from_str(&first).unwrap();
+            assert_eq!(
+                count_command_entries(&settings, "PreToolUse", attribution),
+                1,
+                "the attribution entry is duplicated under {}",
+                policy.label()
+            );
+            for hook in CLAUDE_TIMELINE_HOOKS {
+                assert_eq!(
+                    count_command_entries(&settings, hook.event, CLAUDE_TIMELINE_COMMAND),
+                    1,
+                    "the reporter entry for {} is duplicated under {}",
+                    hook.event,
+                    policy.label()
+                );
+            }
+            assert_merged_claude_hooks(&settings);
+
+            let other = match policy {
+                RulesPolicy::Versioned => ".claude/settings.local.json",
+                RulesPolicy::LocalOnly => ".claude/settings.json",
+            };
+            assert!(
+                !root.join(other).exists(),
+                "{} created the unselected file {other}",
+                policy.label()
+            );
+        }
+    }
+
+    #[test]
+    fn merge_claude_settings_rejects_malformed_settings() {
+        let cases = [
+            ("malformed JSON", "{"),
+            ("non-object root", "[]"),
+            ("non-object hooks", "{\"hooks\": []}"),
+            (
+                "non-array PreToolUse entries",
+                "{\"hooks\": {\"PreToolUse\": {}}}",
+            ),
+            ("non-array reporter entries", "{\"hooks\": {\"Stop\": {}}}"),
+        ];
+        for policy in [RulesPolicy::Versioned, RulesPolicy::LocalOnly] {
+            for (label, content) in cases {
+                let dir = tempfile::tempdir().unwrap();
+                let root = dir.path();
+                let path = root.join(claude_settings_rel_path(policy));
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                std::fs::write(&path, content).unwrap();
+
+                let error = merge_claude_settings(root, policy)
+                    .expect_err(&format!("{label} was accepted under {}", policy.label()));
+                assert!(
+                    !error.to_string().is_empty(),
+                    "the {label} refusal carried no message"
+                );
+                assert_eq!(
+                    std::fs::read_to_string(&path).unwrap(),
+                    content,
+                    "the {label} refusal rewrote the settings file"
+                );
+            }
+        }
     }
 
     #[test]

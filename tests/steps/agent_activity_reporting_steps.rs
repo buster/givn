@@ -262,23 +262,6 @@ const REPORTER_ASSETS: &[(&str, &str)] = &[
     ("maki", ".maki/lua/givn-timeline.lua"),
 ];
 
-/// The Claude Code events the development reporter registers for: the events
-/// its binary-side mapper reads, one settings entry each.
-const CLAUDE_REPORTER_EVENTS: [&str; 9] = [
-    "PreToolUse",
-    "PostToolUse",
-    "PostToolUseFailure",
-    "PermissionRequest",
-    "Notification",
-    "SubagentStart",
-    "SubagentStop",
-    "Stop",
-    "SessionEnd",
-];
-
-/// The command a Claude Code event registration runs.
-const CLAUDE_REPORTER_COMMAND: &str = "${CLAUDE_PROJECT_DIR}/.claude/hooks/givn-timeline.sh";
-
 /// Read one generated project file, asserting it exists and is not empty.
 fn generated_file(root: &std::path::Path, relative: &str, subject: &str) -> String {
     let path = root.join(relative);
@@ -294,44 +277,12 @@ fn generated_file(root: &std::path::Path, relative: &str, subject: &str) -> Stri
 
 /// Assert the generated Claude settings register the shim for every event the
 /// reporter's mapper reads, and for no other event: the registration set is
-/// the reporter's own contract.
+/// the reporter's own contract. The local fixture uses `local-only` rules, so
+/// the registrations live in `.claude/settings.local.json`.
 fn assert_claude_reporter_registration(root: &std::path::Path) {
-    let settings = generated_file(root, ".claude/settings.local.json", "Claude settings");
-    let settings: Value = serde_json::from_str(&settings)
-        .unwrap_or_else(|error| panic!("the generated Claude settings are not JSON: {error}"));
-    let hooks = settings["hooks"].as_object().unwrap_or_else(|| {
-        panic!("the generated Claude settings carry no hooks object: {settings}")
-    });
-    let mut registered = Vec::new();
-    for (event, entries) in hooks {
-        let entries = entries
-            .as_array()
-            .unwrap_or_else(|| panic!("the Claude `{event}` hooks are not an array: {entries}"));
-        for entry in entries {
-            let commands = entry["hooks"]
-                .as_array()
-                .unwrap_or_else(|| panic!("a Claude `{event}` entry carries no handlers: {entry}"));
-            for handler in commands {
-                if handler["command"].as_str() == Some(CLAUDE_REPORTER_COMMAND) {
-                    assert_eq!(
-                        handler["type"], "command",
-                        "the reporter's `{event}` registration is not a command hook: {entry}"
-                    );
-                    registered.push(event.clone());
-                }
-            }
-        }
-    }
-    registered.sort();
-    registered.dedup();
-    let mut expected: Vec<String> = CLAUDE_REPORTER_EVENTS
-        .iter()
-        .map(|event| (*event).to_string())
-        .collect();
-    expected.sort();
-    assert_eq!(
-        registered, expected,
-        "the generated Claude settings do not register the reporter for exactly its events"
+    crate::steps::claude_settings_support::assert_claude_settings_hooks(
+        root,
+        ".claude/settings.local.json",
     );
 }
 

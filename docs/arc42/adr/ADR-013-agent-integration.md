@@ -94,6 +94,15 @@ The `maki-commit-attribution` change amended this decision again: a selected
 generated manifest is the only revision Givn rewrites, and an edited manifest
 keeps its explicit revocation.
 
+The `claude-settings-separation` change amended this decision again: the
+generated Claude Code hook registration follows the project's `rules:` policy.
+Under `rules: versioned` the attribution and development reporter hooks merge
+into the shared `.claude/settings.json`; under `rules: local-only` (the
+default) they merge into `.claude/settings.local.json`. Only the selected file
+is created or modified, existing user entries in it are preserved, and the
+managed-upgrade allowlist stages the shared file under `versioned` and never
+stages the local one.
+
 ### Consequences
 
 - Skills are written under selected `.opencode/`, `.agents/`, `.claude/`,
@@ -105,6 +114,10 @@ keeps its explicit revocation.
   block are separately managed when applicable; the retired `absolute-mode`
   block is removed during sync.
 - Generated files are snapshots and are refreshed by `givn skills sync`.
+- The Claude Code hook registration target is `.claude/settings.json` under
+  `rules: versioned` and `.claude/settings.local.json` under `rules: local-only`;
+  user entries in the selected file are preserved and the other file is not
+  touched.
 - Target selection is explicit project configuration; the interactive prompt
   re-asks until a target is marked, a non-terminal empty or unknown-only
   selection is refused rather than writing every target, and a scripted

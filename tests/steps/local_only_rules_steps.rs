@@ -4,6 +4,7 @@
 
 use crate::common;
 use crate::steps::GivnWorld;
+use crate::steps::claude_settings_support::assert_claude_settings_hooks;
 use cucumber::{given, then, when};
 use std::path::PathBuf;
 use std::process::Command;
@@ -158,6 +159,16 @@ fn project_is_git_repository(world: &mut GivnWorld) {
 }
 
 // --- Then ------------------------------------------------------------------
+
+#[then("the shared Claude settings file registers the attribution and development reporter hooks")]
+fn shared_claude_settings_register_hooks(world: &mut GivnWorld) {
+    assert_claude_settings_hooks(&env(world).root(), ".claude/settings.json");
+}
+
+#[then("the local Claude settings file registers the attribution and development reporter hooks")]
+fn local_claude_settings_register_hooks(world: &mut GivnWorld) {
+    assert_claude_settings_hooks(&env(world).root(), ".claude/settings.local.json");
+}
 
 #[then(regex = r#"^the revision tracks "([^"]+)"$"#)]
 fn revision_tracks(world: &mut GivnWorld, path: String) {

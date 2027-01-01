@@ -664,7 +664,7 @@ Selected targets receive:
 | Target | Generated content |
 |---|---|
 | `.opencode/` | `skills/<name>/SKILL.md`, `plugins/givn-attribution.js`, `plugins/givn-timeline.js` |
-| `.claude/` | `skills/<name>/SKILL.md`, `hooks/givn-attribution.sh`, `hooks/givn-timeline.sh`, merged `settings.local.json` |
+| `.claude/` | `skills/<name>/SKILL.md`, `hooks/givn-attribution.sh`, `hooks/givn-timeline.sh`, merged `settings.json` under `rules: versioned` or `settings.local.json` under `rules: local-only` |
 | `.omp/` | `skills/<name>/SKILL.md`, `hooks/pre/givn-attribution.js`, `hooks/pre/givn-timeline.js` |
 | `.maki/` | `skills/<name>/SKILL.md`, `lua/givn-attribution.lua`, `lua/givn-timeline.lua`, merged `plugin.toml` grants and `init.lua` fence |
 | `.agents/` | `skills/<name>/SKILL.md` only |
@@ -684,7 +684,12 @@ manual notice.
 The default `rules: local-only` writes ignore entries for generated agent files
 and integrations and removes matching tracked paths from the index while
 leaving working files in place. `rules: versioned` keeps them versioned. The
-policy does not make user-owned merged Maki files into generated files.
+policy does not make user-owned merged Maki files into generated files. The
+Claude Code hook registrations follow the same policy: synchronization merges
+them into `.claude/settings.json` under `versioned` and into
+`.claude/settings.local.json` under `local-only`, leaving the other file
+untouched; a managed upgrade stages the shared file under `versioned` and
+never stages the local file.
 Disabling an addon removes its workflow effect but leaves existing files for an
 explicit project decision.
 

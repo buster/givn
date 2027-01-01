@@ -163,6 +163,15 @@ persists the selection; `givn-start` is the entry skill.
 a fenced ignore block plus a local exclude; `versioned` removes the block.
 `givn check rules` exits non-zero on a released violation.
 
+The Claude Code hook registrations follow the active policy: synchronization
+merges the attribution and development reporter hooks into
+`.claude/settings.json` under `versioned` and into
+`.claude/settings.local.json` under `local-only`. Only the selected file is
+read, merged, or written; the other file stays untouched. Under `versioned`
+the managed-upgrade allowlist stages the shared settings file and never stages
+the local one, while the ignore entry for the local settings file stays in the
+local-only fence.
+
 ## 8.8 Error Handling and Exit Codes
 
 | Command | Code | Condition |

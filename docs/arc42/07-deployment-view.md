@@ -48,10 +48,15 @@ givn/
 | `.fossil-settings/ignore-glob` entry | Givn managed | `init`, `skills sync`, `upgrade` | Tracked | Fossil |
 | `<target>/skills/<name>/SKILL.md` | Givn | `skills sync` | Selected | all targets |
 | `.opencode/plugins/givn-attribution.js`, `givn-timeline.js` | Givn | `skills sync` | Selected | opencode |
-| `.claude/hooks/givn-attribution.sh`, `givn-timeline.sh`, `settings.local.json` registration | Givn | `skills sync` | Selected | claude |
+| `.claude/hooks/givn-attribution.sh`, `givn-timeline.sh`, `settings.json` (`rules: versioned`) or `settings.local.json` (`rules: local-only`) registration | Givn | `skills sync` | Selected | claude |
 | `.omp/hooks/pre/givn-attribution.js`, `givn-timeline.js` | Givn | `skills sync` | Selected | omp |
 | `.maki/lua/givn-attribution.lua`, `givn-timeline.lua`, `plugin.toml` grants, `init.lua` fences | Givn | `skills sync` | Selected | maki |
 | `AGENTS.md` project and policy blocks | Givn block | `init`, `skills sync` | Tracked | all |
+
+Givn merges the Claude Code hook registrations into `.claude/settings.json`
+when the project sets `rules: versioned` and into `.claude/settings.local.json`
+when it uses `rules: local-only` (the default); the other settings file is
+neither created nor modified.
 
 No target receives generated command files. The `agents` target is a skills
 mirror with no reporter. Maki loads only `init.lua`, so `lua/` modules stay

@@ -243,9 +243,14 @@ pub fn run(
                 "opencode" => {
                     println!("  attribution integration: .opencode/plugins/givn-attribution.js")
                 }
-                "claude" => println!(
-                    "  attribution integration: .claude/hooks/givn-attribution.sh + .claude/settings.local.json"
-                ),
+                "claude" => {
+                    let settings = crate::skills::targets::claude_settings_rel_path(
+                        crate::config::overlay::load_rules_policy(&project_root)?,
+                    );
+                    println!(
+                        "  attribution integration: .claude/hooks/givn-attribution.sh + {settings}"
+                    );
+                }
                 "omp" => {
                     println!("  attribution integration: .omp/hooks/pre/givn-attribution.js")
                 }
