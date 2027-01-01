@@ -8,9 +8,13 @@ empty `<classes>` element, and an empty `<packages>` element each deserialize
 to an empty collection, so a class without executable lines contributes zero
 lines to `file_lines` and `file_line_hits` instead of failing the whole report.
 
-The `givn coverage` touched-file report and the archive coverage gate both use
-`crate::cobertura::parse`; fixing the shared reader fixes both callers without
-a new code path.
+The shared Cobertura validator refuses a report that declares positive valid
+lines but has no per-file line data in `file_line_hits`. This makes a report
+without a `<packages>` wrapper an explicit validation failure instead of a
+successful measurement with no touched files. The `givn coverage` touched-file
+report and the archive coverage gate both use
+`crate::cobertura::parse` and `crate::cobertura::validate`; fixing the shared
+reader and validator fixes both callers without a new code path.
 
 ```mermaid
 flowchart LR
@@ -36,7 +40,7 @@ flowchart LR
 |---|---|---|
 | Capability `measure-scenario-coverage`, routed `EXTEND measure-scenario-coverage` | `src/cobertura.rs` reads an empty Cobertura collection as empty | Delta `specs/measure-scenario-coverage/measure-scenario-coverage.feature` |
 | Rule: touched files carry covered/valid line counts and compact line ranges; files with no covered lines are omitted | Empty classes contribute zero lines and are omitted by `touched_files`; other classes keep their line ranges | Scenario "A Cobertura report with a class without executable lines still lists the other touched files"; classic parser unit test |
-| Extension: a missing or invalid Cobertura report fails the measurement | Truly malformed, missing, and empty reports still fail parse or validation; only valid empty containers are tolerated | Existing permanent scenarios "A missing or invalid Cobertura report fails the measurement"; classic tests in `src/cobertura.rs` |
+| Extension: a missing or invalid Cobertura report fails the measurement | Truly malformed, missing, and empty reports still fail parse or validation; an aggregate-only report with positive valid lines but no per-file line data fails validation; only valid empty containers are tolerated | Existing permanent scenarios "A missing or invalid Cobertura report fails the measurement"; delta scenario "A Cobertura report without per-file line data is refused"; classic tests in `src/cobertura.rs` |
 | Interaction inventory: `measure-scenario-coverage` / measure coverage for selected scenarios (`givn/specs/measure-scenario-coverage/usecase.md` §Interactions) | Existing CLI scenario unchanged; no new interaction is introduced | Permanent @e2e scenario "A developer measures coverage for selected scenarios and sees the touched files" |
 | Persona impact: none confirmed | CLI text output unchanged for accepted reports; no rendered interface | `Visual change: none` |
 
@@ -63,16 +67,29 @@ Decisions:
 - **Empty classes add no lines.** `file_lines` iterates an empty `line` vector
   and produces no entry for the class; `file_line_hits` joins no lines for it;
   `touched_files` therefore omits it naturally.
+- **Validation requires per-file line data.** `validate` adds a guard after the
+  zero-lines guard: when `lines_valid > 0` and `file_line_hits.is_empty()`, it
+  bails with `Cobertura XML validation failed: reports {n} valid lines but
+  contains no per-file line data ...`. Reports with zero valid lines keep the
+  existing zero-lines error, so existing empty-report refusals stay unchanged.
 - **Classic unit tests in `src/cobertura.rs`** cover the parser shapes that are
   not all reachable through one CLI scenario: a report with a normal class and
   an empty `<lines>` class parses, `file_lines` and `file_line_hits` exclude
   the empty class, and empty `<classes>`/`<packages>` containers parse as empty
-  collections. The delta scenario protects the observable CLI report path.
+  collections. A classic validation test uses an aggregate-only report with
+  `packages` empty and positive valid lines and asserts the per-file error. The
+  delta scenarios protect the observable CLI report and refusal paths.
 - **Delta fixture extension.** `tests/steps/scenario_coverage_steps.rs` adds
   `empty_report_classes` to `ScenarioCoverageState`; `render_report_xml`
   appends one `<class filename="..."><lines></lines></class>` per entry; the
-  new Given step `the coverage report contains a class "<path>" without
-  executable lines` records the path and regenerates the fixture templates.
+  Given step `the coverage report contains a class "<path>" without executable
+  lines` records the path and regenerates the fixture templates. The Given step
+  `the coverage report has counters but no per-file line data` writes the
+  aggregate-only fixture templates.
+- **Existing Cobertura fixtures carry per-file line data.** The test doubles in
+  `tests/steps/` and `e2e/tests/steps/` that previously emitted `<packages />`
+  with positive counters now emit a package with one class and line; fixtures
+  whose zero-line failure is under test stay unchanged.
 
 ## Decisions
 
@@ -88,9 +105,11 @@ Decisions:
 |---|---|---|
 | measure-scenario-coverage | `tests/steps/scenario_coverage_steps.rs` | permanent home (existing file) |
 
-- New Given binding: `the coverage report contains a class "<path>" without
-  executable lines` in `tests/steps/scenario_coverage_steps.rs`; it reuses the
-  existing `regenerate_report_templates` helper.
+- New Given bindings in `tests/steps/scenario_coverage_steps.rs`:
+  `the coverage report contains a class "<path>" without executable lines`
+  (reuses `regenerate_report_templates`) and
+  `the coverage report has counters but no per-file line data` (writes the
+  aggregate-only fixture templates).
 - Runner command: `./run-tests.sh --non-e2e` (configured in `givn/commands.yaml`);
   the component runner executes `givn/specs/**` and the change's `specs/**`.
 - Single-scenario command:
@@ -138,6 +157,7 @@ Adversarial cases:
 |---|---|---|
 | Class with empty `<lines>` | Parsed as zero lines; class omitted from touched files | Delta scenario; unit test `parse_tolerates_empty_line_and_class_containers` |
 | Empty `<classes>` or `<packages>` | Parsed as empty collection | Classic unit tests in `src/cobertura.rs` |
+| Aggregate-only report with positive valid lines and empty file data | Refused by validation naming missing per-file line data | Delta scenario "A Cobertura report without per-file line data is refused"; unit test `validate_rejects_aggregate_only_report_without_file_line_data` |
 | Malformed XML, empty file, missing report | Still rejected by parse or validation | Existing permanent scenarios "A missing or invalid Cobertura report fails the measurement"; existing classic tests |
 
 ## Local Runnability & Digital Twins (mandatory)
@@ -176,9 +196,12 @@ Adversarial cases:
 Existing module changed; no new module or building block:
 
 - `src/cobertura.rs`: serde defaults and `Default` derives on the Cobertura
-  container structs; classic unit tests added.
-- `tests/steps/scenario_coverage_steps.rs`: empty class fixture state and one
-  Given step.
+  container structs; `validate` rejects positive valid lines without per-file
+  line data; classic unit tests added.
+- `tests/steps/scenario_coverage_steps.rs`: empty class fixture state and two
+  Given steps.
+- `tests/steps/` and `e2e/tests/steps/` coverage fixtures that declared
+  positive counters with `<packages />` now include a per-file class and line.
 - Delta feature: `givn/changes/cobertura-empty-lines/specs/measure-scenario-coverage/measure-scenario-coverage.feature`.
 
 **Component interfaces and Components:** none declared. The change modifies

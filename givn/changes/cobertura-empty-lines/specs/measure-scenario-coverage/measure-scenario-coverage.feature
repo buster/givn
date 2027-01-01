@@ -14,3 +14,12 @@ Feature: Measure scenario coverage
     And  stdout contains "31/37"
     And  stdout contains "L45-62, L118-130"
     And  stdout does not contain "src/checkout/empty.rs"
+
+  @givn.added
+  Scenario: A Cobertura report without per-file line data is refused
+    Given  a Givn project with script-based coverage commands
+    And  a scenario coverage corpus
+    And  the coverage report has counters but no per-file line data
+    When  the user runs `givn coverage features/checkout.feature`
+    Then  the command exits non-zero
+    And  stderr names the invalid coverage output

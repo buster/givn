@@ -97,3 +97,19 @@ body is used.
         `cargo fmt --all`, `cargo clippy --locked --all-targets -- -D warnings`,
         and `cargo test --locked --lib cobertura` (21 passed) are clean.
   - [x] COMMIT: 84788ec09faf571e803a66397890b76ee2453b9b -- Batch: `cobertura-empty-lines`
+
+---
+
+## Batch 2: cobertura-validation-hardening (non-@e2e)
+
+- [x] Scenario: `A Cobertura report without per-file line data is refused`
+  - Owning contract: `givn/specs/measure-scenario-coverage/usecase.md` (capability `measure-scenario-coverage`).
+  - Design constraints:
+    - In `src/cobertura.rs::validate`, when `lines_valid > 0` and `file_line_hits.is_empty()`, return an error naming the missing per-file line data (`per-file line data`); keep the zero-lines error for `lines_valid == 0`.
+    - Add classic unit test `validate_rejects_aggregate_only_report_without_file_line_data`.
+    - In `tests/steps/scenario_coverage_steps.rs` bind the Given step `the coverage report has counters but no per-file line data` writing aggregate-only fixture templates.
+    - Update positive-counter Cobertura fixtures in `tests/steps/` and `e2e/tests/steps/` that used `<packages />` to include a per-file class and line; keep zero-line failure fixtures unchanged.
+  - Files created/modified: `src/cobertura.rs`, `tests/steps/scenario_coverage_steps.rs`, `src/cli/coverage_gate.rs`, `tests/steps/` and `e2e/tests/steps/` Cobertura fixtures, delta spec.
+  - [x] Implement the scenario and its tests in the order design.md describes. Run the relevant scenarios. Must pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] COMMIT: c7bc8c3ce4e81fc2ebdd523a67a7ad3476aefca9 -- Batch: `cobertura-validation-hardening`
