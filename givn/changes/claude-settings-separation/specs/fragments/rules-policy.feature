@@ -21,7 +21,7 @@ Feature: Rules policy
     And  the local Claude settings file registers the attribution and development reporter hooks
     And  the file ".claude/settings.json" does not exist
 
-  @givn.added @wip @e2e @rules-policy
+  @givn.added @e2e @rules-policy
   Scenario: Consumer synchronizes Claude Code guidance and the shared settings file carries the hook registrations
     Given  a project root with givn/ initialised
     And  a givn/config.yaml with rules "versioned"

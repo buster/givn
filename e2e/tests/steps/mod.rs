@@ -81,6 +81,7 @@ pub mod require_durable_retained_paths_steps;
 pub mod require_merged_step_definitions_e2e_steps;
 pub mod require_merged_step_definitions_steps;
 pub mod review_disposition_gates_steps;
+pub mod rules_policy_e2e_steps;
 pub mod run_command_steps;
 pub mod run_declaration_fixtures_support;
 pub mod run_execution_e2e_steps;

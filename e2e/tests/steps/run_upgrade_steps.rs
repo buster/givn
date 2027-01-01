@@ -217,6 +217,7 @@ fn is_managed_allowlist_path(path: &str) -> bool {
         | ".gitignore"
         | ".fossil-settings/ignore-glob"
         | ".githooks/commit-msg"
+        | ".claude/settings.json"
         | ".claude/settings.local.json"
         | ".maki/lua/givn-timeline.lua")
     {

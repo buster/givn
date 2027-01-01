@@ -1,0 +1,72 @@
+Scenario: Consumer synchronizes Claude Code guidance and the shared settings file carries the hook registrations
+argv: givn (scenario invocation)
+cwd (fixture project root): /tmp/.tmpEjyIBn
+exit code: 0
+--- stdout ---
+Syncing skills...
+  commit attribution: .githooks/commit-msg
+  Git activation: local commit-msg dispatcher installed
+  integration: .claude/hooks/givn-attribution.sh
+  integration: .claude/hooks/givn-timeline.sh
+  integration: .claude/settings.json
+  synced skill: givn-propose
+  synced skill: givn-spec
+  synced skill: givn-design
+  synced skill: givn-tasks
+  synced skill: givn-implement
+  synced skill: givn-review
+  synced skill: givn-archive
+  synced skill: givn-start
+  synced skill: givn-design-review
+  synced skill: givn-steps
+  synced skill: givn-reverse-engineer
+  synced skill: givn-characterize
+  synced skill: givn-ideation
+  synced skill: givn-challenge
+  synced skill: givn-domain-modeling
+  sync: rules: versioned
+  sync: 18 tracked rule(s) in the current revision:
+    - .githooks/commit-msg
+    - .opencode/plugins/givn-attribution.js
+    - .opencode/plugins/givn-timeline.js
+    - .opencode/skills/givn-archive/SKILL.md
+    - .opencode/skills/givn-challenge/SKILL.md
+    - .opencode/skills/givn-characterize/SKILL.md
+    - .opencode/skills/givn-design-review/SKILL.md
+    - .opencode/skills/givn-design/SKILL.md
+    - .opencode/skills/givn-domain-modeling/SKILL.md
+    - .opencode/skills/givn-ideation/SKILL.md
+    - .opencode/skills/givn-implement/SKILL.md
+    - .opencode/skills/givn-propose/SKILL.md
+    - .opencode/skills/givn-reverse-engineer/SKILL.md
+    - .opencode/skills/givn-review/SKILL.md
+    - .opencode/skills/givn-spec/SKILL.md
+    - .opencode/skills/givn-start/SKILL.md
+    - .opencode/skills/givn-steps/SKILL.md
+    - .opencode/skills/givn-tasks/SKILL.md
+  sync: 18 reachable revision(s) still contain a rule:
+    - .githooks/commit-msg: 1 revision(s)
+    - .opencode/plugins/givn-attribution.js: 1 revision(s)
+    - .opencode/plugins/givn-timeline.js: 1 revision(s)
+    - .opencode/skills/givn-archive/SKILL.md: 1 revision(s)
+    - .opencode/skills/givn-challenge/SKILL.md: 1 revision(s)
+    - .opencode/skills/givn-characterize/SKILL.md: 1 revision(s)
+    - .opencode/skills/givn-design-review/SKILL.md: 1 revision(s)
+    - .opencode/skills/givn-design/SKILL.md: 1 revision(s)
+    - .opencode/skills/givn-domain-modeling/SKILL.md: 1 revision(s)
+    - .opencode/skills/givn-ideation/SKILL.md: 1 revision(s)
+    - .opencode/skills/givn-implement/SKILL.md: 1 revision(s)
+    - .opencode/skills/givn-propose/SKILL.md: 1 revision(s)
+    - .opencode/skills/givn-reverse-engineer/SKILL.md: 1 revision(s)
+    - .opencode/skills/givn-review/SKILL.md: 1 revision(s)
+    - .opencode/skills/givn-spec/SKILL.md: 1 revision(s)
+    - .opencode/skills/givn-start/SKILL.md: 1 revision(s)
+    - .opencode/skills/givn-steps/SKILL.md: 1 revision(s)
+    - .opencode/skills/givn-tasks/SKILL.md: 1 revision(s)
+  sync: local reachable refs (including remote-tracking); remote repositories and forks are outside the guarantee
+
+Done. Generated:
+  .claude/skills/   (skills for claude)
+
+--- stderr ---
+

@@ -42,6 +42,9 @@ givn/.spec-nli-cache/
 # Local Maki permission state is machine-owned.
 .maki/permissions.toml
 
+# Claude Code local settings are machine-owned.
+.claude/settings.local.json
+
 # givn:begin:history
 givn/history/
 # givn:end:history

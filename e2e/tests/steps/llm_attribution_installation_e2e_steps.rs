@@ -70,7 +70,7 @@ fn given_upgrade_project_with_preserved_user_hook(world: &mut GivnWorld) {
         ".opencode/plugins/givn-timeline.js",
         ".claude/hooks/givn-attribution.sh",
         ".claude/hooks/givn-timeline.sh",
-        ".claude/settings.local.json",
+        ".claude/settings.json",
         ".omp/hooks/pre/givn-attribution.js",
         ".omp/hooks/pre/givn-timeline.js",
         ".maki/lua/givn-attribution.lua",
@@ -185,7 +185,7 @@ fn then_managed_upgrade_revision_contains_selected_attribution(world: &mut GivnW
         ".githooks/commit-msg",
         ".opencode/plugins/givn-attribution.js",
         ".claude/hooks/givn-attribution.sh",
-        ".claude/settings.local.json",
+        ".claude/settings.json",
         ".omp/hooks/pre/givn-attribution.js",
     ] {
         let line = changed
