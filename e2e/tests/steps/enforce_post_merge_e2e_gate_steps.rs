@@ -180,10 +180,10 @@ fn configure_fixture_policy(env: &crate::harness::TestEnv) {
 
 const NON_E2E_COVERAGE: &str = r#"<?xml version="1.0"?>
 <coverage line-rate="0.85" branch-rate="0.72" lines-covered="340" lines-valid="400" branches-covered="36" branches-valid="50" timestamp="0" version="1">
-  <packages />
+  <packages><package><classes><class name="fixture" filename="src/fixture.rs"><lines><line number="1" hits="1"/></lines></class></classes></package></packages>
 </coverage>"#;
 
 const E2E_COVERAGE: &str = r#"<?xml version="1.0"?>
 <coverage line-rate="0.9" branch-rate="0.8" lines-covered="90" lines-valid="100" branches-covered="16" branches-valid="20" timestamp="0" version="1">
-  <packages />
+  <packages><package><classes><class name="fixture" filename="src/fixture.rs"><lines><line number="1" hits="1"/></lines></class></classes></package></packages>
 </coverage>"#;

@@ -128,7 +128,7 @@ pub(crate) fn write_coverage_scripts(
         format!(
             r#"<?xml version="1.0"?>
 <coverage line-rate="{}" branch-rate="0" lines-covered="{covered}" lines-valid="4" branches-covered="0" branches-valid="0" timestamp="0" version="1">
-  <packages />
+  <packages><package><classes><class name="fixture" filename="src/fixture.rs"><lines><line number="1" hits="1"/></lines></class></classes></package></packages>
 </coverage>"#,
             covered as f64 / 4.0
         )

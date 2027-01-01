@@ -22,7 +22,7 @@ fn workflow_scripts_project(world: &mut GivnWorld) {
         ),
         (
             "measure-coverage.sh",
-            "#!/bin/sh\nmkdir -p coverage\nprintf '<?xml version=\"1.0\"?>\n<coverage line-rate=\"0.80\" branch-rate=\"0\" lines-covered=\"80\" lines-valid=\"100\" branches-covered=\"0\" branches-valid=\"0\" timestamp=\"0\" version=\"1\">\n  <packages />\n</coverage>\n' > coverage/non-e2e-cobertura.xml\nprintf '<?xml version=\"1.0\"?>\n<coverage line-rate=\"0.90\" branch-rate=\"0\" lines-covered=\"90\" lines-valid=\"100\" branches-covered=\"0\" branches-valid=\"0\" timestamp=\"0\" version=\"1\">\n  <packages />\n</coverage>\n' > coverage/e2e-cobertura.xml\nexit 0\n",
+            "#!/bin/sh\nmkdir -p coverage\nprintf '<?xml version=\"1.0\"?>\n<coverage line-rate=\"0.80\" branch-rate=\"0\" lines-covered=\"80\" lines-valid=\"100\" branches-covered=\"0\" branches-valid=\"0\" timestamp=\"0\" version=\"1\">\n  <packages><package><classes><class name='fixture' filename='src/fixture.rs'><lines><line number='1' hits='1'/></lines></class></classes></package></packages>\n</coverage>\n' > coverage/non-e2e-cobertura.xml\nprintf '<?xml version=\"1.0\"?>\n<coverage line-rate=\"0.90\" branch-rate=\"0\" lines-covered=\"90\" lines-valid=\"100\" branches-covered=\"0\" branches-valid=\"0\" timestamp=\"0\" version=\"1\">\n  <packages><package><classes><class name='fixture' filename='src/fixture.rs'><lines><line number='1' hits='1'/></lines></class></classes></package></packages>\n</coverage>\n' > coverage/e2e-cobertura.xml\nexit 0\n",
         ),
         (
             "merge-coverages.sh",

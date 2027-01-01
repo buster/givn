@@ -1476,7 +1476,7 @@ fn stderr_names_changed_boundary(world: &mut GivnWorld) {
 
 fn install_archive_coverage(env: &common::TestEnv, id: &str) {
     let log = format!("givn/archive/{id}/results/coverage-invocations.log");
-    let report = "<?xml version=\"1.0\"?>\n<coverage line-rate=\"0.5\" branch-rate=\"0\" lines-covered=\"2\" lines-valid=\"4\" branches-covered=\"0\" branches-valid=\"0\" timestamp=\"0\" version=\"1\">\n  <packages />\n</coverage>\n";
+    let report = "<?xml version=\"1.0\"?>\n<coverage line-rate=\"0.5\" branch-rate=\"0\" lines-covered=\"2\" lines-valid=\"4\" branches-covered=\"0\" branches-valid=\"0\" timestamp=\"0\" version=\"1\">\n  <packages><package><classes><class name='fixture' filename='src/fixture.rs'><lines><line number='1' hits='1'/></lines></class></classes></package></packages>\n</coverage>\n";
     let measure = format!(
         "#!/bin/sh\nmkdir -p coverage\necho run >> \"{log}\"\ncat > \"$GIVN_COVERAGE_NON_E2E_PATH\" <<'XML'\n{report}XML\ncat > \"$GIVN_COVERAGE_E2E_PATH\" <<'XML'\n{report}XML\n"
     );

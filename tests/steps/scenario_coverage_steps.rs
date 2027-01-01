@@ -11,7 +11,7 @@ use crate::steps::GivnWorld;
 
 const DEFAULT_TEMPLATE: &str = r#"<?xml version="1.0"?>
 <coverage line-rate="0.5" branch-rate="0" lines-covered="1" lines-valid="2" branches-covered="0" branches-valid="0" timestamp="0" version="1">
-  <packages />
+  <packages><package><classes><class name="fixture" filename="src/fixture.rs"><lines><line number="1" hits="1"/></lines></class></classes></package></packages>
 </coverage>
 "#;
 
@@ -549,6 +549,19 @@ fn failing_measure_project(world: &mut GivnWorld) {
 #[given("a scenario coverage corpus")]
 fn scenario_coverage_corpus(world: &mut GivnWorld) {
     write_corpus_at_configured_path(world, "features");
+}
+
+#[given("the coverage report has counters but no per-file line data")]
+fn coverage_report_aggregate_only(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("environment is set");
+    let xml = r#"<?xml version="1.0"?>
+<coverage line-rate="0.5" branch-rate="0" lines-covered="1" lines-valid="2" branches-covered="0" branches-valid="0" timestamp="0" version="1">
+  <packages />
+</coverage>
+"#;
+    let fixture_dir = env.path("coverage-fixture");
+    fs::write(fixture_dir.join("non-e2e.xml"), xml).expect("write aggregate-only non-e2e template");
+    fs::write(fixture_dir.join("e2e.xml"), xml).expect("write aggregate-only e2e template");
 }
 
 #[given("a Givn project with script-based coverage commands and the kokomo addon enabled")]

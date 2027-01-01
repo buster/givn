@@ -40,8 +40,8 @@ fn write_measure_script(env: &crate::common::TestEnv) {
     let script = r##"#!/bin/sh
 set -eu
 mkdir -p "$(dirname "$GIVN_COVERAGE_NON_E2E_PATH")" "$(dirname "$GIVN_COVERAGE_E2E_PATH")"
-printf '%s\n' '<?xml version="1.0"?><coverage line-rate="0.5" branch-rate="0.5" lines-covered="50" lines-valid="100" branches-covered="10" branches-valid="20"><packages /></coverage>' > "$GIVN_COVERAGE_NON_E2E_PATH"
-printf '%s\n' '<?xml version="1.0"?><coverage line-rate="0.6" branch-rate="0.6" lines-covered="60" lines-valid="100" branches-covered="12" branches-valid="20"><packages /></coverage>' > "$GIVN_COVERAGE_E2E_PATH"
+printf '%s\n' '<?xml version="1.0"?><coverage line-rate="0.5" branch-rate="0.5" lines-covered="50" lines-valid="100" branches-covered="10" branches-valid="20"><packages><package><classes><class name="fixture" filename="src/fixture.rs"><lines><line number="1" hits="1"/></lines></class></classes></package></packages></coverage>' > "$GIVN_COVERAGE_NON_E2E_PATH"
+printf '%s\n' '<?xml version="1.0"?><coverage line-rate="0.6" branch-rate="0.6" lines-covered="60" lines-valid="100" branches-covered="12" branches-valid="20"><packages><package><classes><class name="fixture" filename="src/fixture.rs"><lines><line number="1" hits="1"/></lines></class></classes></package></packages></coverage>' > "$GIVN_COVERAGE_E2E_PATH"
 "##;
     std::fs::write(env.path("measure-coverage.sh"), script).expect("write measure script");
     make_executable(&env.path("measure-coverage.sh"));
@@ -84,7 +84,7 @@ case "$1" in
                     previous=$arg
                 done
                 mkdir -p "$(dirname "$path")"
-                printf '%s\n' '<?xml version="1.0"?><coverage line-rate="0.5" branch-rate="0" lines-covered="1" lines-valid="2" branches-covered="0" branches-valid="0" timestamp="0" version="1"><packages /></coverage>' > "$path"
+                printf '%s\n' '<?xml version="1.0"?><coverage line-rate="0.5" branch-rate="0" lines-covered="1" lines-valid="2" branches-covered="0" branches-valid="0" timestamp="0" version="1"><packages><package><classes><class name="fixture" filename="src/fixture.rs"><lines><line number="1" hits="1"/></lines></class></classes></package></packages></coverage>' > "$path"
                 ;;
         esac
         ;;

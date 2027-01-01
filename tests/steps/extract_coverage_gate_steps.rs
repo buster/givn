@@ -207,7 +207,7 @@ fn valid_reports(covered: u64) -> String {
     let report = format!(
         r#"<?xml version="1.0"?>
 <coverage line-rate="{}" branch-rate="0" lines-covered="{covered}" lines-valid="4" branches-covered="0" branches-valid="0" timestamp="0" version="1">
-  <packages />
+  <packages><package><classes><class name="fixture" filename="src/fixture.rs"><lines><line number="1" hits="1"/></lines></class></classes></package></packages>
 </coverage>"#,
         covered as f64 / 4.0
     );
@@ -256,7 +256,7 @@ fn unproven_candidate_failed_coverage(world: &mut GivnWorld) {
     world.env = Some(common::make_init_root());
     coverage_fixture(world, "cov-repair", "");
     let env = world.env.as_ref().unwrap();
-    let script = "#!/bin/sh\nmkdir -p coverage\necho run >> \"givn/archive/cov-repair/results/coverage-invocations.log\"\nif [ -f \"givn/archive/cov-repair/evidence/coverage-fixed\" ]; then\n  cat > \"$GIVN_COVERAGE_NON_E2E_PATH\" <<'XML'\n<?xml version=\"1.0\"?>\n<coverage line-rate=\"0.5\" branch-rate=\"0\" lines-covered=\"2\" lines-valid=\"4\" branches-covered=\"0\" branches-valid=\"0\" timestamp=\"0\" version=\"1\">\n  <packages />\n</coverage>\nXML\n  cp \"$GIVN_COVERAGE_NON_E2E_PATH\" \"$GIVN_COVERAGE_E2E_PATH\"\nelse\n  exit 1\nfi\n";
+    let script = "#!/bin/sh\nmkdir -p coverage\necho run >> \"givn/archive/cov-repair/results/coverage-invocations.log\"\nif [ -f \"givn/archive/cov-repair/evidence/coverage-fixed\" ]; then\n  cat > \"$GIVN_COVERAGE_NON_E2E_PATH\" <<'XML'\n<?xml version=\"1.0\"?>\n<coverage line-rate=\"0.5\" branch-rate=\"0\" lines-covered=\"2\" lines-valid=\"4\" branches-covered=\"0\" branches-valid=\"0\" timestamp=\"0\" version=\"1\">\n  <packages><package><classes><class name='fixture' filename='src/fixture.rs'><lines><line number='1' hits='1'/></lines></class></classes></package></packages>\n</coverage>\nXML\n  cp \"$GIVN_COVERAGE_NON_E2E_PATH\" \"$GIVN_COVERAGE_E2E_PATH\"\nelse\n  exit 1\nfi\n";
     std::fs::write(env.path("emit-coverage.sh"), script).expect("write marker coverage script");
     let mut permissions = std::fs::metadata(env.path("emit-coverage.sh"))
         .expect("script metadata")
@@ -374,7 +374,7 @@ fn old_valid_coverage_reports(world: &mut GivnWorld) {
         std::fs::create_dir_all(target.parent().unwrap()).expect("create coverage dir");
         std::fs::write(
             target,
-            "<?xml version=\"1.0\"?>\n<coverage line-rate=\"0.5\" branch-rate=\"0\" lines-covered=\"2\" lines-valid=\"4\" branches-covered=\"0\" branches-valid=\"0\" timestamp=\"0\" version=\"1\">\n  <packages />\n</coverage>\n",
+            "<?xml version=\"1.0\"?>\n<coverage line-rate=\"0.5\" branch-rate=\"0\" lines-covered=\"2\" lines-valid=\"4\" branches-covered=\"0\" branches-valid=\"0\" timestamp=\"0\" version=\"1\">\n  <packages><package><classes><class name='fixture' filename='src/fixture.rs'><lines><line number='1' hits='1'/></lines></class></classes></package></packages>\n</coverage>\n",
         )
         .expect("write old report");
     }
@@ -597,10 +597,10 @@ fn configure_fixture_policy(env: &crate::common::TestEnv) {
 
 const NON_E2E_COVERAGE: &str = r#"<?xml version="1.0"?>
 <coverage line-rate="0.85" branch-rate="0.72" lines-covered="340" lines-valid="400" branches-covered="36" branches-valid="50" timestamp="0" version="1">
-  <packages />
+  <packages><package><classes><class name="fixture" filename="src/fixture.rs"><lines><line number="1" hits="1"/></lines></class></classes></package></packages>
 </coverage>"#;
 
 const E2E_COVERAGE: &str = r#"<?xml version="1.0"?>
 <coverage line-rate="0.9" branch-rate="0.8" lines-covered="90" lines-valid="100" branches-covered="16" branches-valid="20" timestamp="0" version="1">
-  <packages />
+  <packages><package><classes><class name="fixture" filename="src/fixture.rs"><lines><line number="1" hits="1"/></lines></class></classes></package></packages>
 </coverage>"#;

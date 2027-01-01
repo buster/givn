@@ -115,6 +115,14 @@ pub fn validate(report: &CoberturaReport) -> Result<()> {
              Coverage instrumentation produced no data."
         );
     }
+    if report.file_line_hits.is_empty() {
+        bail!(
+            "Cobertura XML validation failed: reports {lines_valid} valid lines but contains \
+             no per-file line data (expected <packages><package><classes><class><lines><line> \
+             entries).",
+            lines_valid = report.lines_valid
+        );
+    }
     let expected_line_rate = report.lines_covered as f64 / report.lines_valid as f64;
     if (report.line_rate - expected_line_rate).abs() > 0.01 {
         bail!(
@@ -842,6 +850,17 @@ mod tests {
             .map(|file| file.path)
             .collect();
         assert_eq!(paths, vec!["src/middle.rs", "src/alpha.rs", "src/zeta.rs"]);
+    }
+
+    #[test]
+    fn validate_rejects_aggregate_only_report_without_file_line_data() {
+        let dir = std::env::temp_dir().join("givn_cobertura_aggregate_only");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("cobertura.xml");
+        write_cobertura(&path, 0.5, 0.0, 1, 2, 0, 0);
+        let report = parse(&path).unwrap();
+        let error = validate(&report).unwrap_err().to_string();
+        assert!(error.contains("per-file line data"), "{error}");
     }
 
     #[test]

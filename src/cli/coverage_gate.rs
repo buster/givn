@@ -211,7 +211,7 @@ mod tests {
         let root = tempfile::TempDir::new().unwrap();
         std::fs::write(root.path().join("README.md"), "# Demo\n").unwrap();
         let mut manifest = manifest();
-        let xml = "<coverage line-rate=\"0.5\" branch-rate=\"0\" lines-covered=\"1\" lines-valid=\"2\" branches-covered=\"0\" branches-valid=\"0\"><packages/></coverage>";
+        let xml = "<coverage line-rate=\"0.5\" branch-rate=\"0\" lines-covered=\"1\" lines-valid=\"2\" branches-covered=\"0\" branches-valid=\"0\"><packages><package><classes><class name=\"fixture\" filename=\"src/fixture.rs\"><lines><line number=\"1\" hits=\"1\"/></lines></class></classes></package></packages></coverage>";
         manifest.coverage.measure_command = format!(
             "mkdir -p target; printf '%s' '{xml}' > \"$GIVN_COVERAGE_NON_E2E_PATH\"; cp \"$GIVN_COVERAGE_NON_E2E_PATH\" \"$GIVN_COVERAGE_E2E_PATH\""
         );
