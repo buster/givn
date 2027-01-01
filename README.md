@@ -99,7 +99,7 @@ Then describe what you want:
 
 [duty2cal](https://github.com/duty2cal/duty2cal) · [passuff](https://github.com/buster/passuff) · [watn](https://github.com/buster/watn)
 
-Givn itself is developed using Givn. Explore its [specifications](givn/specs/), [architecture](docs/arc42/README.md) and [completed changes](givn/archive/).
+Givn itself is developed using Givn. Explore its [specifications](givn/specs/) and [architecture](docs/arc42/README.md).
 
 [Contributing](CONTRIBUTING.md) · [Upgrading](docs/migrations/README.md)
 

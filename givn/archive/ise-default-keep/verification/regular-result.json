@@ -1,1 +1,0 @@
-{"failed":0,"passed":4,"scenarios":["Enabling ise writes the setting and scaffolds the Ise configuration","Enabling ise seeds the durable Specification paths that exist","Enabling ise seeds neither an absent path nor a generated or historical path","An upgrade writes and stages the Ise configuration when ise is effective and it is absent"],"skipped":0,"total":4}
