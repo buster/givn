@@ -36,12 +36,41 @@ checks the implementation and tests.
 Empty/no-op steps are indistinguishable from PASS in most runners. Prove the
 runner rejects an unimplemented step before any scenario work.
 
-- [ ] **Proof-of-strictness**: run the runner against a step using the
+- [x] **Proof-of-strictness**: run the runner against a step using the
       not-implemented stub (see design.md). Confirm non-zero exit.
       ```
-      <!-- paste command + output -->
+      $ GIVN_FEATURES=givn/changes/claude-settings-separation/specs \
+        cargo test --locked --test features_runner -- \
+        --name "Local-only rules register Claude Code hooks in the local settings file"
+      Feature: Rules policy
+        Scenario: Local-only rules register Claude Code hooks in the local settings file
+         ✔  Given a project root with givn/ initialised
+         ✔  And a givn/config.yaml with rules "local-only"
+         ✔  And givn skills targets in givn/config.yaml equal "claude"
+         ✔  When the user runs `givn skills sync`
+         ✔  Then the command exits 0
+         ✘  And the local Claude settings file registers the attribution and development reporter hooks
+            Step failed:
+            Defined: givn/changes/claude-settings-separation/specs/fragments/rules-policy.feature:21:5
+            Matched: tests/steps/local_only_rules_steps.rs:168:1
+            Step panicked. Captured output: not yet implemented: strict-mode probe
+      [Summary]
+      1 feature
+      1 scenario (1 failed)
+      6 steps (5 passed, 1 failed)
+      error: test failed, to rerun pass `--test features_runner`
+      exit status: 1
+
+      The probe was replaced by the real assertion and the same scenario passed:
+      [Summary]
+      1 feature
+      1 scenario (1 passed)
+      7 steps (7 passed)
+      exit status: 0
       ```
-      If exit 0, configure the strict-mode flag (design.md) before proceeding.
+      Exit was non-zero: `.fail_on_skipped()` in `tests/features_runner.rs`
+      already enforces strict mode; no flag change was needed. The probe was
+      removed.
 
 ---
 
@@ -59,8 +88,11 @@ runner rejects an unimplemented step before any scenario work.
 | Local-only rules register Claude Code hooks in the local settings file (`rules-policy`) | `givn/specs/fragments/fragment.md` (support fragment, capability `rules-policy`) | `claude_settings_rel_path(RulesPolicy::LocalOnly)` = `.claude/settings.local.json`; the versioned merge path never creates or modifies `.claude/settings.json`; `load_rules_policy` already resolves absent `rules:` to local-only. |
 | Consumer synchronizes Claude Code guidance and the shared settings file carries the hook registrations (`@e2e`, `rules-policy`) | `givn/specs/fragments/fragment.md` (support fragment, capability `rules-policy`) | Real interface is the CLI: the standalone `e2e` package runs the built `GIVN_BIN` with `givn skills sync`; new e2e steps live in `e2e/tests/steps/rules_policy_e2e_steps.rs`; terminal transcript step writes under the change's `evidence/visual/<scenario-slug>/transcript.txt`. |
 
-- [ ] Set up step definitions (one file per capability) and configure the
+- [x] Set up step definitions (one file per capability) and configure the
       runner in strict mode. Proof-of-strictness above must be filled in first.
+      Capability Then bindings live in `tests/steps/local_only_rules_steps.rs`
+      and share `tests/steps/claude_settings_support.rs`, registered in
+      `tests/steps/mod.rs`.
       Existing runners already enforce strict mode:
       - component: `./run-tests.sh --non-e2e` runs `tests/features_runner.rs`
         (`cucumber-rs`, `.fail_on_skipped()` at `:63`, nonzero exit when
@@ -78,7 +110,7 @@ runner rejects an unimplemented step before any scenario work.
 
 ## Batch 1: claude-settings-policy (non-@e2e)
 
-- [ ] Scenario: `Versioned rules register Claude Code hooks in the shared settings file`
+- [x] Scenario: `Versioned rules register Claude Code hooks in the shared settings file`
   - Owning contract: `givn/specs/fragments/fragment.md` (capability `rules-policy`).
   - Design constraints:
     - In `src/skills/targets.rs` add `pub fn claude_settings_rel_path(policy: RulesPolicy) -> &'static str`: `RulesPolicy::Versioned => ".claude/settings.json"`, `RulesPolicy::LocalOnly => ".claude/settings.local.json"`.
@@ -93,38 +125,75 @@ runner rejects an unimplemented step before any scenario work.
     - Update `tests/steps/run_upgrade_steps.rs:474-484` `is_managed_allowlist_path` to accept `.claude/settings.json` beside `.claude/settings.local.json`.
     - Do not modify `tests/steps/llm_attribution_e2e_steps.rs:416` or `tests/steps/agent_activity_reporting_steps.rs:299,482` (their fixtures stay local-only).
   - Files created/modified: `src/skills/targets.rs`, `tests/steps/claude_settings_support.rs` (new), `tests/steps/mod.rs`, `tests/steps/local_only_rules_steps.rs`, `tests/steps/agent_activity_reporting_steps.rs`, `tests/steps/run_upgrade_steps.rs`.
-  - [ ] Implement the scenario and its tests in the order design.md and this
+  - [x] Implement the scenario and its tests in the order design.md and this
         task describe. Files created/modified: see above.
         Run the relevant scenarios. Must pass.
         ```
-        GIVN_FEATURES=givn/changes/claude-settings-separation/specs cargo test --test features_runner -- --name "Versioned rules register Claude Code hooks in the shared settings file"
-        <!-- paste output -->
+        $ GIVN_FEATURES=givn/changes/claude-settings-separation/specs \
+          cargo test --locked --test features_runner -- \
+          --name "Versioned rules register Claude Code hooks in the shared settings file"
+        Feature: Rules policy
+          Scenario: Versioned rules register Claude Code hooks in the shared settings file
+           ✔  Given a project root with givn/ initialised
+           ✔  And a givn/config.yaml with rules "versioned"
+           ✔  And givn skills targets in givn/config.yaml equal "claude"
+           ✔  When the user runs `givn skills sync`
+           ✔  Then the command exits 0
+           ✔  And the shared Claude settings file registers the attribution and development reporter hooks
+           ✔  And the file ".claude/settings.local.json" does not exist
+        [Summary]
+        1 feature
+        1 scenario (1 passed)
+        7 steps (7 passed)
         ```
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
         ```
-        <!-- paste REFACTOR evidence -->
+        Extracted `tests/steps/claude_settings_support.rs::assert_claude_settings_hooks`
+        (plus the reporter event/command constants); both new Then steps and
+        `agent_activity_reporting_steps.rs::assert_claude_reporter_registration`
+        delegate to it. Re-ran both scenarios and the permanent
+        `Every supported harness receives a development reporter` outline:
+        4 scenarios (4 passed), 16 steps (16 passed).
+        `cargo clippy --locked --workspace --all-targets -- -D warnings` and
+        `cargo fmt --all -- --check` clean.
         ```
-  - [ ] COMMIT: `<hash>` -- Batch: `claude-settings-policy`
+  - [x] COMMIT: 3cc63aa6a6a82f944e1b1f6cea0703bda8d454b9 -- Batch: `claude-settings-policy`
 
-- [ ] Scenario: `Local-only rules register Claude Code hooks in the local settings file`
+- [x] Scenario: `Local-only rules register Claude Code hooks in the local settings file`
   - Owning contract: `givn/specs/fragments/fragment.md` (capability `rules-policy`).
   - Design constraints:
     - Same batch implementation: `claude_settings_rel_path(RulesPolicy::LocalOnly)` = `.claude/settings.local.json`; `merge_claude_settings` writes only the selected file; `managed_registration_file` and `managed_generated_paths` include `.claude/settings.local.json` under local-only.
     - The new `#[then]` step for the local file is bound in `tests/steps/local_only_rules_steps.rs` and asserts the same attribution + nine-event reporter registration in `.claude/settings.local.json`.
     - `.claude/settings.json` must not be created by `givn skills sync` under local-only; `write_ignores` keeps `.claude/settings.local.json` in the rules ignore fence (unchanged `RULE_ENTRIES`).
   - Files created/modified: `tests/steps/local_only_rules_steps.rs` (second Then binding), shared implementation from the first scenario task.
-  - [ ] Implement the scenario and its tests in the order design.md and this
+  - [x] Implement the scenario and its tests in the order design.md and this
         task describe. Files created/modified: see above.
         Run the relevant scenarios. Must pass.
         ```
-        GIVN_FEATURES=givn/changes/claude-settings-separation/specs cargo test --test features_runner -- --name "Local-only rules register Claude Code hooks in the local settings file"
-        <!-- paste output -->
+        $ GIVN_FEATURES=givn/changes/claude-settings-separation/specs \
+          cargo test --locked --test features_runner -- \
+          --name "Local-only rules register Claude Code hooks in the local settings file"
+        Feature: Rules policy
+          Scenario: Local-only rules register Claude Code hooks in the local settings file
+           ✔  Given a project root with givn/ initialised
+           ✔  And a givn/config.yaml with rules "local-only"
+           ✔  And givn skills targets in givn/config.yaml equal "claude"
+           ✔  When the user runs `givn skills sync`
+           ✔  Then the command exits 0
+           ✔  And the local Claude settings file registers the attribution and development reporter hooks
+           ✔  And the file ".claude/settings.json" does not exist
+        [Summary]
+        1 feature
+        1 scenario (1 passed)
+        7 steps (7 passed)
         ```
-  - [ ] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
+  - [x] REFACTOR: clean up, no behaviour change. Re-run, must still pass.
         ```
-        <!-- paste REFACTOR evidence -->
+        Same shared helper as the versioned scenario; the second Then binding is
+        one delegation to `assert_claude_settings_hooks` with
+        `.claude/settings.local.json`. Re-ran and passed (1 scenario, 7 steps).
         ```
-  - [ ] COMMIT: `<hash>` -- Batch: `claude-settings-policy`
+  - [x] COMMIT: 3cc63aa6a6a82f944e1b1f6cea0703bda8d454b9 -- Batch: `claude-settings-policy`
 
 ---
 
