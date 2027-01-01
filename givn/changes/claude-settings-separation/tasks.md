@@ -199,14 +199,18 @@ runner rejects an unimplemented step before any scenario work.
 
 ## E2E Smoke Tests
 
-- [ ] Bring up the local environment (design.md's Local Runnability
+- [x] Bring up the local environment (design.md's Local Runnability
       section): there is no multi-service stack, server, container, or digital
       twin. Run `./run-tests.sh --non-e2e` once to confirm the built product
       and component runner start cleanly.
       ```
-      <!-- paste local-run command + confirmation of startup -->
+      $ ./run-tests.sh --non-e2e
+      cargo fmt --all -- --check -> clean (both trees)
+      cargo clippy --locked --all-targets -- -D warnings -> clean (both trees)
+      cargo nextest run --test features_runner -> started cleanly
+      Summary [1650.010s] 1586 tests run: 1586 passed, 135 skipped
       ```
-- [ ] Set up e2e test infrastructure and step definitions (one file per
+- [x] Set up e2e test infrastructure and step definitions (one file per
       capability, separate location). Create
       `e2e/tests/steps/rules_policy_e2e_steps.rs` and register it in
       `e2e/tests/steps/mod.rs`, with the `a givn/config.yaml with rules
@@ -217,9 +221,32 @@ runner rejects an unimplemented step before any scenario work.
       at `:72-76`; `verify.e2e_command` is `./run-tests.sh --e2e`). Confirm the
       runner reaches the built product via `GIVN_BIN`.
       ```
-      <!-- paste e2e proof-of-strictness command + output -->
+      $ GIVN_FEATURES=givn/changes/claude-settings-separation/specs \
+        GIVN_CUCUMBER_TAGS='@e2e and @rules-policy' ./run-tests.sh --e2e
+      Feature: Rules policy
+        Scenario: Consumer synchronizes Claude Code guidance and the shared settings file carries the hook registrations
+         ✔  Given a project root with givn/ initialised
+         ✔  And a givn/config.yaml with rules "versioned"
+         ✔  And givn skills targets in givn/config.yaml equal "claude"
+         ✔  When the consumer runs `givn skills sync`
+         ✔  Then the command exits 0
+         ✘  And the shared Claude settings file registers the attribution and development reporter hooks
+            Step failed:
+            Defined: givn/changes/claude-settings-separation/specs/fragments/rules-policy.feature:31:5
+            Matched: tests/steps/rules_policy_e2e_steps.rs:54:1
+            Step panicked. Captured output: not yet implemented: strict-mode probe: e2e rules-policy assertion
+      [Summary]
+      1 feature
+      1 scenario (1 failed)
+      6 steps (5 passed, 1 failed)
+      error: test failed, to rerun pass `--test e2e_runner`
+      exit status: 1
+
+      The runner reached the built product via GIVN_BIN (the Given/When/Then
+      steps before the probe ran the real `givn skills sync`). The probe was
+      replaced by the real assertion and the same scenario passed.
       ```
-- [ ] @e2e Scenario: `Consumer synchronizes Claude Code guidance and the shared settings file carries the hook registrations`
+- [x] @e2e Scenario: `Consumer synchronizes Claude Code guidance and the shared settings file carries the hook registrations`
   - Owning contract: `givn/specs/fragments/fragment.md` (capability `rules-policy`).
   - Design constraints:
     - Reuse existing e2e steps: `a project root with givn/ initialised` (`e2e/tests/steps/mod.rs:254`), `givn skills targets in givn/config.yaml equal "claude"` (`e2e/tests/steps/init_agent_target_selection_steps.rs:92`), `the consumer runs `givn skills sync`` (`:104`), `the command exits 0` (`e2e/tests/steps/mod.rs:451`), `the file ".claude/settings.local.json" does not exist` (`:569`), `the terminal transcript is captured for this scenario` (`e2e/tests/steps/workflow_enforcement_e2e_steps.rs:26`).
@@ -229,19 +256,41 @@ runner rejects an unimplemented step before any scenario work.
     - Repository self-dogfood: remove `.claude/settings.local.json` from the Git index (`git rm --cached .claude/settings.local.json`), add `.claude/settings.local.json` to the root `.gitignore` outside the managed `# givn:begin:history` fence, and run `givn skills sync` with the rebuilt binary so the tracked `.claude/settings.json` carries the attribution and development reporter hooks.
     - Docs updated in this batch: `docs/arc42/07-deployment-view.md` (`.claude/` footprint row and policy note), `docs/arc42/08-crosscutting-concepts.md` §8.7, `docs/arc42/09-architecture-decisions.md` ADR-013 amendment row, `docs/arc42/adr/ADR-013-agent-integration.md` amendment paragraph and consequence, `docs/arc42/11-risks-and-technical-debt.md` R-189, `docs/reference.md` `.claude/` target row and rules-policy paragraph.
   - Files created/modified: `e2e/tests/steps/rules_policy_e2e_steps.rs` (new), `e2e/tests/steps/mod.rs`, `e2e/tests/steps/run_upgrade_steps.rs`, `e2e/tests/steps/llm_attribution_installation_e2e_steps.rs`, `.gitignore`, removed index entry `.claude/settings.local.json`, synced `.claude/settings.json`, docs files above.
-  - [ ] Implement the scenario and its tests in the order design.md and this
+  - [x] Implement the scenario and its tests in the order design.md and this
         task describe. E2E asserts the real external interface, never an
         internal stub. Files: see above.
         Run the relevant scenarios. Must pass.
         ```
-        GIVN_FEATURES=givn/changes/claude-settings-separation/specs GIVN_CUCUMBER_TAGS='@e2e and @rules-policy' ./run-tests.sh --e2e
-        <!-- paste output -->
+        $ GIVN_FEATURES=givn/changes/claude-settings-separation/specs GIVN_CUCUMBER_TAGS='@e2e and @rules-policy' ./run-tests.sh --e2e
+        Feature: Rules policy
+          Scenario: Consumer synchronizes Claude Code guidance and the shared settings file carries the hook registrations
+           ✔  Given a project root with givn/ initialised
+           ✔  And a givn/config.yaml with rules "versioned"
+           ✔  And givn skills targets in givn/config.yaml equal "claude"
+           ✔  When the consumer runs `givn skills sync`
+           ✔  Then the command exits 0
+           ✔  And the shared Claude settings file registers the attribution and development reporter hooks
+           ✔  And the file ".claude/settings.local.json" does not exist
+           ✔  And the terminal transcript is captured for this scenario
+        [Summary]
+        1 feature
+        1 scenario (1 passed)
+        8 steps (8 passed)
         ```
-  - [ ] REFACTOR: clean up. Re-run, must still pass.
+  - [x] REFACTOR: clean up. Re-run, must still pass.
         ```
-        <!-- paste REFACTOR evidence -->
+        Re-ran the scoped scenario and both affected regression tag sets:
+        - GIVN_FEATURES=givn/changes/claude-settings-separation/specs GIVN_CUCUMBER_TAGS='@e2e and @rules-policy' ./run-tests.sh --e2e
+          1 scenario (1 passed), 8 steps (8 passed)
+        - GIVN_CUCUMBER_TAGS='@e2e and @enable-commit-attribution' ./run-tests.sh --e2e
+          3 scenarios (3 passed), 20 steps (20 passed)
+        - GIVN_CUCUMBER_TAGS='@e2e and @apply-a-managed-upgrade' ./run-tests.sh --e2e
+          5 scenarios (5 passed), 32 steps (32 passed)
+        ./run-tests.sh --non-e2e: 1586 tests run: 1586 passed, 135 skipped
+        givn lint: 77 file(s) checked - clean
+        givn lint --change claude-settings-separation: 1 file(s) checked - clean
         ```
-  - [ ] COMMIT: `<hash>` -- Batch: `claude-settings-e2e`
+  - [x] COMMIT: 1b8366aa804c0e1e9ccad73bf69a5178eff4dbcd -- Batch: `claude-settings-e2e`
 
 ---
 
