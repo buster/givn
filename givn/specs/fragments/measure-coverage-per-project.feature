@@ -26,3 +26,19 @@ Feature: Measure coverage per project
     When  the user archives the change
     Then  the archive fails because coverage merging failed
     And  the archive at givn/archive/merge-failure/ is unproven
+
+  @measure-coverage-per-project
+  Scenario Outline: The repository coverage script measures only the requested coverage level
+    Given  the repository coverage script
+    When  the script runs with `GIVN_COVERAGE_LEVELS` set to "<level>"
+    Then  the script measures only the <level> test level
+    Examples:
+      | level |
+      | non-e2e |
+      | e2e |
+
+  @measure-coverage-per-project
+  Scenario: The repository coverage script measures both coverage levels by default
+    Given  the repository coverage script
+    When  the script runs without `GIVN_COVERAGE_LEVELS`
+    Then  the script measures the non-e2e and e2e test levels
