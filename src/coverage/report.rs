@@ -3,12 +3,15 @@
 use serde::Serialize;
 
 use crate::cobertura::TouchedFile;
+use crate::coverage::knowledge::KnowledgeTrace;
 use crate::coverage::selection::{CoverageLevel, ScenarioSelection, SelectedScenario};
 
 #[derive(Debug, Serialize)]
 struct SelectionJson<'a> {
     level: CoverageLevel,
     scenarios: &'a [SelectedScenario],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    knowledge: Option<&'a KnowledgeTrace>,
 }
 
 #[derive(Debug, Serialize)]
@@ -24,6 +27,8 @@ struct FileJson {
 struct ReportJson<'a> {
     level: CoverageLevel,
     scenarios: &'a [SelectedScenario],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    knowledge: Option<&'a KnowledgeTrace>,
     files: Vec<FileJson>,
 }
 
@@ -54,6 +59,7 @@ pub fn render_selection_json(selection: &ScenarioSelection) -> serde_json::Resul
     serde_json::to_string_pretty(&SelectionJson {
         level: selection.level,
         scenarios: &selection.scenarios,
+        knowledge: selection.knowledge.as_ref(),
     })
 }
 
@@ -88,6 +94,7 @@ pub fn render_report_json(
     serde_json::to_string_pretty(&ReportJson {
         level: selection.level,
         scenarios: &selection.scenarios,
+        knowledge: selection.knowledge.as_ref(),
         files,
     })
 }

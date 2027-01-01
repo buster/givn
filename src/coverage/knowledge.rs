@@ -373,3 +373,333 @@ fn linked_ids(
     }
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn manifest(knowledge: bool) -> Manifest {
+        let mut manifest: Manifest = serde_yaml_ng::from_str("{}").unwrap();
+        manifest.addons.knowledge = knowledge;
+        manifest
+    }
+
+    fn write_file(root: &Path, relative: &str, content: &str) {
+        let path = root.join("knowledge").join(relative);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, content).unwrap();
+    }
+
+    fn record(root: &Path, relative: &str, id: &str, record_type: &str, relations: &str) {
+        let content = format!("---\nid: {id}\ntype: {record_type}\n{relations}---\nBody.\n");
+        write_file(root, relative, &content);
+    }
+
+    /// The same vault the coverage scenarios use: all 14 record types plus the
+    /// helper `EV-001` and `CM-001` records.
+    fn write_vault(root: &Path) {
+        record(
+            root,
+            "acceptance-criteria/AC-001.md",
+            "AC-001",
+            "AcceptanceCriterion",
+            "story: \"[[ST-001]]\"\nverifies: [\"[[RULE-001]]\"]\nuses: [\"[[CMD-001]]\"]\n",
+        );
+        record(
+            root,
+            "acceptance-criteria/AC-002.md",
+            "AC-002",
+            "AcceptanceCriterion",
+            "story: \"[[ST-002]]\"\nverifies: [\"[[RULE-002]]\"]\n\
+             uses: [\"[[POL-001]]\", \"[[RM-001]]\", \"[[IF-001]]\"]\n",
+        );
+        record(
+            root,
+            "acceptance-criteria/AC-003.md",
+            "AC-003",
+            "AcceptanceCriterion",
+            "story: \"[[ST-002]]\"\n",
+        );
+        record(
+            root,
+            "stories/ST-001.md",
+            "ST-001",
+            "Story",
+            "epic: \"[[EP-001]]\"\nmilestone: \"[[MS-001]]\"\nprocesses: [\"[[PROC-001]]\"]\n",
+        );
+        record(root, "stories/ST-002.md", "ST-002", "Story", "");
+        record(
+            root,
+            "epics/EP-001.md",
+            "EP-001",
+            "Epic",
+            "context: \"[[BC-001]]\"\n",
+        );
+        record(root, "milestones/MS-001.md", "MS-001", "Milestone", "");
+        record(
+            root,
+            "rules/RULE-001.md",
+            "RULE-001",
+            "Rule",
+            "context: \"[[BC-001]]\"\nconstrains: [\"[[AGG-001]]\"]\n",
+        );
+        record(
+            root,
+            "rules/RULE-002.md",
+            "RULE-002",
+            "Rule",
+            "context: \"[[BC-001]]\"\n",
+        );
+        record(
+            root,
+            "commands/CMD-001.md",
+            "CMD-001",
+            "Command",
+            "process: \"[[PROC-001]]\"\n",
+        );
+        record(
+            root,
+            "policies/POL-001.md",
+            "POL-001",
+            "Policy",
+            "process: \"[[PROC-001]]\"\n",
+        );
+        record(
+            root,
+            "read-models/RM-001.md",
+            "RM-001",
+            "ReadModel",
+            "source_events: [\"[[EV-001]]\"]\n",
+        );
+        record(
+            root,
+            "interfaces/IF-001.md",
+            "IF-001",
+            "ContextInterface",
+            "relationship: \"[[CM-001]]\"\n",
+        );
+        record(
+            root,
+            "aggregates/AGG-001.md",
+            "AGG-001",
+            "Aggregate",
+            "context: \"[[BC-001]]\"\n",
+        );
+        record(
+            root,
+            "processes/PROC-001.md",
+            "PROC-001",
+            "Process",
+            "context: \"[[BC-001]]\"\n",
+        );
+        record(
+            root,
+            "bounded-contexts/BC-001.md",
+            "BC-001",
+            "BoundedContext",
+            "subdomain: \"[[SD-001]]\"\n",
+        );
+        record(root, "subdomains/SD-001.md", "SD-001", "Subdomain", "");
+        record(
+            root,
+            "changes/CHG-001.md",
+            "CHG-001",
+            "Change",
+            "implements: [\"[[ST-001]]\"]\n",
+        );
+        record(root, "terms/TERM-001.md", "TERM-001", "Term", "");
+        record(
+            root,
+            "events/EV-001.md",
+            "EV-001",
+            "Event",
+            "process: \"[[PROC-001]]\"\n",
+        );
+        record(
+            root,
+            "context-relationships/CM-001.md",
+            "CM-001",
+            "ContextRelationship",
+            "upstream: \"[[BC-001]]\"\n",
+        );
+    }
+
+    fn criteria(project_root: &Path, requested: &[&str]) -> Vec<String> {
+        let requested: Vec<String> = requested.iter().map(|id| id.to_string()).collect();
+        resolve(project_root, &manifest(true), &requested)
+            .unwrap_or_else(|error| panic!("resolve failed: {error}"))
+            .acceptance_criteria
+    }
+
+    #[test]
+    fn resolves_every_record_type_through_the_relation_table() {
+        let temp = tempfile::TempDir::new().unwrap();
+        write_vault(temp.path());
+        let expected: [(&str, &[&str]); 16] = [
+            ("AC-001", &["AC-001"]),
+            ("AC-002", &["AC-002"]),
+            ("ST-001", &["AC-001"]),
+            ("ST-002", &["AC-002", "AC-003"]),
+            ("EP-001", &["AC-001"]),
+            ("MS-001", &["AC-001"]),
+            ("RULE-001", &["AC-001"]),
+            ("RULE-002", &["AC-002"]),
+            ("CMD-001", &["AC-001"]),
+            ("POL-001", &["AC-002"]),
+            ("RM-001", &["AC-002"]),
+            ("IF-001", &["AC-002"]),
+            ("AGG-001", &["AC-001"]),
+            ("PROC-001", &["AC-001", "AC-002"]),
+            ("BC-001", &["AC-001", "AC-002"]),
+            ("SD-001", &["AC-001", "AC-002"]),
+        ];
+        for (id, want) in expected {
+            assert_eq!(
+                criteria(temp.path(), &[id]),
+                want.iter().map(|id| id.to_string()).collect::<Vec<_>>(),
+                "unexpected acceptance criteria for {id}"
+            );
+        }
+        assert_eq!(criteria(temp.path(), &["CHG-001"]), vec!["AC-001"]);
+    }
+
+    #[test]
+    fn refuses_records_without_linked_acceptance_criteria() {
+        let temp = tempfile::TempDir::new().unwrap();
+        write_vault(temp.path());
+        let requested = vec!["TERM-001".to_string()];
+        let error = resolve(temp.path(), &manifest(true), &requested).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "knowledge record TERM-001 has no linked acceptance criteria"
+        );
+        for id in ["EV-001", "CM-001"] {
+            let requested = vec![id.to_string()];
+            let error = resolve(temp.path(), &manifest(true), &requested).unwrap_err();
+            assert!(
+                error.to_string().contains("no linked acceptance criteria"),
+                "record type outside the table must refuse: {error}"
+            );
+        }
+    }
+
+    #[test]
+    fn keeps_first_request_order_and_deduplicates_requested_records() {
+        let temp = tempfile::TempDir::new().unwrap();
+        write_vault(temp.path());
+        let requested = ["ST-001", "AC-002", "ST-001", "AC-002"];
+        let requested: Vec<String> = requested.iter().map(|id| id.to_string()).collect();
+        let trace = resolve(temp.path(), &manifest(true), &requested).unwrap();
+        assert_eq!(trace.records, vec!["ST-001", "AC-002"]);
+        assert_eq!(trace.acceptance_criteria, vec!["AC-001", "AC-002"]);
+        assert_eq!(
+            trace.describe(),
+            "--knowledge [ST-001, AC-002] -> [AC-001, AC-002]"
+        );
+    }
+
+    #[test]
+    fn refuses_unknown_record_before_feature_selection() {
+        let temp = tempfile::TempDir::new().unwrap();
+        write_vault(temp.path());
+        let requested = vec!["ST-999".to_string()];
+        let error = resolve(temp.path(), &manifest(true), &requested).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "knowledge record ST-999 not found in knowledge/"
+        );
+    }
+
+    #[test]
+    fn refuses_when_the_knowledge_addon_is_disabled_without_touching_the_vault() {
+        let temp = tempfile::TempDir::new().unwrap();
+        // No `knowledge/` directory exists: the addon gate must fire first.
+        let requested = vec!["ST-001".to_string()];
+        let error = resolve(temp.path(), &manifest(false), &requested).unwrap_err();
+        let message = error.to_string();
+        assert!(message.contains("knowledge addon is disabled"), "{message}");
+        assert!(
+            message.contains("givn addons enable knowledge"),
+            "{message}"
+        );
+    }
+
+    #[test]
+    fn resolves_path_qualified_and_aliased_wikilinks_by_stem() {
+        let temp = tempfile::TempDir::new().unwrap();
+        write_file(
+            temp.path(),
+            "stories/ST-001-booking.md",
+            "---\nid: ST-001\ntype: Story\n---\n",
+        );
+        write_file(
+            temp.path(),
+            "rules/RULE-001-double-booking.md",
+            "---\nid: RULE-001\ntype: Rule\n---\n",
+        );
+        write_file(
+            temp.path(),
+            "commands/CMD-001-book.md",
+            "---\nid: CMD-001\ntype: Command\n---\n",
+        );
+        write_file(
+            temp.path(),
+            "acceptance-criteria/AC-001-booking.md",
+            "---\nid: AC-001\ntype: AcceptanceCriterion\nstory: \"[[stories/ST-001-booking|Booking story]]\"\n\
+             verifies: [\"[[RULE-001#invariant]]\"]\nuses: [\"[[folder/CMD-001-book|Book]]\"]\n---\n",
+        );
+        assert_eq!(criteria(temp.path(), &["ST-001"]), vec!["AC-001"]);
+        assert_eq!(criteria(temp.path(), &["RULE-001"]), vec!["AC-001"]);
+        assert_eq!(criteria(temp.path(), &["CMD-001"]), vec!["AC-001"]);
+        // A requested filename stem resolves to the same record.
+        assert_eq!(criteria(temp.path(), &["ST-001-booking"]), vec!["AC-001"]);
+    }
+
+    #[test]
+    fn malformed_frontmatter_names_the_record_file() {
+        let temp = tempfile::TempDir::new().unwrap();
+        write_file(
+            temp.path(),
+            "stories/ST-001.md",
+            "---\nid: ST-001\ntype: Story\n",
+        );
+        let requested = vec!["ST-001".to_string()];
+        let error = resolve(temp.path(), &manifest(true), &requested).unwrap_err();
+        let rendered = format!("{error:#}");
+        assert!(
+            rendered.contains("ST-001.md"),
+            "the error must name the record file: {rendered}"
+        );
+        assert!(
+            rendered.contains("frontmatter"),
+            "the error must name the malformed frontmatter: {rendered}"
+        );
+    }
+
+    #[test]
+    fn rejects_duplicate_record_ids() {
+        let temp = tempfile::TempDir::new().unwrap();
+        record(temp.path(), "stories/ST-001.md", "ST-001", "Story", "");
+        record(temp.path(), "epics/ST-001-copy.md", "ST-001", "Epic", "");
+        let requested = vec!["ST-001".to_string()];
+        let error = resolve(temp.path(), &manifest(true), &requested).unwrap_err();
+        let message = error.to_string();
+        assert!(message.contains("ST-001"), "{message}");
+        assert!(message.contains("defined in both"), "{message}");
+    }
+
+    #[test]
+    fn ignores_hidden_directories_and_files_without_frontmatter() {
+        let temp = tempfile::TempDir::new().unwrap();
+        write_vault(temp.path());
+        write_file(
+            temp.path(),
+            ".obsidian/AC-999.md",
+            "---\nid: AC-999\ntype: AcceptanceCriterion\n---\n",
+        );
+        write_file(temp.path(), "CONVENTIONS.md", "# Conventions\n");
+        assert_eq!(criteria(temp.path(), &["ST-001"]), vec!["AC-001"]);
+        let requested = vec!["AC-999".to_string()];
+        assert!(resolve(temp.path(), &manifest(true), &requested).is_err());
+    }
+}
