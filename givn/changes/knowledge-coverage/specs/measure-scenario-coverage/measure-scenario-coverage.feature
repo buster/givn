@@ -23,7 +23,6 @@ Feature: Measure scenario coverage
       | record | criteria |
       | AC-001 | AC-001 |
       | AC-002 | AC-002 |
-      | AC-003 | AC-003 |
       | ST-001 | AC-001 |
       | ST-002 | AC-002, AC-003 |
       | EP-001 | AC-001 |
@@ -72,7 +71,7 @@ Feature: Measure scenario coverage
     When the user runs `givn coverage --dry-run --knowledge ST-001`
     Then the command exits 0
     And stdout contains "Knowledge trace: ST-001 -> AC-001"
-    And stdout contains "Selected scenarios (1, level: non-e2e):"
+    And stdout contains "Selected scenarios (2, level: non-e2e):"
     And stdout lists "Knowledge trace:" before "Selected scenarios ("
     And the coverage measure command was not invoked
 

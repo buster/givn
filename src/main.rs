@@ -196,6 +196,9 @@ enum Commands {
         /// Case-insensitive substring match against scenario titles (repeatable).
         #[arg(long)]
         title: Vec<String>,
+        /// Knowledge record ID resolved to its linked acceptance criteria (repeatable).
+        #[arg(long)]
+        knowledge: Vec<String>,
         /// Print the JSON report.
         #[arg(long)]
         json: bool,
@@ -768,9 +771,10 @@ fn dispatch(cli: Cli) -> anyhow::Result<()> {
             paths,
             tags,
             title,
+            knowledge,
             json,
             dry_run,
-        } => cli::coverage::run(paths, tags, title, json, dry_run),
+        } => cli::coverage::run(paths, tags, title, knowledge, json, dry_run),
         Commands::Outline { command } => match command {
             OutlineCommands::Report { json, out, paths } => {
                 cli::outline::run_report(json, out, paths)

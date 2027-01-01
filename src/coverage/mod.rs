@@ -7,6 +7,7 @@
 //! tags into the same selector input.
 
 pub mod corpus;
+pub mod knowledge;
 pub mod measure;
 pub mod report;
 pub mod selection;
@@ -18,6 +19,7 @@ use anyhow::Result;
 
 use crate::config::manifest::Manifest;
 
+pub use knowledge::KnowledgeTrace;
 pub use selection::{CoverageLevel, CoverageSelector, ScenarioSelection, SelectedScenario};
 
 /// Component interface for scenario selection, measurement, and reporting.

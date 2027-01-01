@@ -133,27 +133,41 @@ pub fn make_init_root_without_git() -> TestEnv {
 }
 
 /// Set one addon line in the fixture's `givn/config.yaml`.
+///
+/// The managed config documents every addon in commented lines, so the rewrite
+/// only touches uncommented keys and inserts a missing addon into the active
+/// `addons:` block.
 pub fn set_addon(env: &TestEnv, name: &str, enabled: bool) {
     let path = env.path("givn/config.yaml");
     let content = std::fs::read_to_string(&path).expect("read givn/config.yaml");
-    let current_true = format!("  {name}: true");
-    let current_false = format!("  {name}: false");
     let replacement = format!("  {name}: {}", if enabled { "true" } else { "false" });
-    let updated = if content.contains(&current_true) {
-        content.replace(&current_true, &replacement)
-    } else if content.contains(&current_false) {
-        content.replace(&current_false, &replacement)
-    } else if let Some(index) = content.find("addons:\n") {
-        let insert = index + "addons:\n".len();
-        format!(
-            "{}{replacement}\n{}",
-            &content[..insert],
-            &content[insert..]
-        )
-    } else {
-        format!("{content}\naddons:\n{replacement}\n")
-    };
-    std::fs::write(&path, updated).expect("write givn/config.yaml");
+    let mut lines: Vec<String> = content.lines().map(str::to_string).collect();
+    let mut replaced = false;
+    for line in &mut lines {
+        if line.trim_start().starts_with('#') {
+            continue;
+        }
+        if line.trim_start().starts_with(&format!("{name}:")) {
+            *line = replacement.clone();
+            replaced = true;
+            break;
+        }
+    }
+    if !replaced {
+        let mut inserted = false;
+        for index in 0..lines.len() {
+            if lines[index].trim() == "addons:" {
+                lines.insert(index + 1, replacement.clone());
+                inserted = true;
+                break;
+            }
+        }
+        if !inserted {
+            lines.push("addons:".to_string());
+            lines.push(replacement);
+        }
+    }
+    std::fs::write(&path, lines.join("\n") + "\n").expect("write givn/config.yaml");
 }
 
 /// Initialize a fixture as a Git repository whose default branch is `branch`.

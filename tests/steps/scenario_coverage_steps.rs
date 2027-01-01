@@ -161,6 +161,185 @@ const PAYMENT_FEATURE: &str = r#"Feature: Payment
     Then the payment succeeds
 "#;
 
+const KNOWLEDGE_BOOKING_FEATURE: &str = r#"Feature: Booking
+
+  @AC-001
+  Scenario: book an appointment
+    Given a free slot
+    When the customer books the slot
+    Then the booking is confirmed
+
+  @AC-002 @e2e
+  Scenario: confirm a booking
+    Given a booked slot
+    When the customer confirms the booking
+    Then the confirmation is sent
+"#;
+
+const KNOWLEDGE_REBOOKING_FEATURE: &str = r#"Feature: Rebooking
+
+  @AC-001
+  Scenario: reschedule an appointment
+    Given a booked slot
+    When the customer reschedules the booking
+    Then the booking moves to the new slot
+"#;
+
+const KNOWLEDGE_CART_FEATURE: &str = r#"Feature: Cart
+
+  Scenario: add an item
+    Given the cart is empty
+    When the customer adds an item
+    Then the cart has one item
+"#;
+
+/// The temporary knowledge vault: one record for every record type the
+/// relation table names, plus the helper records the relations need.
+const KNOWLEDGE_VAULT: [(&str, &str); 21] = [
+    (
+        "acceptance-criteria/AC-001.md",
+        "---\nid: AC-001\ntype: AcceptanceCriterion\ntitle: Termin buchen\n\
+         description: Die Kundin bucht einen freien Termin.\nowner: kokomo\nstatus: reviewed\n\
+         confidence: confirmed\nstory: \"[[ST-001]]\"\nverifies: [\"[[RULE-001]]\"]\n\
+         uses: [\"[[CMD-001]]\"]\n---\nBuchung eines freien Termins.\n",
+    ),
+    (
+        "acceptance-criteria/AC-002.md",
+        "---\nid: AC-002\ntype: AcceptanceCriterion\ntitle: Buchung bestätigen\n\
+         description: Die Kundin bestätigt eine Buchung.\nowner: kokomo\nstatus: reviewed\n\
+         confidence: confirmed\nstory: \"[[ST-002]]\"\nverifies: [\"[[RULE-002]]\"]\n\
+         uses: [\"[[POL-001]]\", \"[[RM-001]]\", \"[[IF-001]]\"]\n---\nBestätigung einer Buchung.\n",
+    ),
+    (
+        "acceptance-criteria/AC-003.md",
+        "---\nid: AC-003\ntype: AcceptanceCriterion\ntitle: Buchung ablehnen\n\
+         description: Eine Buchung ohne freien Termin wird abgelehnt.\nowner: kokomo\n\
+         status: reviewed\nconfidence: confirmed\nstory: \"[[ST-002]]\"\n---\n\
+         Ablehnung ohne freien Termin.\n",
+    ),
+    (
+        "stories/ST-001.md",
+        "---\nid: ST-001\ntype: Story\ntitle: Termin buchen\n\
+         description: Erste Story der Terminbuchung.\nowner: kokomo\nstatus: reviewed\n\
+         confidence: confirmed\nepic: \"[[EP-001]]\"\nmilestone: \"[[MS-001]]\"\n\
+         processes: [\"[[PROC-001]]\"]\n---\nBuchung eines freien Termins.\n",
+    ),
+    (
+        "stories/ST-002.md",
+        "---\nid: ST-002\ntype: Story\ntitle: Buchung bestätigen\n\
+         description: Zweite Story der Terminbuchung.\nowner: kokomo\nstatus: reviewed\n\
+         confidence: confirmed\n---\nBestätigung einer Buchung.\n",
+    ),
+    (
+        "epics/EP-001.md",
+        "---\nid: EP-001\ntype: Epic\ntitle: Terminbuchung\n\
+         description: Kundinnen buchen freie Termine.\nowner: kokomo\nstatus: reviewed\n\
+         confidence: confirmed\ncontext: \"[[BC-001]]\"\n---\nBuchung und Bestätigung.\n",
+    ),
+    (
+        "milestones/MS-001.md",
+        "---\nid: MS-001\ntype: Milestone\ntitle: MVP Terminbuchung\n\
+         description: Erste durchgängige Buchung.\nowner: kokomo\nstatus: reviewed\n\
+         confidence: confirmed\ngoals: []\n---\nDer MVP umfasst die Buchung.\n",
+    ),
+    (
+        "rules/RULE-001.md",
+        "---\nid: RULE-001\ntype: Rule\ntitle: Termin nur einmal buchen\n\
+         description: Ein Termin kann nicht doppelt gebucht werden.\nowner: kokomo\n\
+         status: reviewed\nconfidence: confirmed\ncontext: \"[[BC-001]]\"\n\
+         constrains: [\"[[AGG-001]]\"]\n---\nEin gebuchter Termin lehnt eine weitere Buchung ab.\n",
+    ),
+    (
+        "rules/RULE-002.md",
+        "---\nid: RULE-002\ntype: Rule\ntitle: Buchung bestätigen\n\
+         description: Jede Buchung erzeugt eine Bestätigung.\nowner: kokomo\n\
+         status: reviewed\nconfidence: confirmed\ncontext: \"[[BC-001]]\"\n---\n\
+         Jede Buchung wird bestätigt.\n",
+    ),
+    (
+        "commands/CMD-001.md",
+        "---\nid: CMD-001\ntype: Command\ntitle: Termin buchen\n\
+         description: Kundin reserviert einen freien Termin.\nowner: kokomo\n\
+         status: reviewed\nconfidence: confirmed\nprocess: \"[[PROC-001]]\"\n---\n\
+         Der Befehl wird von der Kundin ausgelöst.\n",
+    ),
+    (
+        "policies/POL-001.md",
+        "---\nid: POL-001\ntype: Policy\ntitle: Buchung bestätigen\n\
+         description: Nach der Buchung wird eine Bestätigung erzeugt.\nowner: kokomo\n\
+         status: reviewed\nconfidence: confirmed\nprocess: \"[[PROC-001]]\"\n---\n\
+         Die Policy reagiert auf das Event Termin gebucht.\n",
+    ),
+    (
+        "read-models/RM-001.md",
+        "---\nid: RM-001\ntype: ReadModel\ntitle: Terminübersicht\n\
+         description: Liste der Termine einer Kundin.\nowner: kokomo\nstatus: reviewed\n\
+         confidence: confirmed\nsource_events: [\"[[EV-001]]\"]\n---\n\
+         Die Übersicht zeigt gebuchte Termine.\n",
+    ),
+    (
+        "interfaces/IF-001.md",
+        "---\nid: IF-001\ntype: ContextInterface\ntitle: Zahlungsstatus melden\n\
+         description: Schnittstelle zwischen Terminverwaltung und Zahlungsanbieter.\n\
+         owner: kokomo\nstatus: reviewed\nconfidence: confirmed\n\
+         relationship: \"[[CM-001]]\"\n---\nDie Schnittstelle überträgt Zahlungsstatus.\n",
+    ),
+    (
+        "aggregates/AGG-001.md",
+        "---\nid: AGG-001\ntype: Aggregate\ntitle: Termin\n\
+         description: Konsistenzgrenze der Buchung.\nowner: kokomo\nstatus: reviewed\n\
+         confidence: confirmed\ncontext: \"[[BC-001]]\"\n---\n\
+         Der Termin hält Zeitfenster und Buchungen konsistent.\n",
+    ),
+    (
+        "processes/PROC-001.md",
+        "---\nid: PROC-001\ntype: Process\ntitle: Termin buchen\n\
+         description: Ablauf von der Auswahl bis zur Bestätigung.\nowner: kokomo\n\
+         status: reviewed\nconfidence: confirmed\ncontext: \"[[BC-001]]\"\n---\n\
+         Der Prozess beschreibt die Buchung eines freien Termins.\n",
+    ),
+    (
+        "bounded-contexts/BC-001.md",
+        "---\nid: BC-001\ntype: BoundedContext\ntitle: Terminverwaltung\n\
+         description: Verwaltet Termine und Buchungen.\nowner: kokomo\nstatus: reviewed\n\
+         confidence: confirmed\nkind: internal\nsubdomain: \"[[SD-001]]\"\n---\n\
+         Die Terminverwaltung ist der Kernkontext der Anwendung.\n",
+    ),
+    (
+        "subdomains/SD-001.md",
+        "---\nid: SD-001\ntype: Subdomain\ntitle: Terminbuchung\n\
+         description: Kernbereich des Beispiels.\nowner: kokomo\nstatus: reviewed\n\
+         confidence: confirmed\nkind: core\n---\nDer Kernbereich wird selbst entwickelt.\n",
+    ),
+    (
+        "changes/CHG-001.md",
+        "---\nid: CHG-001\ntype: Change\ntitle: Terminbuchung umsetzen\n\
+         description: Setzt die Terminbuchung um.\nowner: givn\nstatus: reviewed\n\
+         confidence: confirmed\nimplements: [\"[[ST-001]]\"]\n---\n\
+         Setzt die Story um.\n",
+    ),
+    (
+        "terms/TERM-001.md",
+        "---\nid: TERM-001\ntype: Term\ntitle: Termin\n\
+         description: Ein Zeitfenster für eine Leistung.\nowner: shared\nstatus: reviewed\n\
+         confidence: confirmed\n---\nEin Termin ist ein reservierbares Zeitfenster.\n",
+    ),
+    (
+        "events/EV-001.md",
+        "---\nid: EV-001\ntype: Event\ntitle: Termin gebucht\n\
+         description: Ein Termin wurde reserviert.\nowner: kokomo\nstatus: reviewed\n\
+         confidence: confirmed\nprocess: \"[[PROC-001]]\"\n---\n\
+         Das Ereignis dokumentiert die erfolgreiche Buchung.\n",
+    ),
+    (
+        "context-relationships/CM-001.md",
+        "---\nid: CM-001\ntype: ContextRelationship\ntitle: Terminverwaltung meldet Status\n\
+         description: Asynchrone Benachrichtigung über Zahlungsstatus.\nowner: kokomo\n\
+         status: reviewed\nconfidence: confirmed\nupstream: \"[[BC-001]]\"\n---\n\
+         Die Terminverwaltung bietet die stabile Schnittstelle an.\n",
+    ),
+];
+
 #[derive(Debug, Default)]
 pub struct ScenarioCoverageState {
     pub(crate) coverage_configured: bool,
@@ -293,6 +472,36 @@ fn failing_measure_project(world: &mut GivnWorld) {
 #[given("a scenario coverage corpus")]
 fn scenario_coverage_corpus(world: &mut GivnWorld) {
     write_corpus_at_configured_path(world, "features");
+}
+
+#[given("a Givn project with script-based coverage commands and the knowledge addon enabled")]
+fn script_based_project_with_knowledge(world: &mut GivnWorld) {
+    build_script_project(world);
+    let env = world.env.as_ref().expect("environment is set");
+    common::set_addon(env, "knowledge", true);
+}
+
+#[given("a knowledge coverage corpus")]
+fn knowledge_coverage_corpus(world: &mut GivnWorld) {
+    let env = world.env.as_ref().expect("environment is set");
+    let directory = env.path("features");
+    fs::create_dir_all(&directory).expect("create knowledge corpus directory");
+    for (name, content) in [
+        ("booking.feature", KNOWLEDGE_BOOKING_FEATURE),
+        ("rebooking.feature", KNOWLEDGE_REBOOKING_FEATURE),
+        ("cart.feature", KNOWLEDGE_CART_FEATURE),
+    ] {
+        fs::write(directory.join(name), content).expect("write knowledge corpus feature");
+    }
+    let configured = world.scenario_coverage.coverage_configured;
+    write_commands(env, Some("features"), configured);
+    world.scenario_coverage.features_path = Some("features".to_string());
+    let vault = env.path("knowledge");
+    for (relative, content) in KNOWLEDGE_VAULT {
+        let path = vault.join(relative);
+        fs::create_dir_all(path.parent().expect("record folder")).expect("create vault folder");
+        fs::write(&path, content).expect("write knowledge record");
+    }
 }
 
 #[given("a scenario coverage corpus at the configured features path")]
@@ -917,6 +1126,43 @@ fn json_report_omits_touched_files(world: &mut GivnWorld) {
     assert!(
         value.get("files").is_none(),
         "JSON report carries touched files without a measurement: {value}"
+    );
+}
+
+#[then(
+    regex = r#"^the JSON report carries the knowledge record "([^"]+)" with acceptance criterion "([^"]+)"$"#
+)]
+fn json_report_carries_knowledge(world: &mut GivnWorld, record: String, criterion: String) {
+    let value = stdout_json(world);
+    let knowledge = value
+        .get("knowledge")
+        .unwrap_or_else(|| panic!("JSON report lacks the knowledge object: {value}"));
+    let records = knowledge["records"]
+        .as_array()
+        .unwrap_or_else(|| panic!("knowledge.records is not an array: {value}"));
+    assert!(
+        records
+            .iter()
+            .any(|entry| *entry == serde_json::json!(record)),
+        "knowledge.records lacks {record:?}: {value}"
+    );
+    let criteria = knowledge["acceptance_criteria"]
+        .as_array()
+        .unwrap_or_else(|| panic!("knowledge.acceptance_criteria is not an array: {value}"));
+    assert!(
+        criteria
+            .iter()
+            .any(|entry| *entry == serde_json::json!(criterion)),
+        "knowledge.acceptance_criteria lacks {criterion:?}: {value}"
+    );
+}
+
+#[then("the JSON report omits the knowledge trace")]
+fn json_report_omits_knowledge(world: &mut GivnWorld) {
+    let value = stdout_json(world);
+    assert!(
+        value.get("knowledge").is_none(),
+        "JSON report carries a knowledge trace without a knowledge selector: {value}"
     );
 }
 

@@ -1,0 +1,347 @@
+//! Knowledge record resolution for the `--knowledge <ID>` coverage selector.
+//!
+//! The resolver is an internal helper of the `ScenarioCoverage` component. It
+//! mirrors the frontmatter and wikilink parsing of `givn knowledge check`
+//! (`src/cli/knowledge.rs`) in process: frontmatter is the leading `---` YAML
+//! block, wikilink targets strip aliases and fragments, path-qualified targets
+//! resolve by their last path segment stem, and relation lists accept a scalar
+//! or a sequence. No subprocess and no vaultdb call.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result, bail};
+use serde::Serialize;
+
+/// Requested record IDs in first-request order plus the resolved acceptance
+/// criteria sorted ascending.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct KnowledgeTrace {
+    pub records: Vec<String>,
+    pub acceptance_criteria: Vec<String>,
+}
+
+/// One knowledge vault record with the frontmatter the resolver reads.
+struct KnowledgeRecord {
+    id: String,
+    record_type: String,
+    frontmatter: serde_yaml_ng::Value,
+}
+
+/// The records of the project knowledge vault indexed by ID and filename stem.
+struct Vault {
+    id_by_stem: BTreeMap<String, String>,
+    records: BTreeMap<String, KnowledgeRecord>,
+}
+
+impl Vault {
+    fn read(root: &Path) -> Result<Self> {
+        if !root.is_dir() {
+            bail!(
+                "knowledge vault not found: expected a knowledge/ directory at {}",
+                root.display()
+            );
+        }
+        let mut files = Vec::new();
+        collect_markdown(root, &mut files)?;
+        files.sort();
+        let mut id_by_stem = BTreeMap::new();
+        let mut records: BTreeMap<String, KnowledgeRecord> = BTreeMap::new();
+        let mut paths_by_id: BTreeMap<String, PathBuf> = BTreeMap::new();
+        for path in files {
+            let content = std::fs::read_to_string(&path)
+                .with_context(|| format!("read knowledge record {}", path.display()))?;
+            let Some(frontmatter) = parse_frontmatter(&content)
+                .with_context(|| format!("parse frontmatter in {}", path.display()))?
+            else {
+                continue;
+            };
+            let Some(id) = string_field(&frontmatter, "id") else {
+                continue;
+            };
+            if let Some(previous) = paths_by_id.get(&id) {
+                bail!(
+                    "knowledge record {id} is defined in both {} and {}",
+                    previous.display(),
+                    path.display()
+                );
+            }
+            if let Some(stem) = path.file_stem().and_then(|stem| stem.to_str()) {
+                id_by_stem.insert(stem.to_string(), id.clone());
+            }
+            let record_type = string_field(&frontmatter, "type").unwrap_or_default();
+            paths_by_id.insert(id.clone(), path);
+            records.insert(
+                id.clone(),
+                KnowledgeRecord {
+                    id,
+                    record_type,
+                    frontmatter,
+                },
+            );
+        }
+        Ok(Self {
+            id_by_stem,
+            records,
+        })
+    }
+
+    /// Resolve a requested ID through the record index or the filename stem.
+    fn lookup(&self, requested: &str) -> Option<&KnowledgeRecord> {
+        if let Some(record) = self.records.get(requested) {
+            return Some(record);
+        }
+        let id = self.id_by_stem.get(requested)?;
+        self.records.get(id)
+    }
+
+    /// Record IDs linked by one relation field.
+    fn linked(&self, record: &KnowledgeRecord, field: &str) -> BTreeSet<String> {
+        linked_ids(&record.frontmatter, field, &self.id_by_stem)
+    }
+
+    /// Record IDs of the given types whose `field` links one of `targets`.
+    fn linking_any(
+        &self,
+        types: &[&str],
+        field: &str,
+        targets: &BTreeSet<String>,
+    ) -> BTreeSet<String> {
+        if targets.is_empty() {
+            return BTreeSet::new();
+        }
+        self.records
+            .values()
+            .filter(|record| types.contains(&record.record_type.as_str()))
+            .filter(|record| !self.linked(record, field).is_disjoint(targets))
+            .map(|record| record.id.clone())
+            .collect()
+    }
+
+    /// Acceptance criteria whose `field` links one of `targets`.
+    fn criteria_linking_any(&self, field: &str, targets: &BTreeSet<String>) -> BTreeSet<String> {
+        self.linking_any(&["AcceptanceCriterion"], field, targets)
+    }
+}
+
+/// Resolve the requested knowledge IDs to their linked acceptance criteria.
+pub(crate) fn resolve(project_root: &Path, requested: &[String]) -> Result<KnowledgeTrace> {
+    let vault = Vault::read(&project_root.join("knowledge"))?;
+    let mut records = Vec::new();
+    let mut seen = BTreeSet::new();
+    let mut criteria = BTreeSet::new();
+    for requested_id in requested {
+        if !seen.insert(requested_id.as_str()) {
+            continue;
+        }
+        let Some(record) = vault.lookup(requested_id) else {
+            continue;
+        };
+        let resolved = resolve_record(record, &vault);
+        if resolved.is_empty() {
+            continue;
+        }
+        records.push(requested_id.clone());
+        criteria.extend(resolved);
+    }
+    Ok(KnowledgeTrace {
+        records,
+        acceptance_criteria: criteria.into_iter().collect(),
+    })
+}
+
+fn single(id: &str) -> BTreeSet<String> {
+    BTreeSet::from([id.to_string()])
+}
+
+/// Resolve one record through the canonical relation table. Record types
+/// outside the table resolve to no acceptance criteria.
+fn resolve_record(record: &KnowledgeRecord, vault: &Vault) -> BTreeSet<String> {
+    let id = record.id.as_str();
+    match record.record_type.as_str() {
+        "AcceptanceCriterion" => single(id),
+        "Story" => vault.criteria_linking_any("story", &single(id)),
+        "Epic" => resolve_via_story_field(vault, "epic", id),
+        "Milestone" => resolve_via_story_field(vault, "milestone", id),
+        "Rule" => vault.criteria_linking_any("verifies", &single(id)),
+        "Command" | "Policy" | "ReadModel" | "ContextInterface" => {
+            vault.criteria_linking_any("uses", &single(id))
+        }
+        "Aggregate" => {
+            let rules = vault.linking_any(&["Rule"], "constrains", &single(id));
+            vault.criteria_linking_any("verifies", &rules)
+        }
+        "Process" => resolve_process(vault, id),
+        "BoundedContext" => resolve_bounded_context(vault, id),
+        "Subdomain" => vault
+            .linking_any(&["BoundedContext"], "subdomain", &single(id))
+            .iter()
+            .flat_map(|context| resolve_bounded_context(vault, context))
+            .collect(),
+        "Change" => {
+            let stories = vault.linked(record, "implements");
+            vault.criteria_linking_any("story", &stories)
+        }
+        _ => BTreeSet::new(),
+    }
+}
+
+/// Criteria whose story links `target` through `field` (`epic`, `milestone`).
+fn resolve_via_story_field(vault: &Vault, field: &str, target: &str) -> BTreeSet<String> {
+    let stories = vault.linking_any(&["Story"], field, &single(target));
+    vault.criteria_linking_any("story", &stories)
+}
+
+/// Criteria whose story lists the process plus criteria using a command or
+/// policy whose `process` links it.
+fn resolve_process(vault: &Vault, process_id: &str) -> BTreeSet<String> {
+    let mut criteria = BTreeSet::new();
+    let stories = vault.linking_any(&["Story"], "processes", &single(process_id));
+    criteria.extend(vault.criteria_linking_any("story", &stories));
+    let used = vault.linking_any(&["Command", "Policy"], "process", &single(process_id));
+    criteria.extend(vault.criteria_linking_any("uses", &used));
+    criteria
+}
+
+/// Criteria reachable from a bounded context through story epics, rules,
+/// constrained aggregates, story processes, used commands or policies, used
+/// read models, and used context interfaces.
+fn resolve_bounded_context(vault: &Vault, context_id: &str) -> BTreeSet<String> {
+    let context = single(context_id);
+    let mut criteria = BTreeSet::new();
+
+    let epics = vault.linking_any(&["Epic"], "context", &context);
+    let stories = vault.linking_any(&["Story"], "epic", &epics);
+    criteria.extend(vault.criteria_linking_any("story", &stories));
+
+    let rules = vault.linking_any(&["Rule"], "context", &context);
+    criteria.extend(vault.criteria_linking_any("verifies", &rules));
+
+    let aggregates = vault.linking_any(&["Aggregate"], "context", &context);
+    let constrained = vault.linking_any(&["Rule"], "constrains", &aggregates);
+    criteria.extend(vault.criteria_linking_any("verifies", &constrained));
+
+    let processes = vault.linking_any(&["Process"], "context", &context);
+    let story_processes = vault.linking_any(&["Story"], "processes", &processes);
+    criteria.extend(vault.criteria_linking_any("story", &story_processes));
+
+    let used = vault.linking_any(&["Command", "Policy"], "process", &processes);
+    criteria.extend(vault.criteria_linking_any("uses", &used));
+
+    let events = vault.linking_any(&["Event"], "process", &processes);
+    let read_models = vault.linking_any(&["ReadModel"], "source_events", &events);
+    criteria.extend(vault.criteria_linking_any("uses", &read_models));
+
+    let mut relationships = vault.linking_any(&["ContextRelationship"], "upstream", &context);
+    relationships.extend(vault.linking_any(&["ContextRelationship"], "downstream", &context));
+    let interfaces = vault.linking_any(&["ContextInterface"], "relationship", &relationships);
+    criteria.extend(vault.criteria_linking_any("uses", &interfaces));
+
+    criteria
+}
+
+fn collect_markdown(directory: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
+    for entry in
+        std::fs::read_dir(directory).with_context(|| format!("read {}", directory.display()))?
+    {
+        let path = entry?.path();
+        if path.is_dir() {
+            let hidden = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.starts_with('.'));
+            if hidden {
+                continue;
+            }
+            collect_markdown(&path, out)?;
+        } else if path.extension().and_then(|extension| extension.to_str()) == Some("md") {
+            out.push(path);
+        }
+    }
+    Ok(())
+}
+
+/// Leading `---` YAML block, identical to `cli::knowledge::parse_frontmatter`.
+fn parse_frontmatter(content: &str) -> Result<Option<serde_yaml_ng::Value>> {
+    let mut lines = content.lines();
+    if lines.next().map(str::trim) != Some("---") {
+        return Ok(None);
+    }
+    let mut yaml = String::new();
+    let mut closed = false;
+    for line in lines {
+        if line.trim() == "---" {
+            closed = true;
+            break;
+        }
+        yaml.push_str(line);
+        yaml.push('\n');
+    }
+    if !closed {
+        bail!("frontmatter block is not closed");
+    }
+    let value = serde_yaml_ng::from_str(&yaml)?;
+    Ok(Some(value))
+}
+
+fn string_field(value: &serde_yaml_ng::Value, key: &str) -> Option<String> {
+    value.get(key).and_then(|v| v.as_str()).map(str::to_string)
+}
+
+fn extract_wikilinks(content: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let mut rest = content;
+    while let Some(start) = rest.find("[[") {
+        rest = &rest[start + 2..];
+        let Some(end) = rest.find("]]") else {
+            break;
+        };
+        let inner = &rest[..end];
+        let target = inner
+            .split(['|', '#'])
+            .next()
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        if !target.is_empty() {
+            out.insert(target);
+        }
+        rest = &rest[end + 2..];
+    }
+    out
+}
+
+/// Wikilink targets of one relation field resolved through the filename-stem
+/// map, identical to `cli::knowledge::linked_ids`.
+fn linked_ids(
+    frontmatter: &serde_yaml_ng::Value,
+    field: &str,
+    id_by_stem: &BTreeMap<String, String>,
+) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let Some(value) = frontmatter.get(field) else {
+        return out;
+    };
+    let mut targets = BTreeSet::new();
+    match value {
+        serde_yaml_ng::Value::String(text) => targets.extend(extract_wikilinks(text)),
+        serde_yaml_ng::Value::Sequence(sequence) => {
+            for item in sequence {
+                if let Some(text) = item.as_str() {
+                    targets.extend(extract_wikilinks(text));
+                }
+            }
+        }
+        _ => {}
+    }
+    for target in targets {
+        let stem = target.rsplit('/').next().unwrap_or(&target);
+        out.insert(
+            id_by_stem
+                .get(stem)
+                .cloned()
+                .unwrap_or_else(|| stem.to_string()),
+        );
+    }
+    out
+}

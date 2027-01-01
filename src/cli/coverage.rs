@@ -12,6 +12,7 @@ pub fn run(
     paths: Vec<String>,
     tags: Option<String>,
     title: Vec<String>,
+    knowledge: Vec<String>,
     json: bool,
     dry_run: bool,
 ) -> Result<()> {
@@ -19,6 +20,7 @@ pub fn run(
         paths,
         tags,
         titles: title,
+        knowledge,
     };
     selector.validate()?;
     let project_root = std::env::current_dir().context("resolve the project root")?;

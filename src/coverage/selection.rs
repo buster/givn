@@ -1,6 +1,6 @@
-//! Scenario selection: path, tag expression, and title selectors.
+//! Scenario selection: path, tag expression, title, and knowledge selectors.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -8,6 +8,7 @@ use anyhow::{Context, Result, bail};
 use serde::Serialize;
 
 use crate::config::manifest::Manifest;
+use crate::coverage::knowledge::{KnowledgeTrace, resolve as resolve_knowledge};
 use crate::coverage::tag_expr::TagExpression;
 
 /// The test level required by the selected scenarios.
@@ -50,11 +51,13 @@ pub struct SelectedScenario {
     pub level: CoverageLevel,
 }
 
-/// The matched scenarios and their combined coverage level.
+/// The matched scenarios, their combined coverage level, and the knowledge
+/// trace when a knowledge selector was used.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScenarioSelection {
     pub level: CoverageLevel,
     pub scenarios: Vec<SelectedScenario>,
+    pub knowledge: Option<KnowledgeTrace>,
 }
 
 /// Selector input kept separate from the command-line adapter.
@@ -63,15 +66,21 @@ pub struct CoverageSelector {
     pub paths: Vec<String>,
     pub tags: Option<String>,
     pub titles: Vec<String>,
+    pub knowledge: Vec<String>,
 }
 
 impl CoverageSelector {
-    /// At least one of `PATH...`, `--tags`, or `--title` is required.
+    /// At least one of `PATH...`, `--tags`, `--title`, or `--knowledge` is
+    /// required.
     pub fn validate(&self) -> Result<()> {
-        if self.paths.is_empty() && self.tags.is_none() && self.titles.is_empty() {
+        if self.paths.is_empty()
+            && self.tags.is_none()
+            && self.titles.is_empty()
+            && self.knowledge.is_empty()
+        {
             bail!(
                 "missing selector: provide at least one of PATH... (a .feature file or \
-                 directory), --tags <EXPR>, or --title <TEXT>"
+                 directory), --tags <EXPR>, --title <TEXT>, or --knowledge <ID>"
             );
         }
         Ok(())
@@ -103,6 +112,21 @@ pub(crate) fn select(
     selector: &CoverageSelector,
 ) -> Result<ScenarioSelection> {
     selector.validate()?;
+    let knowledge = if selector.knowledge.is_empty() {
+        None
+    } else {
+        Some(resolve_knowledge(project_root, &selector.knowledge)?)
+    };
+    let knowledge_tags: BTreeSet<&str> = knowledge
+        .as_ref()
+        .map(|trace| {
+            trace
+                .acceptance_criteria
+                .iter()
+                .map(String::as_str)
+                .collect()
+        })
+        .unwrap_or_default();
     let root = project_root
         .canonicalize()
         .with_context(|| format!("resolve the project root {}", project_root.display()))?;
@@ -134,7 +158,11 @@ pub(crate) fn select(
                 || lowered_titles
                     .iter()
                     .any(|title| scenario.name.to_lowercase().contains(title));
-            if !tag_match || !title_match {
+            let knowledge_match = knowledge_tags.is_empty()
+                || inherited_tags
+                    .iter()
+                    .any(|tag| knowledge_tags.contains(tag.as_str()));
+            if !tag_match || !title_match || !knowledge_match {
                 continue;
             }
             let level = if inherited_tags.iter().any(|tag| tag == "e2e") {
@@ -161,6 +189,7 @@ pub(crate) fn select(
     Ok(ScenarioSelection {
         level: CoverageLevel::from_matched(has_non_e2e, has_e2e),
         scenarios,
+        knowledge,
     })
 }
 

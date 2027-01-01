@@ -27,13 +27,22 @@ struct ReportJson<'a> {
     files: Vec<FileJson>,
 }
 
-/// Render the selected scenarios block printed by `--dry-run`.
+/// Render the knowledge trace line and the selected scenarios block printed by
+/// `--dry-run`.
 pub fn render_selection_text(selection: &ScenarioSelection) -> String {
-    let mut output = format!(
+    let mut output = String::new();
+    if let Some(knowledge) = &selection.knowledge {
+        output.push_str(&format!(
+            "Knowledge trace: {} -> {}\n",
+            knowledge.records.join(", "),
+            knowledge.acceptance_criteria.join(", ")
+        ));
+    }
+    output.push_str(&format!(
         "Selected scenarios ({}, level: {}):\n",
         selection.scenarios.len(),
         selection.level
-    );
+    ));
     for scenario in &selection.scenarios {
         output.push_str(&format!("  {} :: {}\n", scenario.feature, scenario.title));
     }
